@@ -101,15 +101,16 @@ export default function RootLayout() {
         <AudioPlayerProvider>
           <StatusBar style="light" />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-            {state === 'onboarding' && <Stack.Screen name="(auth)/onboarding" />}
-            {state === 'unauthed' && <Stack.Screen name="(auth)" />}
-            {state === 'no_license' && <Stack.Screen name="(auth)/license-key" />}
-            {state === 'incomplete_profile' && <Stack.Screen name="(auth)/complete-profile" />}
-            {state === 'authed' && <Stack.Screen name="(tabs)" />}
-            <Stack.Screen name="(auth)/onboarding" />
+            {state === 'onboarding'        && <Stack.Screen name="(auth)/onboarding" />}
+            {state === 'unauthed'          && <Stack.Screen name="(auth)" />}
+            {state === 'no_license'        && <Stack.Screen name="(auth)/license-key" />}
+            {state === 'incomplete_profile'&& <Stack.Screen name="(auth)/complete-profile" />}
+            {state === 'authed'            && <Stack.Screen name="(tabs)" />}
             <Stack.Screen name="podcast/[id]" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="lesson/[id]" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="lesson/[id]"  options={{ presentation: 'modal' }} />
             <Stack.Screen name="course/[slug]" />
+            <Stack.Screen name="about" />
+            <Stack.Screen name="reset-password" options={{ headerShown: false }} />
           </Stack>
         </AudioPlayerProvider>
       </ErrorBoundary>

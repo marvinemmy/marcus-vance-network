@@ -1,0 +1,194 @@
+"""
+credit_manager.py — Système de crédits du nœud local.
+
+Fonctionnalités :
+  - Calcul de crédits basé sur CPU/GPU utilisé et bande passante
+  - Persistance dans credits.json
+  - Historique des transactions (limité aux 500 dernières)
+  - API thread-safe
+"""
+
+import json
+import threading
+import time
+from dataclasses import dataclass, field, asdict
+from typing import Optional
+
+from config import (
+    CREDITS_FILE,
+    CREDIT_PER_TASK,
+    CREDIT_PER_CPU_MINUTE,
+    CREDIT_PER_GPU_MINUTE,
+    CREDIT_PER_GB_BANDWIDTH,
+)
+from logger import get_logger
+from config import LOG_FILE
+
+log = get_logger("p2p.credits", LOG_FILE)
+
+MAX_HISTORY = 500   # entrées conservées dans l'historique
+
+
+# ── Modèle d'une transaction ──────────────────────────────────────────────
+
+@dataclass
+class Transaction:
+    ts:          float
+    type:        str    # "earn" | "spend" | "transfer_in" | "transfer_out"
+    amount:      float
+    reason:      str
+    balance_after: float
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Transaction":
+        return cls(**d)
+
+
+# ── Gestionnaire de crédits ───────────────────────────────────────────────
+
+class CreditManager:
+    """Gestion thread-safe des crédits du nœud local."""
+
+    def __init__(self) -> None:
+        self._balance:     float = 0.0
+        self._history:     list[Transaction] = []
+        self._total_earned: float = 0.0
+        self._total_spent:  float = 0.0
+        self._lock = threading.RLock()
+
+        self._load()
+
+    # ── Propriétés publiques ──────────────────────────────────────────────
+
+    @property
+    def balance(self) -> float:
+        with self._lock:
+            return self._balance
+
+    @property
+    def total_earned(self) -> float:
+        with self._lock:
+            return self._total_earned
+
+    @property
+    def total_spent(self) -> float:
+        with self._lock:
+            return self._total_spent
+
+    # ── Méthodes d'accumulation ───────────────────────────────────────────
+
+    def earn_for_task(self, task_id: str = "") -> float:
+        """Crédite CREDIT_PER_TASK pour l'exécution d'une tâche."""
+        return self._add(CREDIT_PER_TASK, "earn", f"Tâche complétée{' id='+task_id if task_id else ''}")
+
+    def earn_for_cpu(self, cpu_minutes: float) -> float:
+        """Crédite selon le temps CPU utilisé (en minutes)."""
+        amount = cpu_minutes * CREDIT_PER_CPU_MINUTE
+        return self._add(amount, "earn", f"CPU {cpu_minutes:.2f} min")
+
+    def earn_for_gpu(self, gpu_minutes: float) -> float:
+        """Crédite selon le temps GPU utilisé (en minutes)."""
+        amount = gpu_minutes * CREDIT_PER_GPU_MINUTE
+        return self._add(amount, "earn", f"GPU {gpu_minutes:.2f} min")
+
+    def earn_for_bandwidth(self, gb: float) -> float:
+        """Crédite selon la bande passante fournie (en Go)."""
+        amount = gb * CREDIT_PER_GB_BANDWIDTH
+        return self._add(amount, "earn", f"Bande passante {gb:.3f} Go")
+
+    def spend(self, amount: float, reason: str = "") -> bool:
+        """
+        Débite `amount` crédits.
+        Retourne True si le solde était suffisant, False sinon.
+        """
+        with self._lock:
+            if self._balance < amount:
+                log.warning("Solde insuffisant : %.2f demandé, %.2f disponible", amount, self._balance)
+                return False
+        self._add(-abs(amount), "spend", reason or "Dépense")
+        return True
+
+    def receive_transfer(self, amount: float, from_node: str) -> float:
+        """Reçoit des crédits d'un autre nœud."""
+        return self._add(amount, "transfer_in", f"Reçu de {from_node}")
+
+    def send_transfer(self, amount: float, to_node: str) -> bool:
+        """Envoie des crédits à un autre nœud."""
+        with self._lock:
+            if self._balance < amount:
+                return False
+        self._add(-amount, "transfer_out", f"Envoyé à {to_node}")
+        return True
+
+    # ── Statistiques ──────────────────────────────────────────────────────
+
+    def summary(self) -> dict:
+        with self._lock:
+            return {
+                "balance":       round(self._balance, 2),
+                "total_earned":  round(self._total_earned, 2),
+                "total_spent":   round(self._total_spent, 2),
+                "transactions":  len(self._history),
+            }
+
+    def history(self, limit: int = 50) -> list[dict]:
+        with self._lock:
+            return [t.to_dict() for t in self._history[-limit:]]
+
+    # ── Interne ───────────────────────────────────────────────────────────
+
+    def _add(self, delta: float, ttype: str, reason: str) -> float:
+        with self._lock:
+            self._balance += delta
+            if delta > 0:
+                self._total_earned += delta
+            else:
+                self._total_spent  += abs(delta)
+
+            tx = Transaction(
+                ts=time.time(),
+                type=ttype,
+                amount=round(delta, 4),
+                reason=reason,
+                balance_after=round(self._balance, 4),
+            )
+            self._history.append(tx)
+            if len(self._history) > MAX_HISTORY:
+                self._history = self._history[-MAX_HISTORY:]
+
+            action = "+" if delta >= 0 else ""
+            log.info("Credits %s%.2f (%s) solde=%.2f", action, delta, reason, self._balance)
+            self._save()
+            return self._balance
+
+    def _save(self) -> None:
+        try:
+            data = {
+                "balance":      round(self._balance, 4),
+                "total_earned": round(self._total_earned, 4),
+                "total_spent":  round(self._total_spent, 4),
+                "history":      [t.to_dict() for t in self._history],
+            }
+            CREDITS_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception as exc:
+            log.error("Impossible d'écrire credits.json : %s", exc)
+
+    def _load(self) -> None:
+        if not CREDITS_FILE.exists():
+            log.debug("credits.json introuvable — solde initialisé à 0")
+            return
+        try:
+            data = json.loads(CREDITS_FILE.read_text(encoding="utf-8"))
+            self._balance      = float(data.get("balance", 0.0))
+            self._total_earned = float(data.get("total_earned", 0.0))
+            self._total_spent  = float(data.get("total_spent", 0.0))
+            self._history      = [
+                Transaction.from_dict(t) for t in data.get("history", [])
+            ]
+            log.info("Crédits chargés : solde=%.2f, historique=%d tx",
+                     self._balance, len(self._history))
+        except Exception as exc:
+            log.error("Erreur lecture credits.json : %s", exc)

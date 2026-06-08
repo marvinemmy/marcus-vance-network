@@ -1,0 +1,44 @@
+[
+  {
+    "node_id": "TEST-001",
+    "host": "127.0.0.1",
+    "port": 9001,
+    "country": "France",
+    "flag": "FR",
+    "status": "unknown",
+    "last_seen": 1780841244.9324462,
+    "credits": 0,
+    "tasks_done": 0,
+    "uptime_hours": 0.0,
+    "address": "127.0.0.1:9001",
+    "is_alive": true
+  },
+  {
+    "node_id": "PEER-FR-001",
+    "host": "192.168.1.10",
+    "port": 9001,
+    "country": "France",
+    "flag": "FR",
+    "status": "unknown",
+    "last_seen": 1780841270.1328773,
+    "credits": 0,
+    "tasks_done": 0,
+    "uptime_hours": 0.0,
+    "address": "192.168.1.10:9001",
+    "is_alive": true
+  },
+  {
+    "node_id": "PEER-CA-001",
+    "host": "192.168.1.20",
+    "port": 9001,
+    "country": "Canada",
+    "flag": "CA",
+    "status": "unknown",
+    "last_seen": 1780841270.1348844,
+    "credits": 0,
+    "tasks_done": 0,
+    "uptime_hours": 0.0,
+    "address": "192.168.1.20:9001",
+    "is_alive": true
+  }
+]

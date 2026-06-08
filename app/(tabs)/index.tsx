@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native'
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, RefreshControl, FlatList } from 'react-native'
 import { router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
@@ -10,6 +10,7 @@ import { getStreak } from '../../lib/analytics'
 import OfflineBanner from '../../components/OfflineBanner'
 import Skeleton from '../../components/SkeletonLoader'
 import { getCached } from '../../lib/cache'
+import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 
 type Stats = {
   coursesStarted: number
@@ -32,6 +33,16 @@ type FeaturedCourse = {
   title: string
   category: string
   excerpt: string | null
+}
+
+type RecentPodcast = {
+  id: string
+  episode_title: string
+  series_title: string
+  episode_number: number
+  duration_sec: number | null
+  category: string
+  min_contribution?: number | null
 }
 
 function relativeTime(iso: string): string {
@@ -62,6 +73,7 @@ export default function HomeScreen() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [lastLesson, setLastLesson] = useState<LastLesson | null>(null)
   const [featuredCourses, setFeaturedCourses] = useState<FeaturedCourse[]>([])
+  const [recentPodcasts, setRecentPodcasts] = useState<RecentPodcast[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [streak, setStreak] = useState(0)
@@ -99,6 +111,9 @@ export default function HomeScreen() {
         setFeaturedCourses((data ?? []) as FeaturedCourse[])
       }
     } catch {}
+
+    // Recent podcasts from CDN
+    fetchPodcastCatalog().then(eps => setRecentPodcasts((eps as RecentPodcast[]).slice(0, 5))).catch(() => {})
 
     if (lastProgressRes.data?.lesson_id) {
       try {
@@ -284,6 +299,51 @@ export default function HomeScreen() {
           </View>
         )}
 
+        {/* Recent podcasts */}
+        {recentPodcasts.length > 0 && (
+          <View style={s.section}>
+            <View style={s.sectionRow}>
+              <Text style={s.sectionLabel}>DERNIERS ÉPISODES</Text>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/podcasts' as any)}>
+                <Text style={s.sectionMore}>Tout voir →</Text>
+              </TouchableOpacity>
+            </View>
+            <FlatList
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              data={recentPodcasts}
+              keyExtractor={ep => ep.id}
+              contentContainerStyle={{ gap: 10 }}
+              renderItem={({ item }) => {
+                const locked = (item.min_contribution ?? 0) > score
+                const catKey = item.category?.toLowerCase() ?? ''
+                const accent = CAT_COLORS_HOME[catKey] ?? colors.gold2
+                const initials = (item.series_title ?? 'MV').split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase()
+                const mins = item.duration_sec ? Math.floor(item.duration_sec / 60) : null
+                return (
+                  <TouchableOpacity
+                    style={[ph.card, { borderColor: locked ? colors.border : accent + '35' }]}
+                    onPress={() => {
+                      Haptics.selectionAsync()
+                      router.push({ pathname: '/podcast/[id]', params: { id: item.id, preview: locked ? '1' : '0', minContrib: (item.min_contribution ?? 0).toString() } } as any)
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <View style={[ph.artwork, { backgroundColor: locked ? colors.bg2 : accent + '18' }]}>
+                      <Text style={[ph.artworkText, { color: locked ? colors.dim : accent }]}>{initials}</Text>
+                      {locked && <Text style={ph.lockBadge}>🔒</Text>}
+                    </View>
+                    <Text style={ph.series} numberOfLines={1}>{item.series_title}</Text>
+                    <Text style={ph.title} numberOfLines={2}>{item.episode_title}</Text>
+                    <Text style={ph.meta}>Ép. {item.episode_number}{mins ? ` · ${mins} min` : ''}</Text>
+                    {locked && <Text style={ph.previewLabel}>▶ 2 min</Text>}
+                  </TouchableOpacity>
+                )
+              }}
+            />
+          </View>
+        )}
+
         {/* Quick links */}
         <View style={s.section}>
           <Text style={s.sectionLabel}>ACCÈS RAPIDE</Text>
@@ -349,6 +409,17 @@ const ss = StyleSheet.create({
   label: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1.5, color: colors.muted, textAlign: 'center', lineHeight: 14 },
 })
 
+const ph = StyleSheet.create({
+  card: { width: 148, backgroundColor: colors.bg1, borderWidth: 1, borderRadius: 14, padding: 12, gap: 5 },
+  artwork: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 4, position: 'relative' },
+  artworkText: { fontSize: 16, fontWeight: '900', letterSpacing: -0.5 },
+  lockBadge: { position: 'absolute', bottom: -4, right: -4, fontSize: 12 },
+  series: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 1.5, color: colors.muted },
+  title: { fontSize: 12, fontWeight: '800', color: colors.fg, letterSpacing: -0.2, lineHeight: 16 },
+  meta: { fontSize: 10, color: colors.dim },
+  previewLabel: { fontFamily: 'Courier New', fontSize: 7, color: colors.gold2, letterSpacing: 0.5 },
+})
+
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   skeletonWrap: { flex: 1, paddingHorizontal: 24, paddingTop: 36, gap: 10 },
@@ -385,7 +456,9 @@ const s = StyleSheet.create({
   contribHint: { fontSize: 12, color: colors.dim, lineHeight: 17 },
   statsRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
   section: { marginBottom: 28 },
-  sectionLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 14 },
+  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  sectionLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted },
+  sectionMore: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.gold2 },
   featuredCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   featuredAccent: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   featuredAccentIcon: { fontSize: 14 },

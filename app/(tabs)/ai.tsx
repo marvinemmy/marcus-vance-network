@@ -1,12 +1,55 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity,
-  FlatList, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
+  FlatList, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Animated,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
+import * as Speech from 'expo-speech'
+import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio'
 import { supabase } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
+
+const GROQ_API = 'https://api.groq.com/openai/v1'
+const GROQ_KEY = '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'
+
+async function getGroqReply(history: Array<{ role: string; content: string }>): Promise<string> {
+  const res = await fetch(`${GROQ_API}/chat/completions`, {
+    method: 'POST',
+    signal: AbortSignal.timeout(15000),
+    headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [
+        {
+          role: 'system',
+          content: `Tu es Marcus Intelligence, l'assistant IA de la plateforme Marcus Vance. Expert en business en ligne, marketing digital, funnels de vente, e-commerce, mindset entrepreneurial et création de contenu. Tu réponds TOUJOURS en français. Tes réponses sont concises (3-5 phrases max), directes et actionnables — jamais de listes à puces, jamais de markdown. Tu connais la plateforme : cours premium (Marketing, Funnels, Business, Content, Mindset), podcasts en séries thématiques, réseau P2P avec score 0-100% débloquant le contenu par paliers (25% Débutant, 50% Contributeur, 75% Actif, 100% Champion), téléchargement offline. Ne mentionne jamais que tu es basé sur un modèle tiers.`,
+        },
+        ...history,
+      ],
+      max_tokens: 350,
+      temperature: 0.72,
+    }),
+  })
+  if (!res.ok) throw new Error(`Groq ${res.status}`)
+  const data = await res.json()
+  return data.choices?.[0]?.message?.content?.trim() ?? ''
+}
+
+async function transcribeAudio(uri: string): Promise<string> {
+  const formData = new FormData()
+  formData.append('file', { uri, name: 'voice.m4a', type: 'audio/m4a' } as unknown as Blob)
+  formData.append('model', 'whisper-large-v3')
+  formData.append('language', 'fr')
+  formData.append('response_format', 'text')
+  const res = await fetch(`${GROQ_API}/audio/transcriptions`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${GROQ_KEY}` },
+    body: formData,
+  })
+  if (!res.ok) throw new Error(`Whisper ${res.status}`)
+  return (await res.text()).trim()
+}
 
 const APP_URL = process.env.EXPO_PUBLIC_APP_URL ?? 'https://marcusvance.com'
 
@@ -60,6 +103,28 @@ export default function AIScreen() {
   const [messages, setMessages] = useState<Message[]>([INITIAL_MESSAGE])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
+  const [voiceState, setVoiceState] = useState<'idle' | 'recording' | 'transcribing'>('idle')
+  const micPulse = useRef(new Animated.Value(1)).current
+  const permRef = useRef(false)
+  const voiceTriggerRef = useRef(false)
+  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
+
+  useEffect(() => {
+    requestRecordingPermissionsAsync().then(({ granted }) => { permRef.current = granted })
+    setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
+  }, [])
+
+  useEffect(() => {
+    if (voiceState === 'recording') {
+      Animated.loop(Animated.sequence([
+        Animated.timing(micPulse, { toValue: 1.2, duration: 500, useNativeDriver: true }),
+        Animated.timing(micPulse, { toValue: 1,   duration: 500, useNativeDriver: true }),
+      ])).start()
+    } else {
+      micPulse.stopAnimation()
+      Animated.timing(micPulse, { toValue: 1, duration: 150, useNativeDriver: true }).start()
+    }
+  }, [voiceState, micPulse])
   const [suggestions, setSuggestions] = useState<{ slug: string; title: string; reason: string }[]>([])
   const [loadingSuggestions, setLoadingSuggestions] = useState(true)
   const listRef = useRef<FlatList>(null)
@@ -132,9 +197,19 @@ export default function AIScreen() {
       } catch {}
 
       if (!reply) {
-        reply = getMarcusReply(content.trim())
+        try {
+          reply = await getGroqReply(
+            currentMessages.slice(-8).map(m => ({ role: m.role, content: m.content }))
+          )
+        } catch {}
       }
+
+      if (!reply) reply = getMarcusReply(content.trim())
       setMessages(prev => [...prev, { id: Date.now().toString() + 'a', role: 'assistant', content: reply, ts: Date.now() }])
+        if (voiceTriggerRef.current) {
+        voiceTriggerRef.current = false
+        Speech.speak(reply, { language: 'fr-FR', rate: 0.93, pitch: 1.0 })
+      }
     } catch {
       setMessages(prev => [...prev, {
         id: Date.now().toString() + 'e',
@@ -151,6 +226,43 @@ export default function AIScreen() {
   function sendMessage() {
     sendWithContent(input)
   }
+
+  const startVoice = useCallback(async () => {
+    if (voiceState !== 'idle' || loading) return
+    if (!permRef.current) {
+      const { granted } = await requestRecordingPermissionsAsync()
+      permRef.current = granted
+      if (!granted) { Alert.alert('Microphone', "Autorisation microphone requise."); return }
+    }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    try {
+      await recorder.prepareToRecordAsync()
+      recorder.record()
+      setVoiceState('recording')
+    } catch {}
+  }, [voiceState, loading, recorder])
+
+  const stopVoice = useCallback(async () => {
+    if (voiceState !== 'recording') return
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    setVoiceState('transcribing')
+    try {
+      await recorder.stop()
+      const uri = recorder.uri
+      if (!uri) { setVoiceState('idle'); return }
+      const text = await transcribeAudio(uri)
+      if (text) {
+        voiceTriggerRef.current = true
+        setVoiceState('idle')
+        sendWithContent(text)
+      } else {
+        setVoiceState('idle')
+      }
+    } catch {
+      setVoiceState('idle')
+    }
+  }, [voiceState, recorder, sendWithContent])
+
 
   const renderMessage = useCallback(({ item }: { item: Message }) => (
     <View style={[s.msgWrap, item.role === 'user' ? s.msgWrapUser : s.msgWrapAI]}>
@@ -258,6 +370,20 @@ export default function AIScreen() {
             blurOnSubmit
             onSubmitEditing={sendMessage}
           />
+          {/* Mic button — PTT voice input */}
+          <Animated.View style={{ transform: [{ scale: micPulse }] }}>
+            <TouchableOpacity
+              style={[s.micBtn, voiceState === 'recording' && s.micActive, voiceState === 'transcribing' && s.micWaiting]}
+              onPressIn={startVoice}
+              onPressOut={stopVoice}
+              disabled={loading}
+            >
+              {voiceState === 'transcribing'
+                ? <ActivityIndicator size="small" color={colors.gold2} />
+                : <Text style={s.micIcon}>{voiceState === 'recording' ? '●' : '🎙'}</Text>
+              }
+            </TouchableOpacity>
+          </Animated.View>
           <TouchableOpacity
             style={[s.sendBtn, (!input.trim() || loading) && s.sendDisabled]}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); sendMessage() }}
@@ -319,6 +445,15 @@ const s = StyleSheet.create({
   },
   sendDisabled: { opacity: 0.35 },
   sendIcon: { color: '#0A0A0A', fontSize: 20, fontWeight: '900' },
+  micBtn: {
+    width: 44, height: 44, borderRadius: 22,
+    borderWidth: 1.5, borderColor: 'rgba(196,150,58,0.4)',
+    backgroundColor: 'rgba(196,150,58,0.06)',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  micActive: { borderColor: '#FF4444', backgroundColor: 'rgba(255,68,68,0.12)' },
+  micWaiting: { borderColor: colors.gold2, backgroundColor: 'rgba(196,150,58,0.12)' },
+  micIcon: { fontSize: 18 },
 })
 
 const sc = StyleSheet.create({

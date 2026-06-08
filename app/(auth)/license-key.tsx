@@ -68,7 +68,7 @@ export default function LicenseKeyScreen() {
         license_key_id: lic.id,
         user_id: user.id,
         node_id: nid,
-        activated_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
       })
 
       await supabase.from('profiles').upsert({
@@ -80,6 +80,8 @@ export default function LicenseKeyScreen() {
       setNodeId(nid)
       setStatus('success')
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      // Refresh session so _layout.tsx re-evaluates auth state and navigates forward
+      setTimeout(() => supabase.auth.refreshSession(), 1500)
     } catch (e: any) {
       setStatus('error')
       setErrorMsg(e.message ?? 'Activation échouée. Réessayez.')

@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, TextInput,
-  StyleSheet, RefreshControl,
+  StyleSheet, RefreshControl, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -22,7 +22,7 @@ type Course = {
   title: string
   excerpt: string | null
   category: string
-  min_contribution: number | null
+  min_contribution?: number | null
 }
 
 const CATS = ['Tous', 'Marketing', 'Funnels', 'Business', 'Content', 'Mindset']
@@ -69,7 +69,7 @@ export default function CoursesScreen() {
       }
 
       const [coursesRes] = await Promise.all([
-        supabase.from('courses').select('id, slug, title, excerpt, category, min_contribution').order('title'),
+        supabase.from('courses').select('id, slug, title, excerpt, category').order('title'),
         refreshContrib(),
       ])
       if (coursesRes.error) {
@@ -116,12 +116,22 @@ export default function CoursesScreen() {
       <TouchableOpacity
         style={[s.card, locked && s.cardLocked]}
         onPress={() => {
-          if (!locked) {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-            router.push({ pathname: '/course/[slug]', params: { slug: item.slug } })
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+          if (locked) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+            Alert.alert(
+              'Contenu verrouillé',
+              `Ce cours nécessite un score de contribution P2P de ${item.min_contribution ?? 0}%.\n\nTon score actuel : ${contribScore}%\n\nContribue au réseau pour débloquer ce contenu.`,
+              [
+                { text: 'Fermer', style: 'cancel' },
+                { text: '⚡ Contribuer', onPress: () => router.push('/(tabs)/ai' as any) },
+              ]
+            )
+            return
           }
+          router.push({ pathname: '/course/[slug]', params: { slug: item.slug } })
         }}
-        activeOpacity={locked ? 1 : 0.85}
+        activeOpacity={0.85}
       >
         {/* Header coloré */}
         <View style={[s.cardTop, { borderLeftColor: accent, borderLeftWidth: 3 }]}>
@@ -129,7 +139,9 @@ export default function CoursesScreen() {
             <Text style={[s.catBadgeText, { color: catChip.text }]}>{item.category?.toUpperCase()}</Text>
           </View>
           {locked
-            ? <View style={s.lockPill}><Text style={s.lockPillText}>🔒 {item.min_contribution}%</Text></View>
+            ? <View style={s.lockPill}>
+                <Text style={s.lockPillText}>🔒 {item.min_contribution}% requis</Text>
+              </View>
             : <TouchableOpacity onPress={() => { Haptics.selectionAsync(); toggleFav(item.id) }} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                 <Text style={[s.favIcon, fav && s.favIconActive]}>{fav ? '♥' : '♡'}</Text>
               </TouchableOpacity>
@@ -139,17 +151,20 @@ export default function CoursesScreen() {
         {/* Contenu */}
         <View style={s.cardBody}>
           <Text style={[s.cardTitle, locked && s.lockedText]} numberOfLines={2}>{item.title}</Text>
-          {!locked && item.excerpt
-            ? <Text style={s.cardExcerpt} numberOfLines={2}>{item.excerpt}</Text>
+          {item.excerpt
+            ? <Text style={[s.cardExcerpt, locked && { opacity: 0.5 }]} numberOfLines={2}>{item.excerpt}</Text>
             : null
           }
-          {!locked && (
-            <View style={s.cardFooter}>
-              <View style={[s.startPill, { borderColor: accent + '60', backgroundColor: accent + '15' }]}>
-                <Text style={[s.startPillText, { color: accent }]}>Commencer →</Text>
-              </View>
-            </View>
-          )}
+          <View style={s.cardFooter}>
+            {locked
+              ? <View style={s.unlockHintRow}>
+                  <Text style={s.unlockHintText}>Appuie pour voir comment débloquer</Text>
+                </View>
+              : <View style={[s.startPill, { borderColor: accent + '60', backgroundColor: accent + '15' }]}>
+                  <Text style={[s.startPillText, { color: accent }]}>Commencer →</Text>
+                </View>
+            }
+          </View>
         </View>
       </TouchableOpacity>
     )
@@ -302,7 +317,7 @@ const s = StyleSheet.create({
     borderRadius: 18, borderWidth: 1, borderColor: colors.border,
     backgroundColor: colors.bg1, overflow: 'hidden',
   },
-  cardLocked: { opacity: 0.6 },
+  cardLocked: { opacity: 0.75 },
   cardTop: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 14, paddingVertical: 10,
@@ -320,6 +335,8 @@ const s = StyleSheet.create({
   lockedText: { color: colors.dim },
   cardExcerpt: { fontSize: 13, color: colors.muted, lineHeight: 19 },
   cardFooter: { marginTop: 4 },
+  unlockHintRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  unlockHintText: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2, letterSpacing: 0.5, opacity: 0.8 },
   startPill: {
     alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 7,
     borderRadius: 100, borderWidth: 1,

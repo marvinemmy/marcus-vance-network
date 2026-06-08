@@ -1,0 +1,10 @@
+{
+  "timestamp": "2026-06-07T14:08:02Z",
+  "node_id": "MVN-837517401766",
+  "status": "unreachable",
+  "peers_online": 0,
+  "my_credits": 0,
+  "tasks_processed": 0,
+  "uptime_hours": 0,
+  "error": "API locale inaccessible"
+}

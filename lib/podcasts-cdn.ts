@@ -19,15 +19,26 @@ export type CdnEpisode = {
 }
 
 let _cache: CdnEpisode[] | null = null
+let _lastFetchFailed = false
+
+export function podcastCdnFailed(): boolean {
+  return _lastFetchFailed
+}
 
 export async function fetchPodcastCatalog(): Promise<CdnEpisode[]> {
   if (_cache) return _cache
-  const res = await fetch(CDN_URL)
-  if (!res.ok) throw new Error(`CDN ${res.status}`)
-  const data: CdnEpisode[] = await res.json()
-  const withContrib = data.map(ep => ({ ...ep, min_contribution: null }))
-  _cache = withContrib
-  return withContrib
+  try {
+    const res = await fetch(CDN_URL)
+    if (!res.ok) throw new Error(`CDN ${res.status}`)
+    const data: CdnEpisode[] = await res.json()
+    if (!Array.isArray(data) || data.length === 0) throw new Error('empty catalog')
+    _cache = data
+    _lastFetchFailed = false
+    return data
+  } catch {
+    _lastFetchFailed = true
+    throw new Error('CDN_UNAVAILABLE')
+  }
 }
 
 export async function fetchPodcastById(id: string): Promise<CdnEpisode | null> {

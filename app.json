@@ -46,7 +46,7 @@
       [
         "expo-updates",
         {
-          "launchWaitMs": 2000
+          "launchWaitMs": 10000
         }
       ],
       [

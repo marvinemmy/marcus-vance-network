@@ -1,0 +1,28 @@
+{
+  "balance": 21.5,
+  "total_earned": 21.5,
+  "total_spent": 0.0,
+  "history": [
+    {
+      "ts": 1780841244.2713544,
+      "type": "earn",
+      "amount": 10,
+      "reason": "Tâche complétée id=test-001",
+      "balance_after": 10.0
+    },
+    {
+      "ts": 1780841270.1368935,
+      "type": "earn",
+      "amount": 10,
+      "reason": "Tâche complétée id=seed",
+      "balance_after": 20.0
+    },
+    {
+      "ts": 1780841270.1429167,
+      "type": "earn",
+      "amount": 1.5,
+      "reason": "Bande passante 1.500 Go",
+      "balance_after": 21.5
+    }
+  ]
+}

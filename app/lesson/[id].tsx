@@ -11,8 +11,7 @@ type Lesson = {
   id: string
   title: string
   content: string | null
-  duration_min: number | null
-  video_url: string | null
+  lesson_type: string | null
   sort_order: number
 }
 
@@ -118,7 +117,7 @@ export default function LessonScreen() {
   useEffect(() => {
     async function load() {
       const [lessonRes, { data: { user } }] = await Promise.all([
-        supabase.from('lessons').select('id, title, content, duration_min, video_url, sort_order').eq('id', id).single(),
+        supabase.from('lessons').select('id, title, content, sort_order, lesson_type').eq('id', id).single(),
         supabase.auth.getUser(),
       ])
       setLesson(lessonRes.data)
@@ -205,16 +204,6 @@ export default function LessonScreen() {
         <View style={s.hero}>
           <Text style={s.title}>{lesson.title}</Text>
           <View style={s.metaRow}>
-            {lesson.duration_min ? (
-              <View style={s.metaChip}>
-                <Text style={s.metaChipText}>{lesson.duration_min} min</Text>
-              </View>
-            ) : null}
-            {lesson.video_url ? (
-              <View style={[s.metaChip, s.videoChip]}>
-                <Text style={[s.metaChipText, s.videoChipText]}>▶ Vidéo</Text>
-              </View>
-            ) : null}
             {lesson.content ? (
               <View style={s.metaChip}>
                 <Text style={s.metaChipText}>📄 Texte</Text>
@@ -248,22 +237,17 @@ export default function LessonScreen() {
                   <Text style={r.bulletText}>{block.text}</Text>
                 </View>
               )
-              return <RichText key={i} segments={block.segments} />
+              if (block.type === 'paragraph') return <RichText key={i} segments={block.segments} />
+              return null
             })}
           </View>
         ) : (
           <View style={s.noContent}>
             <EmptyState
-              icon={lesson.video_url ? '▶' : '📄'}
-              title={lesson.video_url ? 'Vidéo disponible' : 'Contenu à venir'}
-              subtitle={
-                lesson.video_url
-                  ? 'Cette leçon contient une vidéo. Ouvrez-la depuis la plateforme web pour visionner.'
-                  : 'Le contenu de cette leçon sera disponible prochainement.'
-              }
-              variant={lesson.video_url ? 'default' : 'empty'}
-              actionLabel={lesson.video_url ? 'Marquer terminé' : undefined}
-              onAction={lesson.video_url ? toggleComplete : undefined}
+              icon="📄"
+              title="Contenu à venir"
+              subtitle="Le contenu de cette leçon sera disponible prochainement."
+              variant="empty"
             />
           </View>
         )}

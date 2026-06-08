@@ -10,9 +10,8 @@ type Lesson = {
   id: string
   title: string
   sort_order: number
-  video_url: string | null
+  lesson_type: string | null
   content: string | null
-  duration_min: number | null
 }
 
 type Section = {
@@ -45,7 +44,7 @@ export default function CourseDetailScreen() {
   const load = useCallback(async () => {
     const [courseRes, { data: { user } }] = await Promise.all([
       supabase.from('courses')
-        .select('id, slug, title, excerpt, category, course_sections(id, title, sort_order, lessons(id, title, sort_order, video_url, content, duration_min))')
+        .select('id, slug, title, excerpt, category, course_sections(id, title, sort_order, lessons(id, title, sort_order, lesson_type, content))')
         .eq('slug', slug).single(),
       supabase.auth.getUser(),
     ])
@@ -166,7 +165,7 @@ export default function CourseDetailScreen() {
     if (!next) return
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     setExpandedSections(prev => new Set([...prev, next.sectionId]))
-    if (next.lesson.content || next.lesson.video_url) {
+    if (next.lesson.content) {
       router.push({ pathname: '/lesson/[id]', params: { id: next.lesson.id } })
     } else {
       toggleLesson(next.lesson.id)
@@ -198,9 +197,8 @@ export default function CourseDetailScreen() {
   const totalLessons = course.course_sections.reduce((n, sec) => n + sec.lessons.length, 0)
   const completedLessons = Object.keys(progress).length
   const progressPct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0
-  const totalMinutes = course.course_sections.reduce((n, sec) => n + sec.lessons.reduce((m, l) => m + (l.duration_min ?? 0), 0), 0)
-  const remainingMinutes = course.course_sections.reduce((n, sec) =>
-    n + sec.lessons.filter(l => !progress[l.id]).reduce((m, l) => m + (l.duration_min ?? 0), 0), 0)
+  const totalMinutes = 0
+  const remainingMinutes = 0
   const allExpanded = expandedSections.size === course.course_sections.length
   const nextLesson = getNextLesson()
 
@@ -298,9 +296,6 @@ export default function CourseDetailScreen() {
                   </View>
                   <View style={s.sectionMetaRow}>
                     <Text style={s.sectionMeta}>{sectionDone}/{section.lessons.length} leçons</Text>
-                    {section.lessons.reduce((m, l) => m + (l.duration_min ?? 0), 0) > 0 && (
-                      <Text style={s.sectionMeta}>· {section.lessons.reduce((m, l) => m + (l.duration_min ?? 0), 0)} min</Text>
-                    )}
                     {sectionPct > 0 && sectionPct < 100 && (
                       <Text style={[s.sectionMeta, { color: colors.gold2 }]}>· {sectionPct}%</Text>
                     )}
@@ -320,7 +315,7 @@ export default function CourseDetailScreen() {
                       idx === section.lessons.length - 1 && s.lessonLast,
                       isNext && s.lessonNext,
                     ]}
-                    onPress={() => lesson.content || lesson.video_url
+                    onPress={() => lesson.content
                       ? router.push({ pathname: '/lesson/[id]', params: { id: lesson.id } })
                       : toggleLesson(lesson.id)
                     }
@@ -336,13 +331,11 @@ export default function CourseDetailScreen() {
                     <View style={s.lessonBody}>
                       <Text style={[s.lessonTitle, done && s.lessonTitleDone]}>{lesson.title}</Text>
                       <View style={s.lessonMetaRow}>
-                        {lesson.duration_min ? <Text style={s.lessonMeta}>{lesson.duration_min} min</Text> : null}
-                        {lesson.video_url ? <Text style={s.videoTag}>▶ Vidéo</Text> : null}
                         {lesson.content ? <Text style={s.contentTag}>📄 Texte</Text> : null}
                         {isNext ? <Text style={s.nextTag}>SUIVANTE</Text> : null}
                       </View>
                     </View>
-                    {(lesson.content || lesson.video_url) && <Text style={s.lessonArrow}>→</Text>}
+                    {lesson.content && <Text style={s.lessonArrow}>→</Text>}
                   </TouchableOpacity>
                 )
               })}

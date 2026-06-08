@@ -39,7 +39,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const [playbackRate, setPlaybackRateState] = useState(1)
   const [error, setError] = useState<string | null>(null)
 
-  const player = useExpoPlayer(null, { shouldPlay: false })
+  const player = useExpoPlayer(null)
   const status = useAudioPlayerStatus(player)
 
   const play = useCallback(async (newTrack: Track) => {

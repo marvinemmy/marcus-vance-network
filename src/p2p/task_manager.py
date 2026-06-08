@@ -1,0 +1,234 @@
+"""
+task_manager.py — File de tâches distribuées du réseau P2P.
+
+Améliorations v2 :
+  - Pool de workers (NUM_WORKERS threads parallèles)
+  - Timeout par tâche (TASK_TIMEOUT secondes)
+  - Retry automatique sur échec (MAX_RETRIES fois)
+  - Nettoyage automatique de l'historique (MAX_HISTORY tâches)
+"""
+
+import uuid
+import time
+import threading
+import concurrent.futures
+from dataclasses import dataclass, field, asdict
+from typing import Optional, Callable
+
+from logger import get_logger
+from config import LOG_FILE
+
+log = get_logger("p2p.tasks", LOG_FILE)
+
+NUM_WORKERS  = 4     # threads de traitement parallèles
+TASK_TIMEOUT = 60    # secondes max par tâche
+MAX_RETRIES  = 2     # tentatives supplémentaires avant abandon
+MAX_HISTORY  = 500   # tâches conservées en mémoire
+
+# ── Statuts possibles ─────────────────────────────────────────────────────
+STATUS_PENDING    = "pending"
+STATUS_PROCESSING = "processing"
+STATUS_DONE       = "done"
+STATUS_FAILED     = "failed"
+
+
+# ── Modèle d'une tâche ────────────────────────────────────────────────────
+
+@dataclass
+class Task:
+    task_id:    str   = field(default_factory=lambda: uuid.uuid4().hex[:16])
+    type:       str   = "generic"
+    payload:    dict  = field(default_factory=dict)
+    status:     str   = STATUS_PENDING
+    submitted_at: float = field(default_factory=time.time)
+    started_at:   Optional[float] = None
+    finished_at:  Optional[float] = None
+    result:     Optional[dict] = None
+    error:      Optional[str]  = None
+    retry_count: int = 0
+
+    @property
+    def duration_sec(self) -> Optional[float]:
+        if self.started_at and self.finished_at:
+            return round(self.finished_at - self.started_at, 3)
+        return None
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        d["duration_sec"] = self.duration_sec
+        return d
+
+
+# ── Gestionnaire de tâches ────────────────────────────────────────────────
+
+class TaskManager:
+    """
+    File FIFO de tâches avec pool de workers parallèles.
+    Appelle `on_complete(task, credits_earned)` une fois la tâche finie.
+    """
+
+    def __init__(self, on_complete: Optional[Callable[[Task, float], None]] = None) -> None:
+        self._tasks: dict[str, Task] = {}
+        self._queue: list[str]       = []   # FIFO d'IDs en attente
+        self._lock  = threading.RLock()
+        self._cond  = threading.Condition(self._lock)
+        self._stop  = threading.Event()
+        self._on_complete = on_complete
+
+        # Pool de workers
+        self._workers: list[threading.Thread] = []
+        for i in range(NUM_WORKERS):
+            t = threading.Thread(
+                target=self._worker_loop, daemon=True, name=f"task-worker-{i}"
+            )
+            t.start()
+            self._workers.append(t)
+
+    # ── API publique ──────────────────────────────────────────────────────
+
+    def submit(self, task_type: str = "generic", payload: dict | None = None) -> Task:
+        task = Task(type=task_type, payload=payload or {})
+        with self._cond:
+            self._tasks[task.task_id] = task
+            self._queue.append(task.task_id)
+            self._cond.notify()
+        log.info("Tâche soumise : %s (type=%s)", task.task_id, task_type)
+        self._maybe_cleanup()
+        return task
+
+    def get_task(self, task_id: str) -> Optional[Task]:
+        with self._lock:
+            return self._tasks.get(task_id)
+
+    def all_tasks(self, limit: int = 100) -> list[Task]:
+        with self._lock:
+            tasks = list(self._tasks.values())
+        tasks.sort(key=lambda t: t.submitted_at, reverse=True)
+        return tasks[:limit]
+
+    def stats(self) -> dict:
+        with self._lock:
+            all_t = list(self._tasks.values())
+        return {
+            "tasks_completed":  sum(1 for t in all_t if t.status == STATUS_DONE),
+            "tasks_pending":    sum(1 for t in all_t if t.status == STATUS_PENDING),
+            "tasks_processing": sum(1 for t in all_t if t.status == STATUS_PROCESSING),
+            "tasks_failed":     sum(1 for t in all_t if t.status == STATUS_FAILED),
+            "total_tasks":      len(all_t),
+            "workers":          NUM_WORKERS,
+        }
+
+    def stop(self) -> None:
+        self._stop.set()
+        with self._cond:
+            self._cond.notify_all()
+
+    # ── Worker pool ───────────────────────────────────────────────────────
+
+    def _worker_loop(self) -> None:
+        while not self._stop.is_set():
+            with self._cond:
+                while not self._queue and not self._stop.is_set():
+                    self._cond.wait(timeout=5)
+                if self._stop.is_set():
+                    break
+                task_id = self._queue.pop(0)
+                task    = self._tasks.get(task_id)
+
+            if task is None:
+                continue
+            self._process(task)
+
+    def _process(self, task: Task) -> None:
+        task.status     = STATUS_PROCESSING
+        task.started_at = time.time()
+        log.info("Traitement tâche %s (type=%s, tentative=%d)",
+                 task.task_id, task.type, task.retry_count + 1)
+
+        credits_earned = 0.0
+        try:
+            # Exécution avec timeout dans un thread dédié
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as ex:
+                future = ex.submit(self._execute, task)
+                try:
+                    result, credits_earned = future.result(timeout=TASK_TIMEOUT)
+                except concurrent.futures.TimeoutError:
+                    future.cancel()
+                    raise TimeoutError(f"Timeout après {TASK_TIMEOUT}s")
+
+            task.result      = result
+            task.status      = STATUS_DONE
+            task.finished_at = time.time()
+            log.info("Tâche %s terminée en %.2fs — crédits=%.2f",
+                     task.task_id, task.duration_sec, credits_earned)
+
+        except Exception as exc:
+            task.error = str(exc)
+            if task.retry_count < MAX_RETRIES:
+                task.retry_count += 1
+                task.status       = STATUS_PENDING
+                task.started_at   = None
+                task.finished_at  = None
+                task.error        = None
+                log.warning("Tâche %s échouée, retry %d/%d : %s",
+                            task.task_id, task.retry_count, MAX_RETRIES, exc)
+                with self._cond:
+                    self._queue.append(task.task_id)
+                    self._cond.notify()
+                return
+            else:
+                task.status      = STATUS_FAILED
+                task.finished_at = time.time()
+                log.error("Tâche %s ABANDONNÉE après %d tentatives : %s",
+                          task.task_id, task.retry_count + 1, exc)
+
+        if self._on_complete:
+            try:
+                self._on_complete(task, credits_earned)
+            except Exception as exc:
+                log.warning("Callback on_complete échoué : %s", exc)
+
+    def _execute(self, task: Task) -> tuple[dict, float]:
+        """
+        Exécution de la tâche (simulation).
+        En production, appelle le moteur ML/transcription/bande-passante réel.
+        """
+        ttype   = task.type
+        payload = task.payload
+
+        if ttype == "inference":
+            duration_ms = float(payload.get("max_tokens", 256)) * 0.05
+            time.sleep(min(duration_ms / 1000, 5))
+            credits = (duration_ms / 60000) * 2.5
+            return {"status": "ok", "output": "inference_result_placeholder"}, credits
+
+        if ttype == "bandwidth":
+            gb = float(payload.get("gb", 0.01))
+            time.sleep(0.1)
+            return {"status": "ok", "bytes_served": int(gb * 1e9)}, gb * 1.0
+
+        if ttype == "transcription":
+            duration_sec = float(payload.get("duration_sec", 60))
+            time.sleep(min(duration_sec * 0.01, 3))
+            credits = (duration_sec / 60) * 2.5
+            return {"status": "ok", "text": "[transcription simulée]"}, credits
+
+        time.sleep(0.2)
+        return {"status": "ok", "type": ttype}, 10.0
+
+    # ── Nettoyage de l'historique ─────────────────────────────────────────
+
+    def _maybe_cleanup(self) -> None:
+        """Retire les tâches terminées les plus anciennes si > MAX_HISTORY."""
+        with self._lock:
+            if len(self._tasks) <= MAX_HISTORY:
+                return
+            finished = sorted(
+                [t for t in self._tasks.values()
+                 if t.status in (STATUS_DONE, STATUS_FAILED)],
+                key=lambda t: t.finished_at or 0,
+            )
+            to_remove = len(self._tasks) - MAX_HISTORY
+            for task in finished[:to_remove]:
+                del self._tasks[task.task_id]
+        log.debug("Nettoyage historique : %d tâches retirées", to_remove)
