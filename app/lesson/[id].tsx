@@ -125,11 +125,12 @@ function RichText({ segments }: { segments: Segment[] }) {
 }
 
 export default function LessonScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, courseSlug } = useLocalSearchParams<{ id: string; courseSlug?: string }>()
   const [lesson, setLesson] = useState<Lesson | null>(null)
   const [loading, setLoading] = useState(true)
   const [completed, setCompleted] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
+  const [nextLesson, setNextLesson] = useState<{ id: string; title: string } | null>(null)
   const celebScale = useRef(new Animated.Value(1)).current
   const celebOpacity = useRef(new Animated.Value(0)).current
 
@@ -145,11 +146,35 @@ export default function LessonScreen() {
         const { data: prog } = await supabase
           .from('lesson_progress').select('lesson_id').eq('user_id', user.id).eq('lesson_id', id).single()
         setCompleted(!!prog)
+
+        // Fetch next lesson from same course
+        if (courseSlug && lessonRes.data) {
+          try {
+            const { data: courseData } = await supabase
+              .from('courses')
+              .select('course_sections(sort_order, lessons(id, title, sort_order, content))')
+              .eq('slug', courseSlug)
+              .single()
+            if (courseData) {
+              const allLessons = (courseData.course_sections as any[])
+                .sort((a, b) => a.sort_order - b.sort_order)
+                .flatMap((sec: any) =>
+                  (sec.lessons as any[])
+                    .filter(l => l.content)
+                    .sort((a, b) => a.sort_order - b.sort_order)
+                )
+              const idx = allLessons.findIndex(l => l.id === id)
+              if (idx !== -1 && idx < allLessons.length - 1) {
+                setNextLesson({ id: allLessons[idx + 1].id, title: allLessons[idx + 1].title })
+              }
+            }
+          } catch {}
+        }
       }
       setLoading(false)
     }
     load()
-  }, [id])
+  }, [id, courseSlug])
 
   async function toggleComplete() {
     if (!userId || !lesson) return
@@ -315,6 +340,26 @@ export default function LessonScreen() {
             </Text>
           </TouchableOpacity>
         )}
+
+        {/* Leçon suivante — affiché après complétion */}
+        {completed && nextLesson && (
+          <TouchableOpacity
+            style={s.nextLessonBtn}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+              router.replace({ pathname: '/lesson/[id]', params: { id: nextLesson.id, courseSlug: courseSlug ?? '' } })
+            }}
+            activeOpacity={0.85}
+          >
+            <View style={s.nextLessonInner}>
+              <View style={s.nextLessonLeft}>
+                <Text style={s.nextLessonLabel}>LEÇON SUIVANTE</Text>
+                <Text style={s.nextLessonTitle} numberOfLines={2}>{nextLesson.title}</Text>
+              </View>
+              <Text style={s.nextLessonArrow}>→</Text>
+            </View>
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </SafeAreaView>
   )
@@ -372,11 +417,24 @@ const s = StyleSheet.create({
   noContent: { flex: 1 },
 
   completeCta: {
-    margin: 24, padding: 18, borderRadius: 14,
+    margin: 24, marginBottom: 12, padding: 18, borderRadius: 14,
     borderWidth: 1, borderColor: colors.border,
     backgroundColor: colors.bg1, alignItems: 'center',
   },
   completeCtaDone: { borderColor: 'rgba(196,150,58,0.3)', backgroundColor: 'rgba(196,150,58,0.06)' },
   completeCtaText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted, textAlign: 'center' },
   completeCtaTextDone: { color: colors.gold2 },
+  nextLessonBtn: {
+    marginHorizontal: 24, marginBottom: 32,
+    borderRadius: 16, backgroundColor: colors.gold,
+    overflow: 'hidden',
+  },
+  nextLessonInner: {
+    flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: 20, paddingVertical: 18, gap: 14,
+  },
+  nextLessonLeft: { flex: 1 },
+  nextLessonLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: '#0A0A0A', opacity: 0.6, marginBottom: 4 },
+  nextLessonTitle: { fontSize: 15, fontWeight: '800', color: '#0A0A0A', letterSpacing: -0.3 },
+  nextLessonArrow: { fontSize: 20, color: '#0A0A0A', fontWeight: '900' },
 })

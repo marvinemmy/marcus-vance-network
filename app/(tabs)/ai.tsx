@@ -4,6 +4,7 @@ import {
   FlatList, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Animated,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as Speech from 'expo-speech'
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio'
@@ -11,7 +12,7 @@ import { supabase } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
 
 const GROQ_API = 'https://api.groq.com/openai/v1'
-const GROQ_KEY = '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'
+const GROQ_KEY = process.env.EXPO_PUBLIC_GROQ_KEY ?? ''
 
 async function getGroqReply(history: Array<{ role: string; content: string }>): Promise<string> {
   const res = await fetch(`${GROQ_API}/chat/completions`, {
@@ -307,11 +308,19 @@ export default function AIScreen() {
             keyExtractor={item => item.slug}
             contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
             renderItem={({ item, index }) => (
-              <View style={sc.chip}>
+              <TouchableOpacity
+                style={sc.chip}
+                onPress={() => {
+                  Haptics.selectionAsync()
+                  router.push({ pathname: '/course/[slug]', params: { slug: item.slug } })
+                }}
+                activeOpacity={0.8}
+              >
                 <Text style={sc.chipNum}>{String(index + 1).padStart(2, '0')}</Text>
                 <Text style={sc.chipTitle} numberOfLines={2}>{item.title}</Text>
                 {item.reason ? <Text style={sc.chipReason} numberOfLines={1}>{item.reason}</Text> : null}
-              </View>
+                <Text style={sc.chipArrow}>→</Text>
+              </TouchableOpacity>
             )}
           />
         </View>
@@ -457,8 +466,9 @@ const s = StyleSheet.create({
 })
 
 const sc = StyleSheet.create({
-  chip: { width: 160, backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, gap: 4 },
+  chip: { width: 160, backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(167,139,250,0.2)', borderRadius: 10, padding: 12, gap: 4 },
   chipNum: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, letterSpacing: 1 },
   chipTitle: { fontSize: 13, fontWeight: '700', color: colors.fg, lineHeight: 17 },
   chipReason: { fontSize: 11, color: colors.dim, lineHeight: 15 },
+  chipArrow: { fontSize: 11, color: colors.gold2, marginTop: 2 },
 })

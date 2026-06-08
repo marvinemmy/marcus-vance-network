@@ -166,7 +166,7 @@ export default function CourseDetailScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     setExpandedSections(prev => new Set([...prev, next.sectionId]))
     if (next.lesson.content) {
-      router.push({ pathname: '/lesson/[id]', params: { id: next.lesson.id } })
+      router.push({ pathname: '/lesson/[id]', params: { id: next.lesson.id, courseSlug: slug } })
     } else {
       toggleLesson(next.lesson.id)
     }
@@ -316,7 +316,7 @@ export default function CourseDetailScreen() {
                       isNext && s.lessonNext,
                     ]}
                     onPress={() => lesson.content
-                      ? router.push({ pathname: '/lesson/[id]', params: { id: lesson.id } })
+                      ? router.push({ pathname: '/lesson/[id]', params: { id: lesson.id, courseSlug: slug } })
                       : toggleLesson(lesson.id)
                     }
                     activeOpacity={0.7}

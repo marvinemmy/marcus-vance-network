@@ -1,136 +1,52 @@
-name: Marcus App CI
+﻿name: Build Android APK
 
 on:
   push:
     branches: [main, master]
   workflow_dispatch:
-    inputs:
-      build_apk:
-        description: 'Build new APK'
-        type: boolean
-        default: false
-
-permissions:
-  contents: write
 
 jobs:
-  # ── OTA — chaque push JS (~2 min) ────────────────────────────────────────
-  ota-update:
-    name: Publish OTA Update
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: npm
-      - run: npm ci --legacy-peer-deps
-      - name: Publish OTA
-        run: npx eas-cli update --channel production --message "${{ github.event.head_commit.message || 'CI update' }}" --non-interactive --environment production
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
-          EXPO_PUBLIC_APP_URL: https://marcusvance.com
+          cache: 'npm'
 
-  # ── APK BUILD — manuel, pour changements natifs (~10 min) ───────────────
-  build-apk:
-    name: Build Android APK
-    runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' && inputs.build_apk == true
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
-          node-version: '20'
-          cache: npm
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
           java-version: '17'
+          distribution: 'temurin'
 
-      - name: Cache node_modules
-        uses: actions/cache@v4
-        id: node-cache
-        with:
-          path: node_modules
-          key: node-${{ hashFiles('package-lock.json') }}
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Install dependencies
-        if: steps.node-cache.outputs.cache-hit != 'true'
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
-      - name: Cache NDK
-        id: ndk-cache
-        uses: actions/cache@v4
-        with:
-          path: /usr/local/lib/android/sdk/ndk/27.1.12297006
-          key: ndk-27.1.12297006
-
-      - name: Install NDK
-        if: steps.ndk-cache.outputs.cache-hit != 'true'
-        run: echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.1.12297006"
-
-      # expo prebuild génère android/ proprement (comme EAS le fait)
-      - name: Run expo prebuild
-        run: npx expo prebuild --platform android --clean --no-install
+      - name: Run Expo prebuild
+        run: npx expo prebuild --platform android --clean
         env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_API_URL: http://34.9.153.144
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
 
-      # Architecture unique pour APK plus léger et build plus rapide
-      - name: Set single architecture
-        run: printf "\nreactNativeArchitectures=arm64-v8a\n" >> android/gradle.properties
-
-      # Force le bundling JS même en debug (ajoute debuggableVariants = [] dans react{})
-      - name: Enable JS bundle in debug builds
-        run: sed -i '/react {/a\    debuggableVariants = []' android/app/build.gradle
-
-      - name: Cache Gradle
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: gradle-
-
-      - name: Build APK
-        env:
-          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
-          EXPO_PUBLIC_APP_URL: https://marcusvance.com
+      - name: Build debug APK
         run: |
-          chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug \
-            -PreactNativeArchitectures=arm64-v8a \
-            --max-workers 2 \
-            --no-daemon
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+        env:
+          JAVA_OPTS: "-Xmx3g"
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2 -Dkotlin.compiler.execution.strategy=in-process"
 
-      - name: Rename APK
-        run: mv android/app/build/outputs/apk/debug/app-debug.apk android/app/build/outputs/apk/debug/marcus-vance.apk
-
-      - name: Upload artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: marcus-vance-build-${{ github.run_number }}
-          path: android/app/build/outputs/apk/debug/marcus-vance.apk
+          name: marcus-vance-debug-${{ github.run_number }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
-
-      - name: GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: "Marcus Android APK #${{ github.run_number }}"
-          body: |
-            ## Marcus Android APK — Build ${{ github.run_number }}
-            Télécharge `marcus-vance.apk` et installe sur Android.
-          files: android/app/build/outputs/apk/debug/marcus-vance.apk
-          make_latest: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

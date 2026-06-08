@@ -16,6 +16,8 @@ type Stats = {
   coursesStarted: number
   lessonsCompleted: number
   episodesDownloaded: number
+  totalCourses: number
+  totalPodcasts: number
 }
 
 type LastLesson = {
@@ -98,7 +100,19 @@ export default function HomeScreen() {
     if (profileRes.data?.first_name) setFirstName(profileRes.data.first_name)
     else if (user.email) setFirstName(user.email.split('@')[0])
 
-    setStats({ coursesStarted: 0, lessonsCompleted: progressRes.count ?? 0, episodesDownloaded: 0 })
+    const [coursesCountRes, podcastsCountRes] = await Promise.all([
+      supabase.from('courses').select('id', { count: 'exact', head: true }),
+      Promise.resolve(null),
+    ])
+    const totalCourses = coursesCountRes.count ?? 0
+
+    setStats({
+      coursesStarted: 0,
+      lessonsCompleted: progressRes.count ?? 0,
+      episodesDownloaded: 0,
+      totalCourses,
+      totalPodcasts: 0,
+    })
     refreshContrib()
 
     // Featured courses from cache or Supabase
@@ -113,7 +127,10 @@ export default function HomeScreen() {
     } catch {}
 
     // Recent podcasts from CDN
-    fetchPodcastCatalog().then(eps => setRecentPodcasts((eps as RecentPodcast[]).slice(0, 5))).catch(() => {})
+    fetchPodcastCatalog().then(eps => {
+      setRecentPodcasts((eps as RecentPodcast[]).slice(0, 5))
+      setStats(prev => prev ? { ...prev, totalPodcasts: eps.length } : prev)
+    }).catch(() => {})
 
     if (lastProgressRes.data?.lesson_id) {
       try {
@@ -251,7 +268,7 @@ export default function HomeScreen() {
           <View style={s.statsRow}>
             <StatCard
               value={stats.lessonsCompleted > 0 ? stats.lessonsCompleted.toString() : '—'}
-              label="Leçons\ncompletées"
+              label="Leçons\nterminées"
               icon="✓"
             />
             <StatCard
@@ -261,9 +278,9 @@ export default function HomeScreen() {
               accent={streak >= 7 ? colors.gold2 : undefined}
             />
             <StatCard
-              value={score > 0 ? `${score}%` : '—'}
-              label="Contribution\nréseau"
-              icon="⬡"
+              value={stats.totalCourses > 0 ? `${stats.totalCourses}` : '—'}
+              label="Cours\ndisponibles"
+              icon="▶"
             />
           </View>
         )}
@@ -374,8 +391,8 @@ export default function HomeScreen() {
           <Text style={s.sectionLabel}>LA PLATEFORME</Text>
           <View style={s.featuresCard}>
             {[
-              { icon: '▶', text: '1000+ cours dans toutes les disciplines' },
-              { icon: '◉', text: 'Podcasts — stream ou écoute offline' },
+              { icon: '▶', text: stats && stats.totalCourses > 0 ? `${stats.totalCourses} cours dans toutes les disciplines` : 'Cours dans toutes les disciplines' },
+              { icon: '◉', text: stats && stats.totalPodcasts > 0 ? `${stats.totalPodcasts} épisodes — stream ou offline` : 'Podcasts — stream ou écoute offline' },
               { icon: '↓', text: 'Téléchargement pour écouter sans connexion' },
               { icon: '⬡', text: 'Contenu débloqué selon contribution P2P' },
               { icon: '↻', text: 'Mises à jour automatiques' },

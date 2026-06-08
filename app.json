@@ -43,12 +43,7 @@
           "photosPermission": "Accès à vos photos pour choisir une photo de profil."
         }
       ],
-      [
-        "expo-updates",
-        {
-          "launchWaitMs": 10000
-        }
-      ],
+      "expo-updates",
       [
         "expo-build-properties",
         {
@@ -60,8 +55,8 @@
       "expo-audio"
     ],
     "updates": {
-      "url": "https://u.expo.dev/b0db1ba4-a2d8-4b30-b8bb-9a5c27425ad3",
-      "checkAutomatically": "ON_LOAD"
+      "enabled": false,
+      "checkAutomatically": "NEVER"
     },
     "runtimeVersion": {
       "policy": "appVersion"

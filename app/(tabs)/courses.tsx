@@ -23,6 +23,8 @@ type Course = {
   excerpt: string | null
   category: string
   min_contribution?: number | null
+  lesson_count?: number
+  completed_count?: number
 }
 
 const CATS = ['Tous', 'Marketing', 'Funnels', 'Business', 'Content', 'Mindset']
@@ -68,15 +70,35 @@ export default function CoursesScreen() {
         if (cached) { setCourses(cached); setLoading(false); hadCache = true }
       }
 
-      const [coursesRes] = await Promise.all([
+      const { data: { user } } = await supabase.auth.getUser()
+
+      const [coursesRes, sectionsRes, progressRes] = await Promise.all([
         supabase.from('courses').select('id, slug, title, excerpt, category').order('title'),
+        supabase.from('course_sections').select('course_id, lessons(id)'),
+        user
+          ? supabase.from('lesson_progress').select('lesson_id').eq('user_id', user.id)
+          : Promise.resolve({ data: [] }),
         refreshContrib(),
       ])
       if (coursesRes.error) {
         if (!hadCache) setFetchError(true)
         return
       }
-      const data = coursesRes.data ?? []
+
+      const completedIds = new Set((progressRes.data ?? []).map((p: any) => p.lesson_id))
+      const lessonCountByCourse: Record<string, number> = {}
+      const completedCountByCourse: Record<string, number> = {};
+      (sectionsRes.data ?? []).forEach((sec: any) => {
+        const lessons: any[] = sec.lessons ?? []
+        lessonCountByCourse[sec.course_id] = (lessonCountByCourse[sec.course_id] ?? 0) + lessons.length
+        completedCountByCourse[sec.course_id] = (completedCountByCourse[sec.course_id] ?? 0) + lessons.filter((l: any) => completedIds.has(l.id)).length
+      })
+
+      const data = (coursesRes.data ?? []).map(c => ({
+        ...c,
+        lesson_count: lessonCountByCourse[c.id] ?? 0,
+        completed_count: completedCountByCourse[c.id] ?? 0,
+      }))
       setCourses(data)
       await setCached('courses_list', data)
     } catch {
@@ -155,13 +177,32 @@ export default function CoursesScreen() {
             ? <Text style={[s.cardExcerpt, locked && { opacity: 0.5 }]} numberOfLines={2}>{item.excerpt}</Text>
             : null
           }
+          {/* Barre de progression */}
+          {!locked && (item.lesson_count ?? 0) > 0 && (
+            <View style={s.progressWrap}>
+              <View style={s.progressTrack}>
+                <View style={[s.progressFill, {
+                  width: `${Math.round(((item.completed_count ?? 0) / (item.lesson_count ?? 1)) * 100)}%` as any,
+                  backgroundColor: accent,
+                }]} />
+              </View>
+              <Text style={s.progressLabel}>
+                {item.completed_count ?? 0}/{item.lesson_count} leçons
+              </Text>
+            </View>
+          )}
+          {locked && (item.lesson_count ?? 0) > 0 && (
+            <Text style={s.lessonCountLocked}>{item.lesson_count} leçons</Text>
+          )}
           <View style={s.cardFooter}>
             {locked
               ? <View style={s.unlockHintRow}>
                   <Text style={s.unlockHintText}>Appuie pour voir comment débloquer</Text>
                 </View>
               : <View style={[s.startPill, { borderColor: accent + '60', backgroundColor: accent + '15' }]}>
-                  <Text style={[s.startPillText, { color: accent }]}>Commencer →</Text>
+                  <Text style={[s.startPillText, { color: accent }]}>
+                    {(item.completed_count ?? 0) > 0 ? 'Continuer →' : 'Commencer →'}
+                  </Text>
                 </View>
             }
           </View>
@@ -344,4 +385,9 @@ const s = StyleSheet.create({
   startPillText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1 },
   favIcon: { fontSize: 18, color: colors.dim },
   favIconActive: { color: '#FF6B8A' },
+  progressWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  progressTrack: { flex: 1, height: 3, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 2 },
+  progressLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 0.5, color: colors.dim, minWidth: 60, textAlign: 'right' },
+  lessonCountLocked: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, color: colors.muted, opacity: 0.6 },
 })
