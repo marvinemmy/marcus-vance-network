@@ -53,6 +53,7 @@ async function transcribeAudio(uri: string): Promise<string> {
 }
 
 const APP_URL = process.env.EXPO_PUBLIC_APP_URL ?? 'https://marcusvance.com'
+const API_URL = process.env.EXPO_PUBLIC_API_URL ?? APP_URL
 
 function getMarcusReply(question: string): string {
   const q = question.toLowerCase()
@@ -136,7 +137,7 @@ export default function AIScreen() {
     try {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) return
-      const res = await fetch(`${APP_URL}/api/ai/learning-path`, {
+      const res = await fetch(`${API_URL}/api/ai/learning-path`, {
         headers: { Authorization: `Bearer ${session.access_token}` },
       })
       const data = await res.json()
@@ -179,21 +180,27 @@ export default function AIScreen() {
       let reply = ''
       try {
         const { data: { session } } = await supabase.auth.getSession()
-        const res = await fetch(`${APP_URL}/api/ai/chat`, {
-          method: 'POST',
-          signal: AbortSignal.timeout(8000),
-          headers: {
-            'Content-Type': 'application/json',
-            ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
-          },
-          body: JSON.stringify({
-            message: content.trim(),
-            history: currentMessages.slice(-6).map(m => ({ role: m.role, content: m.content })),
-          }),
-        })
-        if (res.ok) {
-          const data = await res.json()
-          reply = data.reply ?? data.message ?? ''
+        // Essai GCP Élise d'abord (API_URL), puis fallback sur APP_URL
+        for (const base of [API_URL, APP_URL]) {
+          if (reply) break
+          try {
+            const res = await fetch(`${base}/api/ai/chat`, {
+              method: 'POST',
+              signal: AbortSignal.timeout(8000),
+              headers: {
+                'Content-Type': 'application/json',
+                ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
+              },
+              body: JSON.stringify({
+                message: content.trim(),
+                history: currentMessages.slice(-6).map(m => ({ role: m.role, content: m.content })),
+              }),
+            })
+            if (res.ok) {
+              const data = await res.json()
+              reply = data.reply ?? data.message ?? ''
+            }
+          } catch {}
         }
       } catch {}
 
