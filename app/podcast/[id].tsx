@@ -10,6 +10,7 @@ import { fetchPodcastById } from '../../lib/podcasts-cdn'
 import { useAudioPlayer, formatTime } from '../../lib/audio-player'
 import { useFavorites } from '../../lib/useFavorites'
 import { isDownloaded, downloadAudio, deleteDownload, getLocalUri } from '../../lib/downloads'
+import { useContribution } from '../../lib/useContribution'
 import { colors } from '../../lib/theme'
 
 type Episode = {
@@ -25,15 +26,22 @@ type Episode = {
 const RATES = [0.75, 1, 1.25, 1.5, 2]
 const SCREEN_W = Dimensions.get('window').width
 
+const PREVIEW_SEC = 120
+
 export default function PodcastDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, preview, minContrib } = useLocalSearchParams<{ id: string; preview?: string; minContrib?: string }>()
+  const isPreview = preview === '1'
+  const requiredContrib = parseInt(minContrib ?? '0', 10)
+
   const [episode, setEpisode] = useState<Episode | null>(null)
   const [loading, setLoading] = useState(true)
   const [downloaded, setDownloaded] = useState(false)
   const [downloading, setDownloading] = useState(false)
   const [dlProgress, setDlProgress] = useState(0)
+  const [showUnlockOverlay, setShowUnlockOverlay] = useState(false)
   const player = useAudioPlayer()
   const { isFavorite, toggle: toggleFav } = useFavorites('podcast')
+  const { score: myScore, unlockHint } = useContribution()
 
   const isCurrentTrack = player.track?.id === id
   const isPlaying = isCurrentTrack && player.playing
@@ -46,8 +54,16 @@ export default function PodcastDetailScreen() {
     }).catch(() => setLoading(false))
   }, [id])
 
+  useEffect(() => {
+    if (isPreview && isCurrentTrack && player.positionSec >= PREVIEW_SEC && !showUnlockOverlay) {
+      player.pause()
+      setShowUnlockOverlay(true)
+    }
+  }, [isPreview, isCurrentTrack, player.positionSec, showUnlockOverlay])
+
   const handlePlayPause = useCallback(async () => {
     if (!episode) return
+    if (isPreview && showUnlockOverlay) return
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     if (isCurrentTrack) {
       isPlaying ? await player.pause() : await player.resume()
@@ -61,18 +77,20 @@ export default function PodcastDetailScreen() {
         durationSec: episode.duration_sec ?? undefined,
       })
     }
-  }, [episode, isCurrentTrack, isPlaying, downloaded, player])
+  }, [episode, isCurrentTrack, isPlaying, downloaded, player, isPreview, showUnlockOverlay])
 
   const progressBarWidth = SCREEN_W - 56
   const panResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onPanResponderGrant: (_, gs) => {
       const dur = isCurrentTrack ? player.durationSec : (episode?.duration_sec ?? 0)
-      if (dur > 0) player.seekTo(Math.max(0, Math.min(1, gs.x0 / progressBarWidth)) * dur)
+      const maxSec = isPreview ? Math.min(dur, PREVIEW_SEC) : dur
+      if (dur > 0) player.seekTo(Math.max(0, Math.min(maxSec, (gs.x0 / progressBarWidth) * dur)))
     },
     onPanResponderMove: (_, gs) => {
       const dur = isCurrentTrack ? player.durationSec : (episode?.duration_sec ?? 0)
-      if (dur > 0) player.seekTo(Math.max(0, Math.min(1, gs.moveX / progressBarWidth)) * dur)
+      const maxSec = isPreview ? Math.min(dur, PREVIEW_SEC) : dur
+      if (dur > 0) player.seekTo(Math.max(0, Math.min(maxSec, (gs.moveX / progressBarWidth) * dur)))
     },
   })
 
@@ -121,12 +139,15 @@ export default function PodcastDetailScreen() {
       <View style={s.header}>
         <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
         <View style={s.headerRight}>
-          {downloaded && <Text style={s.offlineBadge}>↓ Offline</Text>}
-          <TouchableOpacity onPress={() => toggleFav(episode.id)} style={s.favBtn}>
-            <Text style={[s.favIcon, isFavorite(episode.id) && s.favIconActive]}>
-              {isFavorite(episode.id) ? '♥' : '♡'}
-            </Text>
-          </TouchableOpacity>
+          {isPreview && <View style={s.previewBadge}><Text style={s.previewBadgeText}>▶ EXTRAIT 2 MIN</Text></View>}
+          {downloaded && !isPreview && <Text style={s.offlineBadge}>↓ Offline</Text>}
+          {!isPreview && (
+            <TouchableOpacity onPress={() => toggleFav(episode.id)} style={s.favBtn}>
+              <Text style={[s.favIcon, isFavorite(episode.id) && s.favIconActive]}>
+                {isFavorite(episode.id) ? '♥' : '♡'}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
@@ -156,10 +177,17 @@ export default function PodcastDetailScreen() {
             {durationSec > 0 && (
               <View style={[s.progressThumb, { left: `${Math.min(98, progress * 100)}%` as any }]} />
             )}
+            {/* Marqueur limite 2 min en mode preview */}
+            {isPreview && durationSec > PREVIEW_SEC && (
+              <View style={[s.previewMarker, { left: `${Math.min(98, (PREVIEW_SEC / durationSec) * 100)}%` as any }]} />
+            )}
           </View>
           <View style={s.progressTimes}>
             <Text style={s.timeText}>{formatTime(positionSec)}</Text>
-            <Text style={s.timeText}>{durationSec > 0 ? formatTime(durationSec) : '--:--'}</Text>
+            {isPreview
+              ? <Text style={[s.timeText, { color: colors.gold2 }]}>limite 2:00</Text>
+              : <Text style={s.timeText}>{durationSec > 0 ? formatTime(durationSec) : '--:--'}</Text>
+            }
           </View>
         </View>
 
@@ -203,8 +231,8 @@ export default function PodcastDetailScreen() {
           </View>
         )}
 
-        {/* Téléchargement */}
-        <TouchableOpacity
+        {/* Téléchargement — masqué en mode preview */}
+        {!isPreview && <TouchableOpacity
           style={[s.downloadBtn, downloaded && s.downloadBtnDone, downloading && s.downloadBtnActive]}
           onPress={handleDownload}
           disabled={downloading}
@@ -222,7 +250,7 @@ export default function PodcastDetailScreen() {
               {downloaded ? '✓ Téléchargé — appuyer pour supprimer' : '↓ Télécharger pour écouter hors ligne'}
             </Text>
           )}
-        </TouchableOpacity>
+        </TouchableOpacity>}
 
         {/* Description */}
         {episode.description ? (
@@ -232,6 +260,49 @@ export default function PodcastDetailScreen() {
           </View>
         ) : null}
       </ScrollView>
+
+      {/* Overlay de déblocage P2P */}
+      {showUnlockOverlay && (
+        <View style={s.overlay}>
+          <View style={s.overlayCard}>
+            <Text style={s.overlayIcon}>🔒</Text>
+            <Text style={s.overlayTitle}>Extrait terminé</Text>
+            <Text style={s.overlayBody}>
+              Cet épisode complet est accessible aux membres avec un score de contribution P2P de{' '}
+              <Text style={{ color: colors.gold2, fontWeight: '700' }}>{requiredContrib}%</Text>.
+            </Text>
+
+            {/* Barre de progression score */}
+            <View style={s.overlayProgressWrap}>
+              <View style={s.overlayProgressRow}>
+                <Text style={s.overlayProgressLabel}>TON SCORE</Text>
+                <Text style={s.overlayProgressValue}>{myScore}% / {requiredContrib}%</Text>
+              </View>
+              <View style={s.overlayBar}>
+                <View style={[s.overlayBarFill, { width: `${Math.min(100, (myScore / Math.max(1, requiredContrib)) * 100)}%` as any }]} />
+                <View style={[s.overlayBarTarget, { left: '100%' }]} />
+              </View>
+            </View>
+
+            {unlockHint ? <Text style={s.overlayHint}>{unlockHint}</Text> : null}
+
+            <TouchableOpacity
+              style={s.overlayCtaBtn}
+              onPress={() => { setShowUnlockOverlay(false); router.back(); router.push('/(tabs)/ai' as any) }}
+              activeOpacity={0.85}
+            >
+              <Text style={s.overlayCtaText}>⚡ Contribuer au réseau</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={s.overlaySecondaryBtn}
+              onPress={() => { setShowUnlockOverlay(false); router.back() }}
+            >
+              <Text style={s.overlaySecondaryText}>← Retour aux podcasts</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
     </SafeAreaView>
   )
 }
@@ -287,4 +358,30 @@ const s = StyleSheet.create({
   desc: { width: '100%' },
   descLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 12 },
   descText: { fontSize: 14, color: colors.muted, lineHeight: 22 },
+
+  // Preview badge in header
+  previewBadge: { backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
+  previewBadgeText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, color: colors.gold2 },
+
+  // 2-min marker on progress bar
+  previewMarker: { position: 'absolute', top: -5, width: 2, height: 14, backgroundColor: colors.gold, borderRadius: 1 },
+
+  // Unlock overlay
+  overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,10,10,0.92)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  overlayCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', borderRadius: 24, padding: 28, width: '100%', alignItems: 'center', gap: 14 },
+  overlayIcon: { fontSize: 40 },
+  overlayTitle: { fontSize: 22, fontWeight: '900', color: colors.fg, letterSpacing: -0.5, textAlign: 'center' },
+  overlayBody: { fontSize: 14, color: colors.dim, textAlign: 'center', lineHeight: 21 },
+  overlayProgressWrap: { width: '100%', gap: 8 },
+  overlayProgressRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  overlayProgressLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted },
+  overlayProgressValue: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2 },
+  overlayBar: { height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden', position: 'relative' },
+  overlayBarFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 3 },
+  overlayBarTarget: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: colors.fg },
+  overlayHint: { fontSize: 12, color: colors.muted, textAlign: 'center', fontStyle: 'italic', lineHeight: 18 },
+  overlayCtaBtn: { backgroundColor: colors.gold, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 28, width: '100%', alignItems: 'center' },
+  overlayCtaText: { fontSize: 15, fontWeight: '800', color: '#0A0A0A', letterSpacing: -0.3 },
+  overlaySecondaryBtn: { paddingVertical: 8 },
+  overlaySecondaryText: { fontSize: 13, color: colors.dim },
 })

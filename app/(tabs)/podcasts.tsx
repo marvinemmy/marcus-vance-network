@@ -4,10 +4,11 @@ import * as Haptics from 'expo-haptics'
 import { useDebounce } from '../../lib/useDebounce'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
-import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
+import { fetchPodcastCatalog, podcastCdnFailed } from '../../lib/podcasts-cdn'
 import { colors } from '../../lib/theme'
 import { getBulkDownloadedIds } from '../../lib/downloads'
 import { useFavorites } from '../../lib/useFavorites'
+import { useContribution } from '../../lib/useContribution'
 import OfflineBanner from '../../components/OfflineBanner'
 import EmptyState from '../../components/EmptyState'
 import { SkeletonPodcast } from '../../components/SkeletonLoader'
@@ -55,7 +56,7 @@ export default function PodcastsScreen() {
   const [fetchError, setFetchError] = useState(false)
   const [activecat, setActiveCat] = useState('Tous')
   const [sortMode, setSortMode] = useState<SortMode>('series')
-  const [contribution, setContribution] = useState(0)
+  const { score: contribution } = useContribution()
   const [downloadedIds, setDownloadedIds] = useState<Set<string>>(new Set())
   const [query, setQuery] = useState('')
   const [showFavOnly, setShowFavOnly] = useState(false)
@@ -120,15 +121,25 @@ export default function PodcastsScreen() {
 
     return (
       <TouchableOpacity
-        style={[s.item, locked && s.itemLocked]}
-        onPress={() => locked ? null : router.push({ pathname: '/podcast/[id]', params: { id: item.id } })}
-        activeOpacity={locked ? 1 : 0.8}
-        onPressIn={() => !locked && Haptics.selectionAsync()}
+        style={s.item}
+        onPress={() => {
+          Haptics.selectionAsync()
+          router.push({
+            pathname: '/podcast/[id]',
+            params: { id: item.id, preview: locked ? '1' : '0', minContrib: (item.min_contribution ?? 0).toString() },
+          })
+        }}
+        activeOpacity={0.8}
       >
         {/* Artwork */}
-        <View style={[s.artwork, { backgroundColor: catBg }]}>
+        <View style={[s.artwork, { backgroundColor: locked ? 'rgba(196,150,58,0.06)' : catBg }]}>
           {locked
-            ? <Text style={s.lockIcon}>🔒</Text>
+            ? <>
+                <Text style={[s.artworkText, { color: colors.gold2, fontSize: 11, opacity: 0.5 }]}>{initials}</Text>
+                <View style={[s.artworkPlay, { backgroundColor: colors.gold, opacity: 0.7 }]}>
+                  <Text style={s.artworkPlayIcon}>▶</Text>
+                </View>
+              </>
             : <>
                 <Text style={[s.artworkText, { color: catColor }]}>{initials}</Text>
                 <View style={[s.artworkPlay, { backgroundColor: catColor }]}>
@@ -140,14 +151,16 @@ export default function PodcastsScreen() {
 
         {/* Info */}
         <View style={s.itemBody}>
-          <Text style={[s.series, { color: locked ? colors.dim : catColor }]} numberOfLines={1}>
+          <Text style={[s.series, { color: locked ? colors.muted : catColor }]} numberOfLines={1}>
             {item.series_title?.toUpperCase()}
-            {locked ? ` · ${item.min_contribution}%` : ''}
           </Text>
           <Text style={[s.itemTitle, locked && s.dimText]} numberOfLines={2}>{item.episode_title}</Text>
           <View style={s.metaRow}>
             {item.duration_sec ? <Text style={s.meta}>Ép. {item.episode_number} · {fmt(item.duration_sec)}</Text> : null}
-            {dl && !locked && <View style={s.dlChip}><Text style={s.dlChipText}>↓ Offline</Text></View>}
+            {locked
+              ? <View style={s.previewChip}><Text style={s.previewChipText}>▶ 2 min · {item.min_contribution}% requis</Text></View>
+              : dl && <View style={s.dlChip}><Text style={s.dlChipText}>↓ Offline</Text></View>
+            }
           </View>
         </View>
 
@@ -241,9 +254,13 @@ export default function PodcastsScreen() {
         </View>
       ) : fetchError ? (
         <EmptyState
-          icon="⚠"
-          title="Erreur de chargement"
-          subtitle="Impossible de récupérer les podcasts. Vérifiez votre connexion."
+          icon={podcastCdnFailed() ? '◉' : '⚠'}
+          title={podcastCdnFailed() ? 'Catalogue en préparation' : 'Erreur de chargement'}
+          subtitle={
+            podcastCdnFailed()
+              ? 'Les épisodes seront disponibles très prochainement. Revenez bientôt !'
+              : 'Impossible de récupérer les podcasts. Vérifiez votre connexion.'
+          }
           variant="empty"
           actionLabel="↻ Réessayer"
           onAction={() => { setLoading(true); loadData().finally(() => setLoading(false)) }}
@@ -331,6 +348,8 @@ const s = StyleSheet.create({
   meta: { fontSize: 11, color: colors.dim },
   dlChip: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: 100, paddingHorizontal: 7, paddingVertical: 2 },
   dlChipText: { fontFamily: 'Courier New', fontSize: 8, color: '#4ADE80', letterSpacing: 1 },
+  previewChip: { backgroundColor: 'rgba(196,150,58,0.10)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', borderRadius: 100, paddingHorizontal: 8, paddingVertical: 2 },
+  previewChipText: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold2, letterSpacing: 0.5 },
   favIcon: { fontSize: 20, color: colors.dim },
   favIconActive: { color: '#FF6B8A' },
 })
