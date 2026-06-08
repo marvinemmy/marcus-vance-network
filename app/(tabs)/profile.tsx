@@ -14,6 +14,7 @@ import { clearAllCaches } from '../../lib/cache'
 import { useProfile } from '../../lib/useProfile'
 import { useContribution } from '../../lib/useContribution'
 import { colors } from '../../lib/theme'
+import { getStreak } from '../../lib/analytics'
 import OfflineBanner from '../../components/OfflineBanner'
 
 function memberSince(iso: string | undefined): string {
@@ -27,6 +28,8 @@ export default function ProfileScreen() {
   const contrib = useContribution()
   const [downloadSize, setDownloadSize] = useState('...')
   const [memberSinceDate, setMemberSinceDate] = useState('—')
+  const [lessonsCount, setLessonsCount] = useState(0)
+  const [streak, setStreak] = useState(0)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -35,8 +38,13 @@ export default function ProfileScreen() {
 
   useEffect(() => {
     getDownloadedSize().then(setDownloadSize)
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user?.created_at) setMemberSinceDate(memberSince(user.created_at))
+    getStreak().then(setStreak)
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
+      if (!user) return
+      if (user.created_at) setMemberSinceDate(memberSince(user.created_at))
+      const { count } = await supabase
+        .from('lesson_progress').select('lesson_id', { count: 'exact', head: true }).eq('user_id', user.id)
+      setLessonsCount(count ?? 0)
     })
   }, [])
 
@@ -204,6 +212,48 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* Stats rapides */}
+        <View style={s.group}>
+          <Text style={s.groupLabel}>STATISTIQUES</Text>
+          <View style={s.statsRow}>
+            <View style={s.statCard}>
+              <Text style={s.statValue}>{lessonsCount > 0 ? lessonsCount : '—'}</Text>
+              <Text style={s.statLabel}>Leçons{'\n'}terminées</Text>
+            </View>
+            <View style={s.statCard}>
+              <Text style={[s.statValue, streak >= 7 && { color: colors.gold2 }]}>{streak > 0 ? `${streak}j` : '—'}</Text>
+              <Text style={s.statLabel}>Jours{'\n'}consécutifs</Text>
+            </View>
+            <View style={s.statCard}>
+              <Text style={[s.statValue, { color: colors.gold2 }]}>{contrib.score > 0 ? `${contrib.score}%` : '—'}</Text>
+              <Text style={s.statLabel}>Score{'\n'}P2P</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Badges */}
+        <View style={s.group}>
+          <Text style={s.groupLabel}>BADGES</Text>
+          <View style={s.badgesGrid}>
+            {[
+              { icon: profile?.license_key ? '🔑' : '○', label: 'Pionnier', desc: 'Licence activée', earned: !!profile?.license_key },
+              { icon: contrib.score >= 25 ? '🌱' : '○', label: 'Débutant', desc: 'Score P2P ≥ 25%', earned: contrib.score >= 25 },
+              { icon: contrib.score >= 50 ? '⚡' : '○', label: 'Contributeur', desc: 'Score P2P ≥ 50%', earned: contrib.score >= 50 },
+              { icon: contrib.score >= 75 ? '👑' : '○', label: 'Champion', desc: 'Score P2P ≥ 75%', earned: contrib.score >= 75 },
+              { icon: lessonsCount >= 1 ? '📚' : '○', label: 'Première leçon', desc: '1 leçon terminée', earned: lessonsCount >= 1 },
+              { icon: lessonsCount >= 10 ? '🎓' : '○', label: 'Studieux', desc: '10 leçons terminées', earned: lessonsCount >= 10 },
+              { icon: streak >= 3 ? '🔥' : '○', label: 'En feu', desc: '3 jours consécutifs', earned: streak >= 3 },
+              { icon: streak >= 7 ? '⭐' : '○', label: 'Régulier', desc: '7 jours consécutifs', earned: streak >= 7 },
+            ].map(badge => (
+              <View key={badge.label} style={[s.badgeCard, !badge.earned && s.badgeCardLocked]}>
+                <Text style={[s.badgeIcon, !badge.earned && { opacity: 0.25 }]}>{badge.icon}</Text>
+                <Text style={[s.badgeLabel, !badge.earned && { color: colors.dim }]}>{badge.label}</Text>
+                <Text style={s.badgeDesc}>{badge.desc}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
         {/* Editable fields */}
         <View style={s.group}>
           <Text style={s.groupLabel}>COMPTE</Text>
@@ -342,4 +392,14 @@ const s = StyleSheet.create({
   nodeHint: { fontSize: 12, color: colors.dim, lineHeight: 17 },
   signOutBtn: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.25)', borderRadius: 12, backgroundColor: 'rgba(255,80,80,0.05)', paddingVertical: 16, alignItems: 'center' },
   signOutText: { color: colors.error, fontSize: 15, fontWeight: '700' },
+  statsRow: { flexDirection: 'row', gap: 10 },
+  statCard: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 4 },
+  statValue: { fontSize: 22, fontWeight: '900', color: colors.fg, letterSpacing: -0.5 },
+  statLabel: { fontFamily: 'Courier New', fontSize: 8.5, letterSpacing: 0.5, color: colors.dim, textAlign: 'center', lineHeight: 12 },
+  badgesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  badgeCard: { width: '47%', borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, padding: 12, gap: 3 },
+  badgeCardLocked: { borderColor: 'rgba(255,255,255,0.05)', backgroundColor: 'rgba(255,255,255,0.02)' },
+  badgeIcon: { fontSize: 22 },
+  badgeLabel: { fontSize: 12, fontWeight: '700', color: colors.fg, marginTop: 2 },
+  badgeDesc: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.3 },
 })

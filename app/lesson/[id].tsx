@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Animated, Linking } from 'react-native'
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Animated, Linking, Image } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
@@ -21,7 +21,20 @@ type Block =
   | { type: 'numbered'; text: string; num: number }
   | { type: 'divider' }
   | { type: 'blockquote'; text: string }
+  | { type: 'video'; url: string; videoId: string }
   | { type: 'paragraph'; segments: Segment[] }
+
+const YT_RE = /https?:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/i
+
+function extractVideoId(url: string): string | null {
+  const m = YT_RE.exec(url)
+  return m ? m[1] : null
+}
+
+function estimateReadTime(text: string): number {
+  const words = text.trim().split(/\s+/).length
+  return Math.max(1, Math.ceil(words / 200))
+}
 
 type Segment = { text: string; bold?: boolean; italic?: boolean; code?: boolean; url?: string }
 
@@ -67,7 +80,13 @@ function parseMarkdown(raw: string): Block[] {
       numberedCount++
       blocks.push({ type: 'numbered', text: trimmed.replace(/^\d+\. /, ''), num: numberedCount })
     } else {
-      blocks.push({ type: 'paragraph', segments: parseInline(trimmed) })
+      // Detect YouTube URLs in text
+      const vidId = extractVideoId(trimmed)
+      if (vidId) {
+        blocks.push({ type: 'video', url: trimmed.replace(/^\[VIDEO\]\(|\)$/g, ''), videoId: vidId })
+      } else {
+        blocks.push({ type: 'paragraph', segments: parseInline(trimmed) })
+      }
     }
   }
   return blocks
@@ -175,6 +194,8 @@ export default function LessonScreen() {
   }
 
   const blocks = lesson.content ? parseMarkdown(lesson.content) : []
+  const hasVideo = blocks.some(b => b.type === 'video')
+  const readTime = lesson.content ? estimateReadTime(lesson.content) : 0
 
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
@@ -204,11 +225,21 @@ export default function LessonScreen() {
         <View style={s.hero}>
           <Text style={s.title}>{lesson.title}</Text>
           <View style={s.metaRow}>
-            {lesson.content ? (
-              <View style={s.metaChip}>
-                <Text style={s.metaChipText}>📄 Texte</Text>
+            {hasVideo && (
+              <View style={[s.metaChip, s.videoChip]}>
+                <Text style={[s.metaChipText, s.videoChipText]}>▶ Vidéo</Text>
               </View>
-            ) : null}
+            )}
+            {lesson.content && (
+              <View style={s.metaChip}>
+                <Text style={s.metaChipText}>{hasVideo ? '📄 Texte + vidéo' : '📄 Texte'}</Text>
+              </View>
+            )}
+            {readTime > 0 && (
+              <View style={s.metaChip}>
+                <Text style={s.metaChipText}>⏱ {readTime} min</Text>
+              </View>
+            )}
           </View>
         </View>
 
@@ -236,6 +267,26 @@ export default function LessonScreen() {
                   <Text style={r.numText}>{block.num}.</Text>
                   <Text style={r.bulletText}>{block.text}</Text>
                 </View>
+              )
+              if (block.type === 'video') return (
+                <TouchableOpacity
+                  key={i}
+                  style={r.videoCard}
+                  onPress={() => Linking.openURL(block.url).catch(() => {})}
+                  activeOpacity={0.85}
+                >
+                  <View style={r.videoThumbWrap}>
+                    <Image
+                      source={{ uri: `https://img.youtube.com/vi/${block.videoId}/hqdefault.jpg` }}
+                      style={r.videoThumb}
+                      resizeMode="cover"
+                    />
+                    <View style={r.videoOverlay}>
+                      <View style={r.videoPlayBtn}><Text style={r.videoPlayIcon}>▶</Text></View>
+                    </View>
+                  </View>
+                  <Text style={r.videoLabel}>Ouvrir la vidéo →</Text>
+                </TouchableOpacity>
               )
               if (block.type === 'paragraph') return <RichText key={i} segments={block.segments} />
               return null
@@ -285,6 +336,14 @@ const r = StyleSheet.create({
   bulletDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.gold, marginTop: 10, flexShrink: 0 },
   numText: { fontFamily: 'Courier New', fontSize: 13, color: colors.gold2, minWidth: 20, marginTop: 5 },
   bulletText: { flex: 1, fontSize: 15, color: colors.muted, lineHeight: 24 },
+
+  videoCard: { borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(96,165,250,0.25)', backgroundColor: colors.bg2, marginVertical: 8 },
+  videoThumbWrap: { position: 'relative', width: '100%', aspectRatio: 16 / 9 },
+  videoThumb: { width: '100%', height: '100%', backgroundColor: colors.bg2 },
+  videoOverlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
+  videoPlayBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' },
+  videoPlayIcon: { fontSize: 22, color: '#0A0A0A', marginLeft: 4 },
+  videoLabel: { fontFamily: 'Courier New', fontSize: 10, color: '#60A5FA', letterSpacing: 1, textAlign: 'center', paddingVertical: 10 },
 })
 
 const s = StyleSheet.create({
