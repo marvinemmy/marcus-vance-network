@@ -51,7 +51,6 @@ export default function CompleteProfileScreen() {
       Alert.alert('Erreur', error.message)
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      // Recharge la session pour déclencher resolveAuthState
       await supabase.auth.refreshSession()
     }
   }

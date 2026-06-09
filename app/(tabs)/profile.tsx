@@ -42,9 +42,9 @@ export default function ProfileScreen() {
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
       if (user.created_at) setMemberSinceDate(memberSince(user.created_at))
-      const { count } = await supabase
-        .from('lesson_progress').select('lesson_id', { count: 'exact', head: true }).eq('user_id', user.id)
-      setLessonsCount(count ?? 0)
+      const { data: prog } = await supabase
+        .from('lesson_progress').select('lesson_id').eq('user_id', user.id)
+      setLessonsCount(Array.isArray(prog) ? prog.length : 0)
     })
   }, [])
 

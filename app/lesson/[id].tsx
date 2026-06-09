@@ -147,23 +147,22 @@ export default function LessonScreen() {
           .from('lesson_progress').select('lesson_id').eq('user_id', user.id).eq('lesson_id', id).single()
         setCompleted(!!prog)
 
-        // Fetch next lesson from same course
+        // Fetch next lesson from same course via course endpoint
         if (courseSlug && lessonRes.data) {
           try {
-            const { data: courseData } = await supabase
-              .from('courses')
-              .select('course_sections(sort_order, lessons(id, title, sort_order, content))')
-              .eq('slug', courseSlug)
-              .single()
-            if (courseData) {
-              const allLessons = (courseData.course_sections as any[])
-                .sort((a, b) => a.sort_order - b.sort_order)
-                .flatMap((sec: any) =>
-                  (sec.lessons as any[])
-                    .filter(l => l.content)
-                    .sort((a, b) => a.sort_order - b.sort_order)
-                )
-              const idx = allLessons.findIndex(l => l.id === id)
+            const API = (process.env.EXPO_PUBLIC_API_URL ?? 'http://34.9.153.144').trim()
+            const tok = await (await import('expo-secure-store')).getItemAsync('elise_access_token')
+            const courseRes = await fetch(`${API}/api/courses/${encodeURIComponent(courseSlug)}`, {
+              headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+            })
+            if (courseRes.ok) {
+              const courseData = await courseRes.json()
+              const sections: any[] = courseData.course_sections ?? []
+              const allLessons: any[] = []
+              for (const sec of [...sections].sort((a: any, b: any) => a.sort_order - b.sort_order)) {
+                allLessons.push(...[...(sec.lessons ?? [])].sort((a: any, b: any) => a.sort_order - b.sort_order))
+              }
+              const idx = allLessons.findIndex((l: any) => l.id === id)
               if (idx !== -1 && idx < allLessons.length - 1) {
                 setNextLesson({ id: allLessons[idx + 1].id, title: allLessons[idx + 1].title })
               }

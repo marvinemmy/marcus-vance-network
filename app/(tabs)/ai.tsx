@@ -8,7 +8,6 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as Speech from 'expo-speech'
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio'
-import { supabase } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
 
 const GROQ_API = 'https://api.groq.com/openai/v1'
@@ -135,11 +134,7 @@ export default function AIScreen() {
 
   async function fetchSuggestions() {
     try {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      const res = await fetch(`${API_URL}/api/ai/learning-path`, {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      })
+      const res = await fetch(`${API_URL}/api/ai/learning-path`)
       const data = await res.json()
       if (data.next_courses) setSuggestions(data.next_courses)
     } catch {
@@ -179,7 +174,6 @@ export default function AIScreen() {
       // Essai API externe, fallback sur réponses locales
       let reply = ''
       try {
-        const { data: { session } } = await supabase.auth.getSession()
         // Essai GCP Élise d'abord (API_URL), puis fallback sur APP_URL
         for (const base of [API_URL, APP_URL]) {
           if (reply) break
@@ -187,10 +181,7 @@ export default function AIScreen() {
             const res = await fetch(`${base}/api/ai/chat`, {
               method: 'POST',
               signal: AbortSignal.timeout(8000),
-              headers: {
-                'Content-Type': 'application/json',
-                ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
-              },
+              headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 message: content.trim(),
                 history: currentMessages.slice(-6).map(m => ({ role: m.role, content: m.content })),

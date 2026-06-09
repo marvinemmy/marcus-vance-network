@@ -70,35 +70,15 @@ export default function CoursesScreen() {
         if (cached) { setCourses(cached); setLoading(false); hadCache = true }
       }
 
-      const { data: { user } } = await supabase.auth.getUser()
-
-      const [coursesRes, sectionsRes, progressRes] = await Promise.all([
+      const [coursesRes] = await Promise.all([
         supabase.from('courses').select('id, slug, title, excerpt, category').order('title'),
-        supabase.from('course_sections').select('course_id, lessons(id)'),
-        user
-          ? supabase.from('lesson_progress').select('lesson_id').eq('user_id', user.id)
-          : Promise.resolve({ data: [] }),
         refreshContrib(),
       ])
       if (coursesRes.error) {
         if (!hadCache) setFetchError(true)
         return
       }
-
-      const completedIds = new Set((progressRes.data ?? []).map((p: any) => p.lesson_id))
-      const lessonCountByCourse: Record<string, number> = {}
-      const completedCountByCourse: Record<string, number> = {};
-      (sectionsRes.data ?? []).forEach((sec: any) => {
-        const lessons: any[] = sec.lessons ?? []
-        lessonCountByCourse[sec.course_id] = (lessonCountByCourse[sec.course_id] ?? 0) + lessons.length
-        completedCountByCourse[sec.course_id] = (completedCountByCourse[sec.course_id] ?? 0) + lessons.filter((l: any) => completedIds.has(l.id)).length
-      })
-
-      const data = (coursesRes.data ?? []).map(c => ({
-        ...c,
-        lesson_count: lessonCountByCourse[c.id] ?? 0,
-        completed_count: completedCountByCourse[c.id] ?? 0,
-      }))
+      const data = (coursesRes.data ?? []) as Course[]
       setCourses(data)
       await setCached('courses_list', data)
     } catch {

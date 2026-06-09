@@ -1,30 +1,25 @@
 /**
  * supabase.ts — Client API interne (remplace Supabase)
- * Pointe vers le serveur Élise (FastAPI + SQLite).
- * Interface compatible avec @supabase/supabase-js pour minimiser les changements.
+ * Compatible avec @supabase/supabase-js pour minimiser les changements.
  */
 
 import * as SecureStore from 'expo-secure-store'
 
-// URL du serveur Élise — à mettre à jour quand déployé en cloud
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim()
-  || 'http://34.9.153.144'  // serveur Élise GCP — nginx port 80
+const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim() || 'http://34.9.153.144'
 
 // ── Token storage ──────────────────────────────────────────────────────────────
 
 const TOKEN_KEY = 'elise_access_token'
-const USER_KEY  = 'elise_user'
 
 async function getToken(): Promise<string | null> {
   try { return await SecureStore.getItemAsync(TOKEN_KEY) } catch { return null }
 }
-async function setToken(token: string): Promise<void> {
-  try { await SecureStore.setItemAsync(TOKEN_KEY, token) } catch {}
+async function setToken(t: string) {
+  try { await SecureStore.setItemAsync(TOKEN_KEY, t) } catch {}
 }
-async function clearToken(): Promise<void> {
+async function clearToken() {
   try {
     await SecureStore.deleteItemAsync(TOKEN_KEY)
-    await SecureStore.deleteItemAsync(USER_KEY)
   } catch {}
 }
 
@@ -37,32 +32,35 @@ async function api(path: string, options: RequestInit = {}): Promise<any> {
     ...(options.headers as Record<string, string> || {}),
   }
   if (token) headers['Authorization'] = `Bearer ${token}`
-
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw { status: res.status, message: data.detail || 'Erreur serveur' }
   return data
 }
 
-// ── Auth compatible Supabase ───────────────────────────────────────────────────
-
-let _session: any = null
-const _authListeners: Array<(event: string, session: any) => void> = []
-
-function _notifyListeners(event: string, session: any) {
-  _authListeners.forEach(fn => fn(event, session))
+async function apiForm(path: string, formData: FormData): Promise<any> {
+  const token = await getToken()
+  const headers: Record<string, string> = {}
+  if (token) headers['Authorization'] = `Bearer ${token}`
+  const res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: formData })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw { status: res.status, message: data.detail || 'Erreur upload' }
+  return data
 }
 
+// ── Auth ───────────────────────────────────────────────────────────────────────
+
+let _session: any = null
+const _listeners: Array<(e: string, s: any) => void> = []
+function _notify(event: string, session: any) { _listeners.forEach(fn => fn(event, session)) }
+
 const auth = {
-  async signUp({ email, password }: { email: string; password: string }) {
+  async signUp({ email, password, ...profileData }: { email: string; password: string; [k: string]: any }) {
     try {
-      const data = await api('/auth/register', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      })
+      const data = await api('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, ...profileData }) })
       await setToken(data.access_token)
       _session = { access_token: data.access_token, user: data.user }
-      _notifyListeners('SIGNED_IN', _session)
+      _notify('SIGNED_IN', _session)
       return { data: { user: data.user, session: _session }, error: null }
     } catch (e: any) {
       return { data: null, error: { message: e.message || 'Erreur inscription' } }
@@ -71,13 +69,10 @@ const auth = {
 
   async signInWithPassword({ email, password }: { email: string; password: string }) {
     try {
-      const data = await api('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      })
+      const data = await api('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })
       await setToken(data.access_token)
       _session = { access_token: data.access_token, user: data.user }
-      _notifyListeners('SIGNED_IN', _session)
+      _notify('SIGNED_IN', _session)
       return { data: { user: data.user, session: _session }, error: null }
     } catch (e: any) {
       return { data: null, error: { message: e.message || 'Email ou mot de passe incorrect' } }
@@ -87,7 +82,7 @@ const auth = {
   async signOut() {
     await clearToken()
     _session = null
-    _notifyListeners('SIGNED_OUT', null)
+    _notify('SIGNED_OUT', null)
     return { error: null }
   },
 
@@ -107,13 +102,17 @@ const auth = {
 
   async getUser() {
     const { data } = await auth.getSession()
-    if (!data.session) return { data: { user: null }, error: null }
-    return { data: { user: data.session.user }, error: null }
+    return { data: { user: data.session?.user ?? null }, error: null }
   },
 
-  onAuthStateChange(callback: (event: string, session: any) => void) {
-    _authListeners.push(callback)
-    // Notifie immédiatement l'état actuel
+  async refreshSession() {
+    const result = await auth.getSession()
+    if (result.data.session) _notify('SIGNED_IN', result.data.session)
+    return result
+  },
+
+  onAuthStateChange(callback: (e: string, s: any) => void) {
+    _listeners.push(callback)
     auth.getSession().then(({ data }) => {
       callback(data.session ? 'SIGNED_IN' : 'SIGNED_OUT', data.session)
     })
@@ -121,20 +120,52 @@ const auth = {
       data: {
         subscription: {
           unsubscribe: () => {
-            const idx = _authListeners.indexOf(callback)
-            if (idx > -1) _authListeners.splice(idx, 1)
-          }
-        }
-      }
+            const i = _listeners.indexOf(callback)
+            if (i > -1) _listeners.splice(i, 1)
+          },
+        },
+      },
     }
   },
 
-  // Stubs pour les features non utilisées
-  async resetPasswordForEmail() { return { error: null } },
-  async updateUser() { return { error: null } },
+  async resetPasswordForEmail(email: string, _opts?: any) {
+    try {
+      await api('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
+      return { error: null }
+    } catch (e: any) {
+      return { error: { message: e.message || 'Erreur envoi email' } }
+    }
+  },
+
+  async resetPassword(token: string, newPassword: string) {
+    try {
+      await api('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, new_password: newPassword }) })
+      return { error: null }
+    } catch (e: any) {
+      return { error: { message: e.message || 'Lien invalide ou expiré' } }
+    }
+  },
+
+  async updateUser(_data?: any) { return { error: null } },
 }
 
-// ── from() — compatible Supabase query builder ────────────────────────────────
+// ── Query builder — compatible Supabase fluent API ────────────────────────────
+
+// Endpoint map: table → REST path
+const ENDPOINT_MAP: Record<string, string> = {
+  profiles:           '/api/profile',
+  courses:            '/api/courses',
+  course_sections:    '/api/courses',
+  lessons:            '/api/lessons',
+  lesson_progress:    '/api/progress',
+  podcasts:           '/api/podcasts',
+  favorites:          '/api/favorites',
+  license_keys:       '/api/license/keys',
+  license_activations:'/api/license/activations',
+}
+
+// Tables where mutations silently succeed (analytics/device — no endpoint yet)
+const SILENT_TABLES = new Set(['device_tokens', 'app_sessions', 'user_locations', 'content_views'])
 
 function from(table: string) {
   let _filters: Record<string, any> = {}
@@ -142,86 +173,183 @@ function from(table: string) {
   let _single = false
   let _limit: number | null = null
   let _order: string | null = null
+  let _orderAsc = true
+  let _countMode = false
+  let _ilike: { col: string; pattern: string } | null = null
+  let _or: string | null = null
+  let _in: { col: string; vals: any[] } | null = null
+  let _gt:  { col: string; val: any } | null = null
+  let _gte: { col: string; val: any } | null = null
+  let _lte: { col: string; val: any } | null = null
+  let _mutation: null | { type: 'insert' | 'upsert' | 'update' | 'delete'; payload?: any } = null
 
-  const builder = {
-    select(cols = '*') { _select = cols; return builder },
-    eq(col: string, val: any) { _filters[col] = val; return builder },
-    single() { _single = true; return builder },
-    limit(n: number) { _limit = n; return builder },
-    order(col: string, opts?: { ascending?: boolean }) { _order = col; return builder },
-    maybeSingle() { _single = true; return builder },
+  // Client-side filtering applied after fetch
+  function _applyFilters(rows: any[]): any[] {
+    let r = rows
+    if (_ilike) {
+      const term = _ilike.pattern.replace(/%/g, '').toLowerCase()
+      r = r.filter(row => typeof row[_ilike!.col] === 'string' && row[_ilike!.col].toLowerCase().includes(term))
+    }
+    if (_or) {
+      // Parse Supabase .or() syntax: "col1.ilike.%val%,col2.ilike.%val%"
+      const parts = _or.split(',')
+      r = r.filter(row =>
+        parts.some(part => {
+          const m = part.match(/^(.+?)\.(ilike|eq|neq|gt|gte|lt|lte)\.(.*)$/)
+          if (!m) return false
+          const [, col, op, rawVal] = m
+          const cellVal = row[col]
+          if (op === 'ilike') {
+            const term = rawVal.replace(/%/g, '').toLowerCase()
+            return typeof cellVal === 'string' && cellVal.toLowerCase().includes(term)
+          }
+          if (op === 'eq')  return cellVal == rawVal
+          if (op === 'neq') return cellVal != rawVal
+          if (op === 'gt')  return cellVal > rawVal
+          if (op === 'gte') return cellVal >= rawVal
+          if (op === 'lt')  return cellVal < rawVal
+          if (op === 'lte') return cellVal <= rawVal
+          return false
+        })
+      )
+    }
+    if (_in) {
+      r = r.filter(row => _in!.vals.includes(row[_in!.col]))
+    }
+    if (_gt)  r = r.filter(row => row[_gt!.col]  >  _gt!.val)
+    if (_gte) r = r.filter(row => row[_gte!.col] >= _gte!.val)
+    if (_lte) r = r.filter(row => row[_lte!.col] <= _lte!.val)
+    Object.entries(_filters).forEach(([k, v]) => {
+      r = r.filter(row => row[k] == v)
+    })
+    if (_order) {
+      r = [...r].sort((a, b) => {
+        const av = a[_order!], bv = b[_order!]
+        if (av == null) return 1
+        if (bv == null) return -1
+        const cmp = av < bv ? -1 : av > bv ? 1 : 0
+        return _orderAsc ? cmp : -cmp
+      })
+    }
+    if (_limit != null) r = r.slice(0, _limit)
+    return r
+  }
 
-    async then(resolve: (r: any) => any) {
-      return resolve(await builder._exec())
+  const builder: any = {
+    // ── Filters ──
+    select(cols: any = '*', opts?: any) {
+      _select = typeof cols === 'string' ? cols : '*'
+      if (opts?.count) _countMode = true
+      return builder
+    },
+    eq(col: string, val: any)     { _filters[col] = val; return builder },
+    neq(col: string, _val: any)   { return builder },
+    single()                       { _single = true; return builder },
+    maybeSingle()                  { _single = true; return builder },
+    limit(n: number)               { _limit = n; return builder },
+    order(col: string, opts?: { ascending?: boolean }) {
+      _order = col; _orderAsc = opts?.ascending !== false; return builder
+    },
+    ilike(col: string, pattern: string) { _ilike = { col, pattern }; return builder },
+    or(conditions: string)         { _or = conditions; return builder },
+    in(col: string, vals: any[])   { _in = { col, vals }; return builder },
+    gt(col: string, val: any)      { _gt = { col, val }; return builder },
+    gte(col: string, val: any)     { _gte = { col, val }; return builder },
+    lte(col: string, val: any)     { _lte = { col, val }; return builder },
+    not(_col: string, _op: string, _val: any) { return builder },
+
+    // ── Mutations (lazy — executed on await) ──
+    insert(payload: any)  { _mutation = { type: 'insert', payload }; return builder },
+    upsert(payload: any)  { _mutation = { type: 'upsert', payload }; return builder },
+    update(payload: any)  { _mutation = { type: 'update', payload }; return builder },
+    delete()              { _mutation = { type: 'delete' }; return builder },
+
+    // ── Execution ──
+    then(resolve: (r: any) => any, reject?: (e: any) => any) {
+      return builder._exec().then(resolve, reject)
     },
 
-    async _exec(): Promise<{ data: any; error: any }> {
+    async _exec(): Promise<{ data: any; error: any; count?: number | null }> {
       try {
-        // Map table → endpoint
-        const endpointMap: Record<string, string> = {
-          profiles:        '/api/profile',
-          courses:         '/api/courses',
-          course_sections: '/api/courses',
-          lessons:         '/api/lessons',
-          lesson_progress: '/api/progress',
-          podcasts:        '/api/podcasts',
-          favorites:       '/api/favorites',
+        if (SILENT_TABLES.has(table)) return { data: null, error: null, count: null }
+        if (_mutation) return await builder._execMutation()
+        return await builder._execQuery()
+      } catch (e: any) {
+        return { data: null, error: { message: e.message || 'Erreur API' }, count: null }
+      }
+    },
+
+    async _execQuery(): Promise<{ data: any; error: any; count?: number | null }> {
+      const endpoint = ENDPOINT_MAP[table]
+      if (!endpoint) return { data: null, error: { message: `Table ${table} non supportée` }, count: null }
+
+      let url = endpoint
+      if (_filters['slug'])    url = `/api/courses/${_filters['slug']}`
+      else if (_filters['id']) url = `${endpoint}/${_filters['id']}`
+      else if (table === 'license_keys' && _filters['key']) url = `/api/license/key/${encodeURIComponent(_filters['key'])}`
+
+      let data = await api(url)
+
+      // Apply client-side filters when we get an array back
+      if (Array.isArray(data)) data = _applyFilters(data)
+
+      const count = _countMode ? (Array.isArray(data) ? data.length : 0) : null
+      const result = _single ? (Array.isArray(data) ? data[0] ?? null : data) : data
+      return { data: result, error: null, count }
+    },
+
+    async _execMutation(): Promise<{ data: any; error: any }> {
+      if (!_mutation) return { data: null, error: null }
+      const { type, payload } = _mutation
+
+      // profiles upsert/update → PATCH /api/profile
+      if ((table === 'profiles') && (type === 'upsert' || type === 'update')) {
+        const d = await api('/api/profile', { method: 'PATCH', body: JSON.stringify(payload) })
+        return { data: d, error: null }
+      }
+
+      // lesson_progress delete → single or batch
+      if (table === 'lesson_progress' && type === 'delete') {
+        if (_in?.col === 'lesson_id' && _in.vals.length > 0) {
+          const d = await api('/api/progress/delete-batch', { method: 'POST', body: JSON.stringify({ lesson_ids: _in.vals }) })
+          return { data: d, error: null }
         }
-        const endpoint = endpointMap[table]
-        if (!endpoint) return { data: null, error: { message: `Table ${table} non supportée` } }
-
-        let url = endpoint
-        // Si filtre par slug → /api/courses/{slug}
-        if (_filters['slug']) url = `/api/courses/${_filters['slug']}`
-        // Si filtre par id → ajoute query param
-        else if (_filters['id']) url = `${endpoint}/${_filters['id']}`
-
-        const data = await api(url)
-        return { data: _single ? (Array.isArray(data) ? data[0] || null : data) : data, error: null }
-      } catch (e: any) {
-        return { data: null, error: { message: e.message || 'Erreur API' } }
-      }
-    },
-
-    // Méthodes de mutation
-    async insert(payload: any) {
-      try {
-        const ep = table === 'lesson_progress' ? '/api/progress'
-                 : table === 'favorites'       ? '/api/favorites/toggle'
-                 : `/api/${table}`
-        const data = await api(ep, { method: 'POST', body: JSON.stringify(payload) })
-        return { data, error: null }
-      } catch (e: any) {
-        return { data: null, error: { message: e.message } }
-      }
-    },
-
-    async upsert(payload: any) {
-      return builder.insert(payload)
-    },
-
-    async update(payload: any) {
-      try {
-        const ep = table === 'profiles' ? '/api/profile' : `/api/${table}`
-        const data = await api(ep, { method: 'PATCH', body: JSON.stringify(payload) })
-        return { data, error: null }
-      } catch (e: any) {
-        return { data: null, error: { message: e.message } }
-      }
-    },
-
-    async delete() {
-      // Pour les favoris : toggle = suppression si existe
-      if (table === 'favorites' && _filters['item_id']) {
-        try {
-          const data = await api('/api/favorites/toggle', {
-            method: 'POST',
-            body: JSON.stringify({ item_id: _filters['item_id'], item_type: _filters['item_type'] || 'course' })
-          })
-          return { data, error: null }
-        } catch (e: any) {
-          return { data: null, error: { message: e.message } }
+        const lessonId = _filters['lesson_id']
+        if (lessonId) {
+          const d = await api('/api/progress/delete', { method: 'POST', body: JSON.stringify({ lesson_id: lessonId }) })
+          return { data: d, error: null }
         }
+        return { data: null, error: null }
+      }
+
+      // license_activations insert → POST /api/license/activate
+      if (table === 'license_activations' && type === 'insert') {
+        await api('/api/license/activate', { method: 'POST', body: JSON.stringify({ key: payload?.license_key_id ?? '', node_id: payload?.node_id ?? '' }) })
+        return { data: null, error: null }
+      }
+
+      const ep =
+        table === 'lesson_progress' ? '/api/progress' :
+        table === 'favorites'       ? '/api/favorites/toggle' :
+        ENDPOINT_MAP[table]         ? ENDPOINT_MAP[table] :
+        null
+
+      if (!ep) return { data: null, error: null } // silent success for unmapped tables
+
+      if (type === 'insert' || type === 'upsert') {
+        const d = await api(ep, { method: 'POST', body: JSON.stringify(payload) })
+        return { data: d, error: null }
+      }
+      if (type === 'update') {
+        const d = await api(ep, { method: 'PATCH', body: JSON.stringify(payload) })
+        return { data: d, error: null }
+      }
+      if (type === 'delete') {
+        if (table === 'favorites' && _filters['item_id']) {
+          const d = await api('/api/favorites/toggle', { method: 'POST', body: JSON.stringify({ item_id: _filters['item_id'], item_type: _filters['item_type'] || 'course' }) })
+          return { data: d, error: null }
+        }
+        return { data: null, error: null }
       }
       return { data: null, error: null }
     },
@@ -230,7 +358,35 @@ function from(table: string) {
   return builder
 }
 
-// ── Export compatible avec l'existant ─────────────────────────────────────────
+// ── Storage ────────────────────────────────────────────────────────────────────
 
-export const supabase = { auth, from, storage: { from: () => ({ upload: async () => ({}) }) } }
+function storageFrom(bucket: string) {
+  return {
+    async upload(path: string, file: Blob | File, _opts?: any): Promise<{ data: { path: string } | null; error: any }> {
+      try {
+        const formData = new FormData()
+        formData.append('file', file as any)
+        formData.append('path', path)
+        formData.append('bucket', bucket)
+        const data = await apiForm('/api/upload', formData)
+        return { data: { path: data.path ?? path }, error: null }
+      } catch (e: any) {
+        return { data: null, error: { message: e.message } }
+      }
+    },
+
+    getPublicUrl(path: string): { data: { publicUrl: string } } {
+      const url = path.startsWith('http') ? path : `${API_BASE}/uploads/${path}`
+      return { data: { publicUrl: url } }
+    },
+  }
+}
+
+// ── Export ─────────────────────────────────────────────────────────────────────
+
+export const supabase = {
+  auth,
+  from,
+  storage: { from: storageFrom },
+}
 export default supabase

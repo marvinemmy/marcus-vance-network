@@ -88,7 +88,7 @@ export default function HomeScreen() {
     if (!user) return
     const [profileRes, progressRes, lastProgressRes] = await Promise.all([
       supabase.from('profiles').select('first_name').eq('id', user.id).single(),
-      supabase.from('lesson_progress').select('lesson_id', { count: 'exact' }).eq('user_id', user.id),
+      supabase.from('lesson_progress').select('lesson_id').eq('user_id', user.id),
       supabase.from('lesson_progress')
         .select('lesson_id, completed_at')
         .eq('user_id', user.id)
@@ -100,15 +100,18 @@ export default function HomeScreen() {
     if (profileRes.data?.first_name) setFirstName(profileRes.data.first_name)
     else if (user.email) setFirstName(user.email.split('@')[0])
 
-    const [coursesCountRes, podcastsCountRes] = await Promise.all([
-      supabase.from('courses').select('id', { count: 'exact', head: true }),
-      Promise.resolve(null),
-    ])
-    const totalCourses = coursesCountRes.count ?? 0
+    let totalCourses = 0
+    try {
+      const statsRes = await fetch(`${process.env.EXPO_PUBLIC_API_URL ?? 'http://34.9.153.144'}/api/stats`)
+      if (statsRes.ok) {
+        const stats = await statsRes.json()
+        totalCourses = stats.courses ?? 0
+      }
+    } catch {}
 
     setStats({
       coursesStarted: 0,
-      lessonsCompleted: progressRes.count ?? 0,
+      lessonsCompleted: Array.isArray(progressRes.data) ? progressRes.data.length : 0,
       episodesDownloaded: 0,
       totalCourses,
       totalPodcasts: 0,
@@ -135,11 +138,12 @@ export default function HomeScreen() {
     if (lastProgressRes.data?.lesson_id) {
       try {
         const lessonId = lastProgressRes.data.lesson_id
-        const { data: lessonData } = await supabase
-          .from('lessons')
-          .select('id, title, course_sections(course_id, courses(id, slug, title, category))')
-          .eq('id', lessonId)
-          .single()
+        const API = (process.env.EXPO_PUBLIC_API_URL ?? 'http://34.9.153.144').trim()
+        const token = await (await import('expo-secure-store')).getItemAsync('elise_access_token')
+        const lessonRes = await fetch(`${API}/api/lessons/${lessonId}/course`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        })
+        const lessonData = lessonRes.ok ? await lessonRes.json() : null
 
         if (lessonData) {
           const section = (lessonData as any).course_sections

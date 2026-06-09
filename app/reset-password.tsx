@@ -1,26 +1,37 @@
-import { useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native'
+import { useState, useEffect } from 'react'
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Alert } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { supabase } from '../lib/supabase'
 import { colors } from '../lib/theme'
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
 export default function ResetPasswordScreen() {
-  const [password, setPassword]   = useState('')
-  const [confirm, setConfirm]     = useState('')
-  const [show, setShow]           = useState(false)
-  const [status, setStatus]       = useState<Status>('idle')
-  const [error, setError]         = useState('')
+  const params = useLocalSearchParams<{ token?: string }>()
+  const [token,    setToken]    = useState(params.token ?? '')
+  const [password, setPassword] = useState('')
+  const [confirm,  setConfirm]  = useState('')
+  const [show,     setShow]     = useState(false)
+  const [status,   setStatus]   = useState<Status>('idle')
+  const [error,    setError]    = useState('')
 
-  const valid = password.length >= 8 && password === confirm
+  useEffect(() => {
+    if (params.token) setToken(params.token)
+  }, [params.token])
+
+  const valid = token.trim().length > 0 && password.length >= 8 && password === confirm
 
   const handleReset = async () => {
-    if (!valid) return
+    if (!valid) {
+      if (!token.trim()) return Alert.alert('Lien invalide', 'Ce lien de réinitialisation est invalide. Demandez-en un nouveau.')
+      if (password.length < 8) return Alert.alert('Mot de passe trop court', '8 caractères minimum.')
+      if (password !== confirm) return Alert.alert('Erreur', 'Les mots de passe ne correspondent pas.')
+      return
+    }
     setStatus('loading')
-    const { error: err } = await supabase.auth.updateUser({ password })
+    const { error: err } = await supabase.auth.resetPassword(token.trim(), password)
     if (err) {
       setError(err.message)
       setStatus('error')
@@ -28,7 +39,7 @@ export default function ResetPasswordScreen() {
     } else {
       setStatus('success')
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      setTimeout(() => router.replace('/(tabs)/'), 2000)
+      setTimeout(() => router.replace('/(auth)/login' as any), 2000)
     }
   }
 
@@ -38,7 +49,7 @@ export default function ResetPasswordScreen() {
         <View style={s.center}>
           <Text style={s.checkmark}>✓</Text>
           <Text style={s.title}>Mot de passe mis à jour</Text>
-          <Text style={s.sub}>Redirection en cours…</Text>
+          <Text style={s.sub}>Vous allez être redirigé(e) vers la connexion…</Text>
         </View>
       </SafeAreaView>
     )
@@ -51,10 +62,24 @@ export default function ResetPasswordScreen() {
         <Text style={s.title}>Nouveau mot de passe</Text>
         <Text style={s.sub}>Choisissez un mot de passe d'au moins 8 caractères.</Text>
 
+        {!params.token && (
+          <View style={s.field}>
+            <TextInput
+              style={s.input}
+              placeholder="Code reçu par email"
+              placeholderTextColor={colors.dim}
+              value={token}
+              onChangeText={setToken}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+          </View>
+        )}
+
         <View style={s.field}>
           <TextInput
             style={s.input}
-            placeholder="Nouveau mot de passe"
+            placeholder="Nouveau mot de passe (8+ car.)"
             placeholderTextColor={colors.dim}
             secureTextEntry={!show}
             value={password}
@@ -87,7 +112,11 @@ export default function ResetPasswordScreen() {
           onPress={handleReset}
           disabled={!valid || status === 'loading'}
         >
-          <Text style={s.btnText}>{status === 'loading' ? 'Mise à jour…' : 'Confirmer'}</Text>
+          <Text style={s.btnText}>{status === 'loading' ? 'Mise à jour…' : 'Confirmer →'}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity onPress={() => router.back()} style={s.link}>
+          <Text style={s.linkText}>← Retour à la connexion</Text>
         </TouchableOpacity>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -107,8 +136,10 @@ const s = StyleSheet.create({
   eye:        { fontSize: 16 },
   mismatch:   { fontSize: 12, color: '#F87171' },
   errMsg:     { fontSize: 13, color: '#F87171' },
-  btn:        { backgroundColor: colors.gold, borderRadius: 10, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
+  btn:        { backgroundColor: colors.gold, borderRadius: 100, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   btnDisabled:{ opacity: 0.4 },
-  btnText:    { fontFamily: 'Courier New', fontSize: 12, letterSpacing: 2, color: '#000', fontWeight: '700' },
+  btnText:    { color: '#0A0A0A', fontSize: 15, fontWeight: '800' },
   checkmark:  { fontSize: 56, color: '#4ADE80' },
+  link:       { alignItems: 'center' },
+  linkText:   { color: colors.muted, fontSize: 14 },
 })
