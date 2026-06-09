@@ -46,3 +46,7 @@ marcus-vance-latest.apk
 
 # Build logs
 *.log
+
+# Python
+__pycache__/
+*.pyc
