@@ -17,7 +17,7 @@ export function useFavorites(itemType: ItemType) {
         .select('item_id')
         .eq('user_id', user.id)
         .eq('item_type', itemType)
-      setFavoriteIds(new Set((data ?? []).map(r => r.item_id)))
+      setFavoriteIds(new Set((data ?? []).map((r: any) => r.item_id)))
     }
     load()
   }, [itemType])

@@ -72,7 +72,7 @@ export default function CourseDetailScreen() {
               .select('lesson_id')
               .eq('user_id', user.id)
               .in('lesson_id', batch)
-            prog?.forEach(p => { map[p.lesson_id] = true })
+            prog?.forEach((p: any) => { map[p.lesson_id] = true })
           }
           setProgress(map)
         }

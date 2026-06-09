@@ -48,7 +48,9 @@
         "expo-build-properties",
         {
           "android": {
-            "minSdkVersion": 24
+            "minSdkVersion": 24,
+            "targetSdkVersion": 34,
+            "usesCleartextTraffic": true
           }
         }
       ],
@@ -58,9 +60,7 @@
       "enabled": false,
       "checkAutomatically": "NEVER"
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.0.3",
     "extra": {
       "router": {},
       "eas": {

@@ -1,5 +1,13 @@
-import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react'
-import { useAudioPlayer as useExpoPlayer, useAudioPlayerStatus } from 'expo-audio'
+import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from 'react'
+
+// Safe import — if expo-audio native module isn't linked, fall back to no-op
+let useExpoPlayer: any = null
+let useAudioPlayerStatus: any = null
+try {
+  const expoAudio = require('expo-audio')
+  useExpoPlayer = expoAudio.useAudioPlayer
+  useAudioPlayerStatus = expoAudio.useAudioPlayerStatus
+} catch {}
 
 export type Track = {
   id: string
@@ -26,15 +34,18 @@ type PlayerCtx = {
   setRate: (rate: number) => Promise<void>
 }
 
+const NOOP = async () => {}
+
 const PlayerContext = createContext<PlayerCtx>({
   track: null, playing: false, positionSec: 0, durationSec: 0,
   loading: false, error: null, playbackRate: 1,
-  play: async () => {}, pause: async () => {}, resume: async () => {},
-  seekTo: async () => {}, skipBack: async () => {}, skipForward: async () => {},
-  setRate: async () => {},
+  play: NOOP, pause: NOOP, resume: NOOP,
+  seekTo: NOOP, skipBack: NOOP, skipForward: NOOP, setRate: NOOP,
 })
 
-export function AudioPlayerProvider({ children }: { children: ReactNode }) {
+// ── Native implementation (expo-audio available) ──────────────────────────────
+
+function NativeAudioProvider({ children }: { children: ReactNode }) {
   const [track, setTrack] = useState<Track | null>(null)
   const [playbackRate, setPlaybackRateState] = useState(1)
   const [error, setError] = useState<string | null>(null)
@@ -93,6 +104,32 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       {children}
     </PlayerContext.Provider>
   )
+}
+
+// ── Stub implementation (expo-audio not available) ────────────────────────────
+
+function StubAudioProvider({ children }: { children: ReactNode }) {
+  const [track, setTrack] = useState<Track | null>(null)
+  const play = useCallback(async (t: Track) => setTrack(t), [])
+  return (
+    <PlayerContext.Provider value={{
+      track, playing: false, positionSec: 0, durationSec: 0,
+      loading: false, error: null, playbackRate: 1,
+      play, pause: NOOP, resume: NOOP,
+      seekTo: NOOP, skipBack: NOOP, skipForward: NOOP, setRate: NOOP,
+    }}>
+      {children}
+    </PlayerContext.Provider>
+  )
+}
+
+// ── Public export — picks the right implementation at runtime ─────────────────
+
+export function AudioPlayerProvider({ children }: { children: ReactNode }) {
+  if (!useExpoPlayer || !useAudioPlayerStatus) {
+    return <StubAudioProvider>{children}</StubAudioProvider>
+  }
+  return <NativeAudioProvider>{children}</NativeAudioProvider>
 }
 
 export function useAudioPlayer() {

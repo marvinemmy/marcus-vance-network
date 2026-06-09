@@ -65,8 +65,8 @@ export default function SearchScreen() {
         .or(`episode_title.ilike.%${q.trim()}%,series_title.ilike.%${q.trim()}%`).limit(8),
     ])
     setResults([
-      ...(coursesRes.data ?? []).map(c => ({ type: 'course' as const, ...c })),
-      ...(podcastsRes.data ?? []).map(p => ({ type: 'podcast' as const, ...p })),
+      ...(coursesRes.data ?? []).map((c: any) => ({ type: 'course' as const, ...c })),
+      ...(podcastsRes.data ?? []).map((p: any) => ({ type: 'podcast' as const, ...p })),
     ])
     setLoading(false)
   }, [])
