@@ -43,3 +43,6 @@ yarn-error.*
 marcus-vance.keystore
 marcus-release.keystore
 marcus-vance-latest.apk
+
+# Build logs
+*.log
