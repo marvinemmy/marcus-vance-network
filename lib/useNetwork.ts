@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AppState } from 'react-native'
 
-const PING_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://1.1.1.1'
+const PING_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://1.1.1.1'
 
 export function useNetwork() {
   const [isOnline, setIsOnline] = useState(true)
