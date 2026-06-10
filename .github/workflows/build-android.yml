@@ -41,6 +41,13 @@ jobs:
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
         run: npx expo prebuild --platform android --no-install
 
+      - name: Patch gradle.properties for CI
+        run: |
+          sed -i 's/newArchEnabled=true/newArchEnabled=false/' android/gradle.properties
+          sed -i 's/org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=512m/' android/gradle.properties
+          sed -i 's/org.gradle.parallel=false/org.gradle.parallel=true/' android/gradle.properties
+          cat android/gradle.properties | grep -E "newArch|jvmargs|parallel"
+
       - name: Build release APK
         working-directory: android
         env:
