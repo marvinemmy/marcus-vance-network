@@ -15,93 +15,197 @@ export default function TermsScreen() {
 
       <ScrollView contentContainerStyle={s.scroll}>
         <Text style={s.logo}>MARCUS VANCE</Text>
-        <Text style={s.date}>Dernière mise à jour : 1er juin 2025</Text>
+        <Text style={s.date}>Dernière mise à jour : 10 juin 2026</Text>
 
         <Section title="1. Acceptation des conditions">
-          En créant un compte sur l'application Marcus Vance (ci-après "l'Application"), vous acceptez
-          pleinement et sans réserve les présentes Conditions d'Utilisation. Si vous n'acceptez pas ces
-          conditions, veuillez ne pas utiliser l'Application.
+          En créant un compte, en accédant ou en utilisant l'application Marcus Vance (ci-après
+          "l'Application"), vous reconnaissez avoir lu, compris et accepté sans réserve les présentes
+          Conditions d'Utilisation ainsi que notre Politique de Confidentialité.{'\n\n'}
+          Si vous n'acceptez pas ces conditions dans leur intégralité, vous devez cesser immédiatement
+          toute utilisation de l'Application. L'utilisation continue de l'Application vaut acceptation
+          de toute modification ultérieure des présentes conditions.
         </Section>
 
         <Section title="2. Description du service">
-          Marcus Vance est une plateforme éducative proposant des cours en ligne, podcasts et un réseau
-          communautaire pour entrepreneurs. L'accès à certains contenus est conditionné à un abonnement
-          ou à un score de contribution.
+          Marcus Vance est une plateforme éducative premium proposant :{'\n\n'}
+          • Des cours en ligne structurés sur l'entrepreneuriat, la finance et le développement personnel{'\n'}
+          • Des podcasts exclusifs avec des intervenants de haut niveau{'\n'}
+          • Un réseau communautaire P2P (pair-à-pair) pour entrepreneurs{'\n'}
+          • Un système de contribution récompensant les membres actifs{'\n'}
+          • Des contenus régulièrement mis à jour par des experts reconnus{'\n\n'}
+          L'accès à certains contenus est conditionné à un abonnement premium ou à un score de
+          contribution suffisant. Lucky North Star LLC se réserve le droit de faire évoluer
+          les fonctionnalités de la plateforme sans préavis.
         </Section>
 
-        <Section title="3. Conditions d'accès et inscription">
-          Pour créer un compte, vous devez :{'\n\n'}
+        <Section title="3. Conditions d'accès et création de compte">
+          Pour créer un compte et utiliser l'Application, vous devez :{'\n\n'}
           • Être âgé(e) d'au moins 18 ans{'\n'}
-          • Fournir des informations exactes et à jour{'\n'}
-          • Disposer d'une adresse email valide{'\n'}
-          • Accepter la collecte de données décrite dans notre Politique de Confidentialité{'\n\n'}
-          Vous êtes responsable de la confidentialité de vos identifiants de connexion.
+          • Fournir des informations complètes, exactes et à jour{'\n'}
+          • Disposer d'une adresse email valide et active{'\n'}
+          • Posséder une clé de licence valide pour accéder aux contenus premium{'\n'}
+          • Accepter la collecte et le traitement de vos données personnelles{'\n\n'}
+          Vous êtes seul(e) responsable de la confidentialité de vos identifiants de connexion et
+          de toutes les activités effectuées depuis votre compte. Vous vous engagez à notifier
+          immédiatement Lucky North Star LLC de toute utilisation non autorisée de votre compte.{'\n\n'}
+          En cas de décès de l'utilisateur, le compte est automatiquement fermé et les accès révoqués.
         </Section>
 
         <Section title="4. Propriété intellectuelle">
           Tous les contenus présents sur l'Application (cours, vidéos, podcasts, textes, images,
-          graphiques) sont la propriété exclusive de Marcus Vance LLC ou de ses partenaires et sont
-          protégés par les lois américaines et internationales sur la propriété intellectuelle.{'\n\n'}
-          Toute reproduction, distribution, modification ou utilisation commerciale sans autorisation
-          écrite préalable est strictement interdite.
+          graphiques, marques, logos, charte graphique et logiciels) sont la propriété exclusive de
+          Lucky North Star LLC ou font l'objet d'une licence accordée à Lucky North Star LLC par
+          leurs propriétaires respectifs.{'\n\n'}
+          Ces contenus sont protégés par les lois américaines et internationales relatives au droit
+          d'auteur, aux marques déposées et à la propriété intellectuelle.{'\n\n'}
+          Il vous est accordé une licence limitée, personnelle, non exclusive et non transférable
+          d'accès aux contenus, uniquement à des fins personnelles et non commerciales.{'\n\n'}
+          Toute reproduction, distribution, modification, adaptation, traduction, rediffusion,
+          publication, exploitation commerciale ou transfert des contenus, en tout ou en partie,
+          sans l'autorisation écrite préalable de Lucky North Star LLC est strictement interdite
+          et constitue une violation des droits de propriété intellectuelle exposant son auteur
+          à des poursuites civiles et pénales.
         </Section>
 
-        <Section title="5. Politique d'utilisation acceptable">
-          Il est strictement interdit de :{'\n\n'}
-          • Partager vos identifiants de connexion{'\n'}
-          • Télécharger ou redistribuer les contenus premium{'\n'}
-          • Utiliser l'Application à des fins illicites{'\n'}
-          • Harceler d'autres membres de la communauté{'\n'}
-          • Tenter de compromettre la sécurité de la plateforme{'\n'}
-          • Usurper l'identité d'une autre personne
+        <Section title="5. Règles d'utilisation acceptable">
+          En utilisant l'Application, vous vous engagez à ne pas :{'\n\n'}
+          • Partager vos identifiants de connexion ou votre clé de licence avec des tiers{'\n'}
+          • Télécharger, reproduire ou redistribuer les contenus premium sans autorisation{'\n'}
+          • Utiliser l'Application à des fins illicites, frauduleuses ou contraires à l'ordre public{'\n'}
+          • Harceler, menacer, discriminer ou porter atteinte à d'autres membres{'\n'}
+          • Publier des contenus diffamatoires, obscènes, violents ou portant atteinte à des tiers{'\n'}
+          • Tenter de compromettre la sécurité, l'intégrité ou la disponibilité de la plateforme{'\n'}
+          • Procéder à de l'ingénierie inverse, du décompilage ou toute tentative d'extraction du code{'\n'}
+          • Usurper l'identité d'une autre personne ou d'un représentant de Lucky North Star LLC{'\n'}
+          • Utiliser des robots, scripts ou moyens automatisés pour accéder à l'Application{'\n'}
+          • Exploiter des contenus pour entraîner des modèles d'intelligence artificielle concurrents{'\n\n'}
+          Toute violation de ces règles peut entraîner la suspension immédiate ou la suppression
+          définitive de votre compte, sans préavis ni remboursement.
         </Section>
 
-        <Section title="6. Abonnements et paiements">
-          Certains contenus nécessitent un abonnement payant. En souscrivant :{'\n\n'}
-          • Les frais sont facturés selon la fréquence choisie (mensuelle ou annuelle){'\n'}
-          • Les paiements sont non remboursables sauf obligation légale{'\n'}
-          • Vous pouvez annuler à tout moment — l'accès reste actif jusqu'à la fin de la période{'\n'}
-          • Les prix peuvent évoluer avec un préavis de 30 jours
+        <Section title="6. Abonnements, licences et paiements">
+          L'accès aux contenus premium nécessite l'acquisition d'une clé de licence valide.{'\n\n'}
+          Conditions de paiement :{'\n'}
+          • Les frais sont facturés selon la fréquence choisie au moment de l'achat{'\n'}
+          • Les abonnements sont automatiquement renouvelés sauf résiliation explicite{'\n'}
+          • Vous autorisez Lucky North Star LLC à débiter votre moyen de paiement enregistré{'\n'}
+          • Les prix peuvent évoluer avec un préavis minimum de 30 jours par notification{'\n\n'}
+          Politique de remboursement :{'\n'}
+          • Vous disposez d'un délai de 30 jours à compter de l'achat pour demander un remboursement{'\n'}
+          • Les remboursements ne sont accordés que si le contenu n'a pas été substantiellement consommé{'\n'}
+          • Lucky North Star LLC se réserve le droit de refuser les demandes abusives répétées{'\n'}
+          • Les contenus téléchargés ou les accès utilisés au-delà de 20% ne donnent pas droit au remboursement{'\n'}
+          • Les articles en promotion ou offerts via des codes ne sont pas remboursables
         </Section>
 
         <Section title="7. Score de contribution et réseau P2P">
-          Le réseau P2P et certains cours sont accessibles via un score de contribution accumulé en
-          complétant des leçons. Marcus Vance se réserve le droit de modifier les règles d'attribution
-          du score à tout moment.
+          Le réseau P2P et certains contenus exclusifs sont accessibles via un score de contribution
+          accumulé en complétant des leçons, des podcasts et en participant activement à la communauté.{'\n\n'}
+          Règles du réseau :{'\n'}
+          • Les nœuds P2P doivent être utilisés exclusivement à des fins légales et conformes aux CGU{'\n'}
+          • Il est interdit d'utiliser les ressources réseau pour du minage de cryptomonnaies{'\n'}
+          • Lucky North Star LLC se réserve le droit de modifier les règles d'attribution du score{'\n'}
+          • Les scores de contribution ne peuvent être transférés ni convertis en espèces{'\n'}
+          • Lucky North Star LLC peut suspendre l'accès réseau en cas d'usage abusif
         </Section>
 
-        <Section title="8. Confidentialité et données personnelles (CCPA)">
-          Marcus Vance LLC est une société américaine soumise au California Consumer Privacy Act (CCPA).
-          {'\n\n'}
-          Vous disposez des droits suivants sur vos données :{'\n\n'}
-          • Droit de savoir quelles données sont collectées{'\n'}
-          • Droit de demander la suppression de vos données{'\n'}
-          • Droit de vous opposer à la vente de vos données{'\n'}
-          • Droit à l'égalité de traitement si vous exercez ces droits{'\n\n'}
-          Pour exercer vos droits : contact@marcusvance.com
+        <Section title="8. Confidentialité et données personnelles">
+          Lucky North Star LLC accorde une importance primordiale à la protection de vos données
+          personnelles et s'engage à les traiter conformément aux réglementations applicables,
+          notamment le CCPA (California Consumer Privacy Act) pour les résidents californiens
+          et le RGPD (Règlement Général sur la Protection des Données) pour les résidents européens.{'\n\n'}
+          Données collectées :{'\n'}
+          • Informations d'identification (nom, prénom, email, téléphone, adresse){'\n'}
+          • Données d'utilisation (cours suivis, progression, temps de connexion){'\n'}
+          • Données techniques (type d'appareil, version OS, adresse IP){'\n'}
+          • Données de localisation approximative (IP-based){'\n\n'}
+          Vos droits :{'\n'}
+          • Droit d'accès à vos données personnelles{'\n'}
+          • Droit de rectification des informations inexactes{'\n'}
+          • Droit à l'effacement ("droit à l'oubli"){'\n'}
+          • Droit à la portabilité de vos données{'\n'}
+          • Droit d'opposition au traitement à des fins de prospection{'\n'}
+          • Droit de retrait de votre consentement à tout moment{'\n\n'}
+          Pour exercer vos droits, contactez-nous via le formulaire disponible sur marcusvance.com.{'\n'}
+          Nous ne vendons pas vos données personnelles à des tiers.
         </Section>
 
-        <Section title="9. Limitation de responsabilité">
-          L'Application est fournie "telle quelle". Marcus Vance LLC ne garantit pas l'absence
-          d'interruptions ou d'erreurs. Notre responsabilité totale ne pourra excéder le montant payé
-          par vous au cours des 12 derniers mois.
+        <Section title="9. Cookies et technologies de suivi">
+          L'Application utilise des technologies de suivi pour :{'\n\n'}
+          • Mémoriser vos préférences et votre session{'\n'}
+          • Analyser l'utilisation de la plateforme et améliorer l'expérience{'\n'}
+          • Mesurer l'efficacité de nos communications{'\n'}
+          • Prévenir la fraude et sécuriser la plateforme{'\n\n'}
+          Vous pouvez gérer vos préférences de cookies dans les paramètres de votre appareil.
+          La désactivation de certains cookies peut affecter le fonctionnement de l'Application.
         </Section>
 
-        <Section title="10. Résiliation">
-          Marcus Vance LLC se réserve le droit de suspendre ou supprimer votre compte en cas de
-          violation des présentes conditions. Vous pouvez supprimer votre compte à tout moment en
-          contactant notre support.
+        <Section title="10. Limitation de responsabilité">
+          L'Application est fournie "en l'état" et "selon disponibilité". Lucky North Star LLC
+          ne garantit pas l'absence d'interruptions, d'erreurs ou de pertes de données.{'\n\n'}
+          Lucky North Star LLC décline expressément toute responsabilité pour :{'\n'}
+          • Les dommages indirects, accessoires, punitifs ou consécutifs{'\n'}
+          • La perte de données, de revenus ou d'opportunités commerciales{'\n'}
+          • Le contenu publié par des tiers ou des intervenants externes{'\n'}
+          • Les préjudices liés à des pannes techniques, cyberattaques ou cas de force majeure{'\n'}
+          • Les décisions prises sur la base des informations fournies par l'Application{'\n\n'}
+          En tout état de cause, la responsabilité totale de Lucky North Star LLC ne pourra excéder
+          le montant que vous avez versé au cours des 12 derniers mois précédant l'incident.{'\n\n'}
+          Les utilisateurs accédant à des contenus relatifs à la santé, au bien-être ou à l'exercice
+          physique le font à leurs propres risques et sous leur entière responsabilité.
         </Section>
 
-        <Section title="11. Droit applicable">
-          Les présentes conditions sont régies par le droit de l'État de Delaware, États-Unis.
-          Tout litige sera soumis à la juridiction exclusive des tribunaux de l'État de Delaware.
+        <Section title="11. Indemnisation">
+          Vous acceptez de défendre, indemniser et tenir indemne Lucky North Star LLC, ses dirigeants,
+          employés, partenaires et prestataires contre toute réclamation, dommage, obligation, perte,
+          responsabilité ou dépense (y compris les honoraires d'avocat) découlant de :{'\n\n'}
+          • Votre utilisation de l'Application en violation des présentes conditions{'\n'}
+          • Tout contenu que vous publiez ou soumettez sur la plateforme{'\n'}
+          • Votre violation des droits d'un tiers (propriété intellectuelle, vie privée, etc.){'\n\n'}
+          Cette obligation d'indemnisation survive à la résiliation du présent accord.
         </Section>
 
-        <Section title="12. Contact">
-          Marcus Vance LLC{'\n'}
-          Email : contact@marcusvance.com{'\n'}
-          Site web : https://marcusvance.com
+        <Section title="12. Résiliation du compte">
+          Lucky North Star LLC se réserve le droit de suspendre ou de supprimer définitivement
+          votre compte, sans préavis ni remboursement, en cas de :{'\n\n'}
+          • Violation des présentes Conditions d'Utilisation{'\n'}
+          • Utilisation frauduleuse ou abusive de la plateforme{'\n'}
+          • Non-paiement des sommes dues{'\n'}
+          • Décision judiciaire ou obligation légale{'\n\n'}
+          Vous pouvez demander la suppression de votre compte à tout moment en nous contactant
+          via le formulaire disponible sur marcusvance.com. La suppression de votre compte entraîne
+          la perte définitive de votre contenu, de votre score de contribution et de vos accès.
+        </Section>
+
+        <Section title="13. Règlement des litiges">
+          En cas de litige, nous vous invitons à nous contacter en premier lieu via le formulaire
+          de contact pour une résolution amiable.{'\n\n'}
+          À défaut d'accord amiable dans un délai de 60 jours :{'\n'}
+          • Pour les utilisateurs résidant aux États-Unis ou au Canada : les litiges seront
+            soumis à une arbitrage individuel contraignant ou à la juridiction des petites créances.
+            Vous renoncez à tout recours collectif (class action).{'\n'}
+          • Pour les utilisateurs résidant dans l'Union Européenne : les litiges peuvent être soumis
+            à la plateforme de résolution en ligne des litiges de la Commission Européenne.{'\n'}
+          • Pour tous les autres utilisateurs : les présentes conditions sont régies par le droit
+            de l'État du Delaware, États-Unis.
+        </Section>
+
+        <Section title="14. Modifications des conditions">
+          Lucky North Star LLC se réserve le droit de modifier les présentes conditions à tout moment.
+          Les modifications substantielles vous seront notifiées par email ou via une notification
+          dans l'Application au moins 30 jours avant leur entrée en vigueur.{'\n\n'}
+          Votre utilisation continue de l'Application après la date d'effet des modifications
+          vaut acceptation des nouvelles conditions. Si vous refusez les modifications, vous devez
+          cesser d'utiliser l'Application et demander la suppression de votre compte.
+        </Section>
+
+        <Section title="15. Contact">
+          Lucky North Star LLC{'\n'}
+          Site web : https://marcusvance.com{'\n\n'}
+          Pour toute question relative aux présentes conditions, à votre compte, à vos données
+          personnelles ou à une demande de suppression, contactez-nous exclusivement via le
+          formulaire de contact disponible sur marcusvance.com/contact.{'\n\n'}
+          Nous traitons toutes les demandes dans un délai maximum de 30 jours ouvrables.
         </Section>
 
         <TouchableOpacity style={s.closeBtn} onPress={() => router.back()}>
