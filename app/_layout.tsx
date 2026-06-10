@@ -3,7 +3,7 @@ import { View, Text, Animated, StyleSheet } from 'react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import * as Updates from 'expo-updates'
+
 import * as SecureStore from 'expo-secure-store'
 import { AudioPlayerProvider } from '../lib/audio-player'
 import { supabase } from '../lib/supabase'
@@ -80,13 +80,7 @@ export default function RootLayout() {
   }
 
   async function checkForOtaUpdate() {
-    try {
-      const update = await Updates.checkForUpdateAsync()
-      if (update.isAvailable) {
-        await Updates.fetchUpdateAsync()
-        await Updates.reloadAsync()
-      }
-    } catch {}
+    // OTA via EAS retiré — mises à jour via APK GCP
   }
 
   if (state === 'loading') {

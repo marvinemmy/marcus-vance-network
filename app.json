@@ -43,7 +43,6 @@
           "photosPermission": "Accès à vos photos pour choisir une photo de profil."
         }
       ],
-      "expo-updates",
       [
         "expo-build-properties",
         {
@@ -56,10 +55,6 @@
       ],
       "expo-audio"
     ],
-    "updates": {
-      "enabled": false,
-      "checkAutomatically": "NEVER"
-    },
     "runtimeVersion": "1.0.3",
     "extra": {
       "router": {},
