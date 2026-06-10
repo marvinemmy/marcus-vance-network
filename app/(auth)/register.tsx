@@ -197,13 +197,22 @@ export default function RegisterScreen() {
       avatar_url:  avatarUri,
     })
 
-    setLoading(false)
-
     if (error) {
+      setLoading(false)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
       return Alert.alert('Erreur', error.message)
     }
 
+    // Server doesn't persist profile fields from /auth/register — patch immediately after
+    await supabase.from('profiles').update({
+      first_name: firstName.trim(),
+      last_name:  lastName.trim(),
+      phone:      `${phoneCode}${phone.trim()}`,
+      country:    country.trim(),
+      address:    `${address.trim()}, ${postcode.trim()} ${city.trim()}`,
+    }).eq('id', data?.user?.id ?? '')
+
+    setLoading(false)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     router.replace('/(tabs)')
   }

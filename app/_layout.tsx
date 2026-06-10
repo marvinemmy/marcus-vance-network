@@ -24,6 +24,18 @@ export default function RootLayout() {
     checkForOtaUpdate()
     fallbackRef.current = setTimeout(() => setState(s => s === 'loading' ? 'unauthed' : s), 6000)
 
+    // Must be registered before init() so that login from auth screens triggers state updates.
+    // If registered inside init() after the early return, _listeners is empty on first login.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, s) => {
+      if (!s) { setState('unauthed'); return }
+      await resolveAuthState(s.user.id)
+      if (event === 'SIGNED_IN') {
+        trackAppOpen(s.user.id)
+        trackLocation(s.user.id)
+        SecureStore.setItemAsync(ONBOARDING_KEY, 'true')
+      }
+    })
+
     async function init() {
       try {
         const [{ data: { session } }, onboardingDone] = await Promise.all([
@@ -46,20 +58,12 @@ export default function RootLayout() {
       } finally {
         if (fallbackRef.current) clearTimeout(fallbackRef.current)
       }
-
-      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, s) => {
-        if (!s) { setState('unauthed'); return }
-        await resolveAuthState(s.user.id)
-        if (event === 'SIGNED_IN') {
-          trackAppOpen(s.user.id)
-          trackLocation(s.user.id)
-          SecureStore.setItemAsync(ONBOARDING_KEY, 'true')
-        }
-      })
-      return () => subscription.unsubscribe()
     }
     init()
-    return () => { if (fallbackRef.current) clearTimeout(fallbackRef.current) }
+    return () => {
+      if (fallbackRef.current) clearTimeout(fallbackRef.current)
+      subscription.unsubscribe()
+    }
   }, [])
 
   async function resolveAuthState(userId: string) {
