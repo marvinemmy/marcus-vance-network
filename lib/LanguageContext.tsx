@@ -11,13 +11,13 @@ type LanguageContextType = {
 }
 
 const LanguageContext = createContext<LanguageContextType>({
-  lang: 'fr',
+  lang: 'en',
   setLang: () => {},
-  t: TRANSLATIONS['fr'],
+  t: TRANSLATIONS['en'],
 })
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>('fr')
+  const [lang, setLangState] = useState<Lang>('en')
 
   useEffect(() => {
     SecureStore.getItemAsync(STORAGE_KEY).then((stored) => {

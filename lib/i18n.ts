@@ -182,11 +182,76 @@ export type T = {
   errUnknown: string
   errLoginFailed: string
   errInvalidCredentials: string
+  // Login extras
+  loginFieldsRequired: string
+  loginError: string
+  loginLoading: string
+  // Credits
+  creditsLabel: string
+  // Courses header
+  coursesLibrary: string
+  // No-CC P2P inline banner
+  noCCp2p: string
   // Onboarding
   onboardingSkip: string
   onboardingGetStarted: string
   onboardingCreateAccount: string
   onboardingLogin: string
+  // Onboarding slide 1 — Platform
+  slide1Tag: string
+  slide1Title: string
+  slide1Subtitle: string
+  slide1Body: string
+  slide1Bullet1: string
+  slide1Bullet2: string
+  slide1Bullet3: string
+  slide1Bullet4: string
+  // Onboarding slide 2 — Courses
+  slide2Tag: string
+  slide2Title: string
+  slide2Subtitle: string
+  slide2Body: string
+  slide2Bullet1: string
+  slide2Bullet2: string
+  slide2Bullet3: string
+  slide2Bullet4: string
+  // Onboarding slide 3 — Podcasts
+  slide3Tag: string
+  slide3Title: string
+  slide3Subtitle: string
+  slide3Body: string
+  slide3Bullet1: string
+  slide3Bullet2: string
+  slide3Bullet3: string
+  slide3Bullet4: string
+  // Onboarding slide 4 — P2P Network
+  slide4Tag: string
+  slide4Title: string
+  slide4Subtitle: string
+  slide4Body: string
+  slide4Bullet1: string
+  slide4Bullet2: string
+  slide4Bullet3: string
+  slide4Bullet4: string
+  // Onboarding slide 5 — Offline
+  slide5Tag: string
+  slide5Title: string
+  slide5Subtitle: string
+  slide5Body: string
+  slide5Bullet1: string
+  slide5Bullet2: string
+  slide5Bullet3: string
+  slide5Bullet4: string
+  // Onboarding slide 6 — Get Started
+  slide6Tag: string
+  slide6Title: string
+  slide6Subtitle: string
+  slide6Body: string
+  slide6Bullet1: string
+  slide6Bullet2: string
+  slide6Bullet3: string
+  slide6Bullet4: string
+  slide6Bullet5: string
 }
 
 const fr: T = {
@@ -333,10 +398,65 @@ const fr: T = {
   errUnknown: 'Une erreur est survenue. Veuillez réessayer.',
   errLoginFailed: 'Connexion échouée. Vérifiez vos identifiants.',
   errInvalidCredentials: 'Email ou mot de passe incorrect.',
+  loginFieldsRequired: 'Champs requis',
+  loginError: 'Erreur de connexion',
+  loginLoading: 'Connexion…',
+  creditsLabel: 'crédits',
+  coursesLibrary: 'BIBLIOTHÈQUE',
+  noCCp2p: '◈ Aucune carte bancaire — gagnez des crédits en contribuant au réseau P2P',
   onboardingSkip: 'Passer',
   onboardingGetStarted: 'Commencer →',
   onboardingCreateAccount: 'Créer mon compte →',
   onboardingLogin: 'J\'ai déjà un compte',
+  slide1Tag: 'PLATEFORME',
+  slide1Title: 'Marcus Vance',
+  slide1Subtitle: "L'académie des entrepreneurs ambitieux",
+  slide1Body: "Accès illimité à un écosystème complet conçu pour transformer votre vision en résultats concrets.",
+  slide1Bullet1: '100+ formations structurées',
+  slide1Bullet2: 'Podcasts exclusifs haute valeur',
+  slide1Bullet3: "Réseau P2P d'entrepreneurs actifs",
+  slide1Bullet4: 'Zéro intermédiaire — vos données vous appartiennent',
+  slide2Tag: 'FORMATIONS',
+  slide2Title: 'Cours & Formations',
+  slide2Subtitle: 'Apprenez des meilleurs, appliquez dès demain',
+  slide2Body: "Des formations actionnables sur les domaines qui font la différence pour les entrepreneurs.",
+  slide2Bullet1: "Entrepreneuriat & création d'entreprise",
+  slide2Bullet2: 'Finance, investissement & gestion de trésorerie',
+  slide2Bullet3: 'Marketing digital & acquisition clients',
+  slide2Bullet4: 'Développement personnel & leadership',
+  slide3Tag: 'PODCASTS',
+  slide3Title: 'Podcasts Exclusifs',
+  slide3Subtitle: 'Les coulisses des success stories',
+  slide3Body: "Des épisodes premium avec des entrepreneurs qui ont réellement construit et scalé leurs affaires.",
+  slide3Bullet1: 'Interviews de fondateurs ayant levé +1M€',
+  slide3Bullet2: 'Stratégies testées et validées sur le terrain',
+  slide3Bullet3: 'Contenus inédits non diffusés ailleurs',
+  slide3Bullet4: 'Nouveaux épisodes chaque semaine',
+  slide4Tag: 'RÉSEAU P2P',
+  slide4Title: 'Réseau & Communauté',
+  slide4Subtitle: 'Votre implication crée votre accès',
+  slide4Body: "Le réseau P2P Marcus Vance récompense les membres actifs avec un accès progressif à du contenu exclusif.",
+  slide4Bullet1: 'Score de contribution accumulé à chaque leçon',
+  slide4Bullet2: 'Débloquez du contenu rare en étant actif',
+  slide4Bullet3: "Connectez-vous avec d'autres membres premium",
+  slide4Bullet4: 'Votre nœud P2P renforce la plateforme collective',
+  slide5Tag: 'OFFLINE',
+  slide5Title: 'Mode hors ligne',
+  slide5Subtitle: 'Apprenez partout, même sans réseau',
+  slide5Body: "Téléchargez vos contenus préférés et continuez d'apprendre en avion, en déplacement, ou en zone sans signal.",
+  slide5Bullet1: 'Podcasts et cours téléchargeables en un tap',
+  slide5Bullet2: 'Progression synchronisée au retour en ligne',
+  slide5Bullet3: 'Aucune interruption, aucune excuse',
+  slide5Bullet4: 'Stockage optimisé pour ne pas saturer votre téléphone',
+  slide6Tag: 'DÉMARRER',
+  slide6Title: 'Prêt à décoller ?',
+  slide6Subtitle: "Rejoignez les entrepreneurs qui passent à l'action",
+  slide6Body: "Créez votre compte en 2 minutes et commencez immédiatement avec votre clé de licence.",
+  slide6Bullet1: 'Accès instantané après activation de votre licence',
+  slide6Bullet2: 'Profil sécurisé — aucun stockage chez des tiers',
+  slide6Bullet3: 'Progression sauvegardée et synchronisée',
+  slide6Bullet4: 'Support disponible via marcusvance.com',
+  slide6Bullet5: 'Aucune carte de crédit — débloquez le contenu via votre contribution P2P',
 }
 
 const en: T = {
@@ -1242,5 +1362,5 @@ const de: T = {
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de }
 
 export function t(lang: Lang, key: keyof T): string {
-  return TRANSLATIONS[lang]?.[key] ?? TRANSLATIONS['fr'][key] ?? String(key)
+  return TRANSLATIONS[lang]?.[key] ?? TRANSLATIONS['en'][key] ?? String(key)
 }

@@ -55,3 +55,12 @@ CREDIT_PER_GB_BANDWIDTH  = float(os.environ.get("MVN_CREDIT_PER_GB_BW", 1.0))
 # ── Localisation simulée (pour les stats géo) ──────────────────────────────
 GEO_COUNTRY  = os.environ.get("MVN_GEO_COUNTRY", "France")
 GEO_FLAG     = os.environ.get("MVN_GEO_FLAG", "🇫🇷")
+
+# ── Inférence Élise locale ─────────────────────────────────────────────────
+# Chemin vers le modèle GGUF Q4_K_M d'Élise (~4.5 GB).
+# Laisser vide ou absent = nœud en mode relais uniquement (pas d'inférence locale).
+# Générer le GGUF : bash EliseFinetune/convert_to_gguf.sh
+ELISE_MODEL_PATH = os.environ.get(
+    "MVN_ELISE_MODEL_PATH",
+    str(DATA_DIR / "elise_q4.gguf"),
+)

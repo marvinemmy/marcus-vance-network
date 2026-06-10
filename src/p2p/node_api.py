@@ -15,16 +15,16 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 from urllib.parse import urlparse, parse_qs
 
-from config import API_HOST, API_PORT, NODE_ID, GEO_COUNTRY, GEO_FLAG
+from config import API_HOST, API_PORT, NODE_ID, GEO_COUNTRY, GEO_FLAG, LOG_FILE
 from logger import get_logger
-from config import LOG_FILE
 
 log = get_logger("p2p.api", LOG_FILE)
 
-_peer_manager   = None
-_credit_manager = None
-_task_manager   = None
-_start_time     = time.time()
+_peer_manager      = None
+_credit_manager    = None
+_task_manager      = None
+_inference_engine  = None   # EliseInferenceEngine | None
+_start_time        = time.time()
 
 # ── Cache des stats ────────────────────────────────────────────────────────
 _STATS_TTL      = 10.0    # secondes
@@ -42,11 +42,12 @@ _rate_lock     = threading.Lock()
 MAX_BODY_SIZE = 65_536    # 64 KB
 
 
-def init(peer_manager, credit_manager, task_manager) -> None:
-    global _peer_manager, _credit_manager, _task_manager
-    _peer_manager   = peer_manager
-    _credit_manager = credit_manager
-    _task_manager   = task_manager
+def init(peer_manager, credit_manager, task_manager, inference_engine=None) -> None:
+    global _peer_manager, _credit_manager, _task_manager, _inference_engine
+    _peer_manager     = peer_manager
+    _credit_manager   = credit_manager
+    _task_manager     = task_manager
+    _inference_engine = inference_engine
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────
@@ -166,10 +167,11 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
         params = parse_qs(parsed.query)
 
         routes = {
-            "/api/stats":   self._stats,
-            "/api/peers":   self._peers,
-            "/api/credits": self._credits,
-            "/api/health":  self._health,
+            "/api/stats":        self._stats,
+            "/api/peers":        self._peers,
+            "/api/credits":      self._credits,
+            "/api/health":       self._health,
+            "/api/capabilities": self._capabilities,
         }
 
         fn = routes.get(path)
@@ -186,11 +188,16 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path   = parsed.path.rstrip("/")
 
-        if path == "/api/task":
+        post_routes = {
+            "/api/task":  self._submit_task,
+            "/api/infer": self._infer,
+        }
+        fn = post_routes.get(path)
+        if fn:
             try:
-                self._submit_task()
+                fn()
             except Exception as exc:
-                log.error("Erreur POST /api/task : %s", exc)
+                log.error("Erreur POST %s : %s", path, exc)
                 _json_response(self, {"error": str(exc)}, 500)
         else:
             _json_response(self, {"error": "Not found", "path": path}, 404)
@@ -226,6 +233,56 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
             "node_id":    NODE_ID,
             "uptime_sec": round(time.time() - _start_time, 1),
             "ts":         time.time(),
+        })
+
+    def _capabilities(self, params: dict) -> None:
+        """Annonce les capacités du nœud — consulté par le GCP router."""
+        infer_available = (
+            _inference_engine is not None and _inference_engine.available
+        )
+        infer_stats = _inference_engine.stats() if _inference_engine else {}
+        _json_response(self, {
+            "node_id":     NODE_ID,
+            "inference":   infer_available,
+            "infer_stats": infer_stats,
+            "task_types":  ["bandwidth", "inference", "transcription", "cpu"],
+            "ts":          time.time(),
+        })
+
+    def _infer(self) -> None:
+        """POST /api/infer — Inférence Élise locale."""
+        ip = self.client_address[0]
+        if _is_rate_limited(ip):
+            _json_response(self, {"error": "Rate limit dépassé"}, 429)
+            return
+
+        if _inference_engine is None or not _inference_engine.available:
+            _json_response(self, {"error": "Inférence locale non disponible sur ce nœud"}, 503)
+            return
+
+        body       = _read_body(self)
+        messages   = body.get("messages", [])
+        max_tokens = int(body.get("max_tokens", 512))
+
+        if not messages:
+            _json_response(self, {"error": "Champ 'messages' manquant"}, 400)
+            return
+
+        t0   = time.time()
+        text = _inference_engine.infer(messages, max_tokens=max_tokens)
+        if text is None:
+            _json_response(self, {"error": "Échec d'inférence"}, 500)
+            return
+
+        # Créditer le nœud pour la durée d'inférence
+        dur_sec = time.time() - t0
+        if _credit_manager:
+            _credit_manager.earn_for_cpu(dur_sec / 60)
+
+        _json_response(self, {
+            "text":       text,
+            "node_id":    NODE_ID,
+            "latency_ms": round((time.time() - t0) * 1000),
         })
 
     def _submit_task(self) -> None:

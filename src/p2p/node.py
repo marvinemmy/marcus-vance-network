@@ -34,11 +34,12 @@ from config import (
     LOG_FILE, DATA_DIR,
 )
 from logger import get_logger
-from peer_manager   import PeerManager
-from credit_manager import CreditManager
-from task_manager   import Task, TaskManager
-from node_api       import NodeAPIServer, init as api_init
-from p2p_monitor    import Monitor
+from peer_manager     import PeerManager
+from credit_manager   import CreditManager
+from task_manager     import Task, TaskManager
+from node_api         import NodeAPIServer, init as api_init
+from p2p_monitor      import Monitor
+from elise_inference  import get_engine as get_inference_engine
 
 log = get_logger("p2p.node", LOG_FILE)
 
@@ -77,15 +78,21 @@ class MarcusVanceNode:
         log.info("═══════════════════════════════════════════")
 
         # Instanciation des composants
-        self.peers   = PeerManager()
-        self.credits = CreditManager()
-        self.tasks   = TaskManager(
+        self.peers     = PeerManager()
+        self.credits   = CreditManager()
+        self.tasks     = TaskManager(
             on_complete=lambda t, c: _on_task_complete(t, c, self.credits)
         )
-        self.monitor = Monitor()
+        self.monitor   = Monitor()
+        self.inference = get_inference_engine()
+
+        if self.inference.available:
+            log.info("Inférence locale Élise activée")
+        else:
+            log.info("Inférence locale Élise désactivée (modèle absent — mode relais)")
 
         if enable_api:
-            api_init(self.peers, self.credits, self.tasks)
+            api_init(self.peers, self.credits, self.tasks, self.inference)
             self.api = NodeAPIServer()
         else:
             self.api = None
