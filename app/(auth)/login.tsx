@@ -28,6 +28,7 @@ export default function LoginScreen() {
       Alert.alert('Erreur de connexion', error.message)
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      router.replace('/(tabs)')
     }
   }
 
