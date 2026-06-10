@@ -3,6 +3,8 @@ import { View, Text, TouchableOpacity, StyleSheet, Animated, Dimensions } from '
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { colors } from '../../lib/theme'
+import LanguageSwitcher from '../../components/LanguageSwitcher'
+import { useLang } from '../../lib/LanguageContext'
 
 const { width } = Dimensions.get('window')
 
@@ -111,6 +113,7 @@ const SLIDES: Slide[] = [
 ]
 
 export default function OnboardingScreen() {
+  const { t } = useLang()
   const [step, setStep] = useState(0)
   const fadeAnim = useRef(new Animated.Value(1)).current
   const slideAnim = useRef(new Animated.Value(0)).current
@@ -155,11 +158,14 @@ export default function OnboardingScreen() {
 
       <View style={s.topBar}>
         <Text style={s.brand}>MARCUS VANCE</Text>
-        {!isLast && (
-          <TouchableOpacity onPress={() => router.replace('/(auth)/login')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Text style={s.skipText}>Passer</Text>
-          </TouchableOpacity>
-        )}
+        <View style={s.topRight}>
+          <LanguageSwitcher compact />
+          {!isLast && (
+            <TouchableOpacity onPress={() => router.replace('/(auth)/login')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <Text style={s.skipText}>{t.onboardingSkip}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       <Animated.View style={[s.content, { opacity: fadeAnim, transform: [{ translateY: slideAnim }, { scale: scaleAnim }] }]}>
@@ -206,11 +212,14 @@ export default function OnboardingScreen() {
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.replace('/(auth)/register') }}
               activeOpacity={0.85}
             >
-              <Text style={s.btnText}>Créer mon compte →</Text>
+              <Text style={s.btnText}>{t.onboardingCreateAccount}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.btnSecondary} onPress={() => router.replace('/(auth)/login')}>
-              <Text style={s.btnSecondaryText}>J'ai déjà un compte</Text>
+              <Text style={s.btnSecondaryText}>{t.onboardingLogin}</Text>
             </TouchableOpacity>
+            <View style={s.noCCRow}>
+              <Text style={s.noCCText}>🔒 {t.noCC}</Text>
+            </View>
           </>
         ) : (
           <TouchableOpacity
@@ -218,7 +227,7 @@ export default function OnboardingScreen() {
             onPress={() => animateToStep(step + 1)}
             activeOpacity={0.85}
           >
-            <Text style={s.btnText}>Suivant →</Text>
+            <Text style={s.btnText}>{t.next} →</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -233,8 +242,11 @@ const s = StyleSheet.create({
   bgRingInner: { position: 'absolute', top: '19%', alignSelf: 'center', width: 190, height: 190, borderRadius: 95, borderWidth: 1 },
 
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 60, paddingHorizontal: 28 },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   brand: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 4, color: colors.dim },
   skipText: { fontSize: 13, color: colors.dim },
+  noCCRow: { alignItems: 'center', marginTop: -4 },
+  noCCText: { fontSize: 12, color: colors.dim, letterSpacing: 0.2 },
 
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 14 },
 

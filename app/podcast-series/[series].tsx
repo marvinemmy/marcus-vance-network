@@ -1,0 +1,360 @@
+import { useEffect, useState, useCallback } from 'react'
+import {
+  View, Text, FlatList, TouchableOpacity, StyleSheet,
+  Modal, ActivityIndicator, Pressable,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { router, useLocalSearchParams } from 'expo-router'
+import * as Haptics from 'expo-haptics'
+import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
+import { podcastsApi, creditsApi } from '../../lib/supabase'
+import { colors } from '../../lib/theme'
+import { useLang } from '../../lib/LanguageContext'
+
+const SERIES_PALETTES = [
+  { color: '#3B82F6', bg: 'rgba(59,130,246,0.14)',  icon: '◈' },
+  { color: '#EC4899', bg: 'rgba(236,72,153,0.14)',   icon: '✦' },
+  { color: '#F59E0B', bg: 'rgba(245,158,11,0.14)',   icon: '◎' },
+  { color: '#10B981', bg: 'rgba(16,185,129,0.14)',   icon: '⬡' },
+  { color: '#A78BFA', bg: 'rgba(167,139,250,0.14)',  icon: '⬟' },
+  { color: '#38BDF8', bg: 'rgba(56,189,248,0.14)',   icon: '◉' },
+  { color: '#FB923C', bg: 'rgba(251,146,60,0.14)',   icon: '▦' },
+  { color: '#4ADE80', bg: 'rgba(74,222,128,0.14)',   icon: '◆' },
+]
+
+function hashIndex(str: string, len: number): number {
+  let h = 0
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0
+  return Math.abs(h) % len
+}
+
+type Episode = {
+  id: string
+  episode_title: string
+  series_title: string
+  audio_url: string
+  duration_sec: number | null
+  episode_number: number
+  category: string | null
+  min_contribution: number | null
+  credit_cost?: number
+  is_accessible?: boolean
+}
+
+type UnlockModal = {
+  episode: Episode
+  cost: number
+  visible: boolean
+}
+
+export default function PodcastSeriesScreen() {
+  const { series: seriesTitle } = useLocalSearchParams<{ series: string }>()
+  const { t } = useLang()
+
+  const [episodes, setEpisodes] = useState<Episode[]>([])
+  const [loading, setLoading] = useState(true)
+  const [credits, setCredits] = useState<number>(0)
+  const [unlockModal, setUnlockModal] = useState<UnlockModal | null>(null)
+  const [unlocking, setUnlocking] = useState(false)
+  const [unlockError, setUnlockError] = useState<string | null>(null)
+
+  const palette = SERIES_PALETTES[hashIndex(seriesTitle ?? '', SERIES_PALETTES.length)]
+
+  const load = useCallback(async () => {
+    try {
+      let all: Episode[] = []
+      try {
+        all = await podcastsApi.getAll()
+      } catch {
+        all = (await fetchPodcastCatalog()) as Episode[]
+      }
+      const inSeries = all
+        .filter(e => e.series_title === seriesTitle)
+        .sort((a, b) => a.episode_number - b.episode_number)
+      setEpisodes(inSeries)
+
+      const bal = await creditsApi.getBalance()
+      setCredits(bal.balance)
+    } catch {}
+  }, [seriesTitle])
+
+  useEffect(() => {
+    load().finally(() => setLoading(false))
+  }, [load])
+
+  const fmt = (sec: number | null) => sec ? `${Math.floor(sec / 60)} ${t.podcastsMin}` : ''
+
+  const creditCostOf = (ep: Episode) => ep.credit_cost ?? ep.min_contribution ?? 0
+
+  const handleEpisodePress = (ep: Episode) => {
+    Haptics.selectionAsync()
+    const accessible = ep.is_accessible !== false
+    const cost = creditCostOf(ep)
+
+    if (accessible || cost === 0) {
+      router.push({ pathname: '/podcast/[id]', params: { id: ep.id, preview: '0' } })
+      return
+    }
+    setUnlockError(null)
+    setUnlockModal({ episode: ep, cost, visible: true })
+  }
+
+  const doUnlock = async () => {
+    if (!unlockModal) return
+    setUnlocking(true)
+    setUnlockError(null)
+    try {
+      const res = await creditsApi.unlock(unlockModal.episode.id, 'podcast', unlockModal.cost)
+      if (res.ok) {
+        setCredits(res.balance ?? credits - unlockModal.cost)
+        setEpisodes(prev => prev.map(ep =>
+          ep.id === unlockModal.episode.id ? { ...ep, is_accessible: true } : ep
+        ))
+        setUnlockModal(null)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        router.push({ pathname: '/podcast/[id]', params: { id: unlockModal.episode.id, preview: '0' } })
+      } else {
+        setUnlockError(res.message ?? t.creditsNotEnough)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      }
+    } catch {
+      setUnlockError(t.errUnknown)
+    } finally {
+      setUnlocking(false)
+    }
+  }
+
+  const renderEpisode = ({ item, index }: { item: Episode; index: number }) => {
+    const cost = creditCostOf(item)
+    const accessible = item.is_accessible !== false || cost === 0
+    const enoughCredits = credits >= cost
+
+    return (
+      <TouchableOpacity
+        style={[s.epItem, !accessible && s.epLocked]}
+        onPress={() => handleEpisodePress(item)}
+        activeOpacity={0.8}
+      >
+        <View style={[s.epNum, { backgroundColor: accessible ? palette.bg : 'rgba(255,255,255,0.04)' }]}>
+          {accessible
+            ? <Text style={[s.epNumText, { color: palette.color }]}>{item.episode_number}</Text>
+            : <Text style={s.lockIcon}>🔒</Text>
+          }
+        </View>
+
+        <View style={s.epBody}>
+          <Text style={[s.epTitle, !accessible && { color: colors.dim }]} numberOfLines={2}>
+            {item.episode_title}
+          </Text>
+          <View style={s.epMeta}>
+            {item.duration_sec ? (
+              <Text style={s.epMetaText}>{fmt(item.duration_sec)}</Text>
+            ) : null}
+            {!accessible && cost > 0 && (
+              <View style={[s.costChip, enoughCredits && s.costChipReady]}>
+                <Text style={[s.costChipText, enoughCredits && s.costChipTextReady]}>
+                  {enoughCredits ? `◈ ${cost} → ${t.unlock}` : `◈ ${cost} ${t.podcastsCreditsNeeded}`}
+                </Text>
+              </View>
+            )}
+          </View>
+        </View>
+
+        {accessible
+          ? <Text style={[s.playIcon, { color: palette.color }]}>▶</Text>
+          : cost > 0 && !enoughCredits
+            ? <Text style={s.missingCredits}>+{cost - credits}</Text>
+            : <Text style={[s.playIcon, { color: palette.color }]}>◈</Text>
+        }
+      </TouchableOpacity>
+    )
+  }
+
+  return (
+    <SafeAreaView style={s.root} edges={['top']}>
+      {/* Header */}
+      <View style={[s.header, { backgroundColor: palette.bg }]}>
+        <TouchableOpacity style={s.backBtn} onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Text style={s.backBtnText}>{t.podcastsBackToSeries}</Text>
+        </TouchableOpacity>
+        <View style={s.headerMain}>
+          <View style={[s.headerIcon, { borderColor: palette.color + '40' }]}>
+            <Text style={[s.headerIconText, { color: palette.color }]}>{palette.icon}</Text>
+          </View>
+          <View style={s.headerInfo}>
+            {episodes[0]?.category && (
+              <Text style={[s.headerCat, { color: palette.color }]}>{episodes[0].category.toUpperCase()}</Text>
+            )}
+            <Text style={s.headerTitle} numberOfLines={2}>{seriesTitle}</Text>
+            <Text style={s.headerEpCount}>
+              {episodes.length} {t.podcastsEpisodes}
+            </Text>
+          </View>
+        </View>
+        {/* Credits */}
+        <View style={s.creditsRow}>
+          <Text style={s.creditsLabel}>{t.creditsBalance}</Text>
+          <View style={[s.creditsBadge, { backgroundColor: palette.color }]}>
+            <Text style={s.creditsBadgeText}>◈ {credits}</Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Episodes */}
+      {loading ? (
+        <View style={s.loadingBox}>
+          <ActivityIndicator color={palette.color} />
+        </View>
+      ) : (
+        <FlatList
+          data={episodes}
+          keyExtractor={ep => ep.id}
+          contentContainerStyle={s.list}
+          ItemSeparatorComponent={() => <View style={s.sep} />}
+          renderItem={renderEpisode}
+          ListHeaderComponent={
+            <Text style={s.listHeader}>{t.podcastsSeriesEpisodes}</Text>
+          }
+        />
+      )}
+
+      {/* Unlock modal */}
+      <Modal
+        visible={!!unlockModal?.visible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setUnlockModal(null)}
+      >
+        <Pressable style={s.modalBackdrop} onPress={() => setUnlockModal(null)}>
+          <View style={s.modalSheet}>
+            <View style={[s.modalThumb, { backgroundColor: palette.bg, borderColor: palette.color + '30' }]}>
+              <Text style={[s.modalThumbIcon, { color: palette.color }]}>{palette.icon}</Text>
+            </View>
+            <Text style={s.modalSeries} numberOfLines={1}>{seriesTitle}</Text>
+            <Text style={s.modalTitle} numberOfLines={2}>{unlockModal?.episode.episode_title}</Text>
+
+            <View style={s.modalCostRow}>
+              <View style={[s.modalCostBox, { borderColor: palette.color + '40' }]}>
+                <Text style={[s.modalCostNum, { color: palette.color }]}>◈ {unlockModal?.cost}</Text>
+                <Text style={s.modalCostLabel}>{t.podcastsCreditsNeeded}</Text>
+              </View>
+              <View style={s.modalArrow}><Text style={s.modalArrowText}>→</Text></View>
+              <View style={[s.modalCostBox, { borderColor: credits >= (unlockModal?.cost ?? 0) ? '#4ADE80' : colors.border }]}>
+                <Text style={[s.modalCostNum, { color: credits >= (unlockModal?.cost ?? 0) ? '#4ADE80' : colors.dim }]}>◈ {credits}</Text>
+                <Text style={s.modalCostLabel}>{t.creditsBalance}</Text>
+              </View>
+            </View>
+
+            {unlockError && (
+              <View style={s.modalError}>
+                <Text style={s.modalErrorText}>{unlockError}</Text>
+              </View>
+            )}
+
+            {credits >= (unlockModal?.cost ?? 0) ? (
+              <TouchableOpacity
+                style={[s.modalBtn, { backgroundColor: palette.color }]}
+                onPress={doUnlock}
+                disabled={unlocking}
+                activeOpacity={0.85}
+              >
+                {unlocking
+                  ? <ActivityIndicator color="#0A0A0A" />
+                  : <Text style={s.modalBtnText}>{t.podcastsUnlockBtn} — {t.podcastsUnlockFor} ◈{unlockModal?.cost}</Text>
+                }
+              </TouchableOpacity>
+            ) : (
+              <>
+                <View style={s.modalInsufficient}>
+                  <Text style={s.modalInsufficientText}>
+                    {t.podcastsInsufficientCredits}
+                  </Text>
+                  <Text style={s.modalMissing}>
+                    {(unlockModal?.cost ?? 0) - credits} {t.creditsMissing}
+                  </Text>
+                </View>
+                <TouchableOpacity style={s.modalBtnSecondary} onPress={() => setUnlockModal(null)}>
+                  <Text style={s.modalBtnSecondaryText}>{t.close}</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </Pressable>
+      </Modal>
+    </SafeAreaView>
+  )
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+
+  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20, borderBottomWidth: 1, borderBottomColor: colors.border },
+  backBtn: { marginBottom: 14 },
+  backBtnText: { fontFamily: 'Courier New', fontSize: 11, color: colors.muted, letterSpacing: 1 },
+  headerMain: { flexDirection: 'row', gap: 16, alignItems: 'center', marginBottom: 14 },
+  headerIcon: { width: 72, height: 72, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)' },
+  headerIconText: { fontSize: 32 },
+  headerInfo: { flex: 1, gap: 3 },
+  headerCat: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2 },
+  headerTitle: { fontSize: 18, fontWeight: '900', color: colors.fg, letterSpacing: -0.5 },
+  headerEpCount: { fontSize: 12, color: colors.muted },
+  creditsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  creditsLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
+  creditsBadge: { borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
+  creditsBadgeText: { fontFamily: 'Courier New', fontSize: 11, fontWeight: '700', color: '#0A0A0A' },
+
+  loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+
+  list: { paddingHorizontal: 20, paddingBottom: 40 },
+  listHeader: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted, marginTop: 20, marginBottom: 12 },
+  sep: { height: 1, backgroundColor: colors.border },
+
+  epItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, gap: 14 },
+  epLocked: { opacity: 0.85 },
+  epNum: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  epNumText: { fontFamily: 'Courier New', fontSize: 13, fontWeight: '700' },
+  lockIcon: { fontSize: 14 },
+  epBody: { flex: 1, gap: 5 },
+  epTitle: { fontSize: 14, fontWeight: '700', color: colors.fg, letterSpacing: -0.2, lineHeight: 19 },
+  epMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  epMetaText: { fontSize: 11, color: colors.dim },
+  costChip: { borderRadius: 100, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: 'rgba(196,150,58,0.1)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)' },
+  costChipReady: { backgroundColor: 'rgba(74,222,128,0.1)', borderColor: 'rgba(74,222,128,0.3)' },
+  costChipText: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold2, letterSpacing: 0.5 },
+  costChipTextReady: { color: '#4ADE80' },
+  playIcon: { fontSize: 18 },
+  missingCredits: { fontFamily: 'Courier New', fontSize: 10, color: 'rgba(239,68,68,0.7)' },
+
+  // Modal
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
+  modalSheet: {
+    backgroundColor: colors.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 1,
+    borderColor: colors.border,
+    padding: 28,
+    paddingBottom: 44,
+    alignItems: 'center',
+    gap: 14,
+  },
+  modalThumb: { width: 72, height: 72, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  modalThumbIcon: { fontSize: 32 },
+  modalSeries: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: colors.fg, textAlign: 'center', letterSpacing: -0.3 },
+  modalCostRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
+  modalCostBox: { flex: 1, borderWidth: 1, borderRadius: 12, padding: 12, alignItems: 'center', gap: 3 },
+  modalCostNum: { fontFamily: 'Courier New', fontSize: 18, fontWeight: '900' },
+  modalCostLabel: { fontSize: 10, color: colors.muted },
+  modalArrow: { paddingHorizontal: 4 },
+  modalArrowText: { fontSize: 20, color: colors.dim },
+  modalError: { backgroundColor: 'rgba(239,68,68,0.1)', borderRadius: 10, padding: 10, width: '100%' },
+  modalErrorText: { color: '#F87171', fontSize: 13, textAlign: 'center' },
+  modalBtn: { width: '100%', borderRadius: 100, paddingVertical: 16, alignItems: 'center', marginTop: 4 },
+  modalBtnText: { fontWeight: '800', fontSize: 15, color: '#0A0A0A' },
+  modalInsufficient: { width: '100%', backgroundColor: 'rgba(196,150,58,0.08)', borderRadius: 12, padding: 14, alignItems: 'center', gap: 4 },
+  modalInsufficientText: { fontSize: 13, color: colors.muted, textAlign: 'center', lineHeight: 19 },
+  modalMissing: { fontFamily: 'Courier New', fontSize: 11, color: '#F59E0B' },
+  modalBtnSecondary: { paddingVertical: 14, alignItems: 'center', width: '100%' },
+  modalBtnSecondaryText: { color: colors.muted, fontSize: 14 },
+})

@@ -53,7 +53,8 @@
           }
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      "./plugins/withAndroidSecureView"
     ],
     "runtimeVersion": "1.0.3",
     "extra": {

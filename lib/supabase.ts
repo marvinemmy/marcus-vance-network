@@ -25,6 +25,21 @@ async function clearToken() {
 
 // ── HTTP helper ────────────────────────────────────────────────────────────────
 
+function _friendlyError(status: number, detail?: string): string {
+  if (status === 0)   return 'Connexion impossible. Vérifiez votre connexion internet et réessayez.'
+  if (status === 401) return detail || 'Email ou mot de passe incorrect.'
+  if (status === 402) return detail || 'Crédits insuffisants pour effectuer cette action.'
+  if (status === 403) return 'Vous n\'avez pas accès à cette ressource.'
+  if (status === 404) return 'Contenu introuvable.'
+  if (status === 429) return 'Trop de tentatives. Veuillez patienter avant de réessayer.'
+  if (status >= 500)  return 'Le service est momentanément indisponible. Réessayez dans quelques instants.'
+  // Use server detail only if it looks user-friendly (no technical jargon)
+  if (detail && detail.length < 120 && !/Exception|Error|stack|fetch|connect|socket|null|undefined|\d{3}\.\d/i.test(detail)) {
+    return detail
+  }
+  return 'Une erreur est survenue. Veuillez réessayer.'
+}
+
 async function api(path: string, options: RequestInit = {}): Promise<any> {
   const token = await getToken()
   const headers: Record<string, string> = {
@@ -32,9 +47,14 @@ async function api(path: string, options: RequestInit = {}): Promise<any> {
     ...(options.headers as Record<string, string> || {}),
   }
   if (token) headers['Authorization'] = `Bearer ${token}`
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers })
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, { ...options, headers })
+  } catch {
+    throw { status: 0, message: _friendlyError(0) }
+  }
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw { status: res.status, message: data.detail || 'Erreur serveur' }
+  if (!res.ok) throw { status: res.status, message: _friendlyError(res.status, data.detail) }
   return data
 }
 
@@ -42,9 +62,14 @@ async function apiForm(path: string, formData: FormData): Promise<any> {
   const token = await getToken()
   const headers: Record<string, string> = {}
   if (token) headers['Authorization'] = `Bearer ${token}`
-  const res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: formData })
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: formData })
+  } catch {
+    throw { status: 0, message: _friendlyError(0) }
+  }
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw { status: res.status, message: data.detail || 'Erreur upload' }
+  if (!res.ok) throw { status: res.status, message: _friendlyError(res.status, data.detail) }
   return data
 }
 
@@ -380,6 +405,50 @@ function storageFrom(bucket: string) {
       return { data: { publicUrl: url } }
     },
   }
+}
+
+// ── Credits & Unlocks ─────────────────────────────────────────────────────────
+
+export const creditsApi = {
+  async getBalance(): Promise<{ balance: number; recent: any[] }> {
+    try { return await api('/api/credits') } catch { return { balance: 0, recent: [] } }
+  },
+
+  async earn(seconds: number): Promise<{ ok: boolean; balance: number }> {
+    try { return await api('/api/credits/earn', { method: 'POST', body: JSON.stringify({ seconds }) }) }
+    catch { return { ok: false, balance: 0 } }
+  },
+
+  async unlock(item_id: string, item_type: 'podcast' | 'course', credit_cost: number): Promise<{ ok: boolean; balance?: number; message?: string }> {
+    try { return await api('/api/credits/unlock', { method: 'POST', body: JSON.stringify({ item_id, item_type, credit_cost }) }) }
+    catch (e: any) { return { ok: false, message: e.message || 'Impossible de débloquer ce contenu.' } }
+  },
+
+  async getUnlocks(): Promise<Array<{ item_id: string; item_type: string }>> {
+    try { return await api('/api/unlocks') } catch { return [] }
+  },
+}
+
+// ── Quizzes ────────────────────────────────────────────────────────────────────
+
+export const quizzesApi = {
+  async getForLesson(lesson_id: string): Promise<{ quizzes: any[]; best_score: number | null }> {
+    try { return await api(`/api/quizzes/${lesson_id}`) }
+    catch { return { quizzes: [], best_score: null } }
+  },
+
+  async submitAttempt(lesson_id: string, answers: number[]): Promise<any> {
+    try { return await api('/api/quiz/attempt', { method: 'POST', body: JSON.stringify({ lesson_id, answers }) }) }
+    catch (e: any) { return { ok: false, message: e.message || 'Impossible de soumettre le quiz.' } }
+  },
+}
+
+// ── All Podcasts (with unlock status) ─────────────────────────────────────────
+
+export const podcastsApi = {
+  async getAll(): Promise<any[]> {
+    try { return await api('/api/podcasts/all') } catch { return [] }
+  },
 }
 
 // ── Export ─────────────────────────────────────────────────────────────────────

@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase'
 import { colors } from '../lib/theme'
 import { trackAppOpen, trackLocation, registerPushToken, updateLastSeen, updateStreak } from '../lib/analytics'
 import ErrorBoundary from '../components/ErrorBoundary'
+import { LanguageProvider } from '../lib/LanguageContext'
 
 type AuthState = 'loading' | 'onboarding' | 'unauthed' | 'no_license' | 'incomplete_profile' | 'authed'
 
@@ -95,6 +96,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
+      <LanguageProvider>
       <ErrorBoundary>
         <AudioPlayerProvider>
           <StatusBar style="light" />
@@ -105,6 +107,7 @@ export default function RootLayout() {
             {state === 'incomplete_profile'&& <Stack.Screen name="(auth)/complete-profile" />}
             {state === 'authed'            && <Stack.Screen name="(tabs)" />}
             <Stack.Screen name="podcast/[id]" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="podcast-series/[series]" />
             <Stack.Screen name="lesson/[id]"  options={{ presentation: 'modal' }} />
             <Stack.Screen name="course/[slug]" />
             <Stack.Screen name="about" />
@@ -112,6 +115,7 @@ export default function RootLayout() {
           </Stack>
         </AudioPlayerProvider>
       </ErrorBoundary>
+      </LanguageProvider>
     </SafeAreaProvider>
   )
 }

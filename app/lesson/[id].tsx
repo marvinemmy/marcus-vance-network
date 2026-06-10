@@ -1,10 +1,14 @@
 import { useEffect, useState, useRef } from 'react'
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Animated, Linking, Image } from 'react-native'
+import {
+  View, Text, ScrollView, TouchableOpacity, StyleSheet,
+  ActivityIndicator, Animated, Linking, Image,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { supabase } from '../../lib/supabase'
+import { supabase, quizzesApi } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
+import { useLang } from '../../lib/LanguageContext'
 import EmptyState from '../../components/EmptyState'
 
 type Lesson = {
@@ -13,7 +17,28 @@ type Lesson = {
   content: string | null
   lesson_type: string | null
   sort_order: number
+  quiz_count?: number
 }
+
+type Quiz = {
+  id: string
+  question: string
+  options: string[]
+  correct_index: number
+  explanation: string
+  sort_order: number
+}
+
+type QuizResult = {
+  question: string
+  options: string[]
+  correct_index: number
+  chosen_index: number
+  is_correct: boolean
+  explanation: string
+}
+
+type QuizPhase = 'loading' | 'idle' | 'answering' | 'submitted' | 'passed'
 
 type Block =
   | { type: 'h1' | 'h2' | 'h3'; text: string }
@@ -32,8 +57,7 @@ function extractVideoId(url: string): string | null {
 }
 
 function estimateReadTime(text: string): number {
-  const words = text.trim().split(/\s+/).length
-  return Math.max(1, Math.ceil(words / 200))
+  return Math.max(1, Math.ceil(text.trim().split(/\s+/).length / 200))
 }
 
 type Segment = { text: string; bold?: boolean; italic?: boolean; code?: boolean; url?: string }
@@ -59,34 +83,22 @@ function parseMarkdown(raw: string): Block[] {
   const lines = raw.split('\n')
   const blocks: Block[] = []
   let numberedCount = 0
-
   for (const line of lines) {
-    const trimmed = line.trim()
-    if (!trimmed) { numberedCount = 0; continue }
-
-    if (/^### /.test(trimmed)) {
-      blocks.push({ type: 'h3', text: trimmed.replace(/^### /, '') })
-    } else if (/^## /.test(trimmed)) {
-      blocks.push({ type: 'h2', text: trimmed.replace(/^## /, '') })
-    } else if (/^# /.test(trimmed)) {
-      blocks.push({ type: 'h1', text: trimmed.replace(/^# /, '') })
-    } else if (/^---+$/.test(trimmed)) {
-      blocks.push({ type: 'divider' })
-    } else if (/^> /.test(trimmed)) {
-      blocks.push({ type: 'blockquote', text: trimmed.replace(/^> /, '') })
-    } else if (/^[-*•] /.test(trimmed)) {
-      blocks.push({ type: 'bullet', text: trimmed.replace(/^[-*•] /, '') })
-    } else if (/^\d+\. /.test(trimmed)) {
+    const t = line.trim()
+    if (!t) { numberedCount = 0; continue }
+    if (/^### /.test(t))     blocks.push({ type: 'h3', text: t.replace(/^### /, '') })
+    else if (/^## /.test(t)) blocks.push({ type: 'h2', text: t.replace(/^## /, '') })
+    else if (/^# /.test(t))  blocks.push({ type: 'h1', text: t.replace(/^# /, '') })
+    else if (/^---+$/.test(t)) blocks.push({ type: 'divider' })
+    else if (/^> /.test(t))  blocks.push({ type: 'blockquote', text: t.replace(/^> /, '') })
+    else if (/^[-*•] /.test(t)) blocks.push({ type: 'bullet', text: t.replace(/^[-*•] /, '') })
+    else if (/^\d+\. /.test(t)) {
       numberedCount++
-      blocks.push({ type: 'numbered', text: trimmed.replace(/^\d+\. /, ''), num: numberedCount })
+      blocks.push({ type: 'numbered', text: t.replace(/^\d+\. /, ''), num: numberedCount })
     } else {
-      // Detect YouTube URLs in text
-      const vidId = extractVideoId(trimmed)
-      if (vidId) {
-        blocks.push({ type: 'video', url: trimmed.replace(/^\[VIDEO\]\(|\)$/g, ''), videoId: vidId })
-      } else {
-        blocks.push({ type: 'paragraph', segments: parseInline(trimmed) })
-      }
+      const vidId = extractVideoId(t)
+      if (vidId) blocks.push({ type: 'video', url: t.replace(/^\[VIDEO\]\(|\)$/g, ''), videoId: vidId })
+      else blocks.push({ type: 'paragraph', segments: parseInline(t) })
     }
   }
   return blocks
@@ -96,29 +108,8 @@ function RichText({ segments }: { segments: Segment[] }) {
   return (
     <Text style={r.para}>
       {segments.map((seg, i) => {
-        if (seg.url) {
-          return (
-            <Text
-              key={i}
-              style={r.link}
-              onPress={() => Linking.openURL(seg.url!).catch(() => {})}
-            >
-              {seg.text}
-            </Text>
-          )
-        }
-        return (
-          <Text
-            key={i}
-            style={[
-              seg.bold ? r.bold : undefined,
-              seg.italic ? r.italic : undefined,
-              seg.code ? r.code : undefined,
-            ]}
-          >
-            {seg.text}
-          </Text>
-        )
+        if (seg.url) return <Text key={i} style={r.link} onPress={() => Linking.openURL(seg.url!).catch(() => {})}>{seg.text}</Text>
+        return <Text key={i} style={[seg.bold ? r.bold : undefined, seg.italic ? r.italic : undefined, seg.code ? r.code : undefined]}>{seg.text}</Text>
       })}
     </Text>
   )
@@ -126,6 +117,7 @@ function RichText({ segments }: { segments: Segment[] }) {
 
 export default function LessonScreen() {
   const { id, courseSlug } = useLocalSearchParams<{ id: string; courseSlug?: string }>()
+  const { t } = useLang()
   const [lesson, setLesson] = useState<Lesson | null>(null)
   const [loading, setLoading] = useState(true)
   const [completed, setCompleted] = useState(false)
@@ -134,6 +126,15 @@ export default function LessonScreen() {
   const celebScale = useRef(new Animated.Value(1)).current
   const celebOpacity = useRef(new Animated.Value(0)).current
 
+  // Quiz state
+  const [quizzes, setQuizzes] = useState<Quiz[]>([])
+  const [quizPhase, setQuizPhase] = useState<QuizPhase>('loading')
+  const [selected, setSelected] = useState<Record<string, number>>({})
+  const [results, setResults] = useState<QuizResult[]>([])
+  const [quizScore, setQuizScore] = useState<number>(0)
+  const [submitting, setSubmitting] = useState(false)
+  const scrollRef = useRef<ScrollView>(null)
+
   useEffect(() => {
     async function load() {
       const [lessonRes, { data: { user } }] = await Promise.all([
@@ -141,13 +142,31 @@ export default function LessonScreen() {
         supabase.auth.getUser(),
       ])
       setLesson(lessonRes.data)
+
       if (user) {
         setUserId(user.id)
         const { data: prog } = await supabase
           .from('lesson_progress').select('lesson_id').eq('user_id', user.id).eq('lesson_id', id).single()
         setCompleted(!!prog)
 
-        // Fetch next lesson from same course via course endpoint
+        // Load quizzes
+        try {
+          const qRes = await quizzesApi.getForLesson(id)
+          setQuizzes(qRes.quizzes ?? [])
+          if (qRes.quizzes?.length) {
+            // Already passed?
+            if (prog || (qRes.best_score != null && qRes.best_score === qRes.quizzes.length)) {
+              setQuizPhase('passed')
+            } else {
+              setQuizPhase('idle')
+            }
+          } else {
+            setQuizPhase('idle')
+          }
+        } catch {
+          setQuizPhase('idle')
+        }
+
         if (courseSlug && lessonRes.data) {
           try {
             const API = (process.env.EXPO_PUBLIC_API_URL ?? 'http://34.9.153.144').trim()
@@ -169,17 +188,32 @@ export default function LessonScreen() {
             }
           } catch {}
         }
+      } else {
+        setQuizPhase('idle')
       }
       setLoading(false)
     }
     load()
   }, [id, courseSlug])
 
+  async function markComplete() {
+    if (!userId || !lesson) return
+    setCompleted(true)
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    celebOpacity.setValue(1)
+    Animated.sequence([
+      Animated.spring(celebScale, { toValue: 1.15, useNativeDriver: true, tension: 200, friction: 6 }),
+      Animated.spring(celebScale, { toValue: 1, useNativeDriver: true, tension: 100, friction: 8 }),
+      Animated.timing(celebOpacity, { toValue: 0, duration: 600, delay: 800, useNativeDriver: true }),
+    ]).start()
+    await supabase.from('lesson_progress').upsert({ user_id: userId, lesson_id: lesson.id, completed_at: new Date().toISOString() })
+  }
+
   async function toggleComplete() {
     if (!userId || !lesson) return
+    if (quizzes.length > 0 && quizPhase !== 'passed') return // Quiz required
     const next = !completed
     setCompleted(next)
-
     if (next) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       celebOpacity.setValue(1)
@@ -195,11 +229,45 @@ export default function LessonScreen() {
     }
   }
 
+  async function submitQuiz() {
+    if (quizzes.some(q => selected[q.id] === undefined)) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+      return
+    }
+    setSubmitting(true)
+    try {
+      const answers: Record<string, number> = {}
+      quizzes.forEach(q => { answers[q.id] = selected[q.id] })
+      const res = await quizzesApi.submitAttempt(id, answers)
+      setResults(res.details ?? [])
+      setQuizScore(res.score ?? 0)
+      if (res.passed) {
+        setQuizPhase('passed')
+        await markComplete()
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      } else {
+        setQuizPhase('submitted')
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      }
+    } catch {
+      setQuizPhase('submitted')
+    } finally {
+      setSubmitting(false)
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200)
+    }
+  }
+
+  function retryQuiz() {
+    setSelected({})
+    setResults([])
+    setQuizPhase('answering')
+  }
+
   if (loading) {
     return (
       <SafeAreaView style={s.root} edges={['top', 'bottom']}>
         <View style={s.header}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity>
         </View>
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
       </SafeAreaView>
@@ -210,7 +278,7 @@ export default function LessonScreen() {
     return (
       <SafeAreaView style={s.root} edges={['top', 'bottom']}>
         <View style={s.header}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity>
         </View>
         <EmptyState icon="📄" title="Leçon introuvable" subtitle="Cette leçon n'existe pas ou a été supprimée." variant="empty" />
       </SafeAreaView>
@@ -220,28 +288,37 @@ export default function LessonScreen() {
   const blocks = lesson.content ? parseMarkdown(lesson.content) : []
   const hasVideo = blocks.some(b => b.type === 'video')
   const readTime = lesson.content ? estimateReadTime(lesson.content) : 0
+  const hasQuizzes = quizzes.length > 0
+  const quizBlocked = hasQuizzes && quizPhase !== 'passed'
+  const allAnswered = quizzes.every(q => selected[q.id] !== undefined)
 
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       <View style={s.header}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Text style={s.back}>← Retour</Text>
+          <Text style={s.back}>← {t.back}</Text>
         </TouchableOpacity>
         <Animated.View style={{ transform: [{ scale: celebScale }] }}>
-          <TouchableOpacity style={[s.doneBtn, completed && s.doneBtnActive]} onPress={toggleComplete}>
-            <Text style={[s.doneBtnText, completed && s.doneBtnTextActive]}>
-              {completed ? '✓ Terminé' : 'Marquer terminé'}
-            </Text>
-          </TouchableOpacity>
+          {quizBlocked ? (
+            <View style={[s.doneBtn, { opacity: 0.4 }]}>
+              <Text style={s.doneBtnText}>{t.quizRequired}</Text>
+            </View>
+          ) : (
+            <TouchableOpacity style={[s.doneBtn, completed && s.doneBtnActive]} onPress={toggleComplete}>
+              <Text style={[s.doneBtnText, completed && s.doneBtnTextActive]}>
+                {completed ? `✓ ${t.done}` : t.quizMarkComplete}
+              </Text>
+            </TouchableOpacity>
+          )}
         </Animated.View>
       </View>
 
-      {/* Completion flash overlay */}
       <Animated.View style={[s.celebOverlay, { opacity: celebOpacity }]} pointerEvents="none">
         <Text style={s.celebText}>✓</Text>
       </Animated.View>
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[s.scroll, blocks.length === 0 && s.scrollGrow]}
         showsVerticalScrollIndicator={false}
       >
@@ -249,19 +326,12 @@ export default function LessonScreen() {
         <View style={s.hero}>
           <Text style={s.title}>{lesson.title}</Text>
           <View style={s.metaRow}>
-            {hasVideo && (
-              <View style={[s.metaChip, s.videoChip]}>
-                <Text style={[s.metaChipText, s.videoChipText]}>▶ Vidéo</Text>
-              </View>
-            )}
-            {lesson.content && (
-              <View style={s.metaChip}>
-                <Text style={s.metaChipText}>{hasVideo ? '📄 Texte + vidéo' : '📄 Texte'}</Text>
-              </View>
-            )}
-            {readTime > 0 && (
-              <View style={s.metaChip}>
-                <Text style={s.metaChipText}>⏱ {readTime} min</Text>
+            {hasVideo && <View style={[s.metaChip, s.videoChip]}><Text style={[s.metaChipText, s.videoChipText]}>▶ Vidéo</Text></View>}
+            {lesson.content && <View style={s.metaChip}><Text style={s.metaChipText}>{hasVideo ? '📄 Texte + vidéo' : '📄 Texte'}</Text></View>}
+            {readTime > 0 && <View style={s.metaChip}><Text style={s.metaChipText}>⏱ {readTime} min</Text></View>}
+            {hasQuizzes && (
+              <View style={[s.metaChip, s.quizChip]}>
+                <Text style={[s.metaChipText, s.quizChipText]}>◈ {quizzes.length} quiz</Text>
               </View>
             )}
           </View>
@@ -293,18 +363,9 @@ export default function LessonScreen() {
                 </View>
               )
               if (block.type === 'video') return (
-                <TouchableOpacity
-                  key={i}
-                  style={r.videoCard}
-                  onPress={() => Linking.openURL(block.url).catch(() => {})}
-                  activeOpacity={0.85}
-                >
+                <TouchableOpacity key={i} style={r.videoCard} onPress={() => Linking.openURL(block.url).catch(() => {})} activeOpacity={0.85}>
                   <View style={r.videoThumbWrap}>
-                    <Image
-                      source={{ uri: `https://img.youtube.com/vi/${block.videoId}/hqdefault.jpg` }}
-                      style={r.videoThumb}
-                      resizeMode="cover"
-                    />
+                    <Image source={{ uri: `https://img.youtube.com/vi/${block.videoId}/hqdefault.jpg` }} style={r.videoThumb} resizeMode="cover" />
                     <View style={r.videoOverlay}>
                       <View style={r.videoPlayBtn}><Text style={r.videoPlayIcon}>▶</Text></View>
                     </View>
@@ -317,31 +378,140 @@ export default function LessonScreen() {
             })}
           </View>
         ) : (
-          <View style={s.noContent}>
-            <EmptyState
-              icon="📄"
-              title="Contenu à venir"
-              subtitle="Le contenu de cette leçon sera disponible prochainement."
-              variant="empty"
-            />
+          !hasQuizzes && (
+            <View style={s.noContent}>
+              <EmptyState icon="📄" title="Contenu à venir" subtitle="Le contenu de cette leçon sera disponible prochainement." variant="empty" />
+            </View>
+          )
+        )}
+
+        {/* ── QUIZ SECTION ── */}
+        {hasQuizzes && (
+          <View style={s.quizSection}>
+            <View style={s.quizHeader}>
+              <Text style={s.quizHeaderTitle}>◈ {t.quizTitle}</Text>
+              <Text style={s.quizHeaderSub}>{t.quizRequired}</Text>
+            </View>
+
+            {/* PASSED state */}
+            {quizPhase === 'passed' && (
+              <View style={s.quizPassed}>
+                <Text style={s.quizPassedEmoji}>🎉</Text>
+                <Text style={s.quizPassedTitle}>{t.quizPassed}</Text>
+                <Text style={s.quizPassedScore}>{t.quizScore} : {quizScore}/{quizzes.length}</Text>
+              </View>
+            )}
+
+            {/* IDLE or ANSWERING state — show questions */}
+            {(quizPhase === 'idle' || quizPhase === 'answering') && (
+              <>
+                {quizzes.map((quiz, qi) => (
+                  <View key={quiz.id} style={s.quizCard}>
+                    <Text style={s.quizQ}>
+                      <Text style={s.quizQNum}>{qi + 1}. </Text>
+                      {quiz.question}
+                    </Text>
+                    <View style={s.quizOptions}>
+                      {quiz.options.map((opt, oi) => {
+                        const isSel = selected[quiz.id] === oi
+                        return (
+                          <TouchableOpacity
+                            key={oi}
+                            style={[s.optionBtn, isSel && s.optionBtnSelected]}
+                            onPress={() => {
+                              Haptics.selectionAsync()
+                              setSelected(prev => ({ ...prev, [quiz.id]: oi }))
+                              if (quizPhase === 'idle') setQuizPhase('answering')
+                            }}
+                            activeOpacity={0.8}
+                          >
+                            <View style={[s.optionDot, isSel && s.optionDotSelected]} />
+                            <Text style={[s.optionText, isSel && s.optionTextSelected]}>{opt}</Text>
+                          </TouchableOpacity>
+                        )
+                      })}
+                    </View>
+                  </View>
+                ))}
+                <TouchableOpacity
+                  style={[s.submitBtn, (!allAnswered || submitting) && s.submitBtnDisabled]}
+                  onPress={submitQuiz}
+                  disabled={!allAnswered || submitting}
+                  activeOpacity={0.85}
+                >
+                  {submitting
+                    ? <ActivityIndicator color="#0A0A0A" />
+                    : <Text style={s.submitBtnText}>{t.quizSubmit}</Text>
+                  }
+                </TouchableOpacity>
+              </>
+            )}
+
+            {/* SUBMITTED (failed) state */}
+            {quizPhase === 'submitted' && (
+              <>
+                <View style={s.quizFailed}>
+                  <Text style={s.quizFailedTitle}>{t.quizFailed} — {quizScore}/{quizzes.length} {t.quizScore.toLowerCase()}</Text>
+                  <Text style={s.quizFailedSub}>{t.quizRequired}</Text>
+                </View>
+
+                {results.map((res, ri) => (
+                  <View key={ri} style={[s.resultCard, res.is_correct ? s.resultCardOk : s.resultCardBad]}>
+                    <View style={s.resultHeader}>
+                      <Text style={s.resultQText}>{ri + 1}. {res.question}</Text>
+                      <Text style={[s.resultIcon, { color: res.is_correct ? '#4ADE80' : '#F87171' }]}>
+                        {res.is_correct ? '✓' : '✗'}
+                      </Text>
+                    </View>
+
+                    {res.options.map((opt, oi) => {
+                      const isCorrect = oi === res.correct_index
+                      const isChosen = oi === res.chosen_index
+                      let optStyle = s.resultOpt
+                      let textStyle = s.resultOptText
+                      if (isCorrect) { optStyle = { ...s.resultOpt, ...s.resultOptCorrect }; textStyle = { ...s.resultOptText, ...s.resultOptTextCorrect } }
+                      else if (isChosen && !isCorrect) { optStyle = { ...s.resultOpt, ...s.resultOptWrong }; textStyle = { ...s.resultOptText, ...s.resultOptTextWrong } }
+                      return (
+                        <View key={oi} style={optStyle}>
+                          <Text style={textStyle}>{opt}</Text>
+                          {isCorrect && <Text style={s.resultOptMark}>✓</Text>}
+                          {isChosen && !isCorrect && <Text style={s.resultOptMark}>✗</Text>}
+                        </View>
+                      )
+                    })}
+
+                    {res.explanation ? (
+                      <View style={s.explanationBox}>
+                        <Text style={s.explanationLabel}>{t.quizExplanation}</Text>
+                        <Text style={s.explanationText}>{res.explanation}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ))}
+
+                <TouchableOpacity style={s.retryBtn} onPress={retryQuiz} activeOpacity={0.85}>
+                  <Text style={s.retryBtnText}>{t.quizRetry}</Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         )}
 
-        {/* Completion CTA at bottom */}
-        {blocks.length > 0 && (
+        {/* Bottom CTAs */}
+        {!hasQuizzes && blocks.length > 0 && (
           <TouchableOpacity
             style={[s.completeCta, completed && s.completeCtaDone]}
             onPress={toggleComplete}
             activeOpacity={0.8}
           >
             <Text style={[s.completeCtaText, completed && s.completeCtaTextDone]}>
-              {completed ? '✓ Leçon terminée — appuyer pour marquer non-terminée' : 'Marquer cette leçon comme terminée →'}
+              {completed ? `✓ ${t.done}` : t.quizMarkComplete}
             </Text>
           </TouchableOpacity>
         )}
 
-        {/* Leçon suivante — affiché après complétion */}
-        {completed && nextLesson && (
+        {/* Next lesson — shown after completion */}
+        {(completed || quizPhase === 'passed') && nextLesson && (
           <TouchableOpacity
             style={s.nextLessonBtn}
             onPress={() => {
@@ -352,7 +522,7 @@ export default function LessonScreen() {
           >
             <View style={s.nextLessonInner}>
               <View style={s.nextLessonLeft}>
-                <Text style={s.nextLessonLabel}>LEÇON SUIVANTE</Text>
+                <Text style={s.nextLessonLabel}>{t.quizNextLesson.replace(' →', '').toUpperCase()}</Text>
                 <Text style={s.nextLessonTitle} numberOfLines={2}>{nextLesson.title}</Text>
               </View>
               <Text style={s.nextLessonArrow}>→</Text>
@@ -380,7 +550,6 @@ const r = StyleSheet.create({
   bulletDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.gold, marginTop: 10, flexShrink: 0 },
   numText: { fontFamily: 'Courier New', fontSize: 13, color: colors.gold2, minWidth: 20, marginTop: 5 },
   bulletText: { flex: 1, fontSize: 15, color: colors.muted, lineHeight: 24 },
-
   videoCard: { borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(96,165,250,0.25)', backgroundColor: colors.bg2, marginVertical: 8 },
   videoThumbWrap: { position: 'relative', width: '100%', aspectRatio: 16 / 9 },
   videoThumb: { width: '100%', height: '100%', backgroundColor: colors.bg2 },
@@ -396,7 +565,7 @@ const s = StyleSheet.create({
   back: { color: colors.gold2, fontSize: 14 },
   doneBtn: { borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 14, paddingVertical: 7 },
   doneBtnActive: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.1)' },
-  doneBtnText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, color: colors.muted },
+  doneBtnText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 0.5, color: colors.muted },
   doneBtnTextActive: { color: colors.gold2 },
 
   celebOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', zIndex: 99 },
@@ -411,27 +580,70 @@ const s = StyleSheet.create({
   metaChipText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
   videoChip: { borderColor: 'rgba(96,165,250,0.3)', backgroundColor: 'rgba(96,165,250,0.06)' },
   videoChipText: { color: '#60A5FA' },
+  quizChip: { borderColor: 'rgba(196,150,58,0.3)', backgroundColor: 'rgba(196,150,58,0.07)' },
+  quizChipText: { color: colors.gold2 },
 
   content: { padding: 24, gap: 8 },
   noContent: { flex: 1 },
 
-  completeCta: {
-    margin: 24, marginBottom: 12, padding: 18, borderRadius: 14,
-    borderWidth: 1, borderColor: colors.border,
-    backgroundColor: colors.bg1, alignItems: 'center',
-  },
+  // ── QUIZ ──
+  quizSection: { margin: 20, gap: 16 },
+  quizHeader: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 20, gap: 4 },
+  quizHeaderTitle: { fontSize: 16, fontWeight: '900', color: colors.gold2, letterSpacing: -0.3 },
+  quizHeaderSub: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
+
+  quizPassed: { backgroundColor: 'rgba(74,222,128,0.08)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.25)', borderRadius: 16, padding: 20, alignItems: 'center', gap: 6 },
+  quizPassedEmoji: { fontSize: 32 },
+  quizPassedTitle: { fontSize: 16, fontWeight: '800', color: '#4ADE80' },
+  quizPassedScore: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted },
+
+  quizCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, gap: 14 },
+  quizQ: { fontSize: 15, color: colors.fg, lineHeight: 22, fontWeight: '600' },
+  quizQNum: { color: colors.gold2, fontFamily: 'Courier New' },
+  quizOptions: { gap: 8 },
+  optionBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: 'transparent' },
+  optionBtnSelected: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.1)' },
+  optionDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: colors.border, flexShrink: 0 },
+  optionDotSelected: { borderColor: colors.gold, backgroundColor: colors.gold },
+  optionText: { flex: 1, fontSize: 14, color: colors.muted, lineHeight: 20 },
+  optionTextSelected: { color: colors.fg, fontWeight: '700' },
+
+  submitBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingVertical: 16, alignItems: 'center' },
+  submitBtnDisabled: { opacity: 0.4 },
+  submitBtnText: { fontWeight: '800', fontSize: 15, color: '#0A0A0A' },
+
+  quizFailed: { backgroundColor: 'rgba(239,68,68,0.07)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.2)', borderRadius: 14, padding: 16, gap: 4 },
+  quizFailedTitle: { fontSize: 14, fontWeight: '700', color: '#F87171' },
+  quizFailedSub: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, letterSpacing: 0.5 },
+
+  resultCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 8 },
+  resultCardOk: { borderColor: 'rgba(74,222,128,0.3)', backgroundColor: 'rgba(74,222,128,0.04)' },
+  resultCardBad: { borderColor: 'rgba(239,68,68,0.3)', backgroundColor: 'rgba(239,68,68,0.04)' },
+  resultHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  resultQText: { flex: 1, fontSize: 13, color: colors.fg, fontWeight: '600', lineHeight: 19 },
+  resultIcon: { fontSize: 16, fontWeight: '900' },
+  resultOpt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 8, borderRadius: 8, borderWidth: 1, borderColor: 'transparent' },
+  resultOptCorrect: { borderColor: 'rgba(74,222,128,0.4)', backgroundColor: 'rgba(74,222,128,0.08)' },
+  resultOptWrong: { borderColor: 'rgba(239,68,68,0.4)', backgroundColor: 'rgba(239,68,68,0.08)' },
+  resultOptText: { fontSize: 13, color: colors.dim, flex: 1 },
+  resultOptTextCorrect: { color: '#4ADE80', fontWeight: '600' },
+  resultOptTextWrong: { color: '#F87171', fontWeight: '600' },
+  resultOptMark: { fontSize: 13, fontWeight: '800', marginLeft: 8 },
+
+  explanationBox: { backgroundColor: 'rgba(196,150,58,0.06)', borderRadius: 8, padding: 10, gap: 3 },
+  explanationLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, color: colors.gold2 },
+  explanationText: { fontSize: 13, color: colors.muted, lineHeight: 19 },
+
+  retryBtn: { borderWidth: 1, borderColor: colors.gold, borderRadius: 100, paddingVertical: 14, alignItems: 'center' },
+  retryBtnText: { color: colors.gold2, fontWeight: '700', fontSize: 14 },
+
+  // Bottom CTAs
+  completeCta: { margin: 24, marginBottom: 12, padding: 18, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg1, alignItems: 'center' },
   completeCtaDone: { borderColor: 'rgba(196,150,58,0.3)', backgroundColor: 'rgba(196,150,58,0.06)' },
   completeCtaText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted, textAlign: 'center' },
   completeCtaTextDone: { color: colors.gold2 },
-  nextLessonBtn: {
-    marginHorizontal: 24, marginBottom: 32,
-    borderRadius: 16, backgroundColor: colors.gold,
-    overflow: 'hidden',
-  },
-  nextLessonInner: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 20, paddingVertical: 18, gap: 14,
-  },
+  nextLessonBtn: { marginHorizontal: 24, marginBottom: 32, borderRadius: 16, backgroundColor: colors.gold, overflow: 'hidden' },
+  nextLessonInner: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 18, gap: 14 },
   nextLessonLeft: { flex: 1 },
   nextLessonLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: '#0A0A0A', opacity: 0.6, marginBottom: 4 },
   nextLessonTitle: { fontSize: 15, fontWeight: '800', color: '#0A0A0A', letterSpacing: -0.3 },
