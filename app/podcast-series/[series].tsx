@@ -62,19 +62,34 @@ export default function PodcastSeriesScreen() {
 
   const load = useCallback(async () => {
     try {
-      let all: Episode[] = []
-      try {
-        all = await podcastsApi.getAll()
-      } catch {
-        all = (await fetchPodcastCatalog()) as Episode[]
+      const [cdnResult, gcpResult, balResult] = await Promise.allSettled([
+        fetchPodcastCatalog(),
+        podcastsApi.getAll(),
+        creditsApi.getBalance(),
+      ])
+
+      const cdnEps: Episode[] = cdnResult.status === 'fulfilled' ? (cdnResult.value as unknown as Episode[]) : []
+      const gcpEps: Episode[] = gcpResult.status === 'fulfilled' ? gcpResult.value : []
+
+      let all: Episode[]
+      if (cdnEps.length > 0) {
+        const gcpMap = new Map<string, Episode>()
+        for (const ep of gcpEps) gcpMap.set(`${ep.series_title}|||${ep.episode_number}`, ep)
+        all = cdnEps.map(cdnEp => {
+          const gcpEp = gcpMap.get(`${cdnEp.series_title}|||${cdnEp.episode_number}`)
+          if (gcpEp) return { ...cdnEp, is_accessible: gcpEp.is_accessible, credit_cost: gcpEp.credit_cost ?? cdnEp.min_contribution ?? undefined }
+          return cdnEp
+        })
+      } else {
+        all = gcpEps
       }
+
       const inSeries = all
         .filter(e => e.series_title === seriesTitle)
         .sort((a, b) => a.episode_number - b.episode_number)
       setEpisodes(inSeries)
 
-      const bal = await creditsApi.getBalance()
-      setCredits(bal.balance)
+      if (balResult.status === 'fulfilled') setCredits(balResult.value.balance)
     } catch {}
   }, [seriesTitle])
 

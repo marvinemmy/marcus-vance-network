@@ -15,20 +15,22 @@ import OfflineBanner from '../../components/OfflineBanner'
 import { SkeletonPodcast } from '../../components/SkeletonLoader'
 
 const CATS = [
-  { key: 'all',       label: 'Tout'      },
-  { key: 'Marketing', label: 'Marketing' },
-  { key: 'Funnels',   label: 'Funnels'   },
-  { key: 'Mindset',   label: 'Mindset'   },
-  { key: 'Content',   label: 'Content'   },
-  { key: 'Business',  label: 'Business'  },
+  { key: 'all',          label: 'Tout'         },
+  { key: 'business',     label: 'Business'     },
+  { key: 'marketing',    label: 'Marketing'    },
+  { key: 'technology',   label: 'Technology'   },
+  { key: 'mindset',      label: 'Mindset'      },
+  { key: 'productivity', label: 'Productivity' },
+  { key: 'wellness',     label: 'Wellness'     },
 ]
 
 const CAT_COLORS: Record<string, { color: string; bg: string; border: string }> = {
-  Marketing: { color: '#60A5FA', bg: 'rgba(59,130,246,0.1)',  border: 'rgba(59,130,246,0.35)' },
-  Funnels:   { color: '#A78BFA', bg: 'rgba(139,92,246,0.1)',  border: 'rgba(139,92,246,0.35)' },
-  Business:  { color: '#34D399', bg: 'rgba(16,185,129,0.1)',  border: 'rgba(16,185,129,0.35)' },
-  Content:   { color: '#FCD34D', bg: 'rgba(245,158,11,0.1)',  border: 'rgba(245,158,11,0.35)' },
-  Mindset:   { color: '#F472B6', bg: 'rgba(236,72,153,0.1)',  border: 'rgba(236,72,153,0.35)' },
+  marketing:    { color: '#60A5FA', bg: 'rgba(59,130,246,0.1)',  border: 'rgba(59,130,246,0.35)' },
+  technology:   { color: '#A78BFA', bg: 'rgba(139,92,246,0.1)',  border: 'rgba(139,92,246,0.35)' },
+  business:     { color: '#34D399', bg: 'rgba(16,185,129,0.1)',  border: 'rgba(16,185,129,0.35)' },
+  productivity: { color: '#FCD34D', bg: 'rgba(245,158,11,0.1)',  border: 'rgba(245,158,11,0.35)' },
+  mindset:      { color: '#F472B6', bg: 'rgba(236,72,153,0.1)',  border: 'rgba(236,72,153,0.35)' },
+  wellness:     { color: '#86EFAC', bg: 'rgba(74,222,128,0.1)',  border: 'rgba(74,222,128,0.35)' },
 }
 
 type Episode = {
@@ -198,7 +200,7 @@ export default function PodcastsScreen() {
 
   const displayed = activeCat === 'all'
     ? allSeries
-    : allSeries.filter(s => s.category === activeCat)
+    : allSeries.filter(s => (s.category ?? '').toLowerCase() === activeCat)
   const favoriteSeries = allSeries.filter(s => favorites.has(s.title))
 
   const renderSeries = ({ item }: { item: Series }) => {
@@ -289,7 +291,7 @@ export default function PodcastsScreen() {
       {/* Category filters */}
       <View style={s.filters}>
         {CATS.map(c => {
-          const count = c.key === 'all' ? allSeries.length : allSeries.filter(s => s.category === c.key).length
+          const count = c.key === 'all' ? allSeries.length : allSeries.filter(s => (s.category ?? '').toLowerCase() === c.key).length
           if (c.key !== 'all' && count === 0) return null
           const isActive = activeCat === c.key
           return (
