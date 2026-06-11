@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   View, Text, TouchableOpacity, StyleSheet, Alert,
   ScrollView, Image, ActivityIndicator, TextInput, RefreshControl,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, Modal, Pressable, Switch,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as ImagePicker from 'expo-image-picker'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
-import { supabase } from '../../lib/supabase'
+import { router } from 'expo-router'
+import { supabase, api } from '../../lib/supabase'
 import { getDownloadedSize } from '../../lib/downloads'
 import { clearAllCaches } from '../../lib/cache'
 import { useProfile } from '../../lib/useProfile'
@@ -16,6 +17,25 @@ import { useContribution } from '../../lib/useContribution'
 import { colors } from '../../lib/theme'
 import { getStreak } from '../../lib/analytics'
 import OfflineBanner from '../../components/OfflineBanner'
+import { useLang } from '../../lib/LanguageContext'
+
+type Badge = {
+  id: string
+  icon: string
+  label: string
+  description: string
+  earned: boolean
+}
+
+type XPData = {
+  xp: number
+  level: number
+  xp_to_next: number
+  league: string
+  league_icon: string
+}
+
+type BadgeTooltip = Badge | null
 
 function memberSince(iso: string | undefined): string {
   if (!iso) return '—'
@@ -23,7 +43,16 @@ function memberSince(iso: string | undefined): string {
   return d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
 }
 
+const LEAGUE_COLORS: Record<string, string> = {
+  Bronze:   '#CD7F32',
+  Silver:   '#A8A9AD',
+  Gold:     '#FFD700',
+  Platinum: '#E5E4E2',
+  Diamond:  '#B9F2FF',
+}
+
 export default function ProfileScreen() {
+  const { t } = useLang()
   const { profile, email, userId, loading, refresh, displayName, initials, contribution } = useProfile()
   const contrib = useContribution()
   const [downloadSize, setDownloadSize] = useState('...')
@@ -35,10 +64,41 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [draft, setDraft] = useState<Record<string, string>>({})
+  const [badges, setBadges] = useState<Badge[]>([])
+  const [xpData, setXpData] = useState<XPData | null>(null)
+  const [tooltipBadge, setTooltipBadge] = useState<BadgeTooltip>(null)
+  const [notifPrefs, setNotifPrefs] = useState<Record<string, boolean> | null>(null)
+
+  const loadBadgesAndXP = useCallback(async () => {
+    try {
+      const [badgeRes, xpRes, prefsRes] = await Promise.allSettled([
+        api('/api/badges'),
+        api('/api/profile/xp'),
+        api('/api/notifications/preferences'),
+      ])
+      if (badgeRes.status === 'fulfilled' && Array.isArray(badgeRes.value)) {
+        setBadges(badgeRes.value)
+      }
+      if (xpRes.status === 'fulfilled' && xpRes.value) {
+        setXpData(xpRes.value)
+      }
+      if (prefsRes.status === 'fulfilled' && prefsRes.value) {
+        setNotifPrefs(prefsRes.value)
+      }
+    } catch {}
+  }, [])
+
+  const toggleNotifPref = useCallback(async (key: string, value: boolean) => {
+    setNotifPrefs(prev => prev ? { ...prev, [key]: value } : { [key]: value })
+    try {
+      await api('/api/notifications/preferences', { method: 'PUT', body: JSON.stringify({ [key]: value }) })
+    } catch {}
+  }, [])
 
   useEffect(() => {
     getDownloadedSize().then(setDownloadSize)
     getStreak().then(setStreak)
+    loadBadgesAndXP()
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
       if (user.created_at) setMemberSinceDate(memberSince(user.created_at))
@@ -46,14 +106,14 @@ export default function ProfileScreen() {
         .from('lesson_progress').select('lesson_id').eq('user_id', user.id)
       setLessonsCount(Array.isArray(prog) ? prog.length : 0)
     })
-  }, [])
+  }, [loadBadgesAndXP])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await Promise.all([refresh(), contrib.refresh()])
+    await Promise.all([refresh(), contrib.refresh(), loadBadgesAndXP()])
     getDownloadedSize().then(setDownloadSize)
     setRefreshing(false)
-  }, [refresh, contrib])
+  }, [refresh, contrib, loadBadgesAndXP])
 
   const startEdit = () => {
     setDraft({
@@ -142,6 +202,22 @@ export default function ProfileScreen() {
     )
   }
 
+  // Determine displayed badges: server badges if available, else local fallback
+  const displayBadges: Badge[] = badges.length > 0 ? badges : [
+    { id: 'pioneer', icon: profile?.license_key ? '🔑' : '○', label: 'Pionnier', description: 'Licence activée', earned: !!profile?.license_key },
+    { id: 'p2p-25', icon: contrib.score >= 25 ? '🌱' : '○', label: 'Débutant', description: 'Score P2P ≥ 25%', earned: contrib.score >= 25 },
+    { id: 'p2p-50', icon: contrib.score >= 50 ? '⚡' : '○', label: 'Contributeur', description: 'Score P2P ≥ 50%', earned: contrib.score >= 50 },
+    { id: 'p2p-75', icon: contrib.score >= 75 ? '👑' : '○', label: 'Champion', description: 'Score P2P ≥ 75%', earned: contrib.score >= 75 },
+    { id: 'lesson-1', icon: lessonsCount >= 1 ? '📚' : '○', label: 'Première leçon', description: '1 leçon terminée', earned: lessonsCount >= 1 },
+    { id: 'lesson-10', icon: lessonsCount >= 10 ? '🎓' : '○', label: 'Studieux', description: '10 leçons terminées', earned: lessonsCount >= 10 },
+    { id: 'streak-3', icon: streak >= 3 ? '🔥' : '○', label: 'En feu', description: '3 jours consécutifs', earned: streak >= 3 },
+    { id: 'streak-7', icon: streak >= 7 ? '⭐' : '○', label: 'Régulier', description: '7 jours consécutifs', earned: streak >= 7 },
+  ]
+
+  const earnedCount = displayBadges.filter(b => b.earned).length
+  const leagueColor = xpData ? (LEAGUE_COLORS[xpData.league] ?? colors.gold2) : colors.gold2
+  const xpPct = xpData && xpData.xp_to_next > 0 ? Math.min(100, Math.round((xpData.xp / xpData.xp_to_next) * 100)) : 0
+
   return (
     <SafeAreaView style={s.root} edges={['top']}>
       <OfflineBanner />
@@ -191,6 +267,48 @@ export default function ProfileScreen() {
           <Text style={s.avatarPlan}>{profile?.plan?.toUpperCase() ?? 'MEMBER'}</Text>
         </View>
 
+        {/* XP Bar + League */}
+        <View style={s.group}>
+          <View style={s.xpHeader}>
+            <Text style={s.groupLabel}>{t.xpTitle.toUpperCase()}</Text>
+            <TouchableOpacity
+              style={[s.leagueBtn, { borderColor: leagueColor + '40', backgroundColor: leagueColor + '10' }]}
+              onPress={() => router.push('/league' as any)}
+            >
+              <Text style={s.leagueBtnIcon}>{xpData?.league_icon ?? '🏅'}</Text>
+              <Text style={[s.leagueBtnText, { color: leagueColor }]}>
+                {xpData ? t[`league${xpData.league}` as keyof typeof t] ?? xpData.league : t.leagueBronze}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={s.xpCard}>
+            <View style={s.xpRow}>
+              <View style={s.xpLeft}>
+                <Text style={s.xpValue}>{xpData?.xp ?? 0} XP</Text>
+                <Text style={s.xpSub}>{t.xpProgress}</Text>
+              </View>
+              <View style={s.xpRight}>
+                {/* Streak */}
+                <View style={s.streakBadge}>
+                  <Text style={s.streakFire}>🔥</Text>
+                  <Text style={s.streakCount}>{streak}</Text>
+                  <Text style={s.streakLabel}>{t.streakLabel}</Text>
+                </View>
+              </View>
+            </View>
+            <View style={s.xpTrack}>
+              <View style={[s.xpFill, { width: `${xpPct}%` as any, backgroundColor: leagueColor }]} />
+            </View>
+            <View style={s.xpMeta}>
+              <Text style={s.xpMetaText}>{xpData?.xp ?? 0} / {xpData?.xp_to_next ?? 100} XP</Text>
+              <TouchableOpacity onPress={() => router.push('/league' as any)}>
+                <Text style={[s.leagueLink, { color: leagueColor }]}>{t.leagueViewBtn} →</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+
         {/* P2P Node */}
         <View style={s.group}>
           <Text style={s.groupLabel}>RÉSEAU P2P</Text>
@@ -212,7 +330,7 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Stats rapides */}
+        {/* Stats */}
         <View style={s.group}>
           <Text style={s.groupLabel}>STATISTIQUES</Text>
           <View style={s.statsRow}>
@@ -233,24 +351,49 @@ export default function ProfileScreen() {
 
         {/* Badges */}
         <View style={s.group}>
-          <Text style={s.groupLabel}>BADGES</Text>
+          <View style={s.badgesHeaderRow}>
+            <Text style={s.groupLabel}>{t.badgesTitle.toUpperCase()}</Text>
+            <Text style={s.badgesCount}>{earnedCount}/{displayBadges.length} {t.badgesEarned.toLowerCase()}</Text>
+          </View>
           <View style={s.badgesGrid}>
-            {[
-              { icon: profile?.license_key ? '🔑' : '○', label: 'Pionnier', desc: 'Licence activée', earned: !!profile?.license_key },
-              { icon: contrib.score >= 25 ? '🌱' : '○', label: 'Débutant', desc: 'Score P2P ≥ 25%', earned: contrib.score >= 25 },
-              { icon: contrib.score >= 50 ? '⚡' : '○', label: 'Contributeur', desc: 'Score P2P ≥ 50%', earned: contrib.score >= 50 },
-              { icon: contrib.score >= 75 ? '👑' : '○', label: 'Champion', desc: 'Score P2P ≥ 75%', earned: contrib.score >= 75 },
-              { icon: lessonsCount >= 1 ? '📚' : '○', label: 'Première leçon', desc: '1 leçon terminée', earned: lessonsCount >= 1 },
-              { icon: lessonsCount >= 10 ? '🎓' : '○', label: 'Studieux', desc: '10 leçons terminées', earned: lessonsCount >= 10 },
-              { icon: streak >= 3 ? '🔥' : '○', label: 'En feu', desc: '3 jours consécutifs', earned: streak >= 3 },
-              { icon: streak >= 7 ? '⭐' : '○', label: 'Régulier', desc: '7 jours consécutifs', earned: streak >= 7 },
-            ].map(badge => (
-              <View key={badge.label} style={[s.badgeCard, !badge.earned && s.badgeCardLocked]}>
-                <Text style={[s.badgeIcon, !badge.earned && { opacity: 0.25 }]}>{badge.icon}</Text>
+            {displayBadges.map(badge => (
+              <TouchableOpacity
+                key={badge.id}
+                style={[s.badgeCard, !badge.earned && s.badgeCardLocked]}
+                onPress={() => {
+                  Haptics.selectionAsync()
+                  setTooltipBadge(badge)
+                }}
+                activeOpacity={0.8}
+              >
+                {badge.earned ? (
+                  <Text style={s.badgeIcon}>{badge.icon}</Text>
+                ) : (
+                  <View style={s.badgeLockedWrap}>
+                    <Text style={[s.badgeIcon, { opacity: 0.2 }]}>{badge.icon !== '○' ? badge.icon : '🏅'}</Text>
+                    <Text style={s.badgeLockIcon}>🔒</Text>
+                  </View>
+                )}
                 <Text style={[s.badgeLabel, !badge.earned && { color: colors.dim }]}>{badge.label}</Text>
-                <Text style={s.badgeDesc}>{badge.desc}</Text>
-              </View>
+                <Text style={s.badgeDesc}>{badge.description}</Text>
+              </TouchableOpacity>
             ))}
+          </View>
+        </View>
+
+        {/* Navigation rapide */}
+        <View style={s.group}>
+          <View style={s.card}>
+            <TouchableOpacity
+              style={[rs.row]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/league' as any) }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 16 }}>🏆</Text>
+                <Text style={rs.label}>Ligues &amp; Classement</Text>
+              </View>
+              <Text style={rs.actionText}>→</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -306,6 +449,41 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* Notifications */}
+        {notifPrefs && (
+          <View style={s.group}>
+            <Text style={s.groupLabel}>NOTIFICATIONS</Text>
+            <View style={s.card}>
+              {([
+                { key: 'badge_earned',     label: '🏅 Badges & récompenses' },
+                { key: 'league_result',    label: '🏆 Résultats de ligue' },
+                { key: 'streak_reminder',  label: '🔥 Rappel de série' },
+                { key: 'weekly_recap',     label: '📊 Bilan hebdomadaire' },
+                { key: 'credit_threshold', label: '🔓 Seuils de crédits' },
+                { key: 'new_article',      label: '📰 Nouveaux articles' },
+                { key: 'new_member',       label: '🌟 Nouveaux membres' },
+              ] as const).map(({ key, label }, idx, arr) => (
+                <View
+                  key={key}
+                  style={[
+                    s.notifRow,
+                    idx > 0 && { borderTopWidth: 1, borderTopColor: colors.border },
+                  ]}
+                >
+                  <Text style={s.notifLabel}>{label}</Text>
+                  <Switch
+                    value={notifPrefs[key] !== false}
+                    onValueChange={(v) => toggleNotifPref(key, v)}
+                    trackColor={{ false: colors.border, true: 'rgba(196,150,58,0.4)' }}
+                    thumbColor={notifPrefs[key] !== false ? colors.gold : colors.dim}
+                    ios_backgroundColor={colors.border}
+                  />
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
         {/* Sign out */}
         <View style={s.group}>
           <TouchableOpacity style={s.signOutBtn} onPress={handleSignOut} accessibilityRole="button" accessibilityLabel="Se déconnecter">
@@ -314,6 +492,30 @@ export default function ProfileScreen() {
         </View>
       </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Badge tooltip modal */}
+      <Modal
+        visible={!!tooltipBadge}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setTooltipBadge(null)}
+      >
+        <Pressable style={s.tooltipBackdrop} onPress={() => setTooltipBadge(null)}>
+          <View style={s.tooltipCard}>
+            <Text style={s.tooltipIcon}>{tooltipBadge?.icon !== '○' ? tooltipBadge?.icon : '🏅'}</Text>
+            <Text style={s.tooltipTitle}>{tooltipBadge?.label}</Text>
+            <Text style={s.tooltipDesc}>{tooltipBadge?.description}</Text>
+            <View style={[s.tooltipStatus, tooltipBadge?.earned ? s.tooltipStatusEarned : s.tooltipStatusLocked]}>
+              <Text style={[s.tooltipStatusText, tooltipBadge?.earned ? { color: '#4ADE80' } : { color: colors.dim }]}>
+                {tooltipBadge?.earned ? `✓ ${t.badgesEarned}` : `🔒 ${t.badgesLocked}`}
+              </Text>
+            </View>
+            <TouchableOpacity style={s.tooltipClose} onPress={() => setTooltipBadge(null)}>
+              <Text style={s.tooltipCloseText}>{t.close}</Text>
+            </TouchableOpacity>
+          </View>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   )
 }
@@ -378,6 +580,29 @@ const s = StyleSheet.create({
   group: { marginTop: 24, paddingHorizontal: 24 },
   groupLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 10 },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, overflow: 'hidden' },
+
+  // XP Bar
+  xpHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  leagueBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
+  leagueBtnIcon: { fontSize: 14 },
+  leagueBtnText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, fontWeight: '700' },
+  xpCard: { borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', borderRadius: 12, backgroundColor: colors.bg1, padding: 16, gap: 10 },
+  xpRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  xpLeft: { gap: 2 },
+  xpRight: {},
+  xpValue: { fontFamily: 'Courier New', fontSize: 20, fontWeight: '900', color: colors.gold2 },
+  xpSub: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.5 },
+  streakBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(251,146,60,0.1)', borderWidth: 1, borderColor: 'rgba(251,146,60,0.2)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
+  streakFire: { fontSize: 13 },
+  streakCount: { fontFamily: 'Courier New', fontSize: 12, fontWeight: '900', color: '#FB923C' },
+  streakLabel: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim, letterSpacing: 0.3 },
+  xpTrack: { height: 4, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
+  xpFill: { height: '100%', borderRadius: 2 },
+  xpMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  xpMetaText: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim },
+  leagueLink: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 0.5 },
+
+  // Node
   nodeCard: { borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', borderRadius: 12, backgroundColor: colors.bg1, padding: 16, gap: 10 },
   nodeHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   nodeStatus: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -390,16 +615,41 @@ const s = StyleSheet.create({
   nodeFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 2 },
   nodeId: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 1 },
   nodeHint: { fontSize: 12, color: colors.dim, lineHeight: 17 },
-  signOutBtn: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.25)', borderRadius: 12, backgroundColor: 'rgba(255,80,80,0.05)', paddingVertical: 16, alignItems: 'center' },
-  signOutText: { color: colors.error, fontSize: 15, fontWeight: '700' },
+
+  // Stats
   statsRow: { flexDirection: 'row', gap: 10 },
   statCard: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 4 },
   statValue: { fontSize: 22, fontWeight: '900', color: colors.fg, letterSpacing: -0.5 },
   statLabel: { fontFamily: 'Courier New', fontSize: 8.5, letterSpacing: 0.5, color: colors.dim, textAlign: 'center', lineHeight: 12 },
+
+  // Badges
+  badgesHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  badgesCount: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2, letterSpacing: 0.5 },
   badgesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  badgeCard: { width: '47%', borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, padding: 12, gap: 3 },
+  badgeCard: { width: '30%', borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, padding: 10, gap: 4, alignItems: 'center' },
   badgeCardLocked: { borderColor: 'rgba(255,255,255,0.05)', backgroundColor: 'rgba(255,255,255,0.02)' },
-  badgeIcon: { fontSize: 22 },
-  badgeLabel: { fontSize: 12, fontWeight: '700', color: colors.fg, marginTop: 2 },
-  badgeDesc: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.3 },
+  badgeLockedWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
+  badgeLockIcon: { position: 'absolute', fontSize: 10, bottom: -2, right: -4 },
+  badgeIcon: { fontSize: 24 },
+  badgeLabel: { fontSize: 10, fontWeight: '700', color: colors.fg, textAlign: 'center', marginTop: 2 },
+  badgeDesc: { fontFamily: 'Courier New', fontSize: 7.5, color: colors.dim, letterSpacing: 0.2, textAlign: 'center', lineHeight: 11 },
+
+  notifRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13, paddingHorizontal: 16 },
+  notifLabel: { fontSize: 14, color: colors.fg, flex: 1 },
+
+  signOutBtn: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.25)', borderRadius: 12, backgroundColor: 'rgba(255,80,80,0.05)', paddingVertical: 16, alignItems: 'center' },
+  signOutText: { color: colors.error, fontSize: 15, fontWeight: '700' },
+
+  // Badge tooltip
+  tooltipBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', padding: 40 },
+  tooltipCard: { backgroundColor: colors.bg1, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 24, alignItems: 'center', gap: 10, width: '100%', maxWidth: 280 },
+  tooltipIcon: { fontSize: 48 },
+  tooltipTitle: { fontSize: 18, fontWeight: '900', color: colors.fg, textAlign: 'center' },
+  tooltipDesc: { fontSize: 13, color: colors.muted, textAlign: 'center', lineHeight: 19 },
+  tooltipStatus: { borderRadius: 100, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1 },
+  tooltipStatusEarned: { borderColor: 'rgba(74,222,128,0.3)', backgroundColor: 'rgba(74,222,128,0.08)' },
+  tooltipStatusLocked: { borderColor: colors.border, backgroundColor: 'transparent' },
+  tooltipStatusText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, fontWeight: '700' },
+  tooltipClose: { paddingVertical: 10, paddingHorizontal: 20 },
+  tooltipCloseText: { color: colors.muted, fontSize: 14 },
 })

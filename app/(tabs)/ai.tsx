@@ -1,13 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity,
-  FlatList, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Animated,
+  FlatList, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import * as Speech from 'expo-speech'
-import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio'
 import { colors } from '../../lib/theme'
 
 const GROQ_API = 'https://api.groq.com/openai/v1'
@@ -34,21 +32,6 @@ async function getGroqReply(history: Array<{ role: string; content: string }>): 
   if (!res.ok) throw new Error(`Groq ${res.status}`)
   const data = await res.json()
   return data.choices?.[0]?.message?.content?.trim() ?? ''
-}
-
-async function transcribeAudio(uri: string): Promise<string> {
-  const formData = new FormData()
-  formData.append('file', { uri, name: 'voice.m4a', type: 'audio/m4a' } as unknown as Blob)
-  formData.append('model', 'whisper-large-v3')
-  formData.append('language', 'fr')
-  formData.append('response_format', 'text')
-  const res = await fetch(`${GROQ_API}/audio/transcriptions`, {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${GROQ_KEY}` },
-    body: formData,
-  })
-  if (!res.ok) throw new Error(`Whisper ${res.status}`)
-  return (await res.text()).trim()
 }
 
 const APP_URL = process.env.EXPO_PUBLIC_APP_URL ?? 'https://marcusvance.com'
@@ -104,28 +87,6 @@ export default function AIScreen() {
   const [messages, setMessages] = useState<Message[]>([INITIAL_MESSAGE])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [voiceState, setVoiceState] = useState<'idle' | 'recording' | 'transcribing'>('idle')
-  const micPulse = useRef(new Animated.Value(1)).current
-  const permRef = useRef(false)
-  const voiceTriggerRef = useRef(false)
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
-
-  useEffect(() => {
-    requestRecordingPermissionsAsync().then(({ granted }) => { permRef.current = granted })
-    setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
-  }, [])
-
-  useEffect(() => {
-    if (voiceState === 'recording') {
-      Animated.loop(Animated.sequence([
-        Animated.timing(micPulse, { toValue: 1.2, duration: 500, useNativeDriver: true }),
-        Animated.timing(micPulse, { toValue: 1,   duration: 500, useNativeDriver: true }),
-      ])).start()
-    } else {
-      micPulse.stopAnimation()
-      Animated.timing(micPulse, { toValue: 1, duration: 150, useNativeDriver: true }).start()
-    }
-  }, [voiceState, micPulse])
   const [suggestions, setSuggestions] = useState<{ slug: string; title: string; reason: string }[]>([])
   const [loadingSuggestions, setLoadingSuggestions] = useState(true)
   const listRef = useRef<FlatList>(null)
@@ -205,10 +166,6 @@ export default function AIScreen() {
 
       if (!reply) reply = getMarcusReply(content.trim())
       setMessages(prev => [...prev, { id: Date.now().toString() + 'a', role: 'assistant', content: reply, ts: Date.now() }])
-        if (voiceTriggerRef.current) {
-        voiceTriggerRef.current = false
-        Speech.speak(reply, { language: 'fr-FR', rate: 0.93, pitch: 1.0 })
-      }
     } catch {
       setMessages(prev => [...prev, {
         id: Date.now().toString() + 'e',
@@ -226,47 +183,19 @@ export default function AIScreen() {
     sendWithContent(input)
   }
 
-  const startVoice = useCallback(async () => {
-    if (voiceState !== 'idle' || loading) return
-    if (!permRef.current) {
-      const { granted } = await requestRecordingPermissionsAsync()
-      permRef.current = granted
-      if (!granted) { Alert.alert('Microphone', "Autorisation microphone requise."); return }
-    }
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
-    try {
-      await recorder.prepareToRecordAsync()
-      recorder.record()
-      setVoiceState('recording')
-    } catch {}
-  }, [voiceState, loading, recorder])
-
-  const stopVoice = useCallback(async () => {
-    if (voiceState !== 'recording') return
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    setVoiceState('transcribing')
-    try {
-      await recorder.stop()
-      const uri = recorder.uri
-      if (!uri) { setVoiceState('idle'); return }
-      const text = await transcribeAudio(uri)
-      if (text) {
-        voiceTriggerRef.current = true
-        setVoiceState('idle')
-        sendWithContent(text)
-      } else {
-        setVoiceState('idle')
-      }
-    } catch {
-      setVoiceState('idle')
-    }
-  }, [voiceState, recorder, sendWithContent])
+  const startVoice = useCallback(() => {
+    Alert.alert('Bientôt', 'La saisie vocale sera disponible dans la prochaine mise à jour.')
+  }, [])
 
 
   const renderMessage = useCallback(({ item }: { item: Message }) => (
     <View style={[s.msgWrap, item.role === 'user' ? s.msgWrapUser : s.msgWrapAI]}>
       {item.role === 'assistant' && (
-        <View style={s.avatarDot} />
+        <Image
+          source={{ uri: 'https://marcusvance.com/images/marcus-profile.png' }}
+          style={s.avatarImg}
+          defaultSource={require('../../assets/icon.png')}
+        />
       )}
       <View style={s.msgCol}>
         <View style={[s.bubble, item.role === 'user' ? s.bubbleUser : s.bubbleAI]}>
@@ -282,9 +211,16 @@ export default function AIScreen() {
   return (
     <SafeAreaView style={s.root} edges={['top']}>
       <View style={s.header}>
-        <View>
-          <Text style={s.eyebrow}>AI</Text>
-          <Text style={s.title}>Marcus Intelligence</Text>
+        <View style={s.headerLeft}>
+          <Image
+            source={{ uri: 'https://marcusvance.com/images/marcus-official.png' }}
+            style={s.headerAvatar}
+            defaultSource={require('../../assets/icon.png')}
+          />
+          <View>
+            <Text style={s.eyebrow}>AI · MARCUS VANCE</Text>
+            <Text style={s.title}>Marcus Intelligence</Text>
+          </View>
         </View>
         <TouchableOpacity
           style={s.clearBtn}
@@ -356,7 +292,11 @@ export default function AIScreen() {
           renderItem={renderMessage}
           ListFooterComponent={loading ? (
             <View style={[s.msgWrap, s.msgWrapAI]}>
-              <View style={s.avatarDot} />
+              <Image
+                source={{ uri: 'https://marcusvance.com/images/marcus-profile.png' }}
+                style={s.avatarImg}
+                defaultSource={require('../../assets/icon.png')}
+              />
               <View style={[s.bubble, s.bubbleAI, s.typingBubble]}>
                 <ActivityIndicator size="small" color={colors.gold2} />
                 <Text style={s.typingText}>Marcus réfléchit…</Text>
@@ -377,20 +317,14 @@ export default function AIScreen() {
             blurOnSubmit
             onSubmitEditing={sendMessage}
           />
-          {/* Mic button — PTT voice input */}
-          <Animated.View style={{ transform: [{ scale: micPulse }] }}>
-            <TouchableOpacity
-              style={[s.micBtn, voiceState === 'recording' && s.micActive, voiceState === 'transcribing' && s.micWaiting]}
-              onPressIn={startVoice}
-              onPressOut={stopVoice}
-              disabled={loading}
-            >
-              {voiceState === 'transcribing'
-                ? <ActivityIndicator size="small" color={colors.gold2} />
-                : <Text style={s.micIcon}>{voiceState === 'recording' ? '●' : '🎙'}</Text>
-              }
-            </TouchableOpacity>
-          </Animated.View>
+          {/* Mic button — voice coming soon */}
+          <TouchableOpacity
+            style={s.micBtn}
+            onPress={startVoice}
+            disabled={loading}
+          >
+            <Text style={s.micIcon}>🎙</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             style={[s.sendBtn, (!input.trim() || loading) && s.sendDisabled]}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); sendMessage() }}
@@ -424,6 +358,9 @@ const s = StyleSheet.create({
   msgWrapUser: { justifyContent: 'flex-end' },
   msgWrapAI: { justifyContent: 'flex-start' },
   avatarDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold, marginBottom: 16, flexShrink: 0 },
+  avatarImg: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: 'rgba(196,150,58,0.4)', marginBottom: 4, flexShrink: 0, backgroundColor: colors.bg2 },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerAvatar: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: 'rgba(196,150,58,0.4)', backgroundColor: colors.bg2 },
   msgCol: { maxWidth: '80%', gap: 3 },
   bubble: { borderRadius: 16, padding: 14 },
   bubbleUser: { backgroundColor: colors.gold, borderBottomRightRadius: 4 },
