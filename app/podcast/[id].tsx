@@ -1,7 +1,7 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView,
-  ActivityIndicator, Alert, PanResponder, Dimensions,
+  ActivityIndicator, Alert, PanResponder, Dimensions, Image, Animated,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
@@ -21,12 +21,57 @@ type Episode = {
   duration_sec: number | null
   episode_number: number
   description: string | null
+  artwork_url?: string | null
 }
 
 const RATES = [0.75, 1, 1.25, 1.5, 2]
 const SCREEN_W = Dimensions.get('window').width
 
 const PREVIEW_SEC = 120
+
+// ── Waveform oscillator ────────────────────────────────────────────────────────
+const BAR_MAX_H = 44
+const BAR_MIN_H = 5
+const BAR_SPEEDS = [700, 450, 580, 380, 660, 510, 720]
+const BAR_PEAKS  = [0.75, 0.9, 0.55, 0.85, 0.65, 0.8, 0.5]
+
+function WaveformBars({ isPlaying }: { isPlaying: boolean }) {
+  const heights = useRef(BAR_SPEEDS.map(() => new Animated.Value(BAR_MIN_H))).current
+
+  useEffect(() => {
+    if (isPlaying) {
+      const loops = heights.map((h, i) =>
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(h, { toValue: BAR_MAX_H * BAR_PEAKS[i], duration: BAR_SPEEDS[i] / 2, useNativeDriver: false }),
+            Animated.timing(h, { toValue: BAR_MIN_H, duration: BAR_SPEEDS[i] / 2, useNativeDriver: false }),
+          ])
+        )
+      )
+      loops.forEach((l, i) => setTimeout(() => l.start(), i * 60))
+      return () => loops.forEach(l => l.stop())
+    } else {
+      heights.forEach(h => Animated.timing(h, { toValue: BAR_MIN_H, duration: 250, useNativeDriver: false }).start())
+    }
+  }, [isPlaying])
+
+  return (
+    <View style={wv.container}>
+      {heights.map((h, i) => (
+        <Animated.View
+          key={i}
+          style={[wv.bar, { height: h, opacity: isPlaying ? 1 : 0.35 }]}
+        />
+      ))}
+    </View>
+  )
+}
+
+const wv = StyleSheet.create({
+  container: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: BAR_MAX_H, justifyContent: 'center', marginTop: 16 },
+  bar: { width: 5, borderRadius: 3, backgroundColor: colors.gold },
+})
+// ──────────────────────────────────────────────────────────────────────────────
 
 export default function PodcastDetailScreen() {
   const { id, preview, minContrib } = useLocalSearchParams<{ id: string; preview?: string; minContrib?: string }>()
@@ -135,180 +180,195 @@ export default function PodcastDetailScreen() {
   const progress = durationSec > 0 ? positionSec / durationSec : 0
 
   return (
-    <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
-        <View style={s.headerRight}>
-          {isPreview && <View style={s.previewBadge}><Text style={s.previewBadgeText}>▶ EXTRAIT 2 MIN</Text></View>}
-          {downloaded && !isPreview && <Text style={s.offlineBadge}>↓ Offline</Text>}
-          {!isPreview && (
-            <TouchableOpacity onPress={() => toggleFav(episode.id)} style={s.favBtn}>
-              <Text style={[s.favIcon, isFavorite(episode.id) && s.favIconActive]}>
-                {isFavorite(episode.id) ? '♥' : '♡'}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
+    <View style={s.root}>
+      {/* Blurred artwork background */}
+      {episode.artwork_url ? (
+        <>
+          <Image source={{ uri: episode.artwork_url }} style={s.bgImage} blurRadius={22} />
+          <View style={s.bgOverlay} />
+        </>
+      ) : null}
 
-      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-        {/* Artwork — pulse quand lecture */}
-        <View style={s.artworkWrap}>
-          <View style={[s.artwork, isPlaying && s.artworkPlaying]}>
-            <View style={s.artworkRing1} />
-            <View style={s.artworkRing2} />
-            <View style={s.artworkCore}>
-              <Text style={s.artworkIcon}>◉</Text>
+      <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+        <View style={s.header}>
+          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
+          <View style={s.headerRight}>
+            {isPreview && <View style={s.previewBadge}><Text style={s.previewBadgeText}>▶ EXTRAIT 2 MIN</Text></View>}
+            {downloaded && !isPreview && <Text style={s.offlineBadge}>↓ Offline</Text>}
+            {!isPreview && (
+              <TouchableOpacity onPress={() => toggleFav(episode.id)} style={s.favBtn}>
+                <Text style={[s.favIcon, isFavorite(episode.id) && s.favIconActive]}>
+                  {isFavorite(episode.id) ? '♥' : '♡'}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+
+        <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+          {/* Artwork circle — real image if available */}
+          <View style={s.artworkWrap}>
+            <View style={[s.artwork, isPlaying && s.artworkPlaying]}>
+              <View style={s.artworkRing1} />
+              <View style={s.artworkRing2} />
+              <View style={s.artworkCore}>
+                {episode.artwork_url ? (
+                  <Image source={{ uri: episode.artwork_url }} style={s.artworkImage} />
+                ) : (
+                  <Text style={s.artworkIcon}>◉</Text>
+                )}
+              </View>
             </View>
           </View>
-        </View>
 
-        <Text style={s.series}>{episode.series_title?.toUpperCase()}</Text>
-        <Text style={s.title}>{episode.episode_title}</Text>
-        <Text style={s.meta}>
-          Épisode {episode.episode_number}
-          {durationSec > 0 ? ` · ${Math.floor(durationSec / 60)} min` : ''}
-        </Text>
+          {/* Waveform oscillator */}
+          <WaveformBars isPlaying={isPlaying} />
 
-        {/* Barre de progression — cliquable/draggable */}
-        <View style={s.progressContainer} {...panResponder.panHandlers}>
-          <View style={s.progressTrack}>
-            <View style={[s.progressFill, { width: `${progress * 100}%` as any }]} />
-            {durationSec > 0 && (
-              <View style={[s.progressThumb, { left: `${Math.min(98, progress * 100)}%` as any }]} />
-            )}
-            {/* Marqueur limite 2 min en mode preview */}
-            {isPreview && durationSec > PREVIEW_SEC && (
-              <View style={[s.previewMarker, { left: `${Math.min(98, (PREVIEW_SEC / durationSec) * 100)}%` as any }]} />
-            )}
+          <Text style={s.series}>{episode.series_title?.toUpperCase()}</Text>
+          <Text style={s.title}>{episode.episode_title}</Text>
+          <Text style={s.meta}>
+            Épisode {episode.episode_number}
+            {durationSec > 0 ? ` · ${Math.floor(durationSec / 60)} min` : ''}
+          </Text>
+
+          {/* Barre de progression */}
+          <View style={s.progressContainer} {...panResponder.panHandlers}>
+            <View style={s.progressTrack}>
+              <View style={[s.progressFill, { width: `${progress * 100}%` as any }]} />
+              {durationSec > 0 && (
+                <View style={[s.progressThumb, { left: `${Math.min(98, progress * 100)}%` as any }]} />
+              )}
+              {isPreview && durationSec > PREVIEW_SEC && (
+                <View style={[s.previewMarker, { left: `${Math.min(98, (PREVIEW_SEC / durationSec) * 100)}%` as any }]} />
+              )}
+            </View>
+            <View style={s.progressTimes}>
+              <Text style={s.timeText}>{formatTime(positionSec)}</Text>
+              {isPreview
+                ? <Text style={[s.timeText, { color: colors.gold2 }]}>limite 2:00</Text>
+                : <Text style={s.timeText}>{durationSec > 0 ? formatTime(durationSec) : '--:--'}</Text>
+              }
+            </View>
           </View>
-          <View style={s.progressTimes}>
-            <Text style={s.timeText}>{formatTime(positionSec)}</Text>
-            {isPreview
-              ? <Text style={[s.timeText, { color: colors.gold2 }]}>limite 2:00</Text>
-              : <Text style={s.timeText}>{durationSec > 0 ? formatTime(durationSec) : '--:--'}</Text>
-            }
-          </View>
-        </View>
 
-        {/* Contrôles */}
-        <View style={s.controls}>
-          <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipBack() }} activeOpacity={0.7}>
-            <Text style={s.skipIcon}>⟵</Text>
-            <Text style={s.skipLabel}>15s</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={s.playBtn} onPress={handlePlayPause} activeOpacity={0.8}>
-            {player.loading && isCurrentTrack
-              ? <ActivityIndicator color="#0A0A0A" size="small" />
-              : <Text style={s.playIcon}>{isPlaying ? '❙❙' : '▶'}</Text>
-            }
-          </TouchableOpacity>
-
-          <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipForward() }} activeOpacity={0.7}>
-            <Text style={s.skipIcon}>⟶</Text>
-            <Text style={s.skipLabel}>30s</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Sélecteur vitesse */}
-        <View style={s.rateRow}>
-          {RATES.map(r => (
-            <TouchableOpacity
-              key={r}
-              style={[s.rateBtn, player.playbackRate === r && s.rateBtnActive]}
-              onPress={() => { Haptics.selectionAsync(); player.setRate(r) }}
-            >
-              <Text style={[s.rateText, player.playbackRate === r && s.rateTextActive]}>{r}×</Text>
+          {/* Contrôles */}
+          <View style={s.controls}>
+            <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipBack() }} activeOpacity={0.7}>
+              <Text style={s.skipIcon}>⟵</Text>
+              <Text style={s.skipLabel}>15s</Text>
             </TouchableOpacity>
-          ))}
-        </View>
 
-        {/* Erreur audio */}
-        {player.error && isCurrentTrack && (
-          <View style={s.errorBanner}>
-            <Text style={s.errorText}>⚠ {player.error}</Text>
+            <TouchableOpacity style={s.playBtn} onPress={handlePlayPause} activeOpacity={0.8}>
+              {player.loading && isCurrentTrack
+                ? <ActivityIndicator color="#0A0A0A" size="small" />
+                : <Text style={s.playIcon}>{isPlaying ? '❙❙' : '▶'}</Text>
+              }
+            </TouchableOpacity>
+
+            <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipForward() }} activeOpacity={0.7}>
+              <Text style={s.skipIcon}>⟶</Text>
+              <Text style={s.skipLabel}>30s</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Sélecteur vitesse */}
+          <View style={s.rateRow}>
+            {RATES.map(r => (
+              <TouchableOpacity
+                key={r}
+                style={[s.rateBtn, player.playbackRate === r && s.rateBtnActive]}
+                onPress={() => { Haptics.selectionAsync(); player.setRate(r) }}
+              >
+                <Text style={[s.rateText, player.playbackRate === r && s.rateTextActive]}>{r}×</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {player.error && isCurrentTrack && (
+            <View style={s.errorBanner}>
+              <Text style={s.errorText}>⚠ {player.error}</Text>
+            </View>
+          )}
+
+          {!isPreview && <TouchableOpacity
+            style={[s.downloadBtn, downloaded && s.downloadBtnDone, downloading && s.downloadBtnActive]}
+            onPress={handleDownload}
+            disabled={downloading}
+            activeOpacity={0.8}
+          >
+            {downloading ? (
+              <View style={s.downloadProgress}>
+                <View style={s.downloadProgressTrack}>
+                  <View style={[s.downloadProgressFill, { width: `${Math.round(dlProgress * 100)}%` as any }]} />
+                </View>
+                <Text style={s.downloadText}>{Math.round(dlProgress * 100)}%</Text>
+              </View>
+            ) : (
+              <Text style={[s.downloadText, downloaded && s.downloadTextDone]}>
+                {downloaded ? '✓ Téléchargé — appuyer pour supprimer' : '↓ Télécharger pour écouter hors ligne'}
+              </Text>
+            )}
+          </TouchableOpacity>}
+
+          {episode.description ? (
+            <View style={s.desc}>
+              <Text style={s.descLabel}>À PROPOS</Text>
+              <Text style={s.descText}>{episode.description}</Text>
+            </View>
+          ) : null}
+        </ScrollView>
+
+        {/* Overlay de déblocage P2P */}
+        {showUnlockOverlay && (
+          <View style={s.overlay}>
+            <View style={s.overlayCard}>
+              <Text style={s.overlayIcon}>🔒</Text>
+              <Text style={s.overlayTitle}>Extrait terminé</Text>
+              <Text style={s.overlayBody}>
+                Cet épisode complet est accessible aux membres avec un score de contribution P2P de{' '}
+                <Text style={{ color: colors.gold2, fontWeight: '700' }}>{requiredContrib}%</Text>.
+              </Text>
+
+              <View style={s.overlayProgressWrap}>
+                <View style={s.overlayProgressRow}>
+                  <Text style={s.overlayProgressLabel}>TON SCORE</Text>
+                  <Text style={s.overlayProgressValue}>{myScore}% / {requiredContrib}%</Text>
+                </View>
+                <View style={s.overlayBar}>
+                  <View style={[s.overlayBarFill, { width: `${Math.min(100, (myScore / Math.max(1, requiredContrib)) * 100)}%` as any }]} />
+                  <View style={[s.overlayBarTarget, { left: '100%' }]} />
+                </View>
+              </View>
+
+              {unlockHint ? <Text style={s.overlayHint}>{unlockHint}</Text> : null}
+
+              <TouchableOpacity
+                style={s.overlayCtaBtn}
+                onPress={() => { setShowUnlockOverlay(false); router.back(); router.push('/(tabs)/ai' as any) }}
+                activeOpacity={0.85}
+              >
+                <Text style={s.overlayCtaText}>⚡ Contribuer au réseau</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={s.overlaySecondaryBtn}
+                onPress={() => { setShowUnlockOverlay(false); router.back() }}
+              >
+                <Text style={s.overlaySecondaryText}>← Retour aux podcasts</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         )}
-
-        {/* Téléchargement — masqué en mode preview */}
-        {!isPreview && <TouchableOpacity
-          style={[s.downloadBtn, downloaded && s.downloadBtnDone, downloading && s.downloadBtnActive]}
-          onPress={handleDownload}
-          disabled={downloading}
-          activeOpacity={0.8}
-        >
-          {downloading ? (
-            <View style={s.downloadProgress}>
-              <View style={s.downloadProgressTrack}>
-                <View style={[s.downloadProgressFill, { width: `${Math.round(dlProgress * 100)}%` as any }]} />
-              </View>
-              <Text style={s.downloadText}>{Math.round(dlProgress * 100)}%</Text>
-            </View>
-          ) : (
-            <Text style={[s.downloadText, downloaded && s.downloadTextDone]}>
-              {downloaded ? '✓ Téléchargé — appuyer pour supprimer' : '↓ Télécharger pour écouter hors ligne'}
-            </Text>
-          )}
-        </TouchableOpacity>}
-
-        {/* Description */}
-        {episode.description ? (
-          <View style={s.desc}>
-            <Text style={s.descLabel}>À PROPOS</Text>
-            <Text style={s.descText}>{episode.description}</Text>
-          </View>
-        ) : null}
-      </ScrollView>
-
-      {/* Overlay de déblocage P2P */}
-      {showUnlockOverlay && (
-        <View style={s.overlay}>
-          <View style={s.overlayCard}>
-            <Text style={s.overlayIcon}>🔒</Text>
-            <Text style={s.overlayTitle}>Extrait terminé</Text>
-            <Text style={s.overlayBody}>
-              Cet épisode complet est accessible aux membres avec un score de contribution P2P de{' '}
-              <Text style={{ color: colors.gold2, fontWeight: '700' }}>{requiredContrib}%</Text>.
-            </Text>
-
-            {/* Barre de progression score */}
-            <View style={s.overlayProgressWrap}>
-              <View style={s.overlayProgressRow}>
-                <Text style={s.overlayProgressLabel}>TON SCORE</Text>
-                <Text style={s.overlayProgressValue}>{myScore}% / {requiredContrib}%</Text>
-              </View>
-              <View style={s.overlayBar}>
-                <View style={[s.overlayBarFill, { width: `${Math.min(100, (myScore / Math.max(1, requiredContrib)) * 100)}%` as any }]} />
-                <View style={[s.overlayBarTarget, { left: '100%' }]} />
-              </View>
-            </View>
-
-            {unlockHint ? <Text style={s.overlayHint}>{unlockHint}</Text> : null}
-
-            <TouchableOpacity
-              style={s.overlayCtaBtn}
-              onPress={() => { setShowUnlockOverlay(false); router.back(); router.push('/(tabs)/ai' as any) }}
-              activeOpacity={0.85}
-            >
-              <Text style={s.overlayCtaText}>⚡ Contribuer au réseau</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={s.overlaySecondaryBtn}
-              onPress={() => { setShowUnlockOverlay(false); router.back() }}
-            >
-              <Text style={s.overlaySecondaryText}>← Retour aux podcasts</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   )
 }
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
+  bgImage: { ...StyleSheet.absoluteFillObject, opacity: 0.35 },
+  bgOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10,10,10,0.80)' },
+  safe: { flex: 1 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
   back: { color: colors.gold2, fontSize: 14 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -317,14 +377,15 @@ const s = StyleSheet.create({
   favIcon: { fontSize: 22, color: colors.dim },
   favIconActive: { color: '#FF6B8A' },
   scroll: { paddingHorizontal: 28, paddingBottom: 60, alignItems: 'center' },
-  artworkWrap: { marginVertical: 28, width: 220, height: 220, alignItems: 'center', justifyContent: 'center' },
-  artwork: { width: 200, height: 200, borderRadius: 100, backgroundColor: colors.bg2, borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  artworkPlaying: { borderColor: 'rgba(196,150,58,0.5)', backgroundColor: 'rgba(196,150,58,0.06)' },
-  artworkRing1: { position: 'absolute', width: 160, height: 160, borderRadius: 80, borderWidth: 1, borderColor: 'rgba(196,150,58,0.12)' },
-  artworkRing2: { position: 'absolute', width: 110, height: 110, borderRadius: 55, borderWidth: 1, borderColor: 'rgba(196,150,58,0.18)' },
-  artworkCore: { width: 68, height: 68, borderRadius: 34, backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', alignItems: 'center', justifyContent: 'center' },
+  artworkWrap: { marginTop: 28, marginBottom: 0, width: 220, height: 220, alignItems: 'center', justifyContent: 'center' },
+  artwork: { width: 200, height: 200, borderRadius: 100, backgroundColor: colors.bg2, borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' },
+  artworkPlaying: { borderColor: 'rgba(196,150,58,0.6)', shadowColor: colors.gold, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 },
+  artworkRing1: { position: 'absolute', width: 160, height: 160, borderRadius: 80, borderWidth: 1, borderColor: 'rgba(196,150,58,0.15)' },
+  artworkRing2: { position: 'absolute', width: 110, height: 110, borderRadius: 55, borderWidth: 1, borderColor: 'rgba(196,150,58,0.22)' },
+  artworkCore: { width: 80, height: 80, borderRadius: 40, overflow: 'hidden', backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', alignItems: 'center', justifyContent: 'center' },
+  artworkImage: { width: 200, height: 200, position: 'absolute', top: -60, left: -60 },
   artworkIcon: { fontSize: 28, color: colors.gold },
-  series: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.gold2, marginBottom: 10, textAlign: 'center' },
+  series: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.gold2, marginBottom: 10, marginTop: 8, textAlign: 'center' },
   title: { fontSize: 22, fontWeight: '900', color: colors.fg, letterSpacing: -0.5, textAlign: 'center', marginBottom: 6, lineHeight: 28 },
   meta: { fontSize: 12, color: colors.dim, marginBottom: 28, textAlign: 'center' },
   notFound: { color: colors.muted, textAlign: 'center', marginTop: 60, fontSize: 14 },
@@ -358,15 +419,9 @@ const s = StyleSheet.create({
   desc: { width: '100%' },
   descLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 12 },
   descText: { fontSize: 14, color: colors.muted, lineHeight: 22 },
-
-  // Preview badge in header
   previewBadge: { backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
   previewBadgeText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, color: colors.gold2 },
-
-  // 2-min marker on progress bar
   previewMarker: { position: 'absolute', top: -5, width: 2, height: 14, backgroundColor: colors.gold, borderRadius: 1 },
-
-  // Unlock overlay
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,10,10,0.92)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   overlayCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', borderRadius: 24, padding: 28, width: '100%', alignItems: 'center', gap: 14 },
   overlayIcon: { fontSize: 40 },

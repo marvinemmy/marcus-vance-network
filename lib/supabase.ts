@@ -5,7 +5,7 @@
 
 import * as SecureStore from 'expo-secure-store'
 
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim() || 'https://34-9-153-144.sslip.io'
+const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim() || 'https://lnsgroup.dev'
 
 // ── Token storage ──────────────────────────────────────────────────────────────
 
@@ -117,11 +117,26 @@ const auth = {
     if (!token) return { data: { session: null }, error: null }
     try {
       const user = await api('/auth/me')
+      try { await SecureStore.setItemAsync('mv_cached_user', JSON.stringify(user)) } catch {}
       _session = { access_token: token, user }
       return { data: { session: _session }, error: null }
-    } catch {
-      await clearToken()
-      return { data: { session: null }, error: null }
+    } catch (e: any) {
+      if (e?.status === 401 || e?.status === 403) {
+        await clearToken()
+        try { await SecureStore.deleteItemAsync('mv_cached_user') } catch {}
+        return { data: { session: null }, error: null }
+      }
+      // Network/server error — restore from cache to keep user logged in
+      try {
+        const cached = await SecureStore.getItemAsync('mv_cached_user')
+        if (cached) {
+          _session = { access_token: token, user: JSON.parse(cached) }
+          return { data: { session: _session }, error: null }
+        }
+      } catch {}
+      // No cache yet but token valid — return minimal session
+      _session = { access_token: token, user: { id: 'pending', email: '' } }
+      return { data: { session: _session }, error: null }
     }
   },
 

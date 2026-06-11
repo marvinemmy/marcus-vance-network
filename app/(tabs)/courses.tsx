@@ -113,22 +113,23 @@ export default function CoursesScreen() {
       }
 
       let data: Course[]
+      const params = new URLSearchParams()
+      if (activeCat !== 'all') params.set('category', activeCat)
+      if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim())
+      if (sort !== 'az') params.set('sort', sort)
+      params.set('page', String(pageNum))
+      params.set('limit', String(PAGE_SIZE))
+
       if (hasFilters) {
-        const params = new URLSearchParams()
-        if (activeCat !== 'all') params.set('category', activeCat)
-        if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim())
-        if (sort !== 'az') params.set('sort', sort)
-        params.set('page', String(pageNum))
-        params.set('limit', String(PAGE_SIZE))
         const res = await api(`/api/courses/filtered?${params.toString()}`)
         data = Array.isArray(res) ? res : (res?.courses ?? res?.data ?? [])
         setHasMore(data.length === PAGE_SIZE)
       } else {
-        const res = await supabase.from('courses').select('*').order('title')
-        if (res.error) { if (!courses.length) setFetchError(true); return }
-        data = (res.data ?? []) as Course[]
-        setHasMore(false)
-        if (pageNum === 1) await setCached('courses_list_v3', data)
+        // Use GCP server — has all 1456 courses + lessons
+        const res = await api('/api/courses/filtered?limit=50&page=' + pageNum)
+        data = Array.isArray(res) ? res : (res?.courses ?? res?.data ?? [])
+        setHasMore(data.length === 50)
+        if (pageNum === 1 && data.length > 0) await setCached('courses_list_v3', data)
       }
 
       if (replace) {

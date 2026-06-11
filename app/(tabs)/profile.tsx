@@ -394,6 +394,16 @@ export default function ProfileScreen() {
               </View>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              style={[rs.row]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/blog' as any) }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 16 }}>📝</Text>
+                <Text style={rs.label}>Blog & Articles</Text>
+              </View>
+              <Text style={rs.actionText}>→</Text>
+            </TouchableOpacity>
           </View>
         </View>
 

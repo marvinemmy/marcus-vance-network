@@ -6,10 +6,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { supabase, quizzesApi } from '../../lib/supabase'
+import { supabase, quizzesApi, api } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
 import { useLang } from '../../lib/LanguageContext'
 import EmptyState from '../../components/EmptyState'
+import StarRating from '../../components/StarRating'
 
 type Lesson = {
   id: string
@@ -134,20 +135,26 @@ export default function LessonScreen() {
   const [quizScore, setQuizScore] = useState<number>(0)
   const [submitting, setSubmitting] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
+  // Rating state
+  const [lessonRating, setLessonRating] = useState<number>(0)
+  const [ratingSubmitted, setRatingSubmitted] = useState(false)
 
   useEffect(() => {
     async function load() {
-      const [lessonRes, { data: { user } }] = await Promise.all([
-        supabase.from('lessons').select('id, title, content, sort_order, lesson_type').eq('id', id).single(),
+      const [lessonData, { data: { user } }] = await Promise.all([
+        api(`/api/lessons/${id}`),
         supabase.auth.getUser(),
       ])
-      setLesson(lessonRes.data)
+      setLesson(lessonData)
 
       if (user) {
         setUserId(user.id)
-        const { data: prog } = await supabase
-          .from('lesson_progress').select('lesson_id').eq('user_id', user.id).eq('lesson_id', id).single()
-        setCompleted(!!prog)
+        // Check progress from server
+        try {
+          const progressList = await api('/api/progress')
+          const done = Array.isArray(progressList) && progressList.some((p: any) => p.lesson_id === id)
+          setCompleted(done)
+        } catch {}
 
         // Load quizzes
         try {
@@ -155,7 +162,7 @@ export default function LessonScreen() {
           setQuizzes(qRes.quizzes ?? [])
           if (qRes.quizzes?.length) {
             // Already passed?
-            if (prog || (qRes.best_score != null && qRes.best_score === qRes.quizzes.length)) {
+            if (done || (qRes.best_score != null && qRes.best_score === qRes.quizzes.length)) {
               setQuizPhase('passed')
             } else {
               setQuizPhase('idle')
@@ -167,24 +174,17 @@ export default function LessonScreen() {
           setQuizPhase('idle')
         }
 
-        if (courseSlug && lessonRes.data) {
+        if (courseSlug && lessonData) {
           try {
-            const API = (process.env.EXPO_PUBLIC_API_URL ?? 'http://34.9.153.144').trim()
-            const tok = await (await import('expo-secure-store')).getItemAsync('elise_access_token')
-            const courseRes = await fetch(`${API}/api/courses/${encodeURIComponent(courseSlug)}`, {
-              headers: tok ? { Authorization: `Bearer ${tok}` } : {},
-            })
-            if (courseRes.ok) {
-              const courseData = await courseRes.json()
-              const sections: any[] = courseData.course_sections ?? []
-              const allLessons: any[] = []
-              for (const sec of [...sections].sort((a: any, b: any) => a.sort_order - b.sort_order)) {
-                allLessons.push(...[...(sec.lessons ?? [])].sort((a: any, b: any) => a.sort_order - b.sort_order))
-              }
-              const idx = allLessons.findIndex((l: any) => l.id === id)
-              if (idx !== -1 && idx < allLessons.length - 1) {
-                setNextLesson({ id: allLessons[idx + 1].id, title: allLessons[idx + 1].title })
-              }
+            const courseData = await api(`/api/courses/${encodeURIComponent(courseSlug)}`)
+            const sections: any[] = courseData.course_sections ?? []
+            const allLessons: any[] = []
+            for (const sec of [...sections].sort((a: any, b: any) => a.sort_order - b.sort_order)) {
+              allLessons.push(...[...(sec.lessons ?? [])].sort((a: any, b: any) => a.sort_order - b.sort_order))
+            }
+            const idx = allLessons.findIndex((l: any) => l.id === id)
+            if (idx !== -1 && idx < allLessons.length - 1) {
+              setNextLesson({ id: allLessons[idx + 1].id, title: allLessons[idx + 1].title })
             }
           } catch {}
         }
@@ -206,7 +206,7 @@ export default function LessonScreen() {
       Animated.spring(celebScale, { toValue: 1, useNativeDriver: true, tension: 100, friction: 8 }),
       Animated.timing(celebOpacity, { toValue: 0, duration: 600, delay: 800, useNativeDriver: true }),
     ]).start()
-    await supabase.from('lesson_progress').upsert({ user_id: userId, lesson_id: lesson.id, completed_at: new Date().toISOString() })
+    try { await api('/api/progress', { method: 'POST', body: JSON.stringify({ lesson_id: lesson.id }) }) } catch {}
   }
 
   async function toggleComplete() {
@@ -222,10 +222,10 @@ export default function LessonScreen() {
         Animated.spring(celebScale, { toValue: 1, useNativeDriver: true, tension: 100, friction: 8 }),
         Animated.timing(celebOpacity, { toValue: 0, duration: 600, delay: 800, useNativeDriver: true }),
       ]).start()
-      await supabase.from('lesson_progress').upsert({ user_id: userId, lesson_id: lesson.id, completed_at: new Date().toISOString() })
+      try { await api('/api/progress', { method: 'POST', body: JSON.stringify({ lesson_id: lesson.id }) }) } catch {}
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
-      await supabase.from('lesson_progress').delete().eq('user_id', userId).eq('lesson_id', lesson.id)
+      // Server doesn't expose a delete-progress endpoint — just update UI
     }
   }
 
@@ -261,6 +261,19 @@ export default function LessonScreen() {
     setSelected({})
     setResults([])
     setQuizPhase('answering')
+  }
+
+  async function submitLessonRating(rating: number) {
+    setLessonRating(rating)
+    Haptics.selectionAsync()
+    try {
+      await api('/api/lessons/rate', {
+        method: 'POST',
+        body: JSON.stringify({ lesson_id: id, rating }),
+      })
+      setRatingSubmitted(true)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    } catch {}
   }
 
   if (loading) {
@@ -399,6 +412,15 @@ export default function LessonScreen() {
                 <Text style={s.quizPassedEmoji}>🎉</Text>
                 <Text style={s.quizPassedTitle}>{t.quizPassed}</Text>
                 <Text style={s.quizPassedScore}>{t.quizScore} : {quizScore}/{quizzes.length}</Text>
+                {/* Rate this lesson */}
+                <View style={s.ratingSection}>
+                  <Text style={s.ratingLabel}>{t.rateThisLesson}</Text>
+                  {ratingSubmitted ? (
+                    <Text style={s.ratingThanks}>{t.ratingThanks}</Text>
+                  ) : (
+                    <StarRating rating={lessonRating} onRate={submitLessonRating} size={28} />
+                  )}
+                </View>
               </View>
             )}
 
@@ -596,6 +618,9 @@ const s = StyleSheet.create({
   quizPassedEmoji: { fontSize: 32 },
   quizPassedTitle: { fontSize: 16, fontWeight: '800', color: '#4ADE80' },
   quizPassedScore: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted },
+  ratingSection: { marginTop: 10, alignItems: 'center', gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(74,222,128,0.15)', width: '100%' },
+  ratingLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
+  ratingThanks: { fontSize: 13, color: '#4ADE80', fontWeight: '600' },
 
   quizCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, gap: 14 },
   quizQ: { fontSize: 15, color: colors.fg, lineHeight: 22, fontWeight: '600' },

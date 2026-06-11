@@ -1,19 +1,27 @@
 import { useState, useRef } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, KeyboardAvoidingView, Platform, Alert, TextInput as TI,
+  StyleSheet, KeyboardAvoidingView, Platform, Alert, TextInput as TI, Modal, FlatList,
 } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
+import Constants from 'expo-constants'
 import { supabase } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
+import { useLang } from '../../lib/LanguageContext'
+import { LANG_LABELS, LANG_FLAGS, SUPPORTED_LANGS, type Lang } from '../../lib/i18n'
+
+const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0'
+const OTA_VERSION = 30
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [showLangPicker, setShowLangPicker] = useState(false)
   const passwordRef = useRef<TI>(null)
+  const { lang, setLang } = useLang()
 
   async function handleLogin() {
     if (!email.trim() || !password) {
@@ -35,6 +43,17 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.root}>
       <View style={s.inner}>
+        {/* Language picker button */}
+        <TouchableOpacity
+          style={s.langBtn}
+          onPress={() => { Haptics.selectionAsync(); setShowLangPicker(true) }}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Text style={s.langFlag}>{LANG_FLAGS[lang]}</Text>
+          <Text style={s.langLabel}>{LANG_LABELS[lang]}</Text>
+          <Text style={s.langChevron}>▾</Text>
+        </TouchableOpacity>
+
         <Text style={s.logo}>MARCUS VANCE</Text>
         <Text style={s.title}>Connexion</Text>
 
@@ -52,7 +71,6 @@ export default function LoginScreen() {
           blurOnSubmit={false}
         />
 
-        {/* Password with show/hide */}
         <View style={s.passwordWrap}>
           <TextInput
             ref={passwordRef}
@@ -96,7 +114,38 @@ export default function LoginScreen() {
         <TouchableOpacity onPress={() => router.push('/(auth)/onboarding')} style={s.linkBtn}>
           <Text style={s.linkText}>Découvrir la plateforme</Text>
         </TouchableOpacity>
+
+        <Text style={s.versionText}>v{APP_VERSION} · OTA v{OTA_VERSION}</Text>
       </View>
+
+      {/* Language picker modal */}
+      <Modal visible={showLangPicker} transparent animationType="fade" onRequestClose={() => setShowLangPicker(false)}>
+        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowLangPicker(false)}>
+          <View style={s.modalSheet}>
+            <Text style={s.modalTitle}>Choisir la langue</Text>
+            <FlatList
+              data={SUPPORTED_LANGS}
+              keyExtractor={l => l}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={[s.langRow, item === lang && s.langRowActive]}
+                  onPress={() => {
+                    Haptics.selectionAsync()
+                    setLang(item as Lang)
+                    setShowLangPicker(false)
+                  }}
+                >
+                  <Text style={s.langRowFlag}>{LANG_FLAGS[item as Lang]}</Text>
+                  <Text style={[s.langRowLabel, item === lang && s.langRowLabelActive]}>
+                    {LANG_LABELS[item as Lang]}
+                  </Text>
+                  {item === lang && <Text style={s.checkmark}>✓</Text>}
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </KeyboardAvoidingView>
   )
 }
@@ -104,6 +153,10 @@ export default function LoginScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   inner: { flex: 1, paddingHorizontal: 28, justifyContent: 'center', gap: 14 },
+  langBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end', paddingVertical: 6, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 20, backgroundColor: colors.bg1 },
+  langFlag: { fontSize: 16 },
+  langLabel: { fontSize: 12, color: colors.dim, fontFamily: 'Courier New' },
+  langChevron: { fontSize: 10, color: colors.dim },
   logo: { fontFamily: 'Courier New', fontSize: 11, letterSpacing: 4, color: colors.gold2, marginBottom: 4 },
   title: { fontSize: 36, fontWeight: '900', color: colors.fg, letterSpacing: -1, marginBottom: 10 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 15, color: colors.fg, fontSize: 15, backgroundColor: colors.bg1 },
@@ -123,4 +176,15 @@ const s = StyleSheet.create({
   btnSecondaryText: { color: colors.fg, fontSize: 15, fontWeight: '700' },
   linkBtn: { alignItems: 'center' },
   linkText: { color: colors.dim, fontSize: 13 },
+  versionText: { textAlign: 'center', fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 1, marginTop: 8, opacity: 0.5 },
+  // Modal
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  modalSheet: { backgroundColor: colors.bg1, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 16, paddingBottom: 36, maxHeight: '60%' },
+  modalTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted, textAlign: 'center', marginBottom: 16 },
+  langRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 24, paddingVertical: 14 },
+  langRowActive: { backgroundColor: 'rgba(196,150,58,0.08)' },
+  langRowFlag: { fontSize: 22 },
+  langRowLabel: { flex: 1, fontSize: 16, color: colors.fg, fontWeight: '600' },
+  langRowLabelActive: { color: colors.gold2 },
+  checkmark: { fontSize: 16, color: colors.gold2 },
 })

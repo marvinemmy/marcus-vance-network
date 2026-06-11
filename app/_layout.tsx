@@ -3,9 +3,10 @@ import { View, Text, Animated, StyleSheet } from 'react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import * as Updates from 'expo-updates'
 
 import { AudioPlayerProvider } from '../lib/audio-player'
-import { supabase } from '../lib/supabase'
+import { supabase, api } from '../lib/supabase'
 import { colors } from '../lib/theme'
 import { trackAppOpen, trackLocation, updateLastSeen, updateStreak } from '../lib/analytics'
 import { setupNotificationHandlers, registerForPushNotifications, updatePushTokenLastSeen } from '../lib/notificationsApi'
@@ -65,25 +66,28 @@ export default function RootLayout() {
     }
   }, [])
 
-  async function resolveAuthState(userId: string) {
+  async function resolveAuthState(_userId: string) {
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('license_key, first_name, last_name')
-        .eq('id', userId)
-        .single()
-      if (error?.code === 'PGRST116') setState('no_license')
-      else if (error) setState('authed')
-      else if (!data?.license_key) setState('no_license')
-      else if (!data?.first_name?.trim() || !data?.last_name?.trim()) setState('incomplete_profile')
+      // Profile data lives on GCP server, not Supabase
+      const profile = await api('/api/profile')
+      if (!profile?.license_key) setState('no_license')
+      else if (!profile?.first_name?.trim() || !profile?.last_name?.trim()) setState('incomplete_profile')
       else setState('authed')
     } catch {
+      // Network error — grant access if token exists (avoid locking out user)
       setState('authed')
     }
   }
 
   async function checkForOtaUpdate() {
-    // OTA via EAS retiré — mises à jour via APK GCP
+    if (__DEV__) return
+    try {
+      const check = await Updates.checkForUpdateAsync()
+      if (check.isAvailable) {
+        await Updates.fetchUpdateAsync()
+        await Updates.reloadAsync()
+      }
+    } catch {}
   }
 
   if (state === 'loading') {

@@ -3,8 +3,10 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { supabase } from '../../lib/supabase'
+import { supabase, api } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
+import { useLang } from '../../lib/LanguageContext'
+import StarRating from '../../components/StarRating'
 
 type Lesson = {
   id: string
@@ -34,48 +36,41 @@ type Progress = Record<string, boolean>
 
 export default function CourseDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
+  const { t } = useLang()
   const [course, setCourse] = useState<Course | null>(null)
   const [progress, setProgress] = useState<Progress>({})
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set())
   const [userId, setUserId] = useState<string | null>(null)
+  const [userRating, setUserRating] = useState<number>(0)
+  const [ratingSubmitted, setRatingSubmitted] = useState(false)
 
   const load = useCallback(async () => {
-    const [courseRes, { data: { user } }] = await Promise.all([
-      supabase.from('courses')
-        .select('id, slug, title, excerpt, category, course_sections(id, title, sort_order, lessons(id, title, sort_order, lesson_type, content))')
-        .eq('slug', slug).single(),
+    const [courseData, { data: { user } }] = await Promise.all([
+      api(`/api/courses/${slug}`),
       supabase.auth.getUser(),
     ])
 
-    if (courseRes.data) {
-      const sorted = { ...courseRes.data } as Course
-      sorted.course_sections = (sorted.course_sections ?? []).sort((a, b) => a.sort_order - b.sort_order)
-      sorted.course_sections.forEach(sec => {
-        sec.lessons = (sec.lessons ?? []).sort((a, b) => a.sort_order - b.sort_order)
+    if (courseData) {
+      const sorted = { ...courseData } as Course
+      sorted.course_sections = (sorted.course_sections ?? []).sort((a: Section, b: Section) => a.sort_order - b.sort_order)
+      sorted.course_sections.forEach((sec: Section) => {
+        sec.lessons = (sec.lessons ?? []).sort((a: Lesson, b: Lesson) => a.sort_order - b.sort_order)
       })
       setCourse(sorted)
       setExpandedSections(new Set(sorted.course_sections.length > 0 ? [sorted.course_sections[0].id] : []))
 
       if (user) {
         setUserId(user.id)
-        const allIds = sorted.course_sections.flatMap(s => s.lessons.map(l => l.id))
-        if (allIds.length > 0) {
+        try {
+          const progressData = await api('/api/progress')
           const map: Progress = {}
-          // Fetch in batches of 100 (Supabase .in() limit)
-          const BATCH = 100
-          for (let i = 0; i < allIds.length; i += BATCH) {
-            const batch = allIds.slice(i, i + BATCH)
-            const { data: prog } = await supabase
-              .from('lesson_progress')
-              .select('lesson_id')
-              .eq('user_id', user.id)
-              .in('lesson_id', batch)
-            prog?.forEach((p: any) => { map[p.lesson_id] = true })
+          if (Array.isArray(progressData)) {
+            progressData.forEach((p: any) => { map[p.lesson_id] = true })
           }
           setProgress(map)
-        }
+        } catch {}
       }
     }
   }, [slug])
@@ -98,11 +93,12 @@ export default function CourseDetailScreen() {
       else n[lessonId] = true
       return n
     })
-    if (done) {
-      await supabase.from('lesson_progress').delete().eq('user_id', userId).eq('lesson_id', lessonId)
-    } else {
-      await supabase.from('lesson_progress').upsert({ user_id: userId, lesson_id: lessonId, completed_at: new Date().toISOString() })
-    }
+    try {
+      if (!done) {
+        await api('/api/progress', { method: 'POST', body: JSON.stringify({ lesson_id: lessonId }) })
+      }
+      // Note: server doesn't have a delete-progress endpoint yet — just track locally
+    } catch {}
   }
 
   function toggleSection(id: string) {
@@ -138,16 +134,24 @@ export default function CourseDetailScreen() {
           text: 'Réinitialiser', style: 'destructive',
           onPress: async () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
-            const allIds = course.course_sections.flatMap(sec => sec.lessons.map(l => l.id))
             setProgress({})
-            await supabase.from('lesson_progress')
-              .delete()
-              .eq('user_id', userId)
-              .in('lesson_id', allIds)
           },
         },
       ]
     )
+  }
+
+  async function submitRating(rating: number) {
+    setUserRating(rating)
+    Haptics.selectionAsync()
+    try {
+      await api('/api/courses/rate', {
+        method: 'POST',
+        body: JSON.stringify({ course_slug: slug, rating }),
+      })
+      setRatingSubmitted(true)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    } catch {}
   }
 
   function getNextLesson(): { lesson: Lesson; sectionId: string } | null {
@@ -265,6 +269,15 @@ export default function CourseDetailScreen() {
               <Text style={s.completeIcon}>🏆</Text>
               <Text style={s.completeTitle}>Cours terminé !</Text>
               <Text style={s.completeSub}>Félicitations.</Text>
+              {/* Star rating */}
+              <View style={s.ratingWrap}>
+                <Text style={s.ratingLabel}>{t.rateThisLesson}</Text>
+                {ratingSubmitted ? (
+                  <Text style={s.ratingThanks}>{t.ratingThanks}</Text>
+                ) : (
+                  <StarRating rating={userRating} onRate={submitRating} size={30} />
+                )}
+              </View>
             </View>
           ) : null}
         </View>
@@ -402,6 +415,9 @@ const s = StyleSheet.create({
   completeIcon: { fontSize: 32 },
   completeTitle: { fontSize: 18, fontWeight: '900', color: colors.gold2, letterSpacing: -0.4 },
   completeSub: { fontSize: 13, color: colors.muted },
+  ratingWrap: { marginTop: 10, alignItems: 'center', gap: 8 },
+  ratingLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
+  ratingThanks: { fontSize: 13, color: '#4ADE80', fontWeight: '600' },
 
   sectionControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
   sectionControlsLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted },

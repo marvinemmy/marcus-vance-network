@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import * as SecureStore from 'expo-secure-store'
 import { type Lang, type T, TRANSLATIONS, SUPPORTED_LANGS } from './i18n'
+import { api } from './supabase'
 
 const STORAGE_KEY = 'mv_lang'
 
@@ -23,6 +24,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     SecureStore.getItemAsync(STORAGE_KEY).then((stored) => {
       if (stored && SUPPORTED_LANGS.includes(stored as Lang)) {
         setLangState(stored as Lang)
+      } else {
+        // First launch: default to English and persist it
+        setLangState('en')
+        SecureStore.setItemAsync(STORAGE_KEY, 'en').catch(() => {})
       }
     })
   }, [])
@@ -30,6 +35,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   function setLang(l: Lang) {
     setLangState(l)
     SecureStore.setItemAsync(STORAGE_KEY, l)
+    // Sync language to server so notifications are sent in correct language
+    api('/api/profile', { method: 'PATCH', body: JSON.stringify({ language: l }) }).catch(() => {})
   }
 
   return (
