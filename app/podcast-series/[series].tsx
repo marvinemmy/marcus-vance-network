@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  Modal, ActivityIndicator, Pressable,
+  Modal, ActivityIndicator, Pressable, Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -39,6 +39,7 @@ type Episode = {
   min_contribution: number | null
   credit_cost?: number
   is_accessible?: boolean
+  artwork_url?: string | null
 }
 
 type UnlockModal = {
@@ -59,6 +60,7 @@ export default function PodcastSeriesScreen() {
   const [unlockError, setUnlockError] = useState<string | null>(null)
 
   const palette = SERIES_PALETTES[hashIndex(seriesTitle ?? '', SERIES_PALETTES.length)]
+  const artworkUrl = episodes.find(e => e.artwork_url)?.artwork_url ?? null
 
   const load = useCallback(async () => {
     try {
@@ -193,8 +195,11 @@ export default function PodcastSeriesScreen() {
           <Text style={s.backBtnText}>{t.podcastsBackToSeries}</Text>
         </TouchableOpacity>
         <View style={s.headerMain}>
-          <View style={[s.headerIcon, { borderColor: palette.color + '40' }]}>
-            <Text style={[s.headerIconText, { color: palette.color }]}>{palette.icon}</Text>
+          <View style={[s.headerIcon, { borderColor: palette.color + '40', backgroundColor: artworkUrl ? 'transparent' : palette.bg }]}>
+            {artworkUrl
+              ? <Image source={{ uri: artworkUrl }} style={s.headerArtwork} />
+              : <Text style={[s.headerIconText, { color: palette.color }]}>{palette.icon}</Text>
+            }
           </View>
           <View style={s.headerInfo}>
             {episodes[0]?.category && (
@@ -307,7 +312,8 @@ const s = StyleSheet.create({
   backBtn: { marginBottom: 14 },
   backBtnText: { fontFamily: 'Courier New', fontSize: 11, color: colors.muted, letterSpacing: 1 },
   headerMain: { flexDirection: 'row', gap: 16, alignItems: 'center', marginBottom: 14 },
-  headerIcon: { width: 72, height: 72, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)' },
+  headerIcon: { width: 72, height: 72, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)', overflow: 'hidden' },
+  headerArtwork: { width: 72, height: 72, borderRadius: 16 },
   headerIconText: { fontSize: 32 },
   headerInfo: { flex: 1, gap: 3 },
   headerCat: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2 },
