@@ -40,7 +40,7 @@ function _friendlyError(status: number, detail?: string): string {
   return 'Une erreur est survenue. Veuillez réessayer.'
 }
 
-async function api(path: string, options: RequestInit = {}): Promise<any> {
+export async function api(path: string, options: RequestInit = {}): Promise<any> {
   const token = await getToken()
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -310,7 +310,8 @@ function from(table: string) {
 
       let url = endpoint
       if (_filters['slug'])    url = `/api/courses/${_filters['slug']}`
-      else if (_filters['id']) url = `${endpoint}/${_filters['id']}`
+      // profiles uses JWT auth — server already knows user from token, no id in URL
+      else if (_filters['id'] && table !== 'profiles') url = `${endpoint}/${_filters['id']}`
       else if (table === 'license_keys' && _filters['key']) url = `/api/license/key/${encodeURIComponent(_filters['key'])}`
 
       let data = await api(url)
