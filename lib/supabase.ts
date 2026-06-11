@@ -5,7 +5,7 @@
 
 import * as SecureStore from 'expo-secure-store'
 
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim() || 'http://34.9.153.144'
+const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim() || 'https://34-9-153-144.sslip.io'
 
 // ── Token storage ──────────────────────────────────────────────────────────────
 
