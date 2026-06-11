@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
-import { podcastsApi, creditsApi } from '../../lib/supabase'
+import { podcastsApi, creditsApi, api } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
 import { getCached, setCached } from '../../lib/cache'
 import { useLang } from '../../lib/LanguageContext'
@@ -92,9 +92,43 @@ export default function PodcastsScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [fetchError, setFetchError] = useState(false)
   const [credits, setCredits]   = useState<number | null>(null)
+  const [favorites, setFavorites] = useState<Set<string>>(new Set())
 
   const loadCredits = useCallback(async () => {
     try { const r = await creditsApi.getBalance(); setCredits(r.balance) } catch {}
+  }, [])
+
+  const loadFavorites = useCallback(async () => {
+    try {
+      const res = await api('/api/favorites')
+      const titles = (Array.isArray(res) ? res : [])
+        .filter((f: any) => f.item_type === 'podcast')
+        .map((f: any) => String(f.item_id))
+      setFavorites(new Set(titles))
+    } catch {}
+  }, [])
+
+  const toggleFavorite = useCallback(async (seriesTitle: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    setFavorites(prev => {
+      const next = new Set(prev)
+      if (next.has(seriesTitle)) next.delete(seriesTitle)
+      else next.add(seriesTitle)
+      return next
+    })
+    try {
+      await api('/api/favorites/toggle', {
+        method: 'POST',
+        body: JSON.stringify({ item_id: seriesTitle, item_type: 'podcast' }),
+      })
+    } catch {
+      setFavorites(prev => {
+        const next = new Set(prev)
+        if (next.has(seriesTitle)) next.delete(seriesTitle)
+        else next.add(seriesTitle)
+        return next
+      })
+    }
   }, [])
 
   const loadData = useCallback(async (skipCache = false) => {
@@ -120,8 +154,8 @@ export default function PodcastsScreen() {
   }, [])
 
   useEffect(() => {
-    Promise.all([loadData(), loadCredits()]).finally(() => setLoading(false))
-  }, [loadData, loadCredits])
+    Promise.all([loadData(), loadCredits(), loadFavorites()]).finally(() => setLoading(false))
+  }, [loadData, loadCredits, loadFavorites])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
@@ -132,11 +166,13 @@ export default function PodcastsScreen() {
   const displayed = activeCat === 'all'
     ? allSeries
     : allSeries.filter(s => s.category === activeCat)
+  const favoriteSeries = allSeries.filter(s => favorites.has(s.title))
 
   const renderSeries = ({ item }: { item: Series }) => {
     const cat     = item.category ?? ''
     const palette = CAT_COLORS[cat] ?? { color: colors.gold2, bg: 'rgba(196,150,58,0.1)', border: 'rgba(196,150,58,0.3)' }
     const firstEp = item.episodes[0]
+    const isFav   = favorites.has(item.title)
 
     return (
       <TouchableOpacity
@@ -180,8 +216,17 @@ export default function PodcastsScreen() {
           </View>
         </View>
 
-        {/* Arrow */}
-        <Text style={s.arrow}>→</Text>
+        {/* Favorite + Arrow */}
+        <View style={s.cardRight}>
+          <TouchableOpacity
+            style={s.favBtn}
+            onPress={e => { e.stopPropagation(); toggleFavorite(item.title) }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={[s.favIcon, isFav && s.favIconActive]}>{isFav ? '♥' : '♡'}</Text>
+          </TouchableOpacity>
+          <Text style={s.arrow}>→</Text>
+        </View>
       </TouchableOpacity>
     )
   }
@@ -254,6 +299,17 @@ export default function PodcastsScreen() {
           contentContainerStyle={s.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
           renderItem={renderSeries}
+          ListHeaderComponent={favoriteSeries.length > 0 ? (
+            <View style={s.favSection}>
+              <Text style={s.favSectionTitle}>♥ FAVORIS</Text>
+              {favoriteSeries.map(item => (
+                <View key={item.title}>
+                  {renderSeries({ item })}
+                </View>
+              ))}
+              <View style={s.favDivider} />
+            </View>
+          ) : null}
           ListEmptyComponent={
             <View style={s.errorBox}>
               <Text style={s.errorIcon}>◉</Text>
@@ -307,6 +363,15 @@ const s = StyleSheet.create({
   freeChipText: { fontFamily: 'Courier New', fontSize: 8, color: '#4ADE80' },
   lockChip: { backgroundColor: 'rgba(196,150,58,0.1)', borderRadius: 100, paddingHorizontal: 7, paddingVertical: 2 },
   lockChipText: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold2 },
+
+  cardRight: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  favBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: colors.border },
+  favIcon: { fontSize: 15, color: 'rgba(255,255,255,0.4)' },
+  favIconActive: { color: '#EF4444' },
+
+  favSection: { marginBottom: 4 },
+  favSectionTitle: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: '#EF4444', paddingTop: 4, paddingBottom: 10, opacity: 0.85 },
+  favDivider: { height: 1, backgroundColor: colors.border, marginTop: 4, marginBottom: 10 },
 
   arrow: { color: colors.dim, fontSize: 18, flexShrink: 0 },
 

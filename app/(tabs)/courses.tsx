@@ -75,6 +75,7 @@ export default function CoursesScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [fetchError, setFetchError] = useState(false)
   const [credits, setCredits] = useState<number>(0)
+  const [favorites, setFavorites] = useState<Set<string>>(new Set())
   const [unlockModal, setUnlockModal] = useState<UnlockModal | null>(null)
   const [unlocking, setUnlocking] = useState(false)
   const [unlockError, setUnlockError] = useState<string | null>(null)
@@ -84,6 +85,39 @@ export default function CoursesScreen() {
   const debouncedQuery = useDebounce(query, 350)
 
   const isFiltered = activeCat !== 'all' || debouncedQuery.trim() !== '' || sort !== 'az' || activeLevel !== null
+
+  const loadFavorites = useCallback(async () => {
+    try {
+      const res = await api('/api/favorites')
+      const ids = (Array.isArray(res) ? res : [])
+        .filter((f: any) => f.item_type === 'course')
+        .map((f: any) => String(f.item_id))
+      setFavorites(new Set(ids))
+    } catch {}
+  }, [])
+
+  const toggleFavorite = useCallback(async (courseId: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    setFavorites(prev => {
+      const next = new Set(prev)
+      if (next.has(courseId)) next.delete(courseId)
+      else next.add(courseId)
+      return next
+    })
+    try {
+      await api('/api/favorites/toggle', {
+        method: 'POST',
+        body: JSON.stringify({ item_id: courseId, item_type: 'course' }),
+      })
+    } catch {
+      setFavorites(prev => {
+        const next = new Set(prev)
+        if (next.has(courseId)) next.delete(courseId)
+        else next.add(courseId)
+        return next
+      })
+    }
+  }, [])
 
   const loadCredits = useCallback(async () => {
     try {
@@ -148,8 +182,8 @@ export default function CoursesScreen() {
   useEffect(() => {
     setPage(1)
     setLoading(true)
-    Promise.all([loadData(1, true), loadCredits(), loadCategories()]).finally(() => setLoading(false))
-  }, [loadData, loadCredits, loadCategories])
+    Promise.all([loadData(1, true), loadCredits(), loadCategories(), loadFavorites()]).finally(() => setLoading(false))
+  }, [loadData, loadCredits, loadCategories, loadFavorites])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
@@ -169,6 +203,7 @@ export default function CoursesScreen() {
 
   const allCats = ['all', ...categories]
   const filteredCourses = activeLevel ? courses.filter(c => c.level === activeLevel) : courses
+  const favoriteCourses = courses.filter(c => favorites.has(c.id))
 
   const sortLabel: Record<SortOption, string> = {
     az: t.coursesSortAZ,
@@ -232,6 +267,7 @@ export default function CoursesScreen() {
     const catChip = CAT_CHIP[catKey] ?? CAT_CHIP.all
     const levelStyle = item.level ? LEVEL_STYLES[item.level] : null
     const progress = item.progress_pct ?? (item.lesson_count ? Math.round(((item.completed_count ?? 0) / item.lesson_count) * 100) : 0)
+    const isFav = favorites.has(item.id)
 
     // Deterministic fake student count (100–9999 range) based on course id hash
     const studentSeed = item.id.split('').reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) | 0, 0)
@@ -254,6 +290,15 @@ export default function CoursesScreen() {
               <Text style={[s.levelBadgeText, { color: levelStyle.color }]}>{t[levelStyle.label_key]}</Text>
             </View>
           )}
+
+          {/* Favorite button */}
+          <TouchableOpacity
+            style={s.favBtn}
+            onPress={e => { e.stopPropagation(); toggleFavorite(item.id) }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={[s.favIcon, isFav && s.favIconActive]}>{isFav ? '♥' : '♡'}</Text>
+          </TouchableOpacity>
 
           {!accessible && (
             <View style={s.lockOverlay}>
@@ -320,7 +365,7 @@ export default function CoursesScreen() {
         </View>
       </TouchableOpacity>
     )
-  }, [credits, t])
+  }, [credits, favorites, t, toggleFavorite])
 
   return (
     <SafeAreaView style={s.root} edges={['top']}>
@@ -438,6 +483,17 @@ export default function CoursesScreen() {
           contentContainerStyle={filteredCourses.length === 0 ? s.emptyContainer : { paddingTop: 14, paddingBottom: 40 }}
           renderItem={renderItem}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
+          ListHeaderComponent={favoriteCourses.length > 0 ? (
+            <View style={s.favSection}>
+              <Text style={s.favSectionTitle}>♥ FAVORIS</Text>
+              {favoriteCourses.map(item => (
+                <View key={item.id}>
+                  {renderItem({ item })}
+                </View>
+              ))}
+              <View style={s.favDivider} />
+            </View>
+          ) : null}
           onEndReached={hasMore ? loadMore : undefined}
           onEndReachedThreshold={0.3}
           ListFooterComponent={loadingMore ? (
@@ -650,6 +706,14 @@ const s = StyleSheet.create({
   cardFooter: {},
   ctaPill: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 100, borderWidth: 1 },
   ctaPillText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 0.5, fontWeight: '700' },
+
+  favBtn: { position: 'absolute', top: 10, right: 12, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.35)' },
+  favIcon: { fontSize: 17, color: 'rgba(255,255,255,0.5)' },
+  favIconActive: { color: '#EF4444' },
+
+  favSection: { marginBottom: 4 },
+  favSectionTitle: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: '#EF4444', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 10, opacity: 0.85 },
+  favDivider: { height: 1, backgroundColor: colors.border, marginHorizontal: 20, marginTop: 4, marginBottom: 16 },
 
   loadMoreWrap: { paddingVertical: 20, alignItems: 'center' },
   loadMoreBtn: { marginHorizontal: 20, marginBottom: 20, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
