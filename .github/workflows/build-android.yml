@@ -40,7 +40,6 @@ jobs:
           sed -i 's/org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=512m/' android/gradle.properties
           sed -i 's/org.gradle.parallel=false/org.gradle.parallel=true/' android/gradle.properties
           sed -i 's/org.gradle.daemon=false/org.gradle.daemon=true/' android/gradle.properties
-          cat android/gradle.properties | grep -E "jvmargs|parallel|daemon"
 
       - name: Build release APK
         working-directory: android
@@ -62,14 +61,3 @@ jobs:
           name: marcus-vance-latest
           path: artifacts/marcus-vance-latest.apk
           retention-days: 30
-
-      - name: Deploy to GCP server
-        if: ${{ secrets.GCP_SSH_KEY != '' }}
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: 34.9.153.144
-          username: elise
-          key: ${{ secrets.GCP_SSH_KEY }}
-          source: artifacts/marcus-vance-latest.apk
-          target: /home/elise/Elise/downloads/
-          strip_components: 1
