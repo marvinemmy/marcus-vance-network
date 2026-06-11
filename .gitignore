@@ -50,3 +50,6 @@ marcus-vance-latest.apk
 # Python
 __pycache__/
 *.pyc
+
+apk-release/
+apk-release-v3/
