@@ -4,17 +4,15 @@ import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
-import * as SecureStore from 'expo-secure-store'
 import { AudioPlayerProvider } from '../lib/audio-player'
 import { supabase } from '../lib/supabase'
 import { colors } from '../lib/theme'
-import { trackAppOpen, trackLocation, registerPushToken, updateLastSeen, updateStreak } from '../lib/analytics'
+import { trackAppOpen, trackLocation, updateLastSeen, updateStreak } from '../lib/analytics'
+import { setupNotificationHandlers, registerForPushNotifications, updatePushTokenLastSeen } from '../lib/notificationsApi'
 import ErrorBoundary from '../components/ErrorBoundary'
 import { LanguageProvider } from '../lib/LanguageContext'
 
-type AuthState = 'loading' | 'onboarding' | 'unauthed' | 'no_license' | 'incomplete_profile' | 'authed'
-
-const ONBOARDING_KEY = 'mv_onboarding_done'
+type AuthState = 'loading' | 'unauthed' | 'no_license' | 'incomplete_profile' | 'authed'
 
 export default function RootLayout() {
   const [state, setState] = useState<AuthState>('loading')
@@ -22,6 +20,9 @@ export default function RootLayout() {
   const fadeAnim = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
+    // Configure foreground notification display before anything else
+    setupNotificationHandlers()
+
     checkForOtaUpdate()
     fallbackRef.current = setTimeout(() => setState(s => s === 'loading' ? 'unauthed' : s), 6000)
 
@@ -33,25 +34,22 @@ export default function RootLayout() {
       if (event === 'SIGNED_IN') {
         trackAppOpen(s.user.id)
         trackLocation(s.user.id)
-        SecureStore.setItemAsync(ONBOARDING_KEY, 'true')
       }
     })
 
     async function init() {
       try {
-        const [{ data: { session } }, onboardingDone] = await Promise.all([
-          supabase.auth.getSession(),
-          SecureStore.getItemAsync(ONBOARDING_KEY),
-        ])
+        const { data: { session } } = await supabase.auth.getSession()
 
         if (!session) {
-          setState(onboardingDone ? 'unauthed' : 'onboarding')
+          setState('unauthed')
           return
         }
         await resolveAuthState(session.user.id)
         trackAppOpen(session.user.id)
         trackLocation(session.user.id)
-        registerPushToken(session.user.id)
+        registerForPushNotifications()
+        updatePushTokenLastSeen()
         updateLastSeen(session.user.id)
         updateStreak()
       } catch {
@@ -101,7 +99,6 @@ export default function RootLayout() {
         <AudioPlayerProvider>
           <StatusBar style="light" />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-            {state === 'onboarding'        && <Stack.Screen name="(auth)/onboarding" />}
             {state === 'unauthed'          && <Stack.Screen name="(auth)" />}
             {state === 'no_license'        && <Stack.Screen name="(auth)/license-key" />}
             {state === 'incomplete_profile'&& <Stack.Screen name="(auth)/complete-profile" />}
@@ -110,6 +107,7 @@ export default function RootLayout() {
             <Stack.Screen name="podcast-series/[series]" />
             <Stack.Screen name="lesson/[id]"  options={{ presentation: 'modal' }} />
             <Stack.Screen name="course/[slug]" />
+            <Stack.Screen name="league" />
             <Stack.Screen name="about" />
             <Stack.Screen name="reset-password" options={{ headerShown: false }} />
           </Stack>
