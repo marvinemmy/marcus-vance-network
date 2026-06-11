@@ -19,10 +19,12 @@
 
 ### Option A — OTA Update (JS uniquement, sans build natif)
 Publie les changements JS directement sur les appareils des users qui ont déjà l'APK :
-```
-eas update --channel production --message "v14: ..." --non-interactive --environment production
+```powershell
+$env:NODE_OPTIONS="--max-old-space-size=8192"
+eas update --channel production --message "vX: ..." --non-interactive --environment production
 ```
 ✅ Fonctionne sur Windows. Ne consomme pas de quota build.
+⚠️ Ajouter NODE_OPTIONS=8192 sinon Metro crash (heap out of memory sur gros projets).
 
 ### Option B — Build Gradle local (APK sans EAS cloud)
 `eas build --local` ne fonctionne pas sur Windows. Utilise Gradle directement :
@@ -49,6 +51,8 @@ Installe directement sur l'appareil connecté. Idéal pour tester rapidement.
 |--------|-----|---------|
 | v11-v13 | 19358e27 | AI tab, categories, download tracking, search history |
 | v14 | 6ccbc3d6 | Badges nouvelles features, streak, vider le cache |
+| v15 | e1b40ab5 | Star ratings, league leaderboard, badges/XP profile, course filters, blog articles, push notifs |
+| v16 | 79430890 | Podcast waveform+bg, Marcus photos, notification prefs, new-member notif, multilingual push |
 
 ## Améliorations par version
 

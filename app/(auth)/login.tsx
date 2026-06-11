@@ -12,7 +12,7 @@ import { useLang } from '../../lib/LanguageContext'
 import { LANG_LABELS, LANG_FLAGS, SUPPORTED_LANGS, type Lang } from '../../lib/i18n'
 
 const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0'
-const OTA_VERSION = 30
+const OTA_VERSION = 31
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('')
