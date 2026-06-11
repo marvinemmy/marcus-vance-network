@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   View, Text, TouchableOpacity, StyleSheet, Alert,
   ScrollView, Image, ActivityIndicator, TextInput, RefreshControl,
-  KeyboardAvoidingView, Platform, Modal, Pressable, Switch,
+  KeyboardAvoidingView, Platform, Modal, Pressable, Switch, FlatList,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as ImagePicker from 'expo-image-picker'
@@ -18,6 +18,7 @@ import { colors } from '../../lib/theme'
 import { getStreak } from '../../lib/analytics'
 import OfflineBanner from '../../components/OfflineBanner'
 import { useLang } from '../../lib/LanguageContext'
+import { LANG_LABELS, LANG_FLAGS, SUPPORTED_LANGS, type Lang } from '../../lib/i18n'
 
 type Badge = {
   id: string
@@ -52,7 +53,7 @@ const LEAGUE_COLORS: Record<string, string> = {
 }
 
 export default function ProfileScreen() {
-  const { t } = useLang()
+  const { t, lang, setLang } = useLang()
   const { profile, email, userId, loading, refresh, displayName, initials, contribution } = useProfile()
   const contrib = useContribution()
   const [downloadSize, setDownloadSize] = useState('...')
@@ -68,6 +69,7 @@ export default function ProfileScreen() {
   const [xpData, setXpData] = useState<XPData | null>(null)
   const [tooltipBadge, setTooltipBadge] = useState<BadgeTooltip>(null)
   const [notifPrefs, setNotifPrefs] = useState<Record<string, boolean> | null>(null)
+  const [showLangPicker, setShowLangPicker] = useState(false)
 
   const loadBadgesAndXP = useCallback(async () => {
     try {
@@ -181,14 +183,15 @@ export default function ProfileScreen() {
   }
 
   async function handleSignOut() {
-    Alert.alert('Déconnexion', 'Êtes-vous sûr ?', [
-      { text: 'Annuler', style: 'cancel' },
+    Alert.alert(t.logout, t.logoutConfirm, [
+      { text: t.cancel, style: 'cancel' },
       {
-        text: 'Se déconnecter', style: 'destructive',
+        text: t.profileSignOut, style: 'destructive',
         onPress: async () => {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
           await clearAllCaches()
-          supabase.auth.signOut()
+          await supabase.auth.signOut()
+          router.replace('/(auth)/login' as any)
         },
       },
     ])
@@ -229,13 +232,13 @@ export default function ProfileScreen() {
       >
         {/* Header */}
         <View style={s.header}>
-          <Text style={s.eyebrow}>SETTINGS</Text>
+          <Text style={s.eyebrow}>{t.profileSettings.toUpperCase()}</Text>
           <View style={s.headerRow}>
-            <Text style={s.title}>{profile?.first_name ? `Bonjour, ${profile.first_name}` : 'Profil'}</Text>
+            <Text style={s.title}>{profile?.first_name ? `${t.homeGreeting}, ${profile.first_name}` : t.profileTitle}</Text>
             <View style={s.headerActions}>
               {editing && (
                 <TouchableOpacity style={s.cancelBtn} onPress={cancelEdit} disabled={saving}>
-                  <Text style={s.cancelBtnText}>Annuler</Text>
+                  <Text style={s.cancelBtnText}>{t.cancel}</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity
@@ -245,7 +248,7 @@ export default function ProfileScreen() {
               >
                 {saving
                   ? <ActivityIndicator size="small" color={colors.gold} />
-                  : <Text style={[s.editBtnText, editing && s.editBtnTextActive]}>{editing ? '✓ Sauvegarder' : 'Modifier'}</Text>
+                  : <Text style={[s.editBtnText, editing && s.editBtnTextActive]}>{editing ? `✓ ${t.profileSave}` : t.edit}</Text>
                 }
               </TouchableOpacity>
             </View>
@@ -311,12 +314,12 @@ export default function ProfileScreen() {
 
         {/* P2P Node */}
         <View style={s.group}>
-          <Text style={s.groupLabel}>RÉSEAU P2P</Text>
+          <Text style={s.groupLabel}>{t.profileNetwork.toUpperCase()}</Text>
           <View style={s.nodeCard}>
             <View style={s.nodeHeader}>
               <View style={s.nodeStatus}>
                 <View style={[s.nodeDot, contrib.nodeId ? s.nodeDotActive : s.nodeDotInactive]} />
-                <Text style={s.nodeStatusText}>{contrib.nodeId ? contrib.tierLabel : 'Inactif'}</Text>
+                <Text style={s.nodeStatusText}>{contrib.nodeId ? contrib.tierLabel : t.profileInactive}</Text>
               </View>
               <Text style={s.nodeScore}>{contrib.score}%</Text>
             </View>
@@ -332,19 +335,19 @@ export default function ProfileScreen() {
 
         {/* Stats */}
         <View style={s.group}>
-          <Text style={s.groupLabel}>STATISTIQUES</Text>
+          <Text style={s.groupLabel}>{t.profileStats.toUpperCase()}</Text>
           <View style={s.statsRow}>
             <View style={s.statCard}>
               <Text style={s.statValue}>{lessonsCount > 0 ? lessonsCount : '—'}</Text>
-              <Text style={s.statLabel}>Leçons{'\n'}terminées</Text>
+              <Text style={s.statLabel}>{t.homeLessons}</Text>
             </View>
             <View style={s.statCard}>
               <Text style={[s.statValue, streak >= 7 && { color: colors.gold2 }]}>{streak > 0 ? `${streak}j` : '—'}</Text>
-              <Text style={s.statLabel}>Jours{'\n'}consécutifs</Text>
+              <Text style={s.statLabel}>{t.streakLabel}</Text>
             </View>
             <View style={s.statCard}>
               <Text style={[s.statValue, { color: colors.gold2 }]}>{contrib.score > 0 ? `${contrib.score}%` : '—'}</Text>
-              <Text style={s.statLabel}>Score{'\n'}P2P</Text>
+              <Text style={s.statLabel}>{t.profileScore}</Text>
             </View>
           </View>
         </View>
@@ -390,17 +393,17 @@ export default function ProfileScreen() {
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ fontSize: 16 }}>🏆</Text>
-                <Text style={rs.label}>Ligues &amp; Classement</Text>
+                <Text style={rs.label}>{t.leagueTitle}</Text>
               </View>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[rs.row]}
+              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/blog' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ fontSize: 16 }}>📝</Text>
-                <Text style={rs.label}>Blog & Articles</Text>
+                <Text style={rs.label}>Blog</Text>
               </View>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>
@@ -409,42 +412,59 @@ export default function ProfileScreen() {
 
         {/* Editable fields */}
         <View style={s.group}>
-          <Text style={s.groupLabel}>COMPTE</Text>
+          <Text style={s.groupLabel}>{t.profileAccount.toUpperCase()}</Text>
           <View style={s.card}>
-            <EditRow label="Prénom" value={editing ? draft.first_name : (profile?.first_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, first_name: v }))} />
-            <EditRow label="Nom" value={editing ? draft.last_name : (profile?.last_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, last_name: v }))} />
-            <StaticRow label="Email" value={email} />
-            <EditRow label="Téléphone" value={editing ? draft.phone : (profile?.phone ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, phone: v }))} keyboardType="phone-pad" />
-            <EditRow label="Pays" value={editing ? draft.country : (profile?.country ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, country: v }))} />
-            <EditRow label="Adresse" value={editing ? draft.address : (profile?.address ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, address: v }))} last />
+            <EditRow label={t.firstName} value={editing ? draft.first_name : (profile?.first_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, first_name: v }))} />
+            <EditRow label={t.lastName} value={editing ? draft.last_name : (profile?.last_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, last_name: v }))} />
+            <StaticRow label={t.email} value={email} />
+            <EditRow label={t.phone} value={editing ? draft.phone : (profile?.phone ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, phone: v }))} keyboardType="phone-pad" />
+            <EditRow label={t.country} value={editing ? draft.country : (profile?.country ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, country: v }))} />
+            <EditRow label={t.address} value={editing ? draft.address : (profile?.address ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, address: v }))} last />
+          </View>
+        </View>
+
+        {/* Language picker */}
+        <View style={s.group}>
+          <Text style={s.groupLabel}>{t.langTitle.toUpperCase()}</Text>
+          <View style={s.card}>
+            <TouchableOpacity
+              style={rs.row}
+              onPress={() => { Haptics.selectionAsync(); setShowLangPicker(true) }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 18 }}>{LANG_FLAGS[lang]}</Text>
+                <Text style={rs.label}>{t.langSelect}</Text>
+              </View>
+              <Text style={rs.value}>{LANG_LABELS[lang]}</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
         {/* Licence */}
         <View style={s.group}>
-          <Text style={s.groupLabel}>LICENCE</Text>
+          <Text style={s.groupLabel}>{t.profileLicense.toUpperCase()}</Text>
           <View style={s.card}>
-            <StaticRow label="Clé" value={profile?.license_key ?? '—'} mono />
+            <StaticRow label={t.licenseKey} value={profile?.license_key ?? '—'} mono />
             <StaticRow label="Node ID" value={profile?.node_id ?? '—'} mono last />
           </View>
         </View>
 
         {/* Stockage */}
         <View style={s.group}>
-          <Text style={s.groupLabel}>STOCKAGE</Text>
+          <Text style={s.groupLabel}>{t.profileStorage.toUpperCase()}</Text>
           <View style={s.card}>
-            <StaticRow label="Téléchargements" value={downloadSize} />
-            <StaticRow label="Version app" value={Constants.expoConfig?.version ?? '1.0.0'} />
-            <StaticRow label="Membre depuis" value={memberSinceDate} />
+            <StaticRow label={t.profileDownloads} value={downloadSize} />
+            <StaticRow label={t.profileVersion} value={Constants.expoConfig?.version ?? '1.0.0'} />
+            <StaticRow label={t.profileMemberSince} value={memberSinceDate} />
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => Alert.alert(
-                'Vider le cache',
-                'Les données en cache (cours, podcasts) seront rechargées depuis le serveur.',
+                t.profileClearCache,
+                t.errNoConnection,
                 [
-                  { text: 'Annuler', style: 'cancel' },
+                  { text: t.cancel, style: 'cancel' },
                   {
-                    text: 'Vider', style: 'destructive',
+                    text: t.delete, style: 'destructive',
                     onPress: async () => {
                       await clearAllCaches()
                       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
@@ -453,8 +473,8 @@ export default function ProfileScreen() {
                 ]
               )}
             >
-              <Text style={rs.label}>Vider le cache</Text>
-              <Text style={rs.actionText}>↺ Effacer</Text>
+              <Text style={rs.label}>{t.profileClearCache}</Text>
+              <Text style={rs.actionText}>↺</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -462,7 +482,7 @@ export default function ProfileScreen() {
         {/* Notifications */}
         {notifPrefs && (
           <View style={s.group}>
-            <Text style={s.groupLabel}>NOTIFICATIONS</Text>
+            <Text style={s.groupLabel}>{t.profileNotifications.toUpperCase()}</Text>
             <View style={s.card}>
               {([
                 { key: 'badge_earned',     label: '🏅 Badges & récompenses' },
@@ -496,12 +516,41 @@ export default function ProfileScreen() {
 
         {/* Sign out */}
         <View style={s.group}>
-          <TouchableOpacity style={s.signOutBtn} onPress={handleSignOut} accessibilityRole="button" accessibilityLabel="Se déconnecter">
-            <Text style={s.signOutText}>Se déconnecter</Text>
+          <TouchableOpacity style={s.signOutBtn} onPress={handleSignOut} accessibilityRole="button">
+            <Text style={s.signOutText}>{t.profileSignOut}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Language picker modal */}
+      <Modal visible={showLangPicker} transparent animationType="fade" onRequestClose={() => setShowLangPicker(false)}>
+        <TouchableOpacity style={s.langOverlay} activeOpacity={1} onPress={() => setShowLangPicker(false)}>
+          <View style={s.langSheet}>
+            <Text style={s.langSheetTitle}>{t.langSelect.toUpperCase()}</Text>
+            <FlatList
+              data={SUPPORTED_LANGS}
+              keyExtractor={l => l}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={[s.langRow, item === lang && s.langRowActive]}
+                  onPress={() => {
+                    Haptics.selectionAsync()
+                    setLang(item as Lang)
+                    setShowLangPicker(false)
+                  }}
+                >
+                  <Text style={s.langRowFlag}>{LANG_FLAGS[item as Lang]}</Text>
+                  <Text style={[s.langRowLabel, item === lang && s.langRowLabelActive]}>
+                    {LANG_LABELS[item as Lang]}
+                  </Text>
+                  {item === lang && <Text style={s.langCheck}>✓</Text>}
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
       {/* Badge tooltip modal */}
       <Modal
@@ -662,4 +711,15 @@ const s = StyleSheet.create({
   tooltipStatusText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, fontWeight: '700' },
   tooltipClose: { paddingVertical: 10, paddingHorizontal: 20 },
   tooltipCloseText: { color: colors.muted, fontSize: 14 },
+
+  // Language picker modal
+  langOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  langSheet: { backgroundColor: colors.bg1, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 16, paddingBottom: 36, maxHeight: '60%' },
+  langSheetTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted, textAlign: 'center', marginBottom: 16 },
+  langRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 24, paddingVertical: 14 },
+  langRowActive: { backgroundColor: 'rgba(196,150,58,0.08)' },
+  langRowFlag: { fontSize: 22 },
+  langRowLabel: { flex: 1, fontSize: 16, color: colors.fg, fontWeight: '600' },
+  langRowLabelActive: { color: colors.gold2 },
+  langCheck: { fontSize: 16, color: colors.gold2 },
 })

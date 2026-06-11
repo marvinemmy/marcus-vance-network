@@ -152,17 +152,17 @@ export default function CoursesScreen() {
       if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim())
       if (sort !== 'az') params.set('sort', sort)
       params.set('page', String(pageNum))
-      params.set('limit', String(PAGE_SIZE))
+      params.set('per_page', String(PAGE_SIZE))
 
       if (hasFilters) {
         const res = await api(`/api/courses/filtered?${params.toString()}`)
         data = Array.isArray(res) ? res : (res?.courses ?? res?.data ?? [])
-        setHasMore(data.length === PAGE_SIZE)
+        setHasMore(data.length >= PAGE_SIZE)
       } else {
         // Use GCP server — has all 1456 courses + lessons
-        const res = await api('/api/courses/filtered?limit=50&page=' + pageNum)
+        const res = await api('/api/courses/filtered?per_page=50&page=' + pageNum)
         data = Array.isArray(res) ? res : (res?.courses ?? res?.data ?? [])
-        setHasMore(data.length === 50)
+        setHasMore(data.length >= 50)
         if (pageNum === 1 && data.length > 0) await setCached('courses_list_v3', data)
       }
 

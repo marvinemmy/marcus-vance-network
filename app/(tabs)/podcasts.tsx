@@ -134,19 +134,52 @@ export default function PodcastsScreen() {
   const loadData = useCallback(async (skipCache = false) => {
     try {
       setFetchError(false)
-      let episodes: Episode[] = []
-      try {
-        episodes = await podcastsApi.getAll()
-      } catch {
-        if (!skipCache) {
-          const cached = await getCached<Episode[]>('podcasts_v2')
-          if (cached?.length) { setAllSeries(groupBySeries(cached)); setLoading(false) }
-        }
-        const cdn = await fetchPodcastCatalog()
-        episodes = cdn as unknown as Episode[]
-        await setCached('podcasts_v2', episodes)
+
+      // Show cache immediately while fetching
+      if (!skipCache) {
+        const cached = await getCached<Episode[]>('podcasts_v2')
+        if (cached?.length) { setAllSeries(groupBySeries(cached)); setLoading(false) }
       }
-      if (episodes.length > 0) await setCached('podcasts_v2', episodes)
+
+      // Fetch CDN (full catalog) and GCP (unlock status) in parallel
+      const [cdnResult, gcpResult] = await Promise.allSettled([
+        fetchPodcastCatalog(),
+        podcastsApi.getAll(),
+      ])
+
+      const cdnEps: Episode[] = cdnResult.status === 'fulfilled' ? (cdnResult.value as unknown as Episode[]) : []
+      const gcpEps: Episode[] = gcpResult.status === 'fulfilled' ? gcpResult.value : []
+
+      let episodes: Episode[]
+
+      if (cdnEps.length > 0) {
+        // CDN is the source of truth for the catalog.
+        // Patch in is_accessible / credit_cost from GCP where available.
+        const gcpMap = new Map<string, Episode>()
+        for (const ep of gcpEps) {
+          gcpMap.set(`${ep.series_title}|||${ep.episode_number}`, ep)
+        }
+        episodes = cdnEps.map(cdnEp => {
+          const gcpEp = gcpMap.get(`${cdnEp.series_title}|||${cdnEp.episode_number}`)
+          if (gcpEp) return { ...cdnEp, is_accessible: gcpEp.is_accessible, credit_cost: gcpEp.credit_cost ?? cdnEp.min_contribution ?? undefined }
+          return cdnEp
+        })
+        // Add any GCP-exclusive episodes not in CDN
+        for (const gcpEp of gcpEps) {
+          const key = `${gcpEp.series_title}|||${gcpEp.episode_number}`
+          if (!gcpMap.has(key + '__in_cdn')) {
+            const inCdn = episodes.some(e => e.series_title === gcpEp.series_title && e.episode_number === gcpEp.episode_number)
+            if (!inCdn) episodes.push(gcpEp)
+          }
+        }
+      } else if (gcpEps.length > 0) {
+        episodes = gcpEps
+      } else {
+        setFetchError(true)
+        return
+      }
+
+      await setCached('podcasts_v2', episodes)
       setAllSeries(groupBySeries(episodes))
     } catch {
       setFetchError(true)
