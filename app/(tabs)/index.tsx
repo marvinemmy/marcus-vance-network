@@ -201,14 +201,23 @@ export default function HomeScreen() {
           <View style={s.heroGradient} />
           <View style={s.heroGlowTR} />
           <View style={s.heroGlowBL} />
-          <TouchableOpacity
-            style={s.searchBtn}
-            onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/search' as any) }}
-          >
-            <Text style={s.searchBtnIcon}>⌕</Text>
-          </TouchableOpacity>
+          {/* Barre top-right : streak + recherche dans un row, jamais superposés */}
+          <View style={s.topRightRow}>
+            {streak > 0 && (
+              <View style={s.streakBadge}>
+                <Text style={s.streakIcon}>◈</Text>
+                <Text style={s.streakVal}>{streak} {t.streakLabel}</Text>
+              </View>
+            )}
+            <TouchableOpacity
+              style={s.searchBtn}
+              onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/search' as any) }}
+            >
+              <Text style={s.searchBtnIcon}>⌕</Text>
+            </TouchableOpacity>
+          </View>
 
-          <View style={[s.heroContent, { right: 24 }]}>
+          <View style={s.heroContent}>
             <Text style={s.heroEyebrow}>MARCUS VANCE</Text>
             <Text style={s.heroGreeting}>{greeting},</Text>
             <Text style={s.heroName}>
@@ -221,13 +230,6 @@ export default function HomeScreen() {
               </View>
             ) : null}
           </View>
-
-          {streak > 0 && (
-            <View style={s.streakBadge}>
-              <Text style={s.streakIcon}>◈</Text>
-              <Text style={s.streakVal}>{streak} {t.streakLabel}</Text>
-            </View>
-          )}
         </View>
 
         {/* ── Stats row ── */}
@@ -466,14 +468,17 @@ const s = StyleSheet.create({
     width: 100,
     backgroundColor: 'transparent',
   },
-  heroContent: { position: 'absolute', left: 24, bottom: 32, right: 190 },
-  searchBtn: { position: 'absolute', top: 14, right: 16, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(196,150,58,0.15)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', alignItems: 'center', justifyContent: 'center', zIndex: 10 },
+  heroContent: { position: 'absolute', left: 24, bottom: 32, right: 24 },
+  topRightRow: {
+    position: 'absolute', top: 14, right: 16,
+    flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 10,
+  },
+  searchBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(196,150,58,0.15)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', alignItems: 'center', justifyContent: 'center' },
   searchBtnIcon: { fontSize: 18, color: colors.gold2 },
   heroEyebrow: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 4, color: colors.gold2, marginBottom: 8 },
   heroGreeting: { fontSize: 14, color: colors.muted, fontWeight: '600', marginBottom: 2 },
   heroName: { fontSize: 38, fontWeight: '900', color: colors.fg, letterSpacing: -2, lineHeight: 42 },
   streakBadge: {
-    position: 'absolute', top: 16, right: 16,
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: 'rgba(196,150,58,0.15)',
     borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)',
