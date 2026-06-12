@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { api } from '../lib/supabase'
 import { colors } from '../lib/theme'
+import { P2PActivityChart } from '../components/P2PActivityChart'
 
 type DaySession = {
   day: string
@@ -134,6 +135,14 @@ export default function P2PStatsScreen() {
           </View>
         </View>
 
+        {/* Activité horaire P2P */}
+        <View style={s.section}>
+          <Text style={s.sectionTitle}>ACTIVITÉ HORAIRE · DISPONIBILITÉ RÉSEAU</Text>
+          <View style={s.chartCard}>
+            <P2PActivityChart />
+          </View>
+        </View>
+
         {/* All time */}
         <View style={s.section}>
           <Text style={s.sectionTitle}>TOTAL CUMULÉ</Text>
@@ -257,6 +266,15 @@ const s = StyleSheet.create({
   dayBarFill: { height: '100%', backgroundColor: colors.gold2, borderRadius: 2 },
   dayMin: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2 },
   dayMult: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold },
+
+  chartCard: {
+    backgroundColor: colors.bg1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 16,
+    padding: 16,
+    paddingBottom: 20,
+  },
 
   empty: { alignItems: 'center', paddingVertical: 40, gap: 10 },
   emptyIcon: { fontSize: 40, color: colors.muted },
