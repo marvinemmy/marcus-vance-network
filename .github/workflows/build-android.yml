@@ -106,6 +106,11 @@ jobs:
           set_prop org.gradle.daemon "true"
           set_prop newArchEnabled "false"
 
+      - name: Install Android NDK
+        run: |
+          echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.1.12297006" 2>&1 | tail -5
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.1.12297006" >> $GITHUB_ENV
+
       - name: Cache Gradle
         uses: actions/cache@v4
         with:
