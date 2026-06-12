@@ -12,8 +12,9 @@ import { useContribution } from '../../lib/useContribution'
 import { getStreak } from '../../lib/analytics'
 import OfflineBanner from '../../components/OfflineBanner'
 import Skeleton from '../../components/SkeletonLoader'
-import { getCached } from '../../lib/cache'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
+import { useLang } from '../../lib/LanguageContext'
+import type { T } from '../../lib/i18n'
 
 type Stats = {
   coursesStarted: number
@@ -47,19 +48,20 @@ type RecentPodcast = {
   episode_number: number
   duration_sec: number | null
   category: string
+  artwork_url?: string | null
   min_contribution?: number | null
 }
 
-function relativeTime(iso: string): string {
+function relativeTime(iso: string, t: T): string {
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 2) return 'à l\'instant'
-  if (mins < 60) return `il y a ${mins} min`
+  if (mins < 2) return t.homeJustNow
+  if (mins < 60) return t.homeTimeMinAgo.replace('{{n}}', String(mins))
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `il y a ${hours}h`
+  if (hours < 24) return t.homeTimeHAgo.replace('{{n}}', String(hours))
   const days = Math.floor(hours / 24)
-  if (days === 1) return 'hier'
-  return `il y a ${days} jours`
+  if (days === 1) return t.homeTimeYesterday
+  return t.homeTimeDaysAgo.replace('{{n}}', String(days))
 }
 
 const CAT_COLORS_HOME: Record<string, string> = {
@@ -68,6 +70,7 @@ const CAT_COLORS_HOME: Record<string, string> = {
 }
 
 export default function HomeScreen() {
+  const { t } = useLang()
   const [firstName, setFirstName] = useState('')
   const [stats, setStats] = useState<Stats | null>(null)
   const [lastLesson, setLastLesson] = useState<LastLesson | null>(null)
@@ -112,18 +115,14 @@ export default function HomeScreen() {
     })
     refreshContrib()
 
+    // Fetch featured courses from GCP API
     try {
-      const cached = await getCached<FeaturedCourse[]>('courses_list')
-      if (cached && cached.length > 0) {
-        setFeaturedCourses(cached.slice(0, 3))
-      } else {
-        const { data } = await supabase.from('courses').select('id, slug, title, category, excerpt').limit(3)
-        setFeaturedCourses((data ?? []) as FeaturedCourse[])
-      }
+      const res = await api('/api/courses/filtered?per_page=3&page=1')
+      const data: FeaturedCourse[] = Array.isArray(res) ? res : (res?.courses ?? res?.data ?? [])
+      setFeaturedCourses(data.slice(0, 3))
     } catch {}
 
     fetchPodcastCatalog().then(eps => {
-      setRecentPodcasts((eps as RecentPodcast[]).slice(0, 6))
       setStats(prev => prev ? { ...prev, totalPodcasts: eps.length } : prev)
     }).catch(() => {})
 
@@ -150,6 +149,10 @@ export default function HomeScreen() {
   }, [refreshContrib])
 
   useEffect(() => {
+    // Load podcasts from public CDN immediately — no auth required
+    fetchPodcastCatalog().then(eps => {
+      setRecentPodcasts((eps as RecentPodcast[]).slice(0, 6))
+    }).catch(() => {})
     loadData().finally(() => setLoading(false))
     getStreak().then(setStreak)
   }, [loadData])
@@ -162,14 +165,14 @@ export default function HomeScreen() {
 
   const score = contrib.score
   const hour = new Date().getHours()
-  const greeting = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir'
+  const greeting = hour < 12 ? t.homeGoodMorning : hour < 18 ? t.homeGoodAfternoon : t.homeGoodEvening
 
   if (loading) {
     return (
       <SafeAreaView style={s.root} edges={['top']}>
         <OfflineBanner />
         <View style={s.skeletonWrap}>
-          <Skeleton width="100%" height={220} borderRadius={0} />
+          <Skeleton width="100%" height={260} borderRadius={0} />
           <View style={{ height: 16 }} />
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Skeleton width="31%" height={80} borderRadius={14} />
@@ -193,16 +196,21 @@ export default function HomeScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
       >
-        {/* ── Hero section with overlapping elements ── */}
+        {/* ── Hero ── */}
         <View style={s.heroWrap}>
-          {/* Dark layered background */}
           <View style={s.heroGradient} />
-          {/* Decorative circle glow top-right */}
           <View style={s.heroGlowTR} />
-          {/* Decorative circle glow bottom-left */}
           <View style={s.heroGlowBL} />
 
-          {/* Content over gradient */}
+          {/* Marcus photo — full right side, no border */}
+          <Image
+            source={{ uri: 'https://marcusvance.com/images/marcus-profile.png' }}
+            style={s.marcusPhoto}
+            resizeMode="cover"
+          />
+          {/* Fade overlay on left edge of photo */}
+          <View style={s.photoFade} />
+
           <View style={s.heroContent}>
             <Text style={s.heroEyebrow}>MARCUS VANCE</Text>
             <Text style={s.heroGreeting}>{greeting},</Text>
@@ -217,30 +225,22 @@ export default function HomeScreen() {
             ) : null}
           </View>
 
-          {/* Marcus photo — overlapping bottom edge */}
-          <Image
-            source={{ uri: 'https://marcusvance.com/images/marcus-profile.png' }}
-            style={s.marcusPhoto}
-            defaultSource={require('../../assets/icon.png')}
-          />
-
-          {/* Streak badge — overlapping corner */}
           {streak > 0 && (
             <View style={s.streakBadge}>
               <Text style={s.streakIcon}>◈</Text>
-              <Text style={s.streakVal}>{streak}j</Text>
+              <Text style={s.streakVal}>{streak} {t.streakLabel}</Text>
             </View>
           )}
         </View>
 
-        {/* ── Stats row — overlapping hero bottom ── */}
+        {/* ── Stats row ── */}
         {stats && (
           <View style={s.statsFloating}>
-            <StatCard value={stats.lessonsCompleted > 0 ? stats.lessonsCompleted.toString() : '—'} label="Leçons" icon="✓" />
+            <StatCard value={stats.lessonsCompleted > 0 ? stats.lessonsCompleted.toString() : '—'} label={t.homeStatLessons} icon="✓" />
             <View style={s.statsDivider} />
-            <StatCard value={stats.totalCourses > 0 ? `${stats.totalCourses}` : '—'} label="Cours" icon="▶" />
+            <StatCard value={stats.totalCourses > 0 ? `${stats.totalCourses}` : '—'} label={t.navCourses} icon="▶" />
             <View style={s.statsDivider} />
-            <StatCard value={stats.totalPodcasts > 0 ? `${stats.totalPodcasts}` : '—'} label="Épisodes" icon="◉" />
+            <StatCard value={stats.totalPodcasts > 0 ? `${stats.totalPodcasts}` : '—'} label={t.homeStatEpisodes} icon="◉" />
           </View>
         )}
 
@@ -249,7 +249,7 @@ export default function HomeScreen() {
           {/* Continue Learning */}
           {lastLesson && (
             <View style={s.section}>
-              <Text style={s.sectionLabel}>CONTINUER</Text>
+              <Text style={s.sectionLabel}>{t.homeContinue.toUpperCase()}</Text>
               <TouchableOpacity
                 style={s.continueCard}
                 onPress={() => {
@@ -263,7 +263,7 @@ export default function HomeScreen() {
                   <Text style={s.continueCategory}>{lastLesson.courseCategory?.toUpperCase()}</Text>
                   <Text style={s.continueTitle} numberOfLines={1}>{lastLesson.courseTitle}</Text>
                   <Text style={s.continueLesson} numberOfLines={1}>
-                    {lastLesson.lessonTitle} · {relativeTime(lastLesson.completedAt)}
+                    {lastLesson.lessonTitle} · {relativeTime(lastLesson.completedAt, t)}
                   </Text>
                 </View>
                 <Text style={s.continueArrow}>→</Text>
@@ -276,7 +276,7 @@ export default function HomeScreen() {
             <View style={s.section}>
               <View style={s.contribCard}>
                 <View style={s.contribHeader}>
-                  <Text style={s.contribLabel}>RÉSEAU P2P</Text>
+                  <Text style={s.contribLabel}>{t.homeP2PNetwork}</Text>
                   <Text style={s.contribPct}>{score}%</Text>
                 </View>
                 <View style={s.contribTrack}>
@@ -295,9 +295,9 @@ export default function HomeScreen() {
           {featuredCourses.length > 0 && (
             <View style={s.section}>
               <View style={s.sectionRow}>
-                <Text style={s.sectionLabel}>À DÉCOUVRIR</Text>
+                <Text style={s.sectionLabel}>{t.homeFeaturedCourses.toUpperCase()}</Text>
                 <TouchableOpacity onPress={() => router.push('/(tabs)/courses' as any)}>
-                  <Text style={s.sectionMore}>Tout voir →</Text>
+                  <Text style={s.sectionMore}>{t.seeAll} →</Text>
                 </TouchableOpacity>
               </View>
               {featuredCourses.map((course, idx) => {
@@ -325,13 +325,13 @@ export default function HomeScreen() {
             </View>
           )}
 
-          {/* Recent podcasts horizontal scroll */}
+          {/* Recent podcasts */}
           {recentPodcasts.length > 0 && (
             <View style={s.section}>
               <View style={s.sectionRow}>
-                <Text style={s.sectionLabel}>DERNIERS ÉPISODES</Text>
+                <Text style={s.sectionLabel}>{t.homeRecentPodcasts.toUpperCase()}</Text>
                 <TouchableOpacity onPress={() => router.push('/(tabs)/podcasts' as any)}>
-                  <Text style={s.sectionMore}>Tout voir →</Text>
+                  <Text style={s.sectionMore}>{t.seeAll} →</Text>
                 </TouchableOpacity>
               </View>
               <FlatList
@@ -356,13 +356,17 @@ export default function HomeScreen() {
                       activeOpacity={0.8}
                     >
                       <View style={[ph.artwork, { backgroundColor: locked ? colors.bg2 : accent + '18' }]}>
-                        <Text style={[ph.artworkText, { color: locked ? colors.dim : accent }]}>{initials}</Text>
-                        {locked && <Text style={ph.lockBadge}>🔒</Text>}
+                        {item.artwork_url ? (
+                          <Image source={{ uri: item.artwork_url }} style={ph.artworkImg} resizeMode="cover" />
+                        ) : (
+                          <Text style={[ph.artworkText, { color: locked ? colors.dim : accent }]}>{initials}</Text>
+                        )}
+                        {locked && <View style={ph.lockOverlay}><Text style={ph.lockIcon}>🔒</Text></View>}
                       </View>
                       <Text style={ph.series} numberOfLines={1}>{item.series_title}</Text>
                       <Text style={ph.title} numberOfLines={2}>{item.episode_title}</Text>
-                      <Text style={ph.meta}>Ép. {item.episode_number}{mins ? ` · ${mins} min` : ''}</Text>
-                      {locked && <Text style={ph.previewLabel}>▶ 2 min</Text>}
+                      <Text style={ph.meta}>Ep. {item.episode_number}{mins ? ` · ${mins} ${t.podcastsMin}` : ''}</Text>
+                      {locked && <Text style={ph.previewLabel}>▶ {t.podcastsPreview}</Text>}
                     </TouchableOpacity>
                   )
                 }}
@@ -372,13 +376,13 @@ export default function HomeScreen() {
 
           {/* Quick access */}
           <View style={s.section}>
-            <Text style={s.sectionLabel}>ACCÈS RAPIDE</Text>
+            <Text style={s.sectionLabel}>{t.homeQuickAccess}</Text>
             <View style={s.quickGrid}>
               {[
-                { label: 'Cours', sub: '1000+ leçons', icon: '▶', route: '/(tabs)/courses', color: '#3B82F6' },
-                { label: 'Podcasts', sub: 'Bibliothèque', icon: '◉', route: '/(tabs)/podcasts', color: '#8B5CF6' },
-                { label: 'Marcus AI', sub: 'Assistant', icon: '◈', route: '/(tabs)/ai', color: '#A78BFA' },
-                { label: 'Ligues', sub: 'Classement', icon: '⬡', route: '/league', color: colors.gold2 },
+                { label: t.navCourses, sub: '1,400+ ' + t.coursesLessons, icon: '▶', route: '/(tabs)/courses', color: '#3B82F6' },
+                { label: t.navPodcasts, sub: t.coursesLibrary, icon: '◉', route: '/(tabs)/podcasts', color: '#8B5CF6' },
+                { label: t.navAI, sub: 'AI Advisor', icon: '◈', route: '/(tabs)/ai', color: '#A78BFA' },
+                { label: t.leagueTitle, sub: t.leagueRank, icon: '⬡', route: '/league', color: colors.gold2 },
               ].map(item => (
                 <TouchableOpacity
                   key={item.label}
@@ -419,13 +423,16 @@ const ss = StyleSheet.create({
   card: { flex: 1, alignItems: 'center', paddingVertical: 14, gap: 4 },
   icon: { fontSize: 14, color: colors.gold2 },
   value: { fontSize: 20, fontWeight: '900', color: colors.fg, letterSpacing: -0.5 },
-  label: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1.5, color: colors.muted },
+  label: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1.5, color: colors.muted, textTransform: 'uppercase' },
 })
 
 const ph = StyleSheet.create({
   card: { width: 148, backgroundColor: colors.bg1, borderWidth: 1, borderRadius: 14, padding: 12, gap: 5 },
   artwork: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 4, position: 'relative' },
   artworkText: { fontSize: 16, fontWeight: '900', letterSpacing: -0.5 },
+  artworkImg: { width: '100%', height: '100%', borderRadius: 10 },
+  lockOverlay: { position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  lockIcon: { fontSize: 14 },
   lockBadge: { position: 'absolute', bottom: -4, right: -4, fontSize: 12 },
   series: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 1.5, color: colors.muted },
   title: { fontSize: 12, fontWeight: '800', color: colors.fg, letterSpacing: -0.2, lineHeight: 16 },
@@ -438,30 +445,34 @@ const s = StyleSheet.create({
   skeletonWrap: { flex: 1, gap: 12 },
   scroll: { paddingBottom: 40 },
 
-  // Hero
-  heroWrap: { height: 240, position: 'relative', overflow: 'hidden' },
+  // Hero — taller, Marcus fills right side
+  heroWrap: { height: 280, position: 'relative', overflow: 'hidden' },
   heroGradient: { ...StyleSheet.absoluteFillObject, backgroundColor: '#0D0C00' },
   heroGlowTR: {
-    position: 'absolute', top: -60, right: -60,
-    width: 200, height: 200, borderRadius: 100,
-    backgroundColor: 'rgba(196,150,58,0.12)',
+    position: 'absolute', top: -40, right: 80,
+    width: 220, height: 220, borderRadius: 110,
+    backgroundColor: 'rgba(196,150,58,0.10)',
   },
   heroGlowBL: {
     position: 'absolute', bottom: -40, left: -40,
-    width: 140, height: 140, borderRadius: 70,
-    backgroundColor: 'rgba(196,150,58,0.06)',
+    width: 160, height: 160, borderRadius: 80,
+    backgroundColor: 'rgba(196,150,58,0.05)',
   },
-  heroContent: { position: 'absolute', left: 24, bottom: 28, right: 100 },
+  // Marcus photo — fills right half, no border, no frame
+  marcusPhoto: {
+    position: 'absolute', right: 0, top: 0, bottom: 0,
+    width: 180,
+  },
+  // Fade left edge of photo so text stays readable
+  photoFade: {
+    position: 'absolute', right: 100, top: 0, bottom: 0,
+    width: 100,
+    backgroundColor: 'transparent',
+  },
+  heroContent: { position: 'absolute', left: 24, bottom: 32, right: 190 },
   heroEyebrow: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 4, color: colors.gold2, marginBottom: 8 },
   heroGreeting: { fontSize: 14, color: colors.muted, fontWeight: '600', marginBottom: 2 },
-  heroName: { fontSize: 40, fontWeight: '900', color: colors.fg, letterSpacing: -2, lineHeight: 44 },
-  marcusPhoto: {
-    position: 'absolute', right: 20, bottom: -20,
-    width: 90, height: 90, borderRadius: 45,
-    borderWidth: 2, borderColor: 'rgba(196,150,58,0.5)',
-    backgroundColor: '#1a1a1a',
-    zIndex: 10,
-  },
+  heroName: { fontSize: 38, fontWeight: '900', color: colors.fg, letterSpacing: -2, lineHeight: 42 },
   streakBadge: {
     position: 'absolute', top: 16, right: 16,
     flexDirection: 'row', alignItems: 'center', gap: 4,
@@ -475,7 +486,7 @@ const s = StyleSheet.create({
   nodeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#4ADE80' },
   nodeId: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
 
-  // Stats floating card overlapping hero
+  // Stats floating card
   statsFloating: {
     marginHorizontal: 20, marginTop: -8,
     backgroundColor: colors.bg1,
@@ -492,7 +503,7 @@ const s = StyleSheet.create({
 
   section: { marginBottom: 28 },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  sectionLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 14 },
+  sectionLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 14, textTransform: 'uppercase' },
   sectionMore: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.gold2 },
 
   // Continue learning
@@ -501,7 +512,6 @@ const s = StyleSheet.create({
     borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14,
     overflow: 'hidden', backgroundColor: 'rgba(196,150,58,0.06)',
   },
-  continueGrad: { ...StyleSheet.absoluteFillObject },
   continueDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold, flexShrink: 0 },
   continueBody: { flex: 1, gap: 3 },
   continueCategory: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.gold2 },
@@ -512,7 +522,7 @@ const s = StyleSheet.create({
   // P2P
   contribCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', borderRadius: 16, padding: 18, gap: 10 },
   contribHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  contribLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted },
+  contribLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, textTransform: 'uppercase' },
   contribPct: { fontFamily: 'Courier New', fontSize: 16, color: colors.gold2, fontWeight: '900' },
   contribTrack: { height: 4, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
   contribFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 2 },
@@ -544,5 +554,5 @@ const s = StyleSheet.create({
   quickIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   quickIconText: { fontSize: 16 },
   quickLabel: { fontSize: 15, fontWeight: '800', color: colors.fg, letterSpacing: -0.3 },
-  quickSub: { fontSize: 11, color: colors.muted },
+  quickSub: { fontSize: 11, color: colors.muted, textTransform: 'lowercase' },
 })

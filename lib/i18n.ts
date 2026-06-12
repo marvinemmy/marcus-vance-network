@@ -291,6 +291,21 @@ export type T = {
   leagueXPWeek: string
   leagueViewBtn: string
   streakLabel: string
+  // Home — greetings & sections
+  homeGoodMorning: string
+  homeGoodAfternoon: string
+  homeGoodEvening: string
+  homeQuickAccess: string
+  homeP2PNetwork: string
+  // Home — relative time
+  homeJustNow: string
+  homeTimeMinAgo: string
+  homeTimeHAgo: string
+  homeTimeYesterday: string
+  homeTimeDaysAgo: string
+  // Home — stat labels
+  homeStatLessons: string
+  homeStatEpisodes: string
 }
 
 const fr: T = {
@@ -531,6 +546,18 @@ const fr: T = {
   leagueXPWeek: 'XP cette semaine',
   leagueViewBtn: 'Voir le classement',
   streakLabel: 'jours de suite',
+  homeGoodMorning: 'Bonjour',
+  homeGoodAfternoon: 'Bon après-midi',
+  homeGoodEvening: 'Bonsoir',
+  homeQuickAccess: 'ACCÈS RAPIDE',
+  homeP2PNetwork: 'RÉSEAU P2P',
+  homeJustNow: 'à l\'instant',
+  homeTimeMinAgo: 'il y a {{n}} min',
+  homeTimeHAgo: 'il y a {{n}}h',
+  homeTimeYesterday: 'hier',
+  homeTimeDaysAgo: 'il y a {{n}} jours',
+  homeStatLessons: 'Leçons',
+  homeStatEpisodes: 'Épisodes',
 }
 
 const en: T = {
@@ -771,6 +798,18 @@ const en: T = {
   slide6Bullet3: 'Progress saved and synced',
   slide6Bullet4: 'Support available via marcusvance.com',
   slide6Bullet5: 'No credit card — unlock content via your P2P contribution',
+  homeGoodMorning: 'Good morning',
+  homeGoodAfternoon: 'Good afternoon',
+  homeGoodEvening: 'Good evening',
+  homeQuickAccess: 'QUICK ACCESS',
+  homeP2PNetwork: 'P2P NETWORK',
+  homeJustNow: 'just now',
+  homeTimeMinAgo: '{{n}} min ago',
+  homeTimeHAgo: '{{n}}h ago',
+  homeTimeYesterday: 'yesterday',
+  homeTimeDaysAgo: '{{n}} days ago',
+  homeStatLessons: 'Lessons',
+  homeStatEpisodes: 'Episodes',
 }
 
 const es: T = {
@@ -1011,6 +1050,18 @@ const es: T = {
   slide6Bullet3: 'Progreso guardado y sincronizado',
   slide6Bullet4: 'Soporte disponible en marcusvance.com',
   slide6Bullet5: 'Sin tarjeta de crédito — desbloquea contenido con tu contribución P2P',
+  homeGoodMorning: 'Buenos días',
+  homeGoodAfternoon: 'Buenas tardes',
+  homeGoodEvening: 'Buenas noches',
+  homeQuickAccess: 'ACCESO RÁPIDO',
+  homeP2PNetwork: 'RED P2P',
+  homeJustNow: 'justo ahora',
+  homeTimeMinAgo: 'hace {{n}} min',
+  homeTimeHAgo: 'hace {{n}}h',
+  homeTimeYesterday: 'ayer',
+  homeTimeDaysAgo: 'hace {{n}} días',
+  homeStatLessons: 'Lecciones',
+  homeStatEpisodes: 'Episodios',
 }
 
 const it: T = {
@@ -1251,6 +1302,18 @@ const it: T = {
   slide6Bullet3: 'Progressi salvati e sincronizzati',
   slide6Bullet4: 'Supporto disponibile su marcusvance.com',
   slide6Bullet5: 'Nessuna carta di credito — sblocca contenuti con il tuo contributo P2P',
+  homeGoodMorning: 'Buongiorno',
+  homeGoodAfternoon: 'Buon pomeriggio',
+  homeGoodEvening: 'Buonasera',
+  homeQuickAccess: 'ACCESSO RAPIDO',
+  homeP2PNetwork: 'RETE P2P',
+  homeJustNow: 'adesso',
+  homeTimeMinAgo: '{{n}} min fa',
+  homeTimeHAgo: '{{n}}h fa',
+  homeTimeYesterday: 'ieri',
+  homeTimeDaysAgo: '{{n}} giorni fa',
+  homeStatLessons: 'Lezioni',
+  homeStatEpisodes: 'Episodi',
 }
 
 const pt: T = {
@@ -1491,6 +1554,18 @@ const pt: T = {
   slide6Bullet3: 'Progresso salvo e sincronizado',
   slide6Bullet4: 'Suporte disponível em marcusvance.com',
   slide6Bullet5: 'Sem cartão de crédito — desbloqueie conteúdo com sua contribuição P2P',
+  homeGoodMorning: 'Bom dia',
+  homeGoodAfternoon: 'Boa tarde',
+  homeGoodEvening: 'Boa noite',
+  homeQuickAccess: 'ACESSO RÁPIDO',
+  homeP2PNetwork: 'REDE P2P',
+  homeJustNow: 'agora',
+  homeTimeMinAgo: 'há {{n}} min',
+  homeTimeHAgo: 'há {{n}}h',
+  homeTimeYesterday: 'ontem',
+  homeTimeDaysAgo: 'há {{n}} dias',
+  homeStatLessons: 'Lições',
+  homeStatEpisodes: 'Episódios',
 }
 
 const ru: T = {
@@ -1731,6 +1806,18 @@ const ru: T = {
   slide6Bullet3: 'Прогресс сохранён и синхронизирован',
   slide6Bullet4: 'Поддержка доступна на marcusvance.com',
   slide6Bullet5: 'Без кредитной карты — разблокируйте контент через вклад в P2P',
+  homeGoodMorning: 'Доброе утро',
+  homeGoodAfternoon: 'Добрый день',
+  homeGoodEvening: 'Добрый вечер',
+  homeQuickAccess: 'БЫСТРЫЙ ДОСТУП',
+  homeP2PNetwork: 'P2P СЕТЬ',
+  homeJustNow: 'только что',
+  homeTimeMinAgo: '{{n}} мин назад',
+  homeTimeHAgo: '{{n}}ч назад',
+  homeTimeYesterday: 'вчера',
+  homeTimeDaysAgo: '{{n}} дн. назад',
+  homeStatLessons: 'Уроки',
+  homeStatEpisodes: 'Эпизоды',
 }
 
 const de: T = {
@@ -1971,6 +2058,18 @@ const de: T = {
   slide6Bullet3: 'Fortschritt gespeichert und synchronisiert',
   slide6Bullet4: 'Support verfügbar über marcusvance.com',
   slide6Bullet5: 'Keine Kreditkarte — Inhalte über P2P-Beitrag freischalten',
+  homeGoodMorning: 'Guten Morgen',
+  homeGoodAfternoon: 'Guten Nachmittag',
+  homeGoodEvening: 'Guten Abend',
+  homeQuickAccess: 'SCHNELLZUGRIFF',
+  homeP2PNetwork: 'P2P-NETZWERK',
+  homeJustNow: 'gerade eben',
+  homeTimeMinAgo: 'vor {{n}} Min.',
+  homeTimeHAgo: 'vor {{n}}h',
+  homeTimeYesterday: 'gestern',
+  homeTimeDaysAgo: 'vor {{n}} Tagen',
+  homeStatLessons: 'Lektionen',
+  homeStatEpisodes: 'Episoden',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de }

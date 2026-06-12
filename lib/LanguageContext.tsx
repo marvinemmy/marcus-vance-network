@@ -4,6 +4,8 @@ import { type Lang, type T, TRANSLATIONS, SUPPORTED_LANGS } from './i18n'
 import { api } from './supabase'
 
 const STORAGE_KEY = 'mv_lang'
+const VERSION_KEY = 'mv_lang_v'
+const LANG_VERSION = '2'  // bump to force-reset legacy users to 'en'
 
 type LanguageContextType = {
   lang: Lang
@@ -21,20 +23,30 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>('en')
 
   useEffect(() => {
-    SecureStore.getItemAsync(STORAGE_KEY).then((stored) => {
+    async function loadLang() {
+      const version = await SecureStore.getItemAsync(VERSION_KEY).catch(() => null)
+      if (version !== LANG_VERSION) {
+        // First launch after update — reset to English regardless of old stored value
+        await SecureStore.setItemAsync(STORAGE_KEY, 'en').catch(() => {})
+        await SecureStore.setItemAsync(VERSION_KEY, LANG_VERSION).catch(() => {})
+        setLangState('en')
+        return
+      }
+      const stored = await SecureStore.getItemAsync(STORAGE_KEY).catch(() => null)
       if (stored && SUPPORTED_LANGS.includes(stored as Lang)) {
         setLangState(stored as Lang)
       } else {
-        // First launch: default to English and persist it
         setLangState('en')
         SecureStore.setItemAsync(STORAGE_KEY, 'en').catch(() => {})
       }
-    })
+    }
+    loadLang()
   }, [])
 
   function setLang(l: Lang) {
     setLangState(l)
     SecureStore.setItemAsync(STORAGE_KEY, l)
+    SecureStore.setItemAsync(VERSION_KEY, LANG_VERSION).catch(() => {})
     // Sync language to server so notifications are sent in correct language
     api('/api/profile', { method: 'PATCH', body: JSON.stringify({ language: l }) }).catch(() => {})
   }

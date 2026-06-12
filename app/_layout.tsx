@@ -12,6 +12,7 @@ import { trackAppOpen, trackLocation, updateLastSeen, updateStreak } from '../li
 import { setupNotificationHandlers, registerForPushNotifications, updatePushTokenLastSeen } from '../lib/notificationsApi'
 import ErrorBoundary from '../components/ErrorBoundary'
 import { LanguageProvider } from '../lib/LanguageContext'
+import { startHeartbeat, stopHeartbeat } from '../lib/p2p-heartbeat'
 
 type AuthState = 'loading' | 'unauthed' | 'no_license' | 'incomplete_profile' | 'authed'
 
@@ -53,6 +54,7 @@ export default function RootLayout() {
         updatePushTokenLastSeen()
         updateLastSeen(session.user.id)
         updateStreak()
+        startHeartbeat()
       } catch {
         setState('unauthed')
       } finally {
@@ -63,6 +65,7 @@ export default function RootLayout() {
     return () => {
       if (fallbackRef.current) clearTimeout(fallbackRef.current)
       subscription.unsubscribe()
+      stopHeartbeat()
     }
   }, [])
 
@@ -87,7 +90,9 @@ export default function RootLayout() {
         await Updates.fetchUpdateAsync()
         await Updates.reloadAsync()
       }
-    } catch {}
+    } catch (e) {
+      console.warn('[OTA] update check failed:', e)
+    }
   }
 
   if (state === 'loading') {
