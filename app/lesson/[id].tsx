@@ -150,9 +150,10 @@ export default function LessonScreen() {
       if (user) {
         setUserId(user.id)
         // Check progress from server
+        let done = false
         try {
           const progressList = await api('/api/progress')
-          const done = Array.isArray(progressList) && progressList.some((p: any) => p.lesson_id === id)
+          done = Array.isArray(progressList) && progressList.some((p: any) => p.lesson_id === id)
           setCompleted(done)
         } catch {}
 
@@ -161,8 +162,8 @@ export default function LessonScreen() {
           const qRes = await quizzesApi.getForLesson(id)
           setQuizzes(qRes.quizzes ?? [])
           if (qRes.quizzes?.length) {
-            // Already passed?
-            if (done || (qRes.best_score != null && qRes.best_score === qRes.quizzes.length)) {
+            // best_score is 0-100 percentage; 100 = all correct
+            if (done || qRes.best_score === 100) {
               setQuizPhase('passed')
             } else {
               setQuizPhase('idle')
@@ -236,9 +237,9 @@ export default function LessonScreen() {
     }
     setSubmitting(true)
     try {
-      const answers: Record<string, number> = {}
-      quizzes.forEach(q => { answers[q.id] = selected[q.id] })
-      const res = await quizzesApi.submitAttempt(id, answers)
+      // Server expects ordered array of chosen indices, not a dict keyed by quiz id
+      const orderedAnswers = quizzes.map(q => selected[q.id])
+      const res = await quizzesApi.submitAttempt(id, orderedAnswers)
       setResults(res.details ?? [])
       setQuizScore(res.score ?? 0)
       if (res.passed) {
@@ -411,7 +412,7 @@ export default function LessonScreen() {
               <View style={s.quizPassed}>
                 <Text style={s.quizPassedEmoji}>🎉</Text>
                 <Text style={s.quizPassedTitle}>{t.quizPassed}</Text>
-                <Text style={s.quizPassedScore}>{t.quizScore} : {quizScore}/{quizzes.length}</Text>
+                <Text style={s.quizPassedScore}>{t.quizScore} : {quizScore}%</Text>
                 {/* Rate this lesson */}
                 <View style={s.ratingSection}>
                   <Text style={s.ratingLabel}>{t.rateThisLesson}</Text>
@@ -473,7 +474,7 @@ export default function LessonScreen() {
             {quizPhase === 'submitted' && (
               <>
                 <View style={s.quizFailed}>
-                  <Text style={s.quizFailedTitle}>{t.quizFailed} — {quizScore}/{quizzes.length} {t.quizScore.toLowerCase()}</Text>
+                  <Text style={s.quizFailedTitle}>{t.quizFailed} — {quizScore}%</Text>
                   <Text style={s.quizFailedSub}>{t.quizRequired}</Text>
                 </View>
 
@@ -489,8 +490,8 @@ export default function LessonScreen() {
                     {res.options.map((opt, oi) => {
                       const isCorrect = oi === res.correct_index
                       const isChosen = oi === res.chosen_index
-                      let optStyle = s.resultOpt
-                      let textStyle = s.resultOptText
+                      let optStyle: any = s.resultOpt
+                      let textStyle: any = s.resultOptText
                       if (isCorrect) { optStyle = { ...s.resultOpt, ...s.resultOptCorrect }; textStyle = { ...s.resultOptText, ...s.resultOptTextCorrect } }
                       else if (isChosen && !isCorrect) { optStyle = { ...s.resultOpt, ...s.resultOptWrong }; textStyle = { ...s.resultOptText, ...s.resultOptTextWrong } }
                       return (

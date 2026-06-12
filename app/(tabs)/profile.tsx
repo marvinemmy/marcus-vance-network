@@ -38,6 +38,21 @@ type XPData = {
 
 type BadgeTooltip = Badge | null
 
+type CourseProgress = {
+  id: string
+  slug: string
+  title: string
+  category: string
+  subcategory?: string | null
+  level?: string | null
+  avg_rating?: number
+  thumbnail_icon?: string | null
+  thumbnail_color?: string | null
+  thumbnail_bg?: string | null
+  progress_pct: number
+  is_completed: boolean
+}
+
 function memberSince(iso: string | undefined): string {
   if (!iso) return '—'
   const d = new Date(iso)
@@ -67,16 +82,18 @@ export default function ProfileScreen() {
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [badges, setBadges] = useState<Badge[]>([])
   const [xpData, setXpData] = useState<XPData | null>(null)
+  const [completedCourses, setCompletedCourses] = useState<CourseProgress[]>([])
   const [tooltipBadge, setTooltipBadge] = useState<BadgeTooltip>(null)
   const [notifPrefs, setNotifPrefs] = useState<Record<string, boolean> | null>(null)
   const [showLangPicker, setShowLangPicker] = useState(false)
 
   const loadBadgesAndXP = useCallback(async () => {
     try {
-      const [badgeRes, xpRes, prefsRes] = await Promise.allSettled([
+      const [badgeRes, xpRes, prefsRes, coursesRes] = await Promise.allSettled([
         api('/api/badges'),
         api('/api/profile/xp'),
         api('/api/notifications/preferences'),
+        api('/api/progress/courses'),
       ])
       if (badgeRes.status === 'fulfilled' && Array.isArray(badgeRes.value)) {
         setBadges(badgeRes.value)
@@ -86,6 +103,9 @@ export default function ProfileScreen() {
       }
       if (prefsRes.status === 'fulfilled' && prefsRes.value) {
         setNotifPrefs(prefsRes.value)
+      }
+      if (coursesRes.status === 'fulfilled' && Array.isArray(coursesRes.value)) {
+        setCompletedCourses(coursesRes.value)
       }
     } catch {}
   }, [])
@@ -352,6 +372,46 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* Cours en cours / terminés */}
+        {completedCourses.length > 0 && (
+          <View style={s.group}>
+            <View style={s.badgesHeaderRow}>
+              <Text style={s.groupLabel}>MES COURS</Text>
+              <Text style={s.badgesCount}>
+                {completedCourses.filter(c => c.is_completed).length} terminé{completedCourses.filter(c => c.is_completed).length > 1 ? 's' : ''}
+                {' · '}
+                {completedCourses.filter(c => !c.is_completed).length} en cours
+              </Text>
+            </View>
+            <View style={s.card}>
+              {completedCourses.map((course, idx) => (
+                <TouchableOpacity
+                  key={course.id}
+                  style={[s.courseRow, idx > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}
+                  onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push(`/course/${course.slug}` as any) }}
+                  activeOpacity={0.7}
+                >
+                  <View style={[s.courseThumb, { backgroundColor: course.thumbnail_bg ?? '#1a1a1a' }]}>
+                    <Text style={s.courseThumbIcon}>{course.thumbnail_icon ?? '📚'}</Text>
+                  </View>
+                  <View style={s.courseInfo}>
+                    <Text style={s.courseTitle} numberOfLines={2}>{course.title}</Text>
+                    <Text style={s.courseMeta}>{course.subcategory ?? course.category}</Text>
+                    <View style={s.courseProgressRow}>
+                      <View style={s.courseTrack}>
+                        <View style={[s.courseFill, { width: `${course.progress_pct}%` as any, backgroundColor: course.is_completed ? colors.success : colors.gold }]} />
+                      </View>
+                      <Text style={[s.coursePct, course.is_completed && { color: colors.success }]}>
+                        {course.is_completed ? '✓' : `${course.progress_pct}%`}
+                      </Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
+
         {/* Badges */}
         <View style={s.group}>
           <View style={s.badgesHeaderRow}>
@@ -404,6 +464,26 @@ export default function ProfileScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ fontSize: 16 }}>📝</Text>
                 <Text style={rs.label}>Blog</Text>
+              </View>
+              <Text style={rs.actionText}>→</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/faq' as any) }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 16 }}>❓</Text>
+                <Text style={rs.label}>{t.faqTitle}</Text>
+              </View>
+              <Text style={rs.actionText}>→</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/about' as any) }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 16 }}>ℹ️</Text>
+                <Text style={rs.label}>{t.aboutSection}</Text>
               </View>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>
@@ -680,6 +760,18 @@ const s = StyleSheet.create({
   statCard: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 4 },
   statValue: { fontSize: 22, fontWeight: '900', color: colors.fg, letterSpacing: -0.5 },
   statLabel: { fontFamily: 'Courier New', fontSize: 8.5, letterSpacing: 0.5, color: colors.dim, textAlign: 'center', lineHeight: 12 },
+
+  // Cours profil
+  courseRow: { flexDirection: 'row', padding: 12, gap: 12, alignItems: 'center' },
+  courseThumb: { width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  courseThumbIcon: { fontSize: 20 },
+  courseInfo: { flex: 1, gap: 4 },
+  courseTitle: { fontSize: 13, fontWeight: '700', color: colors.fg, lineHeight: 18 },
+  courseMeta: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, letterSpacing: 0.5 },
+  courseProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
+  courseTrack: { flex: 1, height: 3, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
+  courseFill: { height: '100%', borderRadius: 2 },
+  coursePct: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, minWidth: 28, textAlign: 'right' },
 
   // Badges
   badgesHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },

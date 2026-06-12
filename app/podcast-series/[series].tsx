@@ -349,7 +349,7 @@ const s = StyleSheet.create({
   // Modal
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
   modalSheet: {
-    backgroundColor: colors.card,
+    backgroundColor: colors.bg1,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,

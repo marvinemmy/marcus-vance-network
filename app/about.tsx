@@ -4,19 +4,25 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 import { colors } from '../lib/theme'
-
-const LINKS = [
-  { label: 'Site web', url: 'https://marcusvance.com', icon: '⬡' },
-  { label: 'Conditions d\'utilisation', url: 'https://marcusvance.com/terms', icon: '§' },
-  { label: 'Politique de confidentialité', url: 'https://marcusvance.com/privacy', icon: '◈' },
-  { label: 'Support', url: 'mailto:support@marcusvance.com', icon: '✉' },
-]
+import { useLang } from '../lib/LanguageContext'
 
 export default function AboutScreen() {
+  const { t } = useLang()
+
+  const LINKS = [
+    { label: t.aboutWebsite,  icon: '⬡', action: () => Linking.openURL('https://marcusvance.com') },
+    { label: t.aboutTerms,    icon: '§', action: () => router.push('/terms' as any) },
+    { label: t.aboutPrivacy,  icon: '◈', action: () => Linking.openURL('https://marcusvance.com/privacy') },
+    { label: t.aboutFaq,      icon: '?', action: () => router.push('/faq' as any) },
+    { label: t.aboutSupport,  icon: '✉', action: () => Linking.openURL('mailto:support@marcusvance.com') },
+  ]
+
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Text style={s.back}>← {t.back}</Text>
+        </TouchableOpacity>
       </View>
       <ScrollView contentContainerStyle={s.scroll}>
         <View style={s.hero}>
@@ -29,31 +35,28 @@ export default function AboutScreen() {
           </View>
           <Text style={s.appName}>MARCUS VANCE</Text>
           <Text style={s.version}>
-            Version {Constants.expoConfig?.version ?? '1.0.0'}
-            {Constants.expoConfig?.ios?.buildNumber || Constants.expoConfig?.android?.versionCode
-              ? ` (${Constants.expoConfig?.android?.versionCode ?? Constants.expoConfig?.ios?.buildNumber})`
-              : ''
-            }
+            v{Constants.expoConfig?.version ?? '1.0.0'}
+            {Constants.expoConfig?.android?.versionCode
+              ? ` (${Constants.expoConfig.android.versionCode})`
+              : ''}
           </Text>
         </View>
 
         <View style={s.group}>
-          <Text style={s.groupLabel}>À PROPOS</Text>
+          <Text style={s.groupLabel}>{t.aboutSection.toUpperCase()}</Text>
           <View style={s.card}>
-            <Text style={s.description}>
-              Marcus Vance est une plateforme d'apprentissage premium réservée aux membres du réseau P2P. Accédez à plus de 1000 cours, podcasts et ressources exclusives.
-            </Text>
+            <Text style={s.description}>{t.aboutDescription}</Text>
           </View>
         </View>
 
         <View style={s.group}>
-          <Text style={s.groupLabel}>LIENS</Text>
+          <Text style={s.groupLabel}>{t.aboutLinks.toUpperCase()}</Text>
           <View style={s.card}>
             {LINKS.map((link, i) => (
               <TouchableOpacity
                 key={link.label}
                 style={[s.row, i < LINKS.length - 1 && s.rowBorder]}
-                onPress={() => { Haptics.selectionAsync(); Linking.openURL(link.url) }}
+                onPress={() => { Haptics.selectionAsync(); link.action() }}
               >
                 <Text style={s.rowIcon}>{link.icon}</Text>
                 <Text style={s.rowLabel}>{link.label}</Text>
@@ -64,12 +67,13 @@ export default function AboutScreen() {
         </View>
 
         <View style={s.group}>
-          <Text style={s.groupLabel}>TECHNIQUE</Text>
+          <Text style={s.groupLabel}>{t.aboutTechnical.toUpperCase()}</Text>
           <View style={s.card}>
             {[
-              { label: 'Plateforme', value: 'Expo SDK 56' },
-              { label: 'Réseau', value: 'Supabase + P2P' },
-              { label: 'Build', value: 'EAS Build' },
+              { label: 'SDK',      value: 'Expo 56' },
+              { label: 'Backend',  value: 'GCP + FastAPI' },
+              { label: 'Network',  value: 'P2P Mesh' },
+              { label: 'Updates',  value: 'Self-hosted OTA' },
             ].map((row, i, arr) => (
               <View key={row.label} style={[s.row, i < arr.length - 1 && s.rowBorder]}>
                 <Text style={s.rowLabel}>{row.label}</Text>
@@ -79,7 +83,7 @@ export default function AboutScreen() {
           </View>
         </View>
 
-        <Text style={s.footer}>© 2026 Marcus Vance. Tous droits réservés.</Text>
+        <Text style={s.footer}>© 2026 Marcus Vance. {t.aboutRights}</Text>
       </ScrollView>
     </SafeAreaView>
   )

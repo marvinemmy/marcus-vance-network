@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, Alert } from 'react-native'
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, Alert, TextInput } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
@@ -29,6 +29,12 @@ type Course = {
   title: string
   excerpt: string | null
   category: string
+  subcategory?: string | null
+  level?: string | null
+  avg_rating?: number
+  rating_count?: number
+  prerequisites?: string | null
+  learning_objectives?: string | null
   course_sections: Section[]
 }
 
@@ -45,6 +51,9 @@ export default function CourseDetailScreen() {
   const [userId, setUserId] = useState<string | null>(null)
   const [userRating, setUserRating] = useState<number>(0)
   const [ratingSubmitted, setRatingSubmitted] = useState(false)
+  const [reviewText, setReviewText] = useState('')
+  const [reviewSubmitted, setReviewSubmitted] = useState(false)
+  const [submittingReview, setSubmittingReview] = useState(false)
 
   const load = useCallback(async () => {
     const [courseData, { data: { user } }] = await Promise.all([
@@ -145,13 +154,29 @@ export default function CourseDetailScreen() {
     setUserRating(rating)
     Haptics.selectionAsync()
     try {
-      await api('/api/courses/rate', {
+      await api(`/api/courses/${encodeURIComponent(slug)}/rate`, {
         method: 'POST',
-        body: JSON.stringify({ course_slug: slug, rating }),
+        body: JSON.stringify({ rating }),
       })
       setRatingSubmitted(true)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     } catch {}
+  }
+
+  async function submitReview() {
+    if (!reviewText.trim()) return
+    setSubmittingReview(true)
+    const negativeKeywords = ['mauvais', 'nul', 'décevant', 'inutile', 'médiocre', 'mauvaise', 'ennuyeux', 'boring', 'bad', 'poor', 'waste']
+    const isNegative = negativeKeywords.some(k => reviewText.toLowerCase().includes(k))
+    try {
+      await api(`/api/courses/${encodeURIComponent(slug)}/review`, {
+        method: 'POST',
+        body: JSON.stringify({ review_text: reviewText.trim(), is_negative: isNegative }),
+      })
+      setReviewSubmitted(true)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    } catch {}
+    setSubmittingReview(false)
   }
 
   function getNextLesson(): { lesson: Lesson; sectionId: string } | null {
@@ -229,9 +254,45 @@ export default function CourseDetailScreen() {
       >
         {/* Hero */}
         <View style={s.hero}>
-          <Text style={s.eyebrow}>{course.category.toUpperCase()}</Text>
+          <View style={s.heroMeta}>
+            <Text style={s.eyebrow}>{(course.subcategory ?? course.category).toUpperCase()}</Text>
+            {course.level ? (
+              <View style={[s.levelBadge, { backgroundColor: course.level === 'Expert' ? 'rgba(239,68,68,0.12)' : course.level === 'Intermédiaire' ? 'rgba(245,158,11,0.12)' : 'rgba(74,222,128,0.12)' }]}>
+                <Text style={[s.levelBadgeText, { color: course.level === 'Expert' ? '#F87171' : course.level === 'Intermédiaire' ? '#F59E0B' : '#4ADE80' }]}>{course.level}</Text>
+              </View>
+            ) : null}
+            {course.avg_rating != null && course.avg_rating > 0 ? (
+              <Text style={s.ratingDisplay}>★ {course.avg_rating.toFixed(1)} {course.rating_count ? `(${course.rating_count})` : ''}</Text>
+            ) : null}
+          </View>
           <Text style={s.title}>{course.title}</Text>
           {course.excerpt ? <Text style={s.excerpt}>{course.excerpt}</Text> : null}
+
+          {/* Objectifs d'apprentissage */}
+          {course.learning_objectives ? (
+            <View style={s.infoBlock}>
+              <Text style={s.infoBlockTitle}>CE QUE VOUS APPRENDREZ</Text>
+              {course.learning_objectives.split('\n').filter(Boolean).map((obj, i) => (
+                <View key={i} style={s.infoBlockRow}>
+                  <Text style={s.infoBlockDot}>✓</Text>
+                  <Text style={s.infoBlockText}>{obj.replace(/^[-•*]\s*/, '')}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          {/* Prérequis */}
+          {course.prerequisites ? (
+            <View style={s.infoBlock}>
+              <Text style={s.infoBlockTitle}>PRÉREQUIS</Text>
+              {course.prerequisites.split('\n').filter(Boolean).map((req, i) => (
+                <View key={i} style={s.infoBlockRow}>
+                  <Text style={s.infoBlockDot}>→</Text>
+                  <Text style={s.infoBlockText}>{req.replace(/^[-•*]\s*/, '')}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
 
           {/* Progress bar */}
           <View style={s.progressWrap}>
@@ -268,14 +329,47 @@ export default function CourseDetailScreen() {
             <View style={s.completeBanner}>
               <Text style={s.completeIcon}>🏆</Text>
               <Text style={s.completeTitle}>Cours terminé !</Text>
-              <Text style={s.completeSub}>Félicitations.</Text>
-              {/* Star rating */}
+              <Text style={s.completeSub}>Félicitations — {completedLessons} leçons validées.</Text>
+
+              {/* Note 5 étoiles */}
               <View style={s.ratingWrap}>
-                <Text style={s.ratingLabel}>{t.rateThisLesson}</Text>
+                <Text style={s.ratingLabel}>NOTER CE COURS</Text>
                 {ratingSubmitted ? (
                   <Text style={s.ratingThanks}>{t.ratingThanks}</Text>
                 ) : (
                   <StarRating rating={userRating} onRate={submitRating} size={30} />
+                )}
+              </View>
+
+              {/* Avis texte */}
+              <View style={s.reviewWrap}>
+                <Text style={s.ratingLabel}>VOTRE AVIS (OPTIONNEL)</Text>
+                {reviewSubmitted ? (
+                  <Text style={s.ratingThanks}>Merci pour votre retour !</Text>
+                ) : (
+                  <>
+                    <TextInput
+                      style={s.reviewInput}
+                      placeholder="Ce que vous avez aimé, ce qui pourrait être amélioré…"
+                      placeholderTextColor="rgba(245,245,240,0.2)"
+                      value={reviewText}
+                      onChangeText={setReviewText}
+                      multiline
+                      numberOfLines={3}
+                      maxLength={500}
+                    />
+                    <TouchableOpacity
+                      style={[s.reviewBtn, (!reviewText.trim() || submittingReview) && { opacity: 0.4 }]}
+                      onPress={submitReview}
+                      disabled={!reviewText.trim() || submittingReview}
+                      activeOpacity={0.8}
+                    >
+                      {submittingReview
+                        ? <ActivityIndicator color="#0A0A0A" size="small" />
+                        : <Text style={s.reviewBtnText}>Envoyer l'avis →</Text>
+                      }
+                    </TouchableOpacity>
+                  </>
                 )}
               </View>
             </View>
@@ -387,9 +481,18 @@ const s = StyleSheet.create({
   notFound: { color: colors.muted, textAlign: 'center', marginTop: 60, fontSize: 14 },
 
   hero: { padding: 24, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 16 },
+  heroMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   eyebrow: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted },
+  levelBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 100 },
+  levelBadgeText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1 },
+  ratingDisplay: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2, letterSpacing: 0.5 },
   title: { fontSize: 28, fontWeight: '900', color: colors.fg, letterSpacing: -0.8, lineHeight: 32 },
   excerpt: { fontSize: 14, color: colors.muted, lineHeight: 20 },
+  infoBlock: { backgroundColor: 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14, gap: 8 },
+  infoBlockTitle: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted, marginBottom: 2 },
+  infoBlockRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  infoBlockDot: { fontSize: 11, color: colors.gold2, marginTop: 2, width: 14 },
+  infoBlockText: { flex: 1, fontSize: 13, color: colors.fg2, lineHeight: 19 },
 
   progressWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   progressTrack: { flex: 1, height: 4, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
@@ -411,13 +514,17 @@ const s = StyleSheet.create({
   continueTitle: { fontSize: 14, fontWeight: '700', color: colors.fg, letterSpacing: -0.2 },
   continueArrow: { fontSize: 16, color: colors.gold2 },
 
-  completeBanner: { padding: 20, borderRadius: 12, backgroundColor: 'rgba(196,150,58,0.08)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', alignItems: 'center', gap: 6 },
+  completeBanner: { padding: 20, borderRadius: 12, backgroundColor: 'rgba(196,150,58,0.08)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', alignItems: 'center', gap: 10 },
   completeIcon: { fontSize: 32 },
   completeTitle: { fontSize: 18, fontWeight: '900', color: colors.gold2, letterSpacing: -0.4 },
   completeSub: { fontSize: 13, color: colors.muted },
-  ratingWrap: { marginTop: 10, alignItems: 'center', gap: 8 },
+  ratingWrap: { marginTop: 4, alignItems: 'center', gap: 8, width: '100%', paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.15)' },
   ratingLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
   ratingThanks: { fontSize: 13, color: '#4ADE80', fontWeight: '600' },
+  reviewWrap: { width: '100%', gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.15)', alignItems: 'center' },
+  reviewInput: { width: '100%', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 10, padding: 12, color: colors.fg, fontSize: 13, lineHeight: 20, backgroundColor: 'rgba(255,255,255,0.03)', textAlignVertical: 'top', minHeight: 80 },
+  reviewBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingHorizontal: 20, paddingVertical: 10 },
+  reviewBtnText: { fontWeight: '800', fontSize: 13, color: '#0A0A0A' },
 
   sectionControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
   sectionControlsLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted },

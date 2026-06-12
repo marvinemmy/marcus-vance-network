@@ -21,6 +21,8 @@ type Course = {
   title: string
   excerpt: string | null
   category: string
+  subcategory?: string | null
+  tags?: string[]
   level?: string | null
   credit_cost?: number
   is_accessible?: boolean
@@ -33,20 +35,48 @@ type Course = {
   progress_pct?: number
 }
 
+type SubCategory = { subcategory: string; count: number }
+type CategoryNode = { category: string; count: number; subcategories: SubCategory[] }
+
 type SortOption = 'az' | 'za' | 'rating' | 'popular'
 
+// Couleurs pour les 5 catégories principales
 const CAT_CHIP: Record<string, { border: string; bg: string; text: string }> = {
-  all:       { border: 'rgba(255,255,255,0.12)', bg: 'transparent',           text: 'rgba(245,245,240,0.5)' },
-  Marketing: { border: 'rgba(59,130,246,0.4)',   bg: 'rgba(59,130,246,0.08)', text: '#60A5FA' },
-  Funnels:   { border: 'rgba(139,92,246,0.4)',   bg: 'rgba(139,92,246,0.08)', text: '#A78BFA' },
-  Business:  { border: 'rgba(16,185,129,0.4)',   bg: 'rgba(16,185,129,0.08)', text: '#34D399' },
-  Content:   { border: 'rgba(245,158,11,0.4)',   bg: 'rgba(245,158,11,0.08)', text: '#FCD34D' },
-  Mindset:   { border: 'rgba(236,72,153,0.4)',   bg: 'rgba(236,72,153,0.08)', text: '#F472B6' },
+  all:         { border: 'rgba(255,255,255,0.12)', bg: 'transparent',             text: 'rgba(245,245,240,0.5)' },
+  Marketing:   { border: 'rgba(59,130,246,0.4)',   bg: 'rgba(59,130,246,0.08)',   text: '#60A5FA' },
+  Business:    { border: 'rgba(16,185,129,0.4)',   bg: 'rgba(16,185,129,0.08)',   text: '#34D399' },
+  Sales:       { border: 'rgba(249,115,22,0.4)',   bg: 'rgba(249,115,22,0.08)',   text: '#FB923C' },
+  'AI & Tech': { border: 'rgba(34,211,238,0.4)',   bg: 'rgba(34,211,238,0.08)',   text: '#22D3EE' },
+  Mindset:     { border: 'rgba(236,72,153,0.4)',   bg: 'rgba(236,72,153,0.08)',   text: '#F472B6' },
+}
+
+// Couleurs pour les sous-catégories (palette étendue)
+const SUBCAT_CHIP: Record<string, { border: string; bg: string; text: string }> = {
+  'Marketing':                { border: 'rgba(59,130,246,0.35)',  bg: 'rgba(59,130,246,0.06)',  text: '#93C5FD' },
+  'Marketing & Business':     { border: 'rgba(59,130,246,0.35)',  bg: 'rgba(59,130,246,0.06)',  text: '#93C5FD' },
+  'SEO & Trafic':             { border: 'rgba(163,230,53,0.35)',  bg: 'rgba(163,230,53,0.06)',  text: '#A3E635' },
+  'Email Marketing':          { border: 'rgba(56,189,248,0.35)',  bg: 'rgba(56,189,248,0.06)',  text: '#38BDF8' },
+  'Réseaux Sociaux':          { border: 'rgba(192,132,252,0.35)', bg: 'rgba(192,132,252,0.06)', text: '#C084FC' },
+  'Publicité':                { border: 'rgba(248,113,113,0.35)', bg: 'rgba(248,113,113,0.06)', text: '#F87171' },
+  'Advertising':              { border: 'rgba(248,113,113,0.35)', bg: 'rgba(248,113,113,0.06)', text: '#F87171' },
+  'Copywriting':              { border: 'rgba(253,224,71,0.35)',  bg: 'rgba(253,224,71,0.06)',  text: '#FDE047' },
+  'Content':                  { border: 'rgba(245,158,11,0.35)',  bg: 'rgba(245,158,11,0.06)',  text: '#FCD34D' },
+  'Création de Contenu':      { border: 'rgba(245,158,11,0.35)',  bg: 'rgba(245,158,11,0.06)',  text: '#FCD34D' },
+  'Business':                 { border: 'rgba(16,185,129,0.35)',  bg: 'rgba(16,185,129,0.06)',  text: '#34D399' },
+  'E-Commerce':               { border: 'rgba(52,211,153,0.35)',  bg: 'rgba(52,211,153,0.06)',  text: '#34D399' },
+  'Produits Digitaux':        { border: 'rgba(45,212,191,0.35)',  bg: 'rgba(45,212,191,0.06)',  text: '#2DD4BF' },
+  'Freelance & Agence':       { border: 'rgba(251,113,133,0.35)', bg: 'rgba(251,113,133,0.06)', text: '#FB7185' },
+  'Sales':                    { border: 'rgba(249,115,22,0.35)',  bg: 'rgba(249,115,22,0.06)',  text: '#FB923C' },
+  'Funnels':                  { border: 'rgba(139,92,246,0.35)',  bg: 'rgba(139,92,246,0.06)',  text: '#A78BFA' },
+  'AI & Tech':                { border: 'rgba(34,211,238,0.35)',  bg: 'rgba(34,211,238,0.06)',  text: '#22D3EE' },
+  'IA & Automatisation':      { border: 'rgba(34,211,238,0.35)',  bg: 'rgba(34,211,238,0.06)',  text: '#22D3EE' },
+  'Mindset':                  { border: 'rgba(236,72,153,0.35)',  bg: 'rgba(236,72,153,0.06)',  text: '#F472B6' },
+  'Développement Personnel':  { border: 'rgba(129,140,248,0.35)', bg: 'rgba(129,140,248,0.06)', text: '#818CF8' },
 }
 
 const CAT_ACCENT: Record<string, string> = {
-  marketing: '#3B82F6', funnels: '#8B5CF6', business: '#10B981',
-  content: '#F59E0B', mindset: '#EC4899',
+  marketing: '#3B82F6', business: '#10B981', sales: '#F97316',
+  'ai & tech': '#22D3EE', mindset: '#EC4899',
 }
 
 const LEVEL_STYLES: Record<string, { label_key: 'coursesBeginner' | 'coursesIntermediate' | 'coursesExpert'; color: string; bg: string }> = {
@@ -66,8 +96,11 @@ export default function CoursesScreen() {
   const [courses, setCourses] = useState<Course[]>([])
   const [query, setQuery] = useState('')
   const [activeCat, setActiveCat] = useState('all')
+  const [activeSubcat, setActiveSubcat] = useState<string | null>(null)
+  const [activeTag, setActiveTag] = useState<string | null>(null)
   const [activeLevel, setActiveLevel] = useState<string | null>(null)
-  const [categories, setCategories] = useState<string[]>([])
+  const [categoryTree, setCategoryTree] = useState<CategoryNode[]>([])
+  const [topTags, setTopTags] = useState<string[]>([])
   const [sort, setSort] = useState<SortOption>('az')
   const [showSortMenu, setShowSortMenu] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -84,7 +117,11 @@ export default function CoursesScreen() {
   const listRef = useRef<FlatList<Course>>(null)
   const debouncedQuery = useDebounce(query, 350)
 
-  const isFiltered = activeCat !== 'all' || debouncedQuery.trim() !== '' || sort !== 'az' || activeLevel !== null
+  const isFiltered = activeCat !== 'all' || activeSubcat !== null || activeTag !== null || debouncedQuery.trim() !== '' || sort !== 'az' || activeLevel !== null
+
+  // Sous-catégories disponibles pour la catégorie active
+  const activeNode = categoryTree.find(n => n.category === activeCat)
+  const subcats: SubCategory[] = activeNode?.subcategories ?? []
 
   const loadFavorites = useCallback(async () => {
     try {
@@ -128,13 +165,25 @@ export default function CoursesScreen() {
 
   const loadCategories = useCallback(async () => {
     try {
-      const cats = await api('/api/courses/categories')
-      if (Array.isArray(cats)) setCategories(cats)
+      const res = await api('/api/courses/categories')
+      // New format: { categories: [{category, count, subcategories}], tags: string[] }
+      if (res?.categories) {
+        setCategoryTree(res.categories)
+        setTopTags(res.tags ?? [])
+      } else if (Array.isArray(res)) {
+        // Legacy fallback
+        const tree = res.map((c: any) => ({
+          category: typeof c === 'string' ? c : c.category,
+          count: c.count ?? 0,
+          subcategories: [],
+        }))
+        setCategoryTree(tree)
+      }
     } catch {}
   }, [])
 
   const loadData = useCallback(async (pageNum = 1, replace = true, skipCache = false) => {
-    const hasFilters = activeCat !== 'all' || debouncedQuery.trim() !== '' || sort !== 'az'
+    const hasFilters = activeCat !== 'all' || activeSubcat !== null || activeTag !== null || debouncedQuery.trim() !== '' || sort !== 'az'
     try {
       setFetchError(false)
 
@@ -149,6 +198,8 @@ export default function CoursesScreen() {
       let data: Course[]
       const params = new URLSearchParams()
       if (activeCat !== 'all') params.set('category', activeCat)
+      if (activeSubcat) params.set('subcategory', activeSubcat)
+      if (activeTag) params.set('tag', activeTag)
       if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim())
       if (sort !== 'az') params.set('sort', sort)
       params.set('page', String(pageNum))
@@ -184,7 +235,7 @@ export default function CoursesScreen() {
       }
       setFetchError(true)
     }
-  }, [activeCat, debouncedQuery, sort])
+  }, [activeCat, activeSubcat, activeTag, debouncedQuery, sort])
 
   useEffect(() => {
     setPage(1)
@@ -208,7 +259,7 @@ export default function CoursesScreen() {
     setLoadingMore(false)
   }, [loadingMore, hasMore, page, loadData])
 
-  const allCats = ['all', ...categories]
+  const mainCats = ['all', ...categoryTree.map(n => n.category)]
   const filteredCourses = activeLevel ? courses.filter(c => c.level === activeLevel) : courses
   const favoriteCourses = courses.filter(c => favorites.has(c.id))
 
@@ -259,6 +310,8 @@ export default function CoursesScreen() {
     Haptics.selectionAsync()
     setQuery('')
     setActiveCat('all')
+    setActiveSubcat(null)
+    setActiveTag(null)
     setSort('az')
     setActiveLevel(null)
   }
@@ -267,7 +320,7 @@ export default function CoursesScreen() {
     const accessible = item.is_accessible !== false || (item.credit_cost ?? 0) === 0
     const cost = item.credit_cost ?? 0
     const enoughCredits = credits >= cost
-    const accent = item.thumbnail_color ?? CAT_ACCENT[item.category?.toLowerCase() ?? ''] ?? colors.gold2
+    const accent = item.thumbnail_color ?? CAT_ACCENT[item.category?.toLowerCase() ?? ''] ?? CAT_ACCENT[item.subcategory?.toLowerCase() ?? ''] ?? colors.gold2
     const bg = item.thumbnail_bg ?? 'rgba(196,150,58,0.1)'
     const icon = item.thumbnail_icon ?? '◈'
     const catKey = item.category ?? ''
@@ -322,7 +375,7 @@ export default function CoursesScreen() {
         <View style={s.cardBody}>
           <View style={s.cardBodyTop}>
             <View style={[s.catPill, { backgroundColor: catChip.bg, borderColor: catChip.border }]}>
-              <Text style={[s.catPillText, { color: catChip.text }]}>{item.category?.toUpperCase()}</Text>
+              <Text style={[s.catPillText, { color: catChip.text }]}>{(item.subcategory ?? item.category)?.toUpperCase()}</Text>
             </View>
             {item.section_count != null && item.lesson_count != null && (
               <Text style={s.metaText}>
@@ -340,6 +393,24 @@ export default function CoursesScreen() {
               {item.excerpt.replace(/\\n/g, '\n').replace(/\n+/g, ' — ')}
             </Text>
           ) : null}
+
+          {item.tags && item.tags.length > 0 && (
+            <View style={s.tagRow}>
+              {item.tags.slice(0, 4).map(tag => (
+                <TouchableOpacity
+                  key={tag}
+                  style={[s.tagPill, activeTag === tag && s.tagPillActive]}
+                  onPress={e => {
+                    e.stopPropagation()
+                    Haptics.selectionAsync()
+                    setActiveTag(prev => prev === tag ? null : tag)
+                  }}
+                >
+                  <Text style={[s.tagPillText, activeTag === tag && s.tagPillTextActive]}>{tag}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
 
           {accessible && (item.lesson_count ?? 0) > 0 && (
             <View style={s.progressWrap}>
@@ -419,15 +490,16 @@ export default function CoursesScreen() {
         </View>
       </View>
 
-      {/* Categories */}
+      {/* Catégories principales */}
       <View style={s.cats}>
         <FlatList
           horizontal showsHorizontalScrollIndicator={false}
-          data={allCats} keyExtractor={c => c}
+          data={mainCats} keyExtractor={c => c}
           contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
           renderItem={({ item }) => {
             const chip = CAT_CHIP[item] ?? CAT_CHIP.all
             const isActive = activeCat === item
+            const node = categoryTree.find(n => n.category === item)
             const label = item === 'all' ? t.coursesAll : item
             return (
               <TouchableOpacity
@@ -435,15 +507,61 @@ export default function CoursesScreen() {
                 onPress={() => {
                   Haptics.selectionAsync()
                   setActiveCat(item)
+                  setActiveSubcat(null)
                   setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50)
                 }}
               >
                 <Text style={[s.catBtnText, isActive && { color: chip.text }]}>{label.toUpperCase()}</Text>
+                {node && <Text style={[s.catBtnCount, isActive && { color: chip.text, opacity: 0.7 }]}> {node.count}</Text>}
               </TouchableOpacity>
             )
           }}
         />
       </View>
+
+      {/* Sous-catégories (apparaissent quand une catégorie principale est sélectionnée) */}
+      {subcats.length > 0 && (
+        <View style={s.subcats}>
+          <FlatList
+            horizontal showsHorizontalScrollIndicator={false}
+            data={subcats} keyExtractor={sc => sc.subcategory}
+            contentContainerStyle={{ paddingHorizontal: 20, gap: 6 }}
+            renderItem={({ item }) => {
+              const chip = SUBCAT_CHIP[item.subcategory] ?? { border: 'rgba(255,255,255,0.1)', bg: 'transparent', text: colors.muted }
+              const isActive = activeSubcat === item.subcategory
+              return (
+                <TouchableOpacity
+                  style={[s.subcatBtn, isActive && { borderColor: chip.border, backgroundColor: chip.bg }]}
+                  onPress={() => {
+                    Haptics.selectionAsync()
+                    setActiveSubcat(prev => prev === item.subcategory ? null : item.subcategory)
+                    setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50)
+                  }}
+                >
+                  <Text style={[s.subcatBtnText, isActive && { color: chip.text }]}>
+                    {item.subcategory}
+                  </Text>
+                  <Text style={[s.subcatBtnCount, isActive && { color: chip.text, opacity: 0.6 }]}> {item.count}</Text>
+                </TouchableOpacity>
+              )
+            }}
+          />
+        </View>
+      )}
+
+      {/* Tag actif — badge supprimable */}
+      {activeTag && (
+        <View style={s.activeTagRow}>
+          <Text style={s.activeTagLabel}>Tag :</Text>
+          <TouchableOpacity
+            style={s.activeTagPill}
+            onPress={() => { Haptics.selectionAsync(); setActiveTag(null) }}
+          >
+            <Text style={s.activeTagText}>{activeTag}</Text>
+            <Text style={s.activeTagClose}> ✕</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Level chips */}
       <View style={s.levelChips}>
@@ -672,11 +790,29 @@ const s = StyleSheet.create({
   search: { flex: 1, paddingVertical: 12, color: colors.fg, fontSize: 14 },
   searchClear: { fontSize: 12, color: colors.dim, padding: 4 },
 
-  cats: { paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border },
-  catBtn: { paddingHorizontal: 16, paddingVertical: 7, borderRadius: 100, borderWidth: 1, borderColor: colors.border },
+  cats: { paddingVertical: 14, borderBottomWidth: 0 },
+  catBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 100, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center' },
   catBtnText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
+  catBtnCount: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim },
 
-  levelChips: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+  subcats: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
+  subcatBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 100, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', flexDirection: 'row', alignItems: 'center' },
+  subcatBtnText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.dim },
+  subcatBtnCount: { fontFamily: 'Courier New', fontSize: 7, color: colors.dim },
+
+  activeTagRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 8, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
+  activeTagLabel: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 1 },
+  activeTagPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
+  activeTagText: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2, letterSpacing: 0.5 },
+  activeTagClose: { fontSize: 9, color: colors.gold2 },
+
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 6 },
+  tagPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 100, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', backgroundColor: 'rgba(255,255,255,0.03)' },
+  tagPillActive: { borderColor: 'rgba(196,150,58,0.4)', backgroundColor: 'rgba(196,150,58,0.1)' },
+  tagPillText: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim, letterSpacing: 0.3 },
+  tagPillTextActive: { color: colors.gold2 },
+
+  levelChips: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border, borderBottomWidth: 1, borderBottomColor: colors.border },
   levelChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 100, borderWidth: 1, borderColor: colors.border },
   levelChipText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
   clearFilters: { marginHorizontal: 20, marginTop: 10, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(59,130,246,0.3)', borderRadius: 100, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: 'rgba(59,130,246,0.06)' },

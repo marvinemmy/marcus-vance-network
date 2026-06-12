@@ -2,7 +2,7 @@
   "expo": {
     "name": "Marcus",
     "slug": "centurion-mobile",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -75,13 +75,10 @@
     },
     "owner": "marcus01uk",
     "updates": {
-      "url": "https://u.expo.dev/b0db1ba4-a2d8-4b30-b8bb-9a5c27425ad3",
+      "url": "https://lnsgroup.dev/api/ota/manifest",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0,
-      "requestHeaders": {
-        "expo-channel-name": "production"
-      }
+      "fallbackToCacheTimeout": 0
     }
   }
 }

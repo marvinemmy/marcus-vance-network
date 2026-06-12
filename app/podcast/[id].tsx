@@ -366,8 +366,8 @@ export default function PodcastDetailScreen() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  bgImage: { ...StyleSheet.absoluteFillObject, opacity: 0.35 },
-  bgOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10,10,10,0.80)' },
+  bgImage: { ...StyleSheet.absoluteFill, opacity: 0.35 },
+  bgOverlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,10,10,0.80)' },
   safe: { flex: 1 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
   back: { color: colors.gold2, fontSize: 14 },

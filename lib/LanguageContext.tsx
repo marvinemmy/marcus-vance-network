@@ -4,8 +4,16 @@ import { type Lang, type T, TRANSLATIONS, SUPPORTED_LANGS } from './i18n'
 import { api } from './supabase'
 
 const STORAGE_KEY = 'mv_lang'
-const VERSION_KEY = 'mv_lang_v'
-const LANG_VERSION = '2'  // bump to force-reset legacy users to 'en'
+
+function detectDeviceLang(): Lang {
+  try {
+    const locale = Intl.DateTimeFormat().resolvedOptions().locale ?? 'en'
+    const code = locale.split('-')[0].toLowerCase() as Lang
+    return SUPPORTED_LANGS.includes(code) ? code : 'en'
+  } catch {
+    return 'en'
+  }
+}
 
 type LanguageContextType = {
   lang: Lang
@@ -24,20 +32,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     async function loadLang() {
-      const version = await SecureStore.getItemAsync(VERSION_KEY).catch(() => null)
-      if (version !== LANG_VERSION) {
-        // First launch after update — reset to English regardless of old stored value
-        await SecureStore.setItemAsync(STORAGE_KEY, 'en').catch(() => {})
-        await SecureStore.setItemAsync(VERSION_KEY, LANG_VERSION).catch(() => {})
-        setLangState('en')
-        return
-      }
       const stored = await SecureStore.getItemAsync(STORAGE_KEY).catch(() => null)
       if (stored && SUPPORTED_LANGS.includes(stored as Lang)) {
         setLangState(stored as Lang)
       } else {
-        setLangState('en')
-        SecureStore.setItemAsync(STORAGE_KEY, 'en').catch(() => {})
+        // Première ouverture : utilise la langue du téléphone
+        const detected = detectDeviceLang()
+        setLangState(detected)
+        SecureStore.setItemAsync(STORAGE_KEY, detected).catch(() => {})
       }
     }
     loadLang()
@@ -45,9 +47,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   function setLang(l: Lang) {
     setLangState(l)
-    SecureStore.setItemAsync(STORAGE_KEY, l)
-    SecureStore.setItemAsync(VERSION_KEY, LANG_VERSION).catch(() => {})
-    // Sync language to server so notifications are sent in correct language
+    SecureStore.setItemAsync(STORAGE_KEY, l).catch(() => {})
     api('/api/profile', { method: 'PATCH', body: JSON.stringify({ language: l }) }).catch(() => {})
   }
 

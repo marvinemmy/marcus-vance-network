@@ -98,12 +98,14 @@ export default function RootLayout() {
   // Native OTA listener — fires when the native module has already downloaded an update
   useEffect(() => {
     if (__DEV__) return
-    const sub = Updates.addListener(async event => {
-      if (event.type === Updates.UpdateEventType.UPDATE_AVAILABLE) {
+    const addListener = (Updates as any).addListener
+    if (typeof addListener !== 'function') return
+    const sub = addListener(async (event: any) => {
+      if (event.type === (Updates as any).UpdateEventType?.UPDATE_AVAILABLE) {
         try { await Updates.reloadAsync() } catch {}
       }
     })
-    return () => sub.remove()
+    return () => sub?.remove()
   }, [])
 
   if (state === 'loading') {

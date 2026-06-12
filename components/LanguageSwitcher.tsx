@@ -72,7 +72,7 @@ const s = StyleSheet.create({
   chevron: { color: colors.dim, fontSize: 14, marginLeft: -2 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
   sheet: {
-    backgroundColor: colors.card,
+    backgroundColor: colors.bg1,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderTopWidth: 1,

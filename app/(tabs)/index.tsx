@@ -201,6 +201,12 @@ export default function HomeScreen() {
           <View style={s.heroGradient} />
           <View style={s.heroGlowTR} />
           <View style={s.heroGlowBL} />
+          <TouchableOpacity
+            style={s.searchBtn}
+            onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/search' as any) }}
+          >
+            <Text style={s.searchBtnIcon}>⌕</Text>
+          </TouchableOpacity>
 
           {/* Marcus photo — full right side, no border */}
           <Image
@@ -447,7 +453,7 @@ const s = StyleSheet.create({
 
   // Hero — taller, Marcus fills right side
   heroWrap: { height: 280, position: 'relative', overflow: 'hidden' },
-  heroGradient: { ...StyleSheet.absoluteFillObject, backgroundColor: '#0D0C00' },
+  heroGradient: { ...StyleSheet.absoluteFill, backgroundColor: '#0D0C00' },
   heroGlowTR: {
     position: 'absolute', top: -40, right: 80,
     width: 220, height: 220, borderRadius: 110,
@@ -470,6 +476,8 @@ const s = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   heroContent: { position: 'absolute', left: 24, bottom: 32, right: 190 },
+  searchBtn: { position: 'absolute', top: 14, right: 16, width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(196,150,58,0.15)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', alignItems: 'center', justifyContent: 'center', zIndex: 10 },
+  searchBtnIcon: { fontSize: 18, color: colors.gold2 },
   heroEyebrow: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 4, color: colors.gold2, marginBottom: 8 },
   heroGreeting: { fontSize: 14, color: colors.muted, fontWeight: '600', marginBottom: 2 },
   heroName: { fontSize: 38, fontWeight: '900', color: colors.fg, letterSpacing: -2, lineHeight: 42 },

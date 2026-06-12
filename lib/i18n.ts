@@ -306,6 +306,28 @@ export type T = {
   // Home — stat labels
   homeStatLessons: string
   homeStatEpisodes: string
+  // About
+  aboutSection: string
+  aboutDescription: string
+  aboutLinks: string
+  aboutWebsite: string
+  aboutTerms: string
+  aboutPrivacy: string
+  aboutSupport: string
+  aboutFaq: string
+  aboutTechnical: string
+  aboutRights: string
+  // FAQ
+  faqTitle: string
+  faqContactTitle: string
+  faqContactBody: string
+  faqQ1: string; faqA1: string
+  faqQ2: string; faqA2: string
+  faqQ3: string; faqA3: string
+  faqQ4: string; faqA4: string
+  faqQ5: string; faqA5: string
+  faqQ6: string; faqA6: string
+  faqQ7: string; faqA7: string
 }
 
 const fr: T = {
@@ -558,6 +580,26 @@ const fr: T = {
   homeTimeDaysAgo: 'il y a {{n}} jours',
   homeStatLessons: 'Leçons',
   homeStatEpisodes: 'Épisodes',
+  aboutSection: 'À propos',
+  aboutDescription: 'Marcus Vance est une plateforme d\'apprentissage premium réservée aux membres du réseau P2P. Accédez à plus de 1 000 cours, podcasts et ressources exclusives.',
+  aboutLinks: 'Liens',
+  aboutWebsite: 'Site web',
+  aboutTerms: 'Conditions d\'utilisation',
+  aboutPrivacy: 'Politique de confidentialité',
+  aboutSupport: 'Support',
+  aboutFaq: 'FAQ & Aide',
+  aboutTechnical: 'Technique',
+  aboutRights: 'Tous droits réservés.',
+  faqTitle: 'FAQ & Aide',
+  faqContactTitle: 'BESOIN D\'AIDE ?',
+  faqContactBody: 'Notre équipe répond dans les 24h.',
+  faqQ1: 'Comment obtenir ma clé de licence ?', faqA1: 'Votre clé de licence vous est envoyée par email lors de votre adhésion au réseau Marcus Vance. Vérifiez votre boîte de réception et vos spams.',
+  faqQ2: 'Comment fonctionne le système de crédits ?', faqA2: 'Les crédits sont générés par votre contribution au réseau P2P (temps d\'activité, puissance partagée). Plus vous contribuez, plus vous gagnez de crédits pour déverrouiller des cours et podcasts.',
+  faqQ3: 'L\'application fonctionne-t-elle hors ligne ?', faqA3: 'Oui. Les cours et podcasts déjà consultés sont disponibles hors ligne. Seul l\'assistant AI nécessite une connexion internet.',
+  faqQ4: 'Comment changer la langue de l\'application ?', faqA4: 'Allez dans Profil → section Langue → sélectionnez votre langue. La modification est immédiate et persistante.',
+  faqQ5: 'Mes données sont-elles sécurisées ?', faqA5: 'Oui. Votre compte est protégé par JWT et vos données sont chiffrées. Aucune donnée personnelle n\'est partagée avec des tiers.',
+  faqQ6: 'Comment progresser dans la ligue ?', faqA6: 'Gagnez des XP en complétant des leçons, en écoutant des podcasts et en maintenant votre série quotidienne. Le classement est remis à zéro chaque semaine.',
+  faqQ7: 'L\'application ne se met pas à jour, que faire ?', faqA7: 'Les mises à jour se font automatiquement au démarrage via notre serveur OTA. Si le problème persiste, désinstallez et réinstallez l\'application.',
 }
 
 const en: T = {
@@ -810,6 +852,26 @@ const en: T = {
   homeTimeDaysAgo: '{{n}} days ago',
   homeStatLessons: 'Lessons',
   homeStatEpisodes: 'Episodes',
+  aboutSection: 'About',
+  aboutDescription: 'Marcus Vance is a premium learning platform exclusively for P2P network members. Access 1,000+ courses, podcasts and exclusive resources.',
+  aboutLinks: 'Links',
+  aboutWebsite: 'Website',
+  aboutTerms: 'Terms of Service',
+  aboutPrivacy: 'Privacy Policy',
+  aboutSupport: 'Support',
+  aboutFaq: 'FAQ & Help',
+  aboutTechnical: 'Technical',
+  aboutRights: 'All rights reserved.',
+  faqTitle: 'FAQ & Help',
+  faqContactTitle: 'NEED HELP?',
+  faqContactBody: 'Our team responds within 24 hours.',
+  faqQ1: 'How do I get my license key?', faqA1: 'Your license key is sent by email when you join the Marcus Vance network. Check your inbox and spam folder.',
+  faqQ2: 'How does the credits system work?', faqA2: 'Credits are earned through your P2P network contribution (uptime, shared resources). The more you contribute, the more credits you earn to unlock courses and podcasts.',
+  faqQ3: 'Does the app work offline?', faqA3: 'Yes. Courses and podcasts you have already accessed are available offline. Only the AI assistant requires an internet connection.',
+  faqQ4: 'How do I change the app language?', faqA4: 'Go to Profile → Language section → select your language. The change is immediate and persistent.',
+  faqQ5: 'Is my data secure?', faqA5: 'Yes. Your account is protected by JWT authentication and your data is encrypted. No personal data is shared with third parties.',
+  faqQ6: 'How do I advance in the league?', faqA6: 'Earn XP by completing lessons, listening to podcasts and maintaining your daily streak. Rankings reset every week.',
+  faqQ7: 'The app is not updating, what should I do?', faqA7: 'Updates happen automatically at startup via our OTA server. If the problem persists, uninstall and reinstall the application.',
 }
 
 const es: T = {
@@ -1062,6 +1124,15 @@ const es: T = {
   homeTimeDaysAgo: 'hace {{n}} días',
   homeStatLessons: 'Lecciones',
   homeStatEpisodes: 'Episodios',
+  aboutSection: 'Acerca de', aboutDescription: 'Marcus Vance es una plataforma de aprendizaje premium exclusiva para miembros de la red P2P. Accede a más de 1.000 cursos, podcasts y recursos exclusivos.', aboutLinks: 'Enlaces', aboutWebsite: 'Sitio web', aboutTerms: 'Términos de uso', aboutPrivacy: 'Política de privacidad', aboutSupport: 'Soporte', aboutFaq: 'FAQ y Ayuda', aboutTechnical: 'Técnico', aboutRights: 'Todos los derechos reservados.',
+  faqTitle: 'FAQ y Ayuda', faqContactTitle: '¿NECESITAS AYUDA?', faqContactBody: 'Nuestro equipo responde en 24 horas.',
+  faqQ1: '¿Cómo obtengo mi clave de licencia?', faqA1: 'Tu clave de licencia se envía por correo electrónico al unirte a la red Marcus Vance. Revisa tu bandeja de entrada y spam.',
+  faqQ2: '¿Cómo funciona el sistema de créditos?', faqA2: 'Los créditos se ganan a través de tu contribución a la red P2P. Cuanto más contribuyes, más créditos ganas para desbloquear contenido.',
+  faqQ3: '¿Funciona la app sin conexión?', faqA3: 'Sí. Los cursos y podcasts ya consultados están disponibles sin conexión. Solo el asistente AI requiere internet.',
+  faqQ4: '¿Cómo cambio el idioma?', faqA4: 'Ve a Perfil → sección Idioma → selecciona tu idioma. El cambio es inmediato y persistente.',
+  faqQ5: '¿Están seguros mis datos?', faqA5: 'Sí. Tu cuenta está protegida por JWT y tus datos están cifrados. No se comparte ningún dato personal con terceros.',
+  faqQ6: '¿Cómo avanzo en la liga?', faqA6: 'Gana XP completando lecciones, escuchando podcasts y manteniendo tu racha diaria. El ranking se reinicia cada semana.',
+  faqQ7: 'La app no se actualiza, ¿qué hago?', faqA7: 'Las actualizaciones se realizan automáticamente al inicio. Si el problema persiste, desinstala y reinstala la aplicación.',
 }
 
 const it: T = {
@@ -1314,6 +1385,15 @@ const it: T = {
   homeTimeDaysAgo: '{{n}} giorni fa',
   homeStatLessons: 'Lezioni',
   homeStatEpisodes: 'Episodi',
+  aboutSection: 'Informazioni', aboutDescription: 'Marcus Vance è una piattaforma di apprendimento premium esclusiva per i membri della rete P2P. Accedi a oltre 1.000 corsi, podcast e risorse esclusive.', aboutLinks: 'Link', aboutWebsite: 'Sito web', aboutTerms: 'Termini di utilizzo', aboutPrivacy: 'Privacy', aboutSupport: 'Supporto', aboutFaq: 'FAQ e Aiuto', aboutTechnical: 'Tecnico', aboutRights: 'Tutti i diritti riservati.',
+  faqTitle: 'FAQ e Aiuto', faqContactTitle: 'HAI BISOGNO DI AIUTO?', faqContactBody: 'Il nostro team risponde entro 24 ore.',
+  faqQ1: 'Come ottengo la mia chiave di licenza?', faqA1: 'La chiave di licenza viene inviata via email all\'adesione alla rete Marcus Vance. Controlla la casella di posta e la cartella spam.',
+  faqQ2: 'Come funziona il sistema di crediti?', faqA2: 'I crediti si guadagnano tramite il contributo alla rete P2P. Più contribuisci, più crediti guadagni per sbloccare contenuti.',
+  faqQ3: 'L\'app funziona offline?', faqA3: 'Sì. Corsi e podcast già consultati sono disponibili offline. Solo l\'assistente AI richiede internet.',
+  faqQ4: 'Come cambio la lingua?', faqA4: 'Vai su Profilo → sezione Lingua → seleziona la tua lingua. La modifica è immediata e persistente.',
+  faqQ5: 'I miei dati sono al sicuro?', faqA5: 'Sì. Il tuo account è protetto da JWT e i tuoi dati sono crittografati. Nessun dato personale viene condiviso con terzi.',
+  faqQ6: 'Come avanzo nella lega?', faqA6: 'Guadagna XP completando lezioni, ascoltando podcast e mantenendo la serie giornaliera. La classifica si azzera ogni settimana.',
+  faqQ7: 'L\'app non si aggiorna, cosa faccio?', faqA7: 'Gli aggiornamenti avvengono automaticamente all\'avvio. Se il problema persiste, disinstalla e reinstalla l\'applicazione.',
 }
 
 const pt: T = {
@@ -1566,6 +1646,15 @@ const pt: T = {
   homeTimeDaysAgo: 'há {{n}} dias',
   homeStatLessons: 'Lições',
   homeStatEpisodes: 'Episódios',
+  aboutSection: 'Sobre', aboutDescription: 'Marcus Vance é uma plataforma de aprendizagem premium exclusiva para membros da rede P2P. Acesse mais de 1.000 cursos, podcasts e recursos exclusivos.', aboutLinks: 'Links', aboutWebsite: 'Site', aboutTerms: 'Termos de uso', aboutPrivacy: 'Privacidade', aboutSupport: 'Suporte', aboutFaq: 'FAQ e Ajuda', aboutTechnical: 'Técnico', aboutRights: 'Todos os direitos reservados.',
+  faqTitle: 'FAQ e Ajuda', faqContactTitle: 'PRECISA DE AJUDA?', faqContactBody: 'Nossa equipe responde em 24 horas.',
+  faqQ1: 'Como obtenho minha chave de licença?', faqA1: 'Sua chave de licença é enviada por e-mail ao entrar na rede Marcus Vance. Verifique sua caixa de entrada e spam.',
+  faqQ2: 'Como funciona o sistema de créditos?', faqA2: 'Os créditos são ganhos pela sua contribuição à rede P2P. Quanto mais contribui, mais créditos ganha para desbloquear conteúdo.',
+  faqQ3: 'O app funciona offline?', faqA3: 'Sim. Cursos e podcasts já acessados ficam disponíveis offline. Apenas o assistente AI requer internet.',
+  faqQ4: 'Como mudo o idioma?', faqA4: 'Vá em Perfil → seção Idioma → selecione seu idioma. A mudança é imediata e persistente.',
+  faqQ5: 'Meus dados estão seguros?', faqA5: 'Sim. Sua conta é protegida por JWT e seus dados são criptografados. Nenhum dado pessoal é compartilhado com terceiros.',
+  faqQ6: 'Como avanço na liga?', faqA6: 'Ganhe XP completando lições, ouvindo podcasts e mantendo sua sequência diária. O ranking é reiniciado toda semana.',
+  faqQ7: 'O app não está atualizando, o que fazer?', faqA7: 'As atualizações ocorrem automaticamente na inicialização. Se o problema persistir, desinstale e reinstale o aplicativo.',
 }
 
 const ru: T = {
@@ -1818,6 +1907,15 @@ const ru: T = {
   homeTimeDaysAgo: '{{n}} дн. назад',
   homeStatLessons: 'Уроки',
   homeStatEpisodes: 'Эпизоды',
+  aboutSection: 'О приложении', aboutDescription: 'Marcus Vance — премиум-платформа обучения для участников P2P-сети. Доступ к 1000+ курсам, подкастам и эксклюзивным ресурсам.', aboutLinks: 'Ссылки', aboutWebsite: 'Сайт', aboutTerms: 'Условия использования', aboutPrivacy: 'Конфиденциальность', aboutSupport: 'Поддержка', aboutFaq: 'FAQ и Помощь', aboutTechnical: 'Технически', aboutRights: 'Все права защищены.',
+  faqTitle: 'FAQ и Помощь', faqContactTitle: 'НУЖНА ПОМОЩЬ?', faqContactBody: 'Наша команда отвечает в течение 24 часов.',
+  faqQ1: 'Как получить лицензионный ключ?', faqA1: 'Лицензионный ключ высылается на email при вступлении в сеть Marcus Vance. Проверьте входящие и папку спам.',
+  faqQ2: 'Как работает система кредитов?', faqA2: 'Кредиты начисляются за вклад в P2P-сеть. Чем больше вы участвуете, тем больше кредитов для разблокировки контента.',
+  faqQ3: 'Работает ли приложение офлайн?', faqA3: 'Да. Курсы и подкасты, к которым вы уже обращались, доступны офлайн. Только AI-ассистент требует интернета.',
+  faqQ4: 'Как сменить язык?', faqA4: 'Перейдите в Профиль → раздел Язык → выберите свой язык. Изменение мгновенное и сохраняется.',
+  faqQ5: 'Защищены ли мои данные?', faqA5: 'Да. Ваш аккаунт защищён JWT, данные зашифрованы. Никакие личные данные не передаются третьим лицам.',
+  faqQ6: 'Как продвигаться в лиге?', faqA6: 'Зарабатывайте XP, проходя уроки, слушая подкасты и поддерживая ежедневную серию. Рейтинг обновляется каждую неделю.',
+  faqQ7: 'Приложение не обновляется, что делать?', faqA7: 'Обновления происходят автоматически при запуске. Если проблема сохраняется, переустановите приложение.',
 }
 
 const de: T = {
@@ -2070,6 +2168,15 @@ const de: T = {
   homeTimeDaysAgo: 'vor {{n}} Tagen',
   homeStatLessons: 'Lektionen',
   homeStatEpisodes: 'Episoden',
+  aboutSection: 'Über uns', aboutDescription: 'Marcus Vance ist eine Premium-Lernplattform exklusiv für P2P-Netzwerkmitglieder. Zugang zu über 1.000 Kursen, Podcasts und exklusiven Ressourcen.', aboutLinks: 'Links', aboutWebsite: 'Website', aboutTerms: 'Nutzungsbedingungen', aboutPrivacy: 'Datenschutz', aboutSupport: 'Support', aboutFaq: 'FAQ & Hilfe', aboutTechnical: 'Technisch', aboutRights: 'Alle Rechte vorbehalten.',
+  faqTitle: 'FAQ & Hilfe', faqContactTitle: 'HILFE BENÖTIGT?', faqContactBody: 'Unser Team antwortet innerhalb von 24 Stunden.',
+  faqQ1: 'Wie erhalte ich meinen Lizenzschlüssel?', faqA1: 'Ihr Lizenzschlüssel wird per E-Mail gesendet, wenn Sie dem Marcus Vance-Netzwerk beitreten. Überprüfen Sie Ihren Posteingang und Spam.',
+  faqQ2: 'Wie funktioniert das Kreditsystem?', faqA2: 'Kredite werden durch Ihren Beitrag zum P2P-Netzwerk verdient. Je mehr Sie beitragen, desto mehr Kredite erhalten Sie zum Entsperren von Inhalten.',
+  faqQ3: 'Funktioniert die App offline?', faqA3: 'Ja. Kurse und Podcasts, auf die Sie bereits zugegriffen haben, sind offline verfügbar. Nur der AI-Assistent benötigt Internet.',
+  faqQ4: 'Wie wechsle ich die Sprache?', faqA4: 'Gehen Sie zu Profil → Sprachbereich → wählen Sie Ihre Sprache. Die Änderung ist sofort und dauerhaft.',
+  faqQ5: 'Sind meine Daten sicher?', faqA5: 'Ja. Ihr Konto ist durch JWT geschützt und Ihre Daten sind verschlüsselt. Keine persönlichen Daten werden mit Dritten geteilt.',
+  faqQ6: 'Wie komme ich in der Liga voran?', faqA6: 'Verdienen Sie XP durch das Abschließen von Lektionen, Anhören von Podcasts und Aufrechterhalten Ihrer täglichen Serie. Das Ranking wird wöchentlich zurückgesetzt.',
+  faqQ7: 'Die App aktualisiert nicht, was tun?', faqA7: 'Updates erfolgen automatisch beim Start. Wenn das Problem anhält, deinstallieren und reinstallieren Sie die Anwendung.',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de }
