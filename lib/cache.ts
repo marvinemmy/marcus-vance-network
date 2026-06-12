@@ -27,12 +27,33 @@ export async function clearCache(key?: string): Promise<void> {
   } catch {}
 }
 
-const ALL_CACHE_KEYS = ['courses_list', 'podcasts_list']
+// ── Offline snapshot — no TTL, persists indefinitely for offline use ──────────
+
+export async function getOffline<T>(key: string): Promise<T | null> {
+  try {
+    const raw = await SecureStore.getItemAsync('offline_' + key)
+    if (!raw) return null
+    const entry: CacheEntry<T> = JSON.parse(raw)
+    return entry.data
+  } catch { return null }
+}
+
+export async function setOffline<T>(key: string, data: T): Promise<void> {
+  try {
+    const entry: CacheEntry<T> = { data, ts: Date.now() }
+    await SecureStore.setItemAsync('offline_' + key, JSON.stringify(entry))
+  } catch {}
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+const ALL_CACHE_KEYS = ['courses_list', 'podcasts_list', 'courses_list_v3', 'podcasts_v2']
 const ALL_PREFS_KEYS = ['mv_recent_searches']
 
 export async function clearAllCaches(): Promise<void> {
   await Promise.allSettled([
     ...ALL_CACHE_KEYS.map(k => SecureStore.deleteItemAsync('cache_' + k).catch(() => {})),
+    ...ALL_CACHE_KEYS.map(k => SecureStore.deleteItemAsync('offline_' + k).catch(() => {})),
     ...ALL_PREFS_KEYS.map(k => SecureStore.deleteItemAsync(k).catch(() => {})),
   ])
 }

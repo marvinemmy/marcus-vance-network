@@ -12,6 +12,7 @@ const TAB_CONFIG: Record<string, TabConfig> = {
   courses:  { icon: '▶', label: 'Cours' },
   ai:       { icon: '◈', label: 'AI' },
   podcasts: { icon: '◉', label: 'Podcasts' },
+  league:   { icon: '⬡', label: 'Ligue' },
   profile:  { icon: '◯', label: 'Profil' },
 }
 
@@ -73,6 +74,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="courses"  options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses" focused={focused} badge={badge} /> }} />
         <Tabs.Screen name="ai"       options={{ tabBarIcon: ({ focused }: any) => <TabItem name="ai" focused={focused} /> }} />
         <Tabs.Screen name="podcasts" options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="podcasts" focused={focused} badge={badge} /> }} />
+        <Tabs.Screen name="league"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="league" focused={focused} /> }} />
         <Tabs.Screen name="profile"  options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile" focused={focused} /> }} />
         {/* Hidden from tab bar — accessible via navigation */}
         <Tabs.Screen name="search"   options={{ href: null }} />

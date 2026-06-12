@@ -9,7 +9,7 @@ import * as Haptics from 'expo-haptics'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { podcastsApi, creditsApi, api } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
-import { getCached, setCached } from '../../lib/cache'
+import { getCached, setCached, getOffline, setOffline } from '../../lib/cache'
 import { useLang } from '../../lib/LanguageContext'
 import OfflineBanner from '../../components/OfflineBanner'
 import { SkeletonPodcast } from '../../components/SkeletonLoader'
@@ -182,8 +182,11 @@ export default function PodcastsScreen() {
       }
 
       await setCached('podcasts_v2', episodes)
+      await setOffline('podcasts_v2', episodes)
       setAllSeries(groupBySeries(episodes))
     } catch {
+      const offline = await getOffline<Episode[]>('podcasts_v2')
+      if (offline?.length) { setAllSeries(groupBySeries(offline)); setFetchError(false); return }
       setFetchError(true)
     }
   }, [])

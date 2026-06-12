@@ -82,7 +82,7 @@ export default function RootLayout() {
     }
   }
 
-  async function checkForOtaUpdate() {
+  async function checkForOtaUpdate(retries = 2) {
     if (__DEV__) return
     try {
       const check = await Updates.checkForUpdateAsync()
@@ -90,10 +90,21 @@ export default function RootLayout() {
         await Updates.fetchUpdateAsync()
         await Updates.reloadAsync()
       }
-    } catch (e) {
-      console.warn('[OTA] update check failed:', e)
+    } catch {
+      if (retries > 0) setTimeout(() => checkForOtaUpdate(retries - 1), 15_000)
     }
   }
+
+  // Native OTA listener — fires when the native module has already downloaded an update
+  useEffect(() => {
+    if (__DEV__) return
+    const sub = Updates.addListener(async event => {
+      if (event.type === Updates.UpdateEventType.UPDATE_AVAILABLE) {
+        try { await Updates.reloadAsync() } catch {}
+      }
+    })
+    return () => sub.remove()
+  }, [])
 
   if (state === 'loading') {
     return (

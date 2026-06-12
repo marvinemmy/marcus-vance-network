@@ -13,7 +13,7 @@ import { useLang } from '../../lib/LanguageContext'
 import OfflineBanner from '../../components/OfflineBanner'
 import EmptyState from '../../components/EmptyState'
 import { SkeletonCourse } from '../../components/SkeletonLoader'
-import { getCached, setCached } from '../../lib/cache'
+import { getCached, setCached, getOffline, setOffline } from '../../lib/cache'
 
 type Course = {
   id: string
@@ -134,9 +134,9 @@ export default function CoursesScreen() {
   }, [])
 
   const loadData = useCallback(async (pageNum = 1, replace = true, skipCache = false) => {
+    const hasFilters = activeCat !== 'all' || debouncedQuery.trim() !== '' || sort !== 'az'
     try {
       setFetchError(false)
-      const hasFilters = activeCat !== 'all' || debouncedQuery.trim() !== '' || sort !== 'az'
 
       if (pageNum === 1 && !hasFilters && !skipCache) {
         const cached = await getCached<Course[]>('courses_list_v3')
@@ -163,7 +163,10 @@ export default function CoursesScreen() {
         const res = await api('/api/courses/filtered?per_page=50&page=' + pageNum)
         data = Array.isArray(res) ? res : (res?.courses ?? res?.data ?? [])
         setHasMore(data.length >= 50)
-        if (pageNum === 1 && data.length > 0) await setCached('courses_list_v3', data)
+        if (pageNum === 1 && data.length > 0) {
+          await setCached('courses_list_v3', data)
+          await setOffline('courses_list_v3', data)
+        }
       }
 
       if (replace) {
@@ -175,6 +178,10 @@ export default function CoursesScreen() {
         })
       }
     } catch {
+      if (pageNum === 1 && !hasFilters) {
+        const offline = await getOffline<Course[]>('courses_list_v3')
+        if (offline?.length) { setCourses(offline); setFetchError(false); return }
+      }
       setFetchError(true)
     }
   }, [activeCat, debouncedQuery, sort])
