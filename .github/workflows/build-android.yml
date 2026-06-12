@@ -91,10 +91,20 @@ jobs:
 
       - name: Patch gradle.properties for CI
         run: |
-          echo "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=512m" >> android/gradle.properties
-          echo "org.gradle.parallel=true" >> android/gradle.properties
-          echo "org.gradle.daemon=true" >> android/gradle.properties
-          sed -i 's/newArchEnabled=true/newArchEnabled=false/' android/gradle.properties || true
+          PROPS=android/gradle.properties
+          # Replace or add each property safely (no duplicate keys)
+          set_prop() {
+            key="$1"; val="$2"
+            if grep -q "^${key}=" "$PROPS"; then
+              sed -i "s|^${key}=.*|${key}=${val}|" "$PROPS"
+            else
+              printf '\n%s=%s\n' "$key" "$val" >> "$PROPS"
+            fi
+          }
+          set_prop org.gradle.jvmargs "-Xmx4096m -XX:MaxMetaspaceSize=512m"
+          set_prop org.gradle.parallel "true"
+          set_prop org.gradle.daemon "true"
+          set_prop newArchEnabled "false"
 
       - name: Cache Gradle
         uses: actions/cache@v4
