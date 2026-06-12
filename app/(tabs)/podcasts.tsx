@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  RefreshControl, Image,
+  RefreshControl, Image, ImageErrorEventData, NativeSyntheticEvent,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -54,6 +54,7 @@ type Series = {
   freeCount: number
   lockedCount: number
   artworkUrl: string | null
+  artworkFailed?: boolean
 }
 
 function groupBySeries(episodes: Episode[]): Series[] {
@@ -223,8 +224,14 @@ export default function PodcastsScreen() {
       >
         {/* Artwork */}
         <View style={[s.art, { backgroundColor: palette.bg, borderColor: palette.border }]}>
-          {item.artworkUrl ? (
-            <Image source={{ uri: item.artworkUrl }} style={s.artImg} />
+          {item.artworkUrl && !item.artworkFailed ? (
+            <Image
+              source={{ uri: item.artworkUrl }}
+              style={s.artImg}
+              onError={() => {
+                setAllSeries(prev => prev.map(s => s.title === item.title ? { ...s, artworkFailed: true } : s))
+              }}
+            />
           ) : (
             <Text style={[s.artInitials, { color: palette.color }]}>{initials(item.title)}</Text>
           )}

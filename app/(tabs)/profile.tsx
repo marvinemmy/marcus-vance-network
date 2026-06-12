@@ -350,6 +350,13 @@ export default function ProfileScreen() {
               <Text style={s.nodeId}>{contrib.nodeId}</Text>
             ) : null}
             <Text style={s.nodeHint}>{contrib.unlockHint}</Text>
+            <TouchableOpacity
+              style={s.p2pHistoryBtn}
+              onPress={() => router.push('/p2p-stats' as any)}
+              activeOpacity={0.7}
+            >
+              <Text style={s.p2pHistoryBtnText}>Voir mes contributions →</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -754,6 +761,8 @@ const s = StyleSheet.create({
   nodeFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 2 },
   nodeId: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 1 },
   nodeHint: { fontSize: 12, color: colors.dim, lineHeight: 17 },
+  p2pHistoryBtn: { marginTop: 8, paddingVertical: 8, alignItems: 'flex-start' },
+  p2pHistoryBtnText: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, letterSpacing: 1 },
 
   // Stats
   statsRow: { flexDirection: 'row', gap: 10 },

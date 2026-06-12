@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Linking, LayoutAnimation } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, LayoutAnimation, Alert, ActivityIndicator } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { colors } from '../lib/theme'
 import { useLang } from '../lib/LanguageContext'
+import { api } from '../lib/supabase'
 
 type FAQ = { q: string; a: string }
 
@@ -44,6 +45,32 @@ function Item({ q, a }: FAQ) {
 export default function FAQScreen() {
   const { t } = useLang()
   const faqs = useFAQs(t)
+  const [subject, setSubject] = useState('')
+  const [message, setMessage] = useState('')
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState(false)
+
+  const handleSend = async () => {
+    if (!subject.trim() || !message.trim()) {
+      Alert.alert('Champs requis', 'Veuillez remplir l\'objet et votre message.')
+      return
+    }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    setSending(true)
+    try {
+      await api('/api/contact', {
+        method: 'POST',
+        body: JSON.stringify({ subject: subject.trim(), message: message.trim() }),
+      })
+      setSent(true)
+      setSubject('')
+      setMessage('')
+    } catch {
+      Alert.alert('Erreur', 'Impossible d\'envoyer le message. Réessayez plus tard.')
+    } finally {
+      setSending(false)
+    }
+  }
 
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
@@ -53,7 +80,7 @@ export default function FAQScreen() {
         </TouchableOpacity>
         <Text style={s.headerTitle}>{t.faqTitle}</Text>
       </View>
-      <ScrollView contentContainerStyle={s.scroll}>
+      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
         <View style={s.card}>
           {faqs.map((faq, i) => (
             <View key={i}>
@@ -64,14 +91,48 @@ export default function FAQScreen() {
         </View>
 
         <View style={s.contactSection}>
-          <Text style={s.contactTitle}>{t.faqContactTitle}</Text>
-          <Text style={s.contactBody}>{t.faqContactBody}</Text>
-          <TouchableOpacity
-            style={s.contactBtn}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); Linking.openURL('mailto:support@marcusvance.com') }}
-          >
-            <Text style={s.contactBtnText}>{t.aboutSupport}</Text>
-          </TouchableOpacity>
+          <Text style={s.contactTitle}>VOUS N'AVEZ PAS TROUVÉ ?</Text>
+          <Text style={s.contactBody}>Envoyez-nous un message, nous vous répondrons rapidement.</Text>
+
+          {sent ? (
+            <View style={s.sentBox}>
+              <Text style={s.sentIcon}>✓</Text>
+              <Text style={s.sentText}>Message envoyé ! Nous vous répondrons dans les 24h.</Text>
+            </View>
+          ) : (
+            <View style={s.form}>
+              <TextInput
+                style={s.input}
+                placeholder="Objet de votre demande"
+                placeholderTextColor={colors.muted}
+                value={subject}
+                onChangeText={setSubject}
+                maxLength={100}
+              />
+              <TextInput
+                style={[s.input, s.textarea]}
+                placeholder="Décrivez votre problème ou votre question..."
+                placeholderTextColor={colors.muted}
+                value={message}
+                onChangeText={setMessage}
+                multiline
+                numberOfLines={5}
+                maxLength={1000}
+                textAlignVertical="top"
+              />
+              <TouchableOpacity
+                style={[s.sendBtn, sending && { opacity: 0.6 }]}
+                onPress={handleSend}
+                disabled={sending}
+                activeOpacity={0.8}
+              >
+                {sending
+                  ? <ActivityIndicator color="#0A0A0A" size="small" />
+                  : <Text style={s.sendBtnText}>Envoyer le message</Text>
+                }
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -92,9 +153,15 @@ const s = StyleSheet.create({
   chevron: { fontSize: 20, color: colors.gold2, transform: [{ rotate: '0deg' }] },
   chevronOpen: { transform: [{ rotate: '90deg' }] },
   answer: { paddingHorizontal: 18, paddingBottom: 16, fontSize: 13, color: colors.muted, lineHeight: 20 },
-  contactSection: { marginTop: 32, alignItems: 'center', gap: 10 },
-  contactTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted },
-  contactBody: { fontSize: 13, color: colors.dim, textAlign: 'center', lineHeight: 20 },
-  contactBtn: { marginTop: 8, borderWidth: 1, borderColor: colors.gold2, borderRadius: 8, paddingHorizontal: 24, paddingVertical: 10 },
-  contactBtnText: { color: colors.gold2, fontSize: 13, letterSpacing: 0.5 },
+  contactSection: { marginTop: 32, gap: 12 },
+  contactTitle: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted },
+  contactBody: { fontSize: 13, color: colors.dim, lineHeight: 20 },
+  form: { gap: 10 },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.fg, fontSize: 14, backgroundColor: colors.bg1 },
+  textarea: { height: 120, paddingTop: 12 },
+  sendBtn: { backgroundColor: colors.gold, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
+  sendBtnText: { fontWeight: '700', fontSize: 15, color: '#0A0A0A' },
+  sentBox: { borderWidth: 1, borderColor: 'rgba(74,222,128,0.3)', borderRadius: 12, padding: 20, alignItems: 'center', gap: 8, backgroundColor: 'rgba(74,222,128,0.06)' },
+  sentIcon: { fontSize: 28, color: '#4ADE80' },
+  sentText: { fontSize: 14, color: '#4ADE80', textAlign: 'center', lineHeight: 20 },
 })

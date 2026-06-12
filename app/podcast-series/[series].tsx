@@ -103,11 +103,17 @@ export default function PodcastSeriesScreen() {
 
   const creditCostOf = (ep: Episode) => ep.credit_cost ?? ep.min_contribution ?? 0
 
-  const handleEpisodePress = (ep: Episode) => {
+  const handleEpisodePress = (ep: Episode, index: number) => {
     Haptics.selectionAsync()
     const accessible = ep.is_accessible !== false
     const cost = creditCostOf(ep)
+    const isFirst = index === 0
 
+    // Episode 1 always gets a free 2-min preview
+    if (isFirst && !accessible) {
+      router.push({ pathname: '/podcast/[id]', params: { id: ep.id, preview: '1', minContrib: String(cost) } })
+      return
+    }
     if (accessible || cost === 0) {
       router.push({ pathname: '/podcast/[id]', params: { id: ep.id, preview: '0' } })
       return
@@ -148,12 +154,12 @@ export default function PodcastSeriesScreen() {
 
     return (
       <TouchableOpacity
-        style={[s.epItem, !accessible && s.epLocked]}
-        onPress={() => handleEpisodePress(item)}
+        style={[s.epItem, !accessible && index > 0 && s.epLocked]}
+        onPress={() => handleEpisodePress(item, index)}
         activeOpacity={0.8}
       >
-        <View style={[s.epNum, { backgroundColor: accessible ? palette.bg : 'rgba(255,255,255,0.04)' }]}>
-          {accessible
+        <View style={[s.epNum, { backgroundColor: (accessible || index === 0) ? palette.bg : 'rgba(255,255,255,0.04)' }]}>
+          {(accessible || index === 0)
             ? <Text style={[s.epNumText, { color: palette.color }]}>{item.episode_number}</Text>
             : <Text style={s.lockIcon}>🔒</Text>
           }
@@ -167,7 +173,12 @@ export default function PodcastSeriesScreen() {
             {item.duration_sec ? (
               <Text style={s.epMetaText}>{fmt(item.duration_sec)}</Text>
             ) : null}
-            {!accessible && cost > 0 && (
+            {index === 0 && !accessible && (
+              <View style={s.previewChip}>
+                <Text style={s.previewChipText}>▶ EXTRAIT 2 MIN</Text>
+              </View>
+            )}
+            {index > 0 && !accessible && cost > 0 && (
               <View style={[s.costChip, enoughCredits && s.costChipReady]}>
                 <Text style={[s.costChipText, enoughCredits && s.costChipTextReady]}>
                   {enoughCredits ? `◈ ${cost} → ${t.unlock}` : `◈ ${cost} ${t.podcastsCreditsNeeded}`}
@@ -177,7 +188,7 @@ export default function PodcastSeriesScreen() {
           </View>
         </View>
 
-        {accessible
+        {(accessible || index === 0)
           ? <Text style={[s.playIcon, { color: palette.color }]}>▶</Text>
           : cost > 0 && !enoughCredits
             ? <Text style={s.missingCredits}>+{cost - credits}</Text>
@@ -339,6 +350,8 @@ const s = StyleSheet.create({
   epTitle: { fontSize: 14, fontWeight: '700', color: colors.fg, letterSpacing: -0.2, lineHeight: 19 },
   epMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   epMetaText: { fontSize: 11, color: colors.dim },
+  previewChip: { borderRadius: 100, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: 'rgba(74,222,128,0.1)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.3)' },
+  previewChipText: { fontFamily: 'Courier New', fontSize: 7, color: '#4ADE80', letterSpacing: 0.5 },
   costChip: { borderRadius: 100, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: 'rgba(196,150,58,0.1)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)' },
   costChipReady: { backgroundColor: 'rgba(74,222,128,0.1)', borderColor: 'rgba(74,222,128,0.3)' },
   costChipText: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold2, letterSpacing: 0.5 },

@@ -208,16 +208,7 @@ export default function HomeScreen() {
             <Text style={s.searchBtnIcon}>⌕</Text>
           </TouchableOpacity>
 
-          {/* Marcus photo — full right side, no border */}
-          <Image
-            source={{ uri: 'https://marcusvance.com/images/marcus-profile.png' }}
-            style={s.marcusPhoto}
-            resizeMode="cover"
-          />
-          {/* Fade overlay on left edge of photo */}
-          <View style={s.photoFade} />
-
-          <View style={s.heroContent}>
+          <View style={[s.heroContent, { right: 24 }]}>
             <Text style={s.heroEyebrow}>MARCUS VANCE</Text>
             <Text style={s.heroGreeting}>{greeting},</Text>
             <Text style={s.heroName}>

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity,
-  FlatList, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Image,
+  FlatList, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -191,11 +191,7 @@ export default function AIScreen() {
   const renderMessage = useCallback(({ item }: { item: Message }) => (
     <View style={[s.msgWrap, item.role === 'user' ? s.msgWrapUser : s.msgWrapAI]}>
       {item.role === 'assistant' && (
-        <Image
-          source={{ uri: 'https://marcusvance.com/images/marcus-profile.png' }}
-          style={s.avatarImg}
-          defaultSource={require('../../assets/icon.png')}
-        />
+        <View style={s.avatarIcon}><Text style={s.avatarIconText}>◈</Text></View>
       )}
       <View style={s.msgCol}>
         <View style={[s.bubble, item.role === 'user' ? s.bubbleUser : s.bubbleAI]}>
@@ -212,11 +208,7 @@ export default function AIScreen() {
     <SafeAreaView style={s.root} edges={['top']}>
       <View style={s.header}>
         <View style={s.headerLeft}>
-          <Image
-            source={{ uri: 'https://marcusvance.com/images/marcus-official.png' }}
-            style={s.headerAvatar}
-            defaultSource={require('../../assets/icon.png')}
-          />
+          <View style={s.headerAvatar}><Text style={s.headerAvatarText}>◈</Text></View>
           <View>
             <Text style={s.eyebrow}>AI · MARCUS VANCE</Text>
             <Text style={s.title}>Marcus Intelligence</Text>
@@ -292,11 +284,7 @@ export default function AIScreen() {
           renderItem={renderMessage}
           ListFooterComponent={loading ? (
             <View style={[s.msgWrap, s.msgWrapAI]}>
-              <Image
-                source={{ uri: 'https://marcusvance.com/images/marcus-profile.png' }}
-                style={s.avatarImg}
-                defaultSource={require('../../assets/icon.png')}
-              />
+              <View style={s.avatarIcon}><Text style={s.avatarIconText}>◈</Text></View>
               <View style={[s.bubble, s.bubbleAI, s.typingBubble]}>
                 <ActivityIndicator size="small" color={colors.gold2} />
                 <Text style={s.typingText}>Marcus réfléchit…</Text>
@@ -358,9 +346,11 @@ const s = StyleSheet.create({
   msgWrapUser: { justifyContent: 'flex-end' },
   msgWrapAI: { justifyContent: 'flex-start' },
   avatarDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold, marginBottom: 16, flexShrink: 0 },
-  avatarImg: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: 'rgba(196,150,58,0.4)', marginBottom: 4, flexShrink: 0, backgroundColor: colors.bg2 },
+  avatarIcon: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: 'rgba(196,150,58,0.4)', marginBottom: 4, flexShrink: 0, backgroundColor: 'rgba(196,150,58,0.1)', alignItems: 'center', justifyContent: 'center' },
+  avatarIconText: { fontSize: 16, color: colors.gold2 },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  headerAvatar: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: 'rgba(196,150,58,0.4)', backgroundColor: colors.bg2 },
+  headerAvatar: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderColor: 'rgba(196,150,58,0.4)', backgroundColor: 'rgba(196,150,58,0.1)', alignItems: 'center', justifyContent: 'center' },
+  headerAvatarText: { fontSize: 20, color: colors.gold2 },
   msgCol: { maxWidth: '80%', gap: 3 },
   bubble: { borderRadius: 16, padding: 14 },
   bubbleUser: { backgroundColor: colors.gold, borderBottomRightRadius: 4 },

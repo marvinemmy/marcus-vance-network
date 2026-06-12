@@ -1,0 +1,265 @@
+import { useEffect, useState, useCallback } from 'react'
+import {
+  View, Text, ScrollView, TouchableOpacity, StyleSheet,
+  ActivityIndicator, RefreshControl,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { router } from 'expo-router'
+import { api } from '../lib/supabase'
+import { colors } from '../lib/theme'
+
+type DaySession = {
+  day: string
+  active_minutes: number
+  idle_minutes: number
+  weighted_minutes: number
+  sessions: number
+  device_model: string | null
+  device_brand: string | null
+  total_memory_mb: number | null
+  power_multiplier: number | null
+}
+
+type Stats = {
+  contribution_score: number
+  credits_balance: number
+  last_7_days: { active_minutes: number; idle_minutes: number; weighted_minutes: number; sessions: number }
+  all_time: { active_minutes: number; idle_minutes: number }
+  device: { model: string | null; brand: string | null; memory_mb: number | null; multiplier: number | null } | null
+}
+
+function fmt(min: number): string {
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  return m > 0 ? `${h}h ${m}min` : `${h}h`
+}
+
+function fmtDay(iso: string): string {
+  const d = new Date(iso)
+  return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
+function fmtRam(mb: number | null): string {
+  if (!mb) return '—'
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} Go` : `${mb} Mo`
+}
+
+export default function P2PStatsScreen() {
+  const [stats, setStats] = useState<Stats | null>(null)
+  const [history, setHistory] = useState<DaySession[]>([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+
+  const load = useCallback(async () => {
+    try {
+      const [s, h] = await Promise.allSettled([
+        api('/api/p2p/stats'),
+        api('/api/p2p/history'),
+      ])
+      if (s.status === 'fulfilled') setStats(s.value)
+      if (h.status === 'fulfilled' && Array.isArray(h.value)) setHistory(h.value)
+    } catch {}
+  }, [])
+
+  useEffect(() => {
+    load().finally(() => setLoading(false))
+  }, [load])
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    await load()
+    setRefreshing(false)
+  }, [load])
+
+  if (loading) {
+    return (
+      <SafeAreaView style={s.root} edges={['top', 'bottom']}>
+        <View style={s.header}>
+          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
+          <Text style={s.headerTitle}>CONTRIBUTIONS P2P</Text>
+        </View>
+        <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
+      </SafeAreaView>
+    )
+  }
+
+  const score = stats?.contribution_score ?? 0
+  const device = stats?.device
+
+  return (
+    <SafeAreaView style={s.root} edges={['top', 'bottom']}>
+      <View style={s.header}>
+        <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
+        <Text style={s.headerTitle}>CONTRIBUTIONS P2P</Text>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={s.scroll}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
+      >
+        {/* Score card */}
+        <View style={s.scoreCard}>
+          <Text style={s.scoreLabel}>SCORE DE CONTRIBUTION</Text>
+          <Text style={s.scoreValue}>{score}%</Text>
+          <View style={s.scoreTrack}>
+            <View style={[s.scoreFill, { width: `${score}%` as any }]} />
+          </View>
+          <View style={s.creditsRow}>
+            <Text style={s.creditsLabel}>CRÉDITS P2P</Text>
+            <Text style={s.creditsValue}>◈ {stats?.credits_balance ?? 0}</Text>
+          </View>
+        </View>
+
+        {/* 7 jours */}
+        <View style={s.section}>
+          <Text style={s.sectionTitle}>7 DERNIERS JOURS</Text>
+          <View style={s.statsGrid}>
+            <View style={s.statBox}>
+              <Text style={s.statVal}>{fmt(stats?.last_7_days.active_minutes ?? 0)}</Text>
+              <Text style={s.statLbl}>Actif</Text>
+            </View>
+            <View style={s.statBox}>
+              <Text style={s.statVal}>{fmt(stats?.last_7_days.idle_minutes ?? 0)}</Text>
+              <Text style={s.statLbl}>Veille</Text>
+            </View>
+            <View style={s.statBox}>
+              <Text style={[s.statVal, { color: colors.gold2 }]}>{stats?.last_7_days.sessions ?? 0}</Text>
+              <Text style={s.statLbl}>Sessions</Text>
+            </View>
+            <View style={s.statBox}>
+              <Text style={[s.statVal, { color: colors.gold }]}>{stats?.last_7_days.weighted_minutes ?? 0}</Text>
+              <Text style={s.statLbl}>Min pondérées</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* All time */}
+        <View style={s.section}>
+          <Text style={s.sectionTitle}>TOTAL CUMULÉ</Text>
+          <View style={s.statsGrid}>
+            <View style={s.statBox}>
+              <Text style={s.statVal}>{fmt(stats?.all_time.active_minutes ?? 0)}</Text>
+              <Text style={s.statLbl}>Temps actif</Text>
+            </View>
+            <View style={s.statBox}>
+              <Text style={s.statVal}>{fmt(stats?.all_time.idle_minutes ?? 0)}</Text>
+              <Text style={s.statLbl}>Temps veille</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Device */}
+        {device && (
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>APPAREIL CONTRIBUTEUR</Text>
+            <View style={s.deviceCard}>
+              <View style={s.deviceRow}>
+                <Text style={s.deviceKey}>Modèle</Text>
+                <Text style={s.deviceVal}>{device.brand} {device.model}</Text>
+              </View>
+              <View style={s.deviceRow}>
+                <Text style={s.deviceKey}>RAM</Text>
+                <Text style={s.deviceVal}>{fmtRam(device.memory_mb)}</Text>
+              </View>
+              <View style={s.deviceRow}>
+                <Text style={s.deviceKey}>Multiplicateur</Text>
+                <Text style={[s.deviceVal, { color: colors.gold2 }]}>×{device.multiplier?.toFixed(1) ?? '1.0'}</Text>
+              </View>
+              <View style={[s.deviceRow, { borderBottomWidth: 0 }]}>
+                <Text style={s.deviceKey}>Puissance réseau</Text>
+                <View style={s.powerBar}>
+                  <View style={[s.powerFill, { width: `${Math.min(100, ((device.multiplier ?? 1) / 3) * 100)}%` as any }]} />
+                </View>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* Historique quotidien */}
+        {history.length > 0 && (
+          <View style={s.section}>
+            <Text style={s.sectionTitle}>HISTORIQUE ({history.length} JOURS)</Text>
+            {history.map((day, i) => (
+              <View key={i} style={s.dayRow}>
+                <View style={s.dayLeft}>
+                  <Text style={s.dayDate}>{fmtDay(day.day)}</Text>
+                  <Text style={s.dayDevice}>
+                    {day.device_brand ? `${day.device_brand} · ` : ''}{fmtRam(day.total_memory_mb)}
+                  </Text>
+                </View>
+                <View style={s.dayRight}>
+                  <View style={s.dayBar}>
+                    <View style={[
+                      s.dayBarFill,
+                      { width: `${Math.min(100, (day.active_minutes / 120) * 100)}%` as any }
+                    ]} />
+                  </View>
+                  <Text style={s.dayMin}>{fmt(day.active_minutes)}</Text>
+                  {day.power_multiplier && day.power_multiplier > 1 && (
+                    <Text style={s.dayMult}>×{day.power_multiplier.toFixed(1)}</Text>
+                  )}
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {history.length === 0 && !loading && (
+          <View style={s.empty}>
+            <Text style={s.emptyIcon}>⬡</Text>
+            <Text style={s.emptyText}>Aucune session enregistrée encore.</Text>
+            <Text style={s.emptyHint}>Laissez l'app ouverte pour contribuer au réseau.</Text>
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  )
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 16 },
+  back: { color: colors.gold2, fontSize: 14 },
+  headerTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.fg },
+  scroll: { padding: 20, paddingBottom: 60, gap: 20 },
+
+  scoreCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 16, padding: 20, gap: 10 },
+  scoreLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 3, color: colors.muted },
+  scoreValue: { fontSize: 52, fontWeight: '900', color: colors.gold, letterSpacing: -2 },
+  scoreTrack: { height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden' },
+  scoreFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 3 },
+  creditsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
+  creditsLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted },
+  creditsValue: { fontFamily: 'Courier New', fontSize: 14, fontWeight: '700', color: colors.gold2 },
+
+  section: { gap: 12 },
+  sectionTitle: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 3, color: colors.muted },
+
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  statBox: { flex: 1, minWidth: '45%', backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14, gap: 4 },
+  statVal: { fontSize: 18, fontWeight: '800', color: colors.fg, letterSpacing: -0.5 },
+  statLbl: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 1 },
+
+  deviceCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, overflow: 'hidden' },
+  deviceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
+  deviceKey: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
+  deviceVal: { fontSize: 13, fontWeight: '600', color: colors.fg },
+  powerBar: { flex: 1, height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden', marginLeft: 12 },
+  powerFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 3 },
+
+  dayRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 12 },
+  dayLeft: { width: 120, gap: 2 },
+  dayDate: { fontSize: 12, color: colors.fg, fontWeight: '600' },
+  dayDevice: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 0.5 },
+  dayRight: { flex: 1, gap: 4 },
+  dayBar: { height: 4, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
+  dayBarFill: { height: '100%', backgroundColor: colors.gold2, borderRadius: 2 },
+  dayMin: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2 },
+  dayMult: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold },
+
+  empty: { alignItems: 'center', paddingVertical: 40, gap: 10 },
+  emptyIcon: { fontSize: 40, color: colors.muted },
+  emptyText: { fontSize: 14, color: colors.muted, textAlign: 'center' },
+  emptyHint: { fontSize: 12, color: colors.dim, textAlign: 'center', lineHeight: 18 },
+})

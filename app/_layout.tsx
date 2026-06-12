@@ -160,10 +160,8 @@ function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
 
       {/* Logo */}
       <Animated.View style={[ss.logoWrap, { transform: [{ scale }] }]}>
-        <Text style={ss.mv}>MV</Text>
+        <Text style={ss.mv}>◈</Text>
       </Animated.View>
-
-      <Text style={ss.name}>MARCUS VANCE</Text>
 
       {/* Animated dots */}
       <Animated.View style={[ss.dotsRow, { opacity: dotsOpacity }]}>
