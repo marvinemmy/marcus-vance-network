@@ -4,6 +4,7 @@
 
 | Version | ID | APK |
 |---------|-----|-----|
+| v1.2.0 | f98636a | https://lnsgroup.dev/static/dl/marcus-v1.2.0.apk — build local Gradle (arm64, newArch=false, skip lint) |
 | v10 | 1afa3106 | https://expo.dev/accounts/marcus01uk/projects/centurion-mobile/builds/1afa3106-a9fa-402e-9c9b-a5f5b499e5c3 |
 | v9 | 621f8091 | https://expo.dev/accounts/marcus01uk/projects/centurion-mobile/builds/621f8091-4027-4c28-8130-7fbd2c7cbfdd |
 | v8 | 54285f25 | https://expo.dev/accounts/marcus01uk/projects/centurion-mobile/builds/54285f25-ba57-4988-b760-c682858d4000 |
