@@ -268,6 +268,18 @@ export default function CourseDetailScreen() {
           <Text style={s.title}>{course.title}</Text>
           {course.excerpt ? <Text style={s.excerpt}>{course.excerpt}</Text> : null}
 
+          {/* Description complète (contenu de la première leçon) */}
+          {(() => {
+            const firstContent = course.course_sections?.[0]?.lessons?.[0]?.content
+            if (!firstContent || firstContent.trim() === (course.excerpt ?? '').trim()) return null
+            return (
+              <View style={s.descBlock}>
+                <Text style={s.descBlockTitle}>DESCRIPTION</Text>
+                <Text style={s.descBlockText}>{firstContent}</Text>
+              </View>
+            )
+          })()}
+
           {/* Objectifs d'apprentissage */}
           {course.learning_objectives ? (
             <View style={s.infoBlock}>
@@ -488,6 +500,10 @@ const s = StyleSheet.create({
   ratingDisplay: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2, letterSpacing: 0.5 },
   title: { fontSize: 28, fontWeight: '900', color: colors.fg, letterSpacing: -0.8, lineHeight: 32 },
   excerpt: { fontSize: 14, color: colors.muted, lineHeight: 20 },
+  descBlock: { backgroundColor: 'rgba(255,255,255,0.02)', borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14, gap: 8 },
+  descBlockTitle: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted, marginBottom: 4 },
+  descBlockText: { fontSize: 13, color: colors.muted, lineHeight: 21 },
+
   infoBlock: { backgroundColor: 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14, gap: 8 },
   infoBlockTitle: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted, marginBottom: 2 },
   infoBlockRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
