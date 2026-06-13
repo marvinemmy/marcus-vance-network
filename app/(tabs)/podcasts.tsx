@@ -158,34 +158,22 @@ export default function PodcastsScreen() {
 
       let episodes: Episode[]
 
-      if (cdnEps.length > 0) {
-        // CDN is the source of truth for the catalog.
-        // Patch in is_accessible / credit_cost from GCP where available.
-        const gcpMap = new Map<string, Episode>()
-        for (const ep of gcpEps) {
-          gcpMap.set(`${ep.series_title}|||${ep.episode_number}`, ep)
+      // GCP is the primary catalog — CDN only patches audio_url when GCP doesn't have one
+      if (gcpEps.length > 0) {
+        const cdnMap = new Map<string, Episode>()
+        for (const ep of cdnEps) {
+          cdnMap.set(`${ep.series_title}|||${ep.episode_number}`, ep)
         }
-        episodes = cdnEps.map(cdnEp => {
-          const gcpEp = gcpMap.get(`${cdnEp.series_title}|||${cdnEp.episode_number}`)
-          if (gcpEp) return {
-            ...cdnEp,
-            is_accessible: gcpEp.is_accessible,
-            credit_cost: gcpEp.credit_cost ?? cdnEp.min_contribution ?? undefined,
-            artwork_url: cdnEp.artwork_url ?? gcpEp.artwork_url ?? gcpEp.thumbnail_url ?? null,
-            thumbnail_url: gcpEp.thumbnail_url ?? null,
+        episodes = gcpEps.map(gcpEp => {
+          const cdnEp = cdnMap.get(`${gcpEp.series_title}|||${gcpEp.episode_number}`)
+          return {
+            ...gcpEp,
+            audio_url: gcpEp.audio_url ?? cdnEp?.audio_url ?? '',
+            artwork_url: gcpEp.thumbnail_url ?? cdnEp?.artwork_url ?? null,
           }
-          return cdnEp
         })
-        // Add any GCP-exclusive episodes not in CDN
-        for (const gcpEp of gcpEps) {
-          const key = `${gcpEp.series_title}|||${gcpEp.episode_number}`
-          if (!gcpMap.has(key + '__in_cdn')) {
-            const inCdn = episodes.some(e => e.series_title === gcpEp.series_title && e.episode_number === gcpEp.episode_number)
-            if (!inCdn) episodes.push(gcpEp)
-          }
-        }
-      } else if (gcpEps.length > 0) {
-        episodes = gcpEps
+      } else if (cdnEps.length > 0) {
+        episodes = cdnEps
       } else {
         setFetchError(true)
         return

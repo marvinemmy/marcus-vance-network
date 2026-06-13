@@ -345,7 +345,14 @@ export default function CoursesScreen() {
         {/* Thumbnail header */}
         <View style={[s.cardThumb, { backgroundColor: bg }]}>
           {item.thumbnail_url ? (
-            <Image source={{ uri: item.thumbnail_url }} style={s.thumbImg} resizeMode="cover" />
+            <Image
+              source={{ uri: item.thumbnail_url }}
+              style={s.thumbImg}
+              resizeMode="cover"
+              onError={() => {
+                setCourses(prev => prev.map(c => c.id === item.id ? { ...c, thumbnail_url: null } : c))
+              }}
+            />
           ) : (
             <>
               <View style={[s.thumbRing, { borderColor: accent + '30' }]} />
@@ -832,7 +839,7 @@ const s = StyleSheet.create({
   cardLocked: { opacity: 0.88 },
 
   cardThumb: { width: '100%', height: 110, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' },
-  thumbImg: { ...StyleSheet.absoluteFillObject },
+  thumbImg: { width: '100%', height: 110, position: 'absolute', top: 0, left: 0 },
   thumbRing: { position: 'absolute', width: 80, height: 80, borderRadius: 40, borderWidth: 1 },
   thumbIcon: { fontSize: 38, fontWeight: '900' },
   levelBadge: { position: 'absolute', top: 10, left: 12, borderRadius: 100, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },

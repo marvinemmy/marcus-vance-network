@@ -76,23 +76,21 @@ export default function PodcastSeriesScreen() {
       const cdnEps: Episode[] = cdnResult.status === 'fulfilled' ? (cdnResult.value as unknown as Episode[]) : []
       const gcpEps: Episode[] = gcpResult.status === 'fulfilled' ? gcpResult.value : []
 
+      // GCP primary — CDN patches missing audio_url
       let all: Episode[]
-      if (cdnEps.length > 0) {
-        const gcpMap = new Map<string, Episode>()
-        for (const ep of gcpEps) gcpMap.set(`${ep.series_title}|||${ep.episode_number}`, ep)
-        all = cdnEps.map(cdnEp => {
-          const gcpEp = gcpMap.get(`${cdnEp.series_title}|||${cdnEp.episode_number}`)
-          if (gcpEp) return {
-            ...cdnEp,
-            is_accessible: gcpEp.is_accessible,
-            credit_cost: gcpEp.credit_cost ?? cdnEp.min_contribution ?? undefined,
-            artwork_url: cdnEp.artwork_url ?? gcpEp.artwork_url ?? gcpEp.thumbnail_url ?? null,
-            thumbnail_url: gcpEp.thumbnail_url ?? null,
+      if (gcpEps.length > 0) {
+        const cdnMap = new Map<string, Episode>()
+        for (const ep of cdnEps) cdnMap.set(`${ep.series_title}|||${ep.episode_number}`, ep)
+        all = gcpEps.map(gcpEp => {
+          const cdnEp = cdnMap.get(`${gcpEp.series_title}|||${gcpEp.episode_number}`)
+          return {
+            ...gcpEp,
+            audio_url: gcpEp.audio_url ?? cdnEp?.audio_url ?? '',
+            artwork_url: gcpEp.thumbnail_url ?? cdnEp?.artwork_url ?? null,
           }
-          return cdnEp
         })
       } else {
-        all = gcpEps
+        all = cdnEps
       }
 
       const inSeries = all
@@ -210,7 +208,7 @@ export default function PodcastSeriesScreen() {
   return (
     <SafeAreaView style={s.root} edges={['top']}>
       {/* Header */}
-      <View style={[s.header, { backgroundColor: palette.bg }]}>
+      <View style={s.header}>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <Text style={s.backBtnText}>{t.podcastsBackToSeries}</Text>
         </TouchableOpacity>
@@ -328,7 +326,7 @@ export default function PodcastSeriesScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
 
-  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20, borderBottomWidth: 1, borderBottomColor: colors.border },
+  header: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.bg },
   backBtn: { marginBottom: 14 },
   backBtnText: { fontFamily: 'Courier New', fontSize: 11, color: colors.muted, letterSpacing: 1 },
   headerMain: { flexDirection: 'row', gap: 16, alignItems: 'center', marginBottom: 14 },
