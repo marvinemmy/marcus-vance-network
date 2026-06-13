@@ -22,6 +22,7 @@ type Episode = {
   episode_number: number
   description: string | null
   artwork_url?: string | null
+  thumbnail_url?: string | null
 }
 
 const RATES = [0.75, 1, 1.25, 1.5, 2]
@@ -179,12 +180,14 @@ export default function PodcastDetailScreen() {
   const durationSec = isCurrentTrack ? player.durationSec : (episode.duration_sec ?? 0)
   const progress = durationSec > 0 ? positionSec / durationSec : 0
 
+  const effectiveArtworkUrl = episode.artwork_url ?? episode.thumbnail_url ?? null
+
   return (
     <View style={s.root}>
       {/* Blurred artwork background */}
-      {episode.artwork_url ? (
+      {effectiveArtworkUrl ? (
         <>
-          <Image source={{ uri: episode.artwork_url }} style={s.bgImage} blurRadius={22} />
+          <Image source={{ uri: effectiveArtworkUrl }} style={s.bgImage} blurRadius={22} />
           <View style={s.bgOverlay} />
         </>
       ) : null}
@@ -212,8 +215,8 @@ export default function PodcastDetailScreen() {
               <View style={s.artworkRing1} />
               <View style={s.artworkRing2} />
               <View style={s.artworkCore}>
-                {episode.artwork_url ? (
-                  <Image source={{ uri: episode.artwork_url }} style={s.artworkImage} />
+                {effectiveArtworkUrl ? (
+                  <Image source={{ uri: effectiveArtworkUrl }} style={s.artworkImage} />
                 ) : (
                   <Text style={s.artworkIcon}>◉</Text>
                 )}

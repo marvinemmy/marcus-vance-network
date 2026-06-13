@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, TextInput,
-  StyleSheet, RefreshControl, Modal, Pressable, ActivityIndicator,
+  StyleSheet, RefreshControl, Modal, Pressable, ActivityIndicator, Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -26,9 +26,11 @@ type Course = {
   level?: string | null
   credit_cost?: number
   is_accessible?: boolean
+  is_unlocked?: boolean
   section_count?: number
   lesson_count?: number
   completed_count?: number
+  thumbnail_url?: string | null
   thumbnail_icon?: string | null
   thumbnail_color?: string | null
   thumbnail_bg?: string | null
@@ -188,7 +190,7 @@ export default function CoursesScreen() {
       setFetchError(false)
 
       if (pageNum === 1 && !hasFilters && !skipCache) {
-        const cached = await getCached<Course[]>('courses_list_v3')
+        const cached = await getCached<Course[]>('courses_list_v4')
         if (cached?.length) {
           setCourses(cached)
           setLoading(false)
@@ -215,8 +217,8 @@ export default function CoursesScreen() {
         data = Array.isArray(res) ? res : (res?.courses ?? res?.data ?? [])
         setHasMore(data.length >= 50)
         if (pageNum === 1 && data.length > 0) {
-          await setCached('courses_list_v3', data)
-          await setOffline('courses_list_v3', data)
+          await setCached('courses_list_v4', data)
+          await setOffline('courses_list_v4', data)
         }
       }
 
@@ -230,7 +232,7 @@ export default function CoursesScreen() {
       }
     } catch {
       if (pageNum === 1 && !hasFilters) {
-        const offline = await getOffline<Course[]>('courses_list_v3')
+        const offline = await getOffline<Course[]>('courses_list_v4')
         if (offline?.length) { setCourses(offline); setFetchError(false); return }
       }
       setFetchError(true)
@@ -297,7 +299,7 @@ export default function CoursesScreen() {
 
   const handleCoursePress = (item: Course) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    const accessible = item.is_accessible !== false || (item.credit_cost ?? 0) === 0
+    const accessible = item.is_accessible !== false || item.is_unlocked === true || (item.credit_cost ?? 0) === 0
     if (accessible) {
       router.push({ pathname: '/course/[slug]', params: { slug: item.slug } })
       return
@@ -317,7 +319,7 @@ export default function CoursesScreen() {
   }
 
   const renderItem = useCallback(({ item }: { item: Course }) => {
-    const accessible = item.is_accessible !== false || (item.credit_cost ?? 0) === 0
+    const accessible = item.is_accessible !== false || item.is_unlocked === true || (item.credit_cost ?? 0) === 0
     const cost = item.credit_cost ?? 0
     const enoughCredits = credits >= cost
     const accent = item.thumbnail_color ?? CAT_ACCENT[item.category?.toLowerCase() ?? ''] ?? CAT_ACCENT[item.subcategory?.toLowerCase() ?? ''] ?? colors.gold2
@@ -342,8 +344,14 @@ export default function CoursesScreen() {
       >
         {/* Thumbnail header */}
         <View style={[s.cardThumb, { backgroundColor: bg }]}>
-          <View style={[s.thumbRing, { borderColor: accent + '30' }]} />
-          <Text style={[s.thumbIcon, { color: accent }]}>{icon}</Text>
+          {item.thumbnail_url ? (
+            <Image source={{ uri: item.thumbnail_url }} style={s.thumbImg} resizeMode="cover" />
+          ) : (
+            <>
+              <View style={[s.thumbRing, { borderColor: accent + '30' }]} />
+              <Text style={[s.thumbIcon, { color: accent }]}>{icon}</Text>
+            </>
+          )}
 
           {levelStyle && (
             <View style={[s.levelBadge, { backgroundColor: levelStyle.bg, borderColor: levelStyle.color + '40' }]}>
@@ -823,7 +831,8 @@ const s = StyleSheet.create({
   card: { marginHorizontal: 20, marginBottom: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg1, overflow: 'hidden' },
   cardLocked: { opacity: 0.88 },
 
-  cardThumb: { width: '100%', height: 110, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  cardThumb: { width: '100%', height: 110, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' },
+  thumbImg: { ...StyleSheet.absoluteFillObject },
   thumbRing: { position: 'absolute', width: 80, height: 80, borderRadius: 40, borderWidth: 1 },
   thumbIcon: { fontSize: 38, fontWeight: '900' },
   levelBadge: { position: 'absolute', top: 10, left: 12, borderRadius: 100, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },

@@ -45,6 +45,7 @@ type Episode = {
   credit_cost?: number
   is_accessible?: boolean
   artwork_url?: string | null
+  thumbnail_url?: string | null
 }
 
 type Series = {
@@ -70,7 +71,9 @@ function groupBySeries(episodes: Episode[]): Series[] {
     const sorted = [...eps].sort((a, b) => a.episode_number - b.episode_number)
     const freeCount  = sorted.filter(e => (e.credit_cost ?? e.min_contribution ?? 0) === 0 || e.is_accessible).length
     const lockedCount = sorted.length - freeCount
-    const artworkUrl = sorted.find(e => e.artwork_url)?.artwork_url ?? null
+    const artworkUrl = sorted.find(e => e.artwork_url ?? e.thumbnail_url)?.artwork_url
+      ?? sorted.find(e => e.thumbnail_url)?.thumbnail_url
+      ?? null
     seriesList.push({ title, category: eps[0]?.category ?? null, episodes: sorted, freeCount, lockedCount, artworkUrl })
   })
 
@@ -164,7 +167,13 @@ export default function PodcastsScreen() {
         }
         episodes = cdnEps.map(cdnEp => {
           const gcpEp = gcpMap.get(`${cdnEp.series_title}|||${cdnEp.episode_number}`)
-          if (gcpEp) return { ...cdnEp, is_accessible: gcpEp.is_accessible, credit_cost: gcpEp.credit_cost ?? cdnEp.min_contribution ?? undefined }
+          if (gcpEp) return {
+            ...cdnEp,
+            is_accessible: gcpEp.is_accessible,
+            credit_cost: gcpEp.credit_cost ?? cdnEp.min_contribution ?? undefined,
+            artwork_url: cdnEp.artwork_url ?? gcpEp.artwork_url ?? gcpEp.thumbnail_url ?? null,
+            thumbnail_url: gcpEp.thumbnail_url ?? null,
+          }
           return cdnEp
         })
         // Add any GCP-exclusive episodes not in CDN

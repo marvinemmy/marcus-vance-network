@@ -13,6 +13,7 @@ export type CdnEpisode = {
   duration_sec: number | null
   audio_url: string
   artwork_url: string | null
+  thumbnail_url?: string | null
   category: string | null
   published_at: string
   min_contribution: number | null

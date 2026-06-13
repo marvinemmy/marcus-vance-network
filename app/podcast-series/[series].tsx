@@ -40,6 +40,7 @@ type Episode = {
   credit_cost?: number
   is_accessible?: boolean
   artwork_url?: string | null
+  thumbnail_url?: string | null
 }
 
 type UnlockModal = {
@@ -60,7 +61,9 @@ export default function PodcastSeriesScreen() {
   const [unlockError, setUnlockError] = useState<string | null>(null)
 
   const palette = SERIES_PALETTES[hashIndex(seriesTitle ?? '', SERIES_PALETTES.length)]
-  const artworkUrl = episodes.find(e => e.artwork_url)?.artwork_url ?? null
+  const artworkUrl = episodes.find(e => e.artwork_url ?? e.thumbnail_url)?.artwork_url
+    ?? episodes.find(e => e.thumbnail_url)?.thumbnail_url
+    ?? null
 
   const load = useCallback(async () => {
     try {
@@ -79,7 +82,13 @@ export default function PodcastSeriesScreen() {
         for (const ep of gcpEps) gcpMap.set(`${ep.series_title}|||${ep.episode_number}`, ep)
         all = cdnEps.map(cdnEp => {
           const gcpEp = gcpMap.get(`${cdnEp.series_title}|||${cdnEp.episode_number}`)
-          if (gcpEp) return { ...cdnEp, is_accessible: gcpEp.is_accessible, credit_cost: gcpEp.credit_cost ?? cdnEp.min_contribution ?? undefined }
+          if (gcpEp) return {
+            ...cdnEp,
+            is_accessible: gcpEp.is_accessible,
+            credit_cost: gcpEp.credit_cost ?? cdnEp.min_contribution ?? undefined,
+            artwork_url: cdnEp.artwork_url ?? gcpEp.artwork_url ?? gcpEp.thumbnail_url ?? null,
+            thumbnail_url: gcpEp.thumbnail_url ?? null,
+          }
           return cdnEp
         })
       } else {

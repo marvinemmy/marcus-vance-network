@@ -444,7 +444,7 @@ const s = StyleSheet.create({
   skeletonWrap: { flex: 1, gap: 12 },
   scroll: { paddingBottom: 40 },
 
-  // Hero — taller, Marcus fills right side
+  // Hero section
   heroWrap: { height: 280, position: 'relative', overflow: 'hidden' },
   heroGradient: { ...StyleSheet.absoluteFill, backgroundColor: '#0D0C00' },
   heroGlowTR: {
@@ -456,17 +456,6 @@ const s = StyleSheet.create({
     position: 'absolute', bottom: -40, left: -40,
     width: 160, height: 160, borderRadius: 80,
     backgroundColor: 'rgba(196,150,58,0.05)',
-  },
-  // Marcus photo — fills right half, no border, no frame
-  marcusPhoto: {
-    position: 'absolute', right: 0, top: 0, bottom: 0,
-    width: 180,
-  },
-  // Fade left edge of photo so text stays readable
-  photoFade: {
-    position: 'absolute', right: 100, top: 0, bottom: 0,
-    width: 100,
-    backgroundColor: 'transparent',
   },
   heroContent: { position: 'absolute', left: 24, bottom: 32, right: 24 },
   topRightRow: {
