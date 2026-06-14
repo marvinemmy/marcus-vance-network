@@ -10,9 +10,10 @@ type TabConfig = { icon: string; label: string }
 const TAB_CONFIG: Record<string, TabConfig> = {
   index:     { icon: '⌂', label: 'Accueil' },
   courses:   { icon: '▶', label: 'Cours' },
+  community: { icon: '👥', label: 'Communauté' },
+  coaching:  { icon: '🧠', label: 'Coaching' },
   resources: { icon: '📄', label: 'Blog' },
-  podcasts:  { icon: '◉', label: 'Podcasts' },
-  league:    { icon: '⬡', label: 'Ligue' },
+  affiliate: { icon: '🔗', label: 'Affiliation' },
   profile:   { icon: '◯', label: 'Profil' },
 }
 
@@ -72,13 +73,16 @@ export default function TabsLayout() {
       <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
         <Tabs.Screen name="index"     options={{ tabBarIcon: ({ focused }: any) => <TabItem name="index" focused={focused} /> }} />
         <Tabs.Screen name="courses"   options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses" focused={focused} badge={badge} /> }} />
+        <Tabs.Screen name="community" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="community" focused={focused} /> }} />
+        <Tabs.Screen name="coaching"  options={{ tabBarIcon: ({ focused }: any) => <TabItem name="coaching" focused={focused} /> }} />
         <Tabs.Screen name="resources" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="resources" focused={focused} /> }} />
-        <Tabs.Screen name="podcasts"  options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="podcasts" focused={focused} badge={badge} /> }} />
-        <Tabs.Screen name="league"    options={{ tabBarIcon: ({ focused }: any) => <TabItem name="league" focused={focused} /> }} />
+        <Tabs.Screen name="affiliate" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="affiliate" focused={focused} /> }} />
         <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile" focused={focused} /> }} />
         {/* Hidden from tab bar — accessible via navigation */}
         <Tabs.Screen name="ai"        options={{ href: null }} />
         <Tabs.Screen name="search"    options={{ href: null }} />
+        <Tabs.Screen name="podcasts"  options={{ href: null }} />
+        <Tabs.Screen name="league"    options={{ href: null }} />
       </Tabs>
     </NewContentProvider>
   )
