@@ -54,6 +54,7 @@ type Series = {
   episodes: Episode[]
   freeCount: number
   lockedCount: number
+  totalDurationSec: number
   artworkUrl: string | null
   artworkFailed?: boolean
 }
@@ -74,7 +75,8 @@ function groupBySeries(episodes: Episode[]): Series[] {
     const artworkUrl = sorted.find(e => e.artwork_url ?? e.thumbnail_url)?.artwork_url
       ?? sorted.find(e => e.thumbnail_url)?.thumbnail_url
       ?? null
-    seriesList.push({ title, category: eps[0]?.category ?? null, episodes: sorted, freeCount, lockedCount, artworkUrl })
+    const totalDurationSec = sorted.reduce((sum, e) => sum + (e.duration_sec ?? 0), 0)
+    seriesList.push({ title, category: eps[0]?.category ?? null, episodes: sorted, freeCount, lockedCount, totalDurationSec, artworkUrl })
   })
 
   return seriesList.sort((a, b) => a.title.localeCompare(b.title))
@@ -207,7 +209,6 @@ export default function PodcastsScreen() {
   const renderSeries = ({ item }: { item: Series }) => {
     const cat     = item.category ?? ''
     const palette = CAT_COLORS[cat] ?? { color: colors.gold2, bg: 'rgba(196,150,58,0.1)', border: 'rgba(196,150,58,0.3)' }
-    const firstEp = item.episodes[0]
     const isFav   = favorites.has(item.title)
 
     return (
@@ -225,7 +226,7 @@ export default function PodcastsScreen() {
             <Image
               source={{ uri: item.artworkUrl }}
               style={s.artImg}
-              resizeMode="cover"
+              resizeMode="contain"
               onError={() => {
                 setAllSeries(prev => prev.map(s => s.title === item.title ? { ...s, artworkFailed: true } : s))
               }}
@@ -244,7 +245,7 @@ export default function PodcastsScreen() {
           <View style={s.meta}>
             <Text style={s.metaText}>
               {item.episodes.length} ép{item.episodes.length > 1 ? 's' : ''}
-              {firstEp?.duration_sec ? ` · ${fmtDuration(firstEp.duration_sec)}` : ''}
+              {item.totalDurationSec > 0 ? ` · ${fmtDuration(item.totalDurationSec)}` : ''}
             </Text>
             {item.freeCount > 0 && (
               <View style={s.freeChip}>
