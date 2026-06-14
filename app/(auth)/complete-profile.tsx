@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ScrollView, Alert, KeyboardAvoidingView, Platform, ActivityIndicator,
@@ -58,7 +58,7 @@ export default function CompleteProfileScreen() {
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={s.header}>
             <Text style={s.eyebrow}>BIENVENUE</Text>
             <Text style={s.title}>Complétez{'\n'}votre profil</Text>
@@ -136,17 +136,20 @@ function Field({
   label: string; value: string; onChangeText: (v: string) => void
   error?: string; placeholder?: string; keyboardType?: any; autoCapitalize?: any
 }) {
+  const [focused, setFocused] = useState(false)
   return (
     <View style={s.fieldWrap}>
       <Text style={s.label}>{label}{error ? <Text style={s.errorInline}> — {error}</Text> : null}</Text>
       <TextInput
-        style={[s.input, error ? s.inputError : null]}
+        style={[s.input, error ? s.inputError : null, focused && s.inputFocused]}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.dim}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize ?? 'sentences'}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
       />
     </View>
   )
@@ -170,6 +173,7 @@ const s = StyleSheet.create({
     color: colors.fg, fontSize: 15,
   },
   inputError: { borderColor: 'rgba(255,80,80,0.5)' },
+  inputFocused: { borderColor: colors.gold2, backgroundColor: 'rgba(196,150,58,0.06)' },
   countryScroll: { marginTop: 4 },
   countryChip: {
     paddingHorizontal: 16, paddingVertical: 10, borderRadius: 100,

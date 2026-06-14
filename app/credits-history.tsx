@@ -131,6 +131,7 @@ export default function CreditsHistoryScreen() {
           data={entries}
           keyExtractor={item => item.id}
           renderItem={renderItem}
+          showsVerticalScrollIndicator={false}
           ListHeaderComponent={ListHeader}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />

@@ -222,6 +222,7 @@ function from(table: string) {
   let _gte: { col: string; val: any } | null = null
   let _lte: { col: string; val: any } | null = null
   let _mutation: null | { type: 'insert' | 'upsert' | 'update' | 'delete'; payload?: any } = null
+  let _neqFilters: Array<{ col: string; val: any }> = []
 
   // Client-side filtering applied after fetch
   function _applyFilters(rows: any[]): any[] {
@@ -259,6 +260,9 @@ function from(table: string) {
     if (_gt)  r = r.filter(row => row[_gt!.col]  >  _gt!.val)
     if (_gte) r = r.filter(row => row[_gte!.col] >= _gte!.val)
     if (_lte) r = r.filter(row => row[_lte!.col] <= _lte!.val)
+    if (_neqFilters.length > 0) {
+      for (const f of _neqFilters) r = r.filter(row => row[f.col] != f.val)
+    }
     Object.entries(_filters).forEach(([k, v]) => {
       r = r.filter(row => row[k] == v)
     })
@@ -283,7 +287,7 @@ function from(table: string) {
       return builder
     },
     eq(col: string, val: any)     { _filters[col] = val; return builder },
-    neq(col: string, _val: any)   { return builder },
+    neq(col: string, val: any)    { _neqFilters.push({ col, val }); return builder },
     single()                       { _single = true; return builder },
     maybeSingle()                  { _single = true; return builder },
     limit(n: number)               { _limit = n; return builder },
@@ -296,7 +300,7 @@ function from(table: string) {
     gt(col: string, val: any)      { _gt = { col, val }; return builder },
     gte(col: string, val: any)     { _gte = { col, val }; return builder },
     lte(col: string, val: any)     { _lte = { col, val }; return builder },
-    not(_col: string, _op: string, _val: any) { return builder },
+    not(col: string, op: string, val: any) { if (op === 'eq') _neqFilters.push({ col, val }); return builder },
 
     // ── Mutations (lazy — executed on await) ──
     insert(payload: any)  { _mutation = { type: 'insert', payload }; return builder },

@@ -55,6 +55,7 @@ export default function ResourcesScreen() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [activeTag, setActiveTag] = useState<string | null>(null)
 
   const load = useCallback(async (p = 1, cat = activeCat, q = query, append = false) => {
     try {
@@ -94,11 +95,26 @@ export default function ResourcesScreen() {
   }, [loadingMore, hasMore, page, load, activeCat, query])
 
   const allCats = ['all', ...categories.map(c => c.category)]
+  const allTags = [...new Set(items.flatMap(r => r.tags))].slice(0, 24)
+  const filteredItems = activeTag ? items.filter(r => r.tags.includes(activeTag)) : items
+
+  function getDifficulty(item: Resource): { label: string; color: string } | null {
+    const txt = [...(item.tags ?? []), item.category ?? ''].join(' ').toLowerCase()
+    if (txt.includes('débutant') || txt.includes('beginner') || txt.includes('starter'))
+      return { label: 'DÉBUTANT', color: '#4ADE80' }
+    if (txt.includes('avancé') || txt.includes('advanced') || txt.includes('expert'))
+      return { label: 'AVANCÉ', color: colors.error }
+    if (txt.includes('intermédiaire') || txt.includes('intermediate'))
+      return { label: 'INTER.', color: colors.gold2 }
+    return null
+  }
 
   const renderItem = ({ item }: { item: Resource }) => {
     const accent = item.thumbnail_color ?? '#6366F1'
     const bg = item.thumbnail_bg ?? 'rgba(99,102,241,0.08)'
     const icon = guessIcon(item)
+    const difficulty = getDifficulty(item)
+    const visibleTags = item.tags.slice(0, 3)
 
     return (
       <TouchableOpacity
@@ -114,15 +130,32 @@ export default function ResourcesScreen() {
           <Text style={s.iconText}>{icon}</Text>
         </View>
         <View style={s.cardBody}>
-          <Text style={s.cardTitle} numberOfLines={2}>{item.title}</Text>
+          <View style={s.cardTitleRow}>
+            <Text style={[s.cardTitle, { flex: 1 }]} numberOfLines={2}>{item.title}</Text>
+            {difficulty && (
+              <View style={[s.diffBadge, { borderColor: difficulty.color + '50', backgroundColor: difficulty.color + '15' }]}>
+                <Text style={[s.diffText, { color: difficulty.color }]}>{difficulty.label}</Text>
+              </View>
+            )}
+          </View>
           {item.excerpt ? (
             <Text style={s.cardExcerpt} numberOfLines={2}>{item.excerpt}</Text>
           ) : null}
-          {item.category ? (
-            <View style={s.catRow}>
+          <View style={s.tagsRow}>
+            {item.category ? (
               <Text style={[s.catText, { color: accent }]}>{item.category.toUpperCase()}</Text>
-            </View>
-          ) : null}
+            ) : null}
+            {visibleTags.map(tag => (
+              <TouchableOpacity
+                key={tag}
+                style={[s.tagChip, activeTag === tag && s.tagChipActive]}
+                onPress={e => { e.stopPropagation?.(); Haptics.selectionAsync(); setActiveTag(activeTag === tag ? null : tag) }}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              >
+                <Text style={[s.tagChipText, activeTag === tag && s.tagChipTextActive]}>{tag}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
         <Text style={s.arrow}>→</Text>
       </TouchableOpacity>
@@ -182,12 +215,39 @@ export default function ResourcesScreen() {
         </View>
       )}
 
+      {/* Filtre tags */}
+      {allTags.length > 0 && (
+        <View style={s.tagFilterRow}>
+          <FlatList
+            horizontal showsHorizontalScrollIndicator={false}
+            data={activeTag ? [activeTag, ...allTags.filter(t => t !== activeTag)] : allTags}
+            keyExtractor={t => t}
+            contentContainerStyle={{ paddingHorizontal: 20, gap: 6 }}
+            renderItem={({ item: tag }) => (
+              <TouchableOpacity
+                style={[s.tagFilterChip, activeTag === tag && s.tagFilterChipActive]}
+                onPress={() => { Haptics.selectionAsync(); setActiveTag(activeTag === tag ? null : tag) }}
+              >
+                <Text style={[s.tagFilterText, activeTag === tag && s.tagFilterTextActive]}>
+                  {activeTag === tag ? '✕ ' : ''}{tag}
+                </Text>
+              </TouchableOpacity>
+            )}
+          />
+          {activeTag && (
+            <Text style={s.filterCount}>
+              {filteredItems.length} résultat{filteredItems.length > 1 ? 's' : ''}
+            </Text>
+          )}
+        </View>
+      )}
+
       {/* Liste */}
       {loading ? (
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
       ) : (
         <FlatList
-          data={items}
+          data={filteredItems}
           keyExtractor={r => r.id}
           renderItem={renderItem}
           contentContainerStyle={s.list}
@@ -228,16 +288,34 @@ const s = StyleSheet.create({
 
   list: { paddingHorizontal: 20, paddingBottom: 20, gap: 10 },
 
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14, overflow: 'hidden' },
+  // Tag filter bar
+  tagFilterRow: { marginBottom: 4 },
+  tagFilterChip: { paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: colors.border, borderRadius: 100, backgroundColor: 'transparent' },
+  tagFilterChipActive: { borderColor: colors.gold2, backgroundColor: 'rgba(196,150,58,0.12)' },
+  tagFilterText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 0.5, color: colors.dim },
+  tagFilterTextActive: { color: colors.gold2 },
+  filterCount: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, paddingHorizontal: 20, marginTop: 4 },
+
+  card: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14, overflow: 'hidden' },
   cardAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, borderTopLeftRadius: 12, borderBottomLeftRadius: 12 },
   iconBox: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   iconText: { fontSize: 22 },
-  cardBody: { flex: 1, gap: 4 },
+  cardBody: { flex: 1, gap: 5 },
+  cardTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   cardTitle: { fontSize: 14, fontWeight: '700', color: colors.fg, lineHeight: 19 },
   cardExcerpt: { fontSize: 12, color: colors.muted, lineHeight: 17 },
   catRow: { flexDirection: 'row', marginTop: 2 },
   catText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1 },
-  arrow: { fontSize: 14, color: colors.dim, flexShrink: 0 },
+  arrow: { fontSize: 14, color: colors.dim, flexShrink: 0, paddingTop: 2 },
+  // Difficulty
+  diffBadge: { borderWidth: 1, borderRadius: 100, paddingHorizontal: 6, paddingVertical: 2, flexShrink: 0 },
+  diffText: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 0.5 },
+  // Tags on cards
+  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2 },
+  tagChip: { paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: colors.border, borderRadius: 100, backgroundColor: 'transparent' },
+  tagChipActive: { borderColor: colors.gold2, backgroundColor: 'rgba(196,150,58,0.12)' },
+  tagChipText: { fontFamily: 'Courier New', fontSize: 7.5, letterSpacing: 0.3, color: colors.dim },
+  tagChipTextActive: { color: colors.gold2 },
 
   empty: { alignItems: 'center', paddingTop: 60, gap: 12 },
   emptyIcon: { fontSize: 36 },

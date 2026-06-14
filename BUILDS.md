@@ -4,6 +4,7 @@
 
 | Version | ID | APK |
 |---------|-----|-----|
+| v1.3.1 | 6545826 | https://lnsgroup.dev/download/marcus-v1.3.1.apk — descriptions complètes cours WooCommerce visibles sur fiche |
 | v1.3.0 | 21ccef0 | https://lnsgroup.dev/download/marcus-v1.3.0.apk — fix 193 eps podcasts, fond vert série, thumbnails cours |
 | v1.2.0 | f98636a | https://lnsgroup.dev/download/marcus-vance-latest.apk — build local Gradle (arm64, newArch=false, skip lint) |
 | v10 | 1afa3106 | https://expo.dev/accounts/marcus01uk/projects/centurion-mobile/builds/1afa3106-a9fa-402e-9c9b-a5f5b499e5c3 |
@@ -55,6 +56,10 @@ Installe directement sur l'appareil connecté. Idéal pour tester rapidement.
 | v14 | 6ccbc3d6 | Badges nouvelles features, streak, vider le cache |
 | v15 | e1b40ab5 | Star ratings, league leaderboard, badges/XP profile, course filters, blog articles, push notifs |
 | v16 | 79430890 | Podcast waveform+bg, Marcus photos, notification prefs, new-member notif, multilingual push |
+| v34 | 9e14b14c | Audio player fix, tab bar unicode icons + i18n, 46 new i18n keys (7 langs), neq/not fix, Stripe test btn removed, progress reset API, coaching i18n, dead code removed |
+| v35 | (OTA v35) | Fix tab bar overlaps (revert useSafeAreaInsets → SafeAreaView) + full width |
+| v36 | (OTA v36) | Course descriptions lisibles (htmlToMarkdown + paragraphes), objectives/prereqs strip HTML |
+| v37 | (OTA v37) | i18n complet: 26 nouvelles clés (7 langues), community useLang + salons traduits + timeAgo, coaching greeting/fallback/error traduits, courses library/credits/students/gems, podcasts filterAll, profile À propos, course/[slug] alerts |
 
 ## Améliorations par version
 

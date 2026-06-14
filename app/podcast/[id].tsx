@@ -3,6 +3,7 @@ import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView,
   ActivityIndicator, Alert, PanResponder, Dimensions, Image, Animated,
 } from 'react-native'
+import * as SecureStore from 'expo-secure-store'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
@@ -77,19 +78,18 @@ function WaveformOverlay({ isPlaying }: { isPlaying: boolean }) {
 const wv = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    paddingBottom: 14,
     overflow: 'hidden',
   },
   fade: {
-    position: 'absolute', bottom: 0, left: 0, right: 0, height: 90,
-    backgroundColor: 'rgba(10,10,10,0.5)',
-    zIndex: 0,
+    position: 'absolute', bottom: 0, left: 0, right: 0, height: 100,
+    backgroundColor: 'rgba(8,8,8,0.6)',
+    zIndex: 1,
   },
   bars: {
-    flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: BAR_MAX_H,
-    zIndex: 2,
+    position: 'absolute', bottom: 16, left: 0, right: 0,
+    flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center',
+    gap: 4, height: BAR_MAX_H,
+    zIndex: 3,
   },
   bar: { width: 5, borderRadius: 3, backgroundColor: '#FFFFFF' },
 })
@@ -109,6 +109,22 @@ export default function PodcastDetailScreen() {
   const player = useAudioPlayer()
   const { isFavorite, toggle: toggleFav } = useFavorites('podcast')
   const { score: myScore, unlockHint } = useContribution()
+
+  const overlayAnim = useRef(new Animated.Value(0)).current
+  const lastSavedRef = useRef(0)
+  const posKey = `podcast_pos_${id}`
+
+  function showOverlayAnimated() {
+    setShowUnlockOverlay(true)
+    Animated.timing(overlayAnim, { toValue: 1, duration: 350, useNativeDriver: true }).start()
+  }
+
+  function dismissOverlay(andNavigate?: () => void) {
+    Animated.timing(overlayAnim, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => {
+      setShowUnlockOverlay(false)
+      andNavigate?.()
+    })
+  }
 
   const isCurrentTrack = player.track?.id === id
   const isPlaying = isCurrentTrack && player.playing
@@ -135,9 +151,18 @@ export default function PodcastDetailScreen() {
   useEffect(() => {
     if (isPreview && isCurrentTrack && player.positionSec >= PREVIEW_SEC && !showUnlockOverlay) {
       player.pause()
-      setShowUnlockOverlay(true)
+      showOverlayAnimated()
     }
   }, [isPreview, isCurrentTrack, player.positionSec, showUnlockOverlay])
+
+  // Sauvegarde position toutes les ~10s (épisodes complets uniquement)
+  useEffect(() => {
+    if (!isCurrentTrack || isPreview || player.positionSec < 10) return
+    const now = Date.now()
+    if (now - lastSavedRef.current < 10000) return
+    lastSavedRef.current = now
+    SecureStore.setItemAsync(posKey, String(Math.floor(player.positionSec))).catch(() => {})
+  }, [player.positionSec, isCurrentTrack, isPreview, posKey])
 
   const handlePlayPause = useCallback(async () => {
     if (!episode) return
@@ -154,6 +179,14 @@ export default function PodcastDetailScreen() {
         uri: localUri ?? episode.audio_url,
         durationSec: episode.duration_sec ?? undefined,
       })
+      // Restauration du timestamp (épisodes complets uniquement)
+      if (!isPreview) {
+        const saved = await SecureStore.getItemAsync(posKey).catch(() => null)
+        if (saved) {
+          const sec = parseInt(saved, 10)
+          if (sec > 10) setTimeout(() => player.seekTo(sec), 900)
+        }
+      }
       // Auto-cache en background : télécharge silencieusement après lancement du stream
       if (!downloaded && !isPreview && episode.audio_url) {
         downloadAudio(episode.id, episode.audio_url).then(() => setDownloaded(true)).catch(() => {})
@@ -258,6 +291,13 @@ export default function PodcastDetailScreen() {
           </View>
 
           <Text style={s.series}>{episode.series_title?.toUpperCase()}</Text>
+
+          {episode.description ? (
+            <View style={[s.desc, { marginTop: 8, marginBottom: 0 }]}>
+              <Text style={s.descText} numberOfLines={3}>{episode.description}</Text>
+            </View>
+          ) : null}
+
           <Text style={s.title}>{episode.episode_title}</Text>
           <Text style={s.meta}>
             Épisode {episode.episode_number}
@@ -343,18 +383,17 @@ export default function PodcastDetailScreen() {
             )}
           </TouchableOpacity>}
 
-          {episode.description ? (
-            <View style={s.desc}>
-              <Text style={s.descLabel}>À PROPOS</Text>
-              <Text style={s.descText}>{episode.description}</Text>
-            </View>
-          ) : null}
         </ScrollView>
 
-        {/* Overlay de déblocage P2P */}
+        {/* Overlay de déblocage P2P — fade in/out animé */}
         {showUnlockOverlay && (
-          <View style={s.overlay}>
+          <Animated.View style={[s.overlay, { opacity: overlayAnim }]}>
             <View style={s.overlayCard}>
+              {/* Bouton fermer */}
+              <TouchableOpacity style={s.overlayClose} onPress={() => dismissOverlay()} activeOpacity={0.7}>
+                <Text style={s.overlayCloseText}>✕</Text>
+              </TouchableOpacity>
+
               <Text style={s.overlayIcon}>🔒</Text>
               <Text style={s.overlayTitle}>Extrait terminé</Text>
               <Text style={s.overlayBody}>
@@ -377,7 +416,7 @@ export default function PodcastDetailScreen() {
 
               <TouchableOpacity
                 style={s.overlayCtaBtn}
-                onPress={() => { setShowUnlockOverlay(false); router.back(); router.push('/(tabs)/ai' as any) }}
+                onPress={() => dismissOverlay(() => { router.back(); router.push('/(tabs)/ai' as any) })}
                 activeOpacity={0.85}
               >
                 <Text style={s.overlayCtaText}>⚡ Contribuer au réseau</Text>
@@ -385,12 +424,12 @@ export default function PodcastDetailScreen() {
 
               <TouchableOpacity
                 style={s.overlaySecondaryBtn}
-                onPress={() => { setShowUnlockOverlay(false); router.back() }}
+                onPress={() => dismissOverlay(() => router.back())}
               >
                 <Text style={s.overlaySecondaryText}>← Retour aux podcasts</Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </Animated.View>
         )}
       </SafeAreaView>
     </View>
@@ -412,7 +451,7 @@ const s = StyleSheet.create({
   scroll: { paddingHorizontal: 28, paddingBottom: 60, alignItems: 'center' },
   artworkWrap: {
     marginTop: 20, marginBottom: 8,
-    width: SCREEN_W, marginHorizontal: -28,
+    alignSelf: 'stretch', marginHorizontal: -28,
     height: SCREEN_W,
     overflow: 'hidden',
     backgroundColor: colors.bg2,
@@ -461,7 +500,9 @@ const s = StyleSheet.create({
   previewBadgeText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, color: colors.gold2 },
   previewMarker: { position: 'absolute', top: -5, width: 2, height: 14, backgroundColor: colors.gold, borderRadius: 1 },
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,10,10,0.92)', alignItems: 'center', justifyContent: 'center', padding: 24 },
-  overlayCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', borderRadius: 24, padding: 28, width: '100%', alignItems: 'center', gap: 14 },
+  overlayCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', borderRadius: 24, padding: 28, width: '100%', alignItems: 'center', gap: 14, position: 'relative' },
+  overlayClose: { position: 'absolute', top: 14, right: 16, padding: 6, zIndex: 1 },
+  overlayCloseText: { fontSize: 16, color: colors.muted },
   overlayIcon: { fontSize: 40 },
   overlayTitle: { fontSize: 22, fontWeight: '900', color: colors.fg, letterSpacing: -0.5, textAlign: 'center' },
   overlayBody: { fontSize: 14, color: colors.dim, textAlign: 'center', lineHeight: 21 },

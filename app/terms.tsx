@@ -13,7 +13,7 @@ export default function TermsScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView contentContainerStyle={s.scroll}>
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         <Text style={s.logo}>MARCUS VANCE</Text>
         <Text style={s.date}>Dernière mise à jour : 10 juin 2026</Text>
 

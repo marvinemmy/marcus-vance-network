@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { api } from './supabase'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
 import * as SecureStore from 'expo-secure-store'
@@ -136,4 +137,99 @@ export async function getStreak(): Promise<number> {
     const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24))
     return diffDays <= 1 ? parseInt(streakRaw, 10) || 0 : 0
   } catch { return 0 }
+}
+
+// ── TRACKING INSTALL & FUNNEL ─────────────────────────────────────────────────
+
+/**
+ * Appelé une seule fois au premier lancement (vérifié via SecureStore).
+ * Envoie device + géo au backend pour constituer le profil d'install.
+ */
+export async function trackInstall(userId: string): Promise<void> {
+  try {
+    const alreadyTracked = await SecureStore.getItemAsync('mv_install_tracked')
+    if (alreadyTracked) return
+
+    // Géo via IP (même source que trackLocation)
+    let country: string | null = null
+    let city: string | null = null
+    let ip: string | null = null
+    try {
+      const geo = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(5000) })
+      if (geo.ok) {
+        const geoData = await geo.json()
+        country = geoData.country_name ?? null
+        city = geoData.city ?? null
+        ip = geoData.ip ?? null
+      }
+    } catch {}
+
+    await api('/api/analytics/install', {
+      method: 'POST',
+      body: JSON.stringify({
+        device_model:      Device.modelName,
+        device_brand:      Device.brand,
+        device_os:         Device.osName,
+        device_os_version: Device.osVersion,
+        device_memory_mb:  Device.totalMemory
+          ? Math.round(Device.totalMemory / (1024 * 1024))
+          : null,
+        app_version: Constants.expoConfig?.version ?? '1.0.0',
+        country,
+        city,
+        ip,
+      }),
+    })
+
+    await SecureStore.setItemAsync('mv_install_tracked', '1')
+  } catch {}
+}
+
+/**
+ * Event funnel générique — vue offre, clic bouton, etc.
+ * event: 'unlimited_view' | 'unlimited_tap_buy' | 'gems_view' | 'gems_tap_buy' | string
+ */
+export async function trackFunnelEvent(
+  userId: string,
+  event: string,
+  properties: Record<string, unknown> = {}
+): Promise<void> {
+  try {
+    await api('/api/analytics/event', {
+      method: 'POST',
+      body: JSON.stringify({ event, properties }),
+    })
+  } catch {}
+}
+
+/**
+ * Appelé quand l'utilisateur voit la page/modal d'offre unlimited.
+ */
+export async function trackUnlimitedView(userId: string): Promise<void> {
+  await trackFunnelEvent(userId, 'unlimited_view')
+}
+
+/**
+ * Appelé après confirmation de paiement réussi (Stripe confirm OK).
+ * Envoie un snapshot device pour le profil acheteur.
+ */
+export async function trackPurchaseComplete(
+  userId: string,
+  productType: string,
+  priceUsd: number
+): Promise<void> {
+  try {
+    await api('/api/analytics/purchase', {
+      method: 'POST',
+      body: JSON.stringify({
+        product_type:     productType,
+        price_usd:        priceUsd,
+        device_model:     Device.modelName,
+        device_brand:     Device.brand,
+        device_memory_mb: Device.totalMemory
+          ? Math.round(Device.totalMemory / (1024 * 1024))
+          : null,
+      }),
+    })
+  } catch {}
 }

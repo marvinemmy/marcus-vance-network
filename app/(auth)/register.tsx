@@ -106,6 +106,7 @@ export default function RegisterScreen() {
   const [errors,    setErrors]    = useState<Errors>({})
   const [codeModal, setCodeModal] = useState(false)
   const [langModal, setLangModal] = useState(false)
+  const [focusedField, setFocusedField] = useState<string | null>(null)
 
   const lastNameRef  = useRef<TextInput>(null)
   const emailRef     = useRef<TextInput>(null)
@@ -220,7 +221,7 @@ export default function RegisterScreen() {
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.root}>
-      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Text style={s.logo}>MARCUS VANCE</Text>
         <Text style={s.title}>Créer un compte</Text>
 
@@ -242,7 +243,7 @@ export default function RegisterScreen() {
         <View style={s.row}>
           <View style={s.half}>
             <TextInput
-              style={[s.input, errors.firstName ? s.inputErr : undefined]}
+              style={[s.input, errors.firstName ? s.inputErr : undefined, focusedField === 'firstName' && s.inputFocused]}
               placeholder="Prénom *"
               placeholderTextColor={colors.dim}
               value={firstName}
@@ -250,13 +251,15 @@ export default function RegisterScreen() {
               autoCapitalize="words"
               returnKeyType="next"
               onSubmitEditing={() => lastNameRef.current?.focus()}
+              onFocus={() => setFocusedField('firstName')}
+              onBlur={() => setFocusedField(null)}
             />
             {errors.firstName ? <Text style={s.errTxt}>{errors.firstName}</Text> : null}
           </View>
           <View style={s.half}>
             <TextInput
               ref={lastNameRef}
-              style={[s.input, errors.lastName ? s.inputErr : undefined]}
+              style={[s.input, errors.lastName ? s.inputErr : undefined, focusedField === 'lastName' && s.inputFocused]}
               placeholder="Nom *"
               placeholderTextColor={colors.dim}
               value={lastName}
@@ -264,6 +267,8 @@ export default function RegisterScreen() {
               autoCapitalize="words"
               returnKeyType="next"
               onSubmitEditing={() => emailRef.current?.focus()}
+              onFocus={() => setFocusedField('lastName')}
+              onBlur={() => setFocusedField(null)}
             />
             {errors.lastName ? <Text style={s.errTxt}>{errors.lastName}</Text> : null}
           </View>
@@ -273,7 +278,7 @@ export default function RegisterScreen() {
         <View style={s.field}>
           <TextInput
             ref={emailRef}
-            style={[s.input, errors.email ? s.inputErr : undefined]}
+            style={[s.input, errors.email ? s.inputErr : undefined, focusedField === 'email' && s.inputFocused]}
             placeholder="Email *"
             placeholderTextColor={colors.dim}
             value={email}
@@ -283,6 +288,8 @@ export default function RegisterScreen() {
             autoComplete="email"
             returnKeyType="next"
             onSubmitEditing={() => passwordRef.current?.focus()}
+            onFocus={() => setFocusedField('email')}
+            onBlur={() => setFocusedField(null)}
           />
           {errors.email ? <Text style={s.errTxt}>{errors.email}</Text> : null}
         </View>
@@ -292,7 +299,7 @@ export default function RegisterScreen() {
           <View style={s.pwWrap}>
             <TextInput
               ref={passwordRef}
-              style={[s.input, s.pwInput, errors.password ? s.inputErr : undefined]}
+              style={[s.input, s.pwInput, errors.password ? s.inputErr : undefined, focusedField === 'password' && s.inputFocused]}
               placeholder="Mot de passe (8+ car.) *"
               placeholderTextColor={colors.dim}
               value={password}
@@ -301,6 +308,8 @@ export default function RegisterScreen() {
               autoCapitalize="none"
               returnKeyType="next"
               onSubmitEditing={() => phoneRef.current?.focus()}
+              onFocus={() => setFocusedField('password')}
+              onBlur={() => setFocusedField(null)}
             />
             <TouchableOpacity style={s.eyeBtn} onPress={() => setShowPw(v => !v)}>
               <Text style={s.eyeIcon}>{showPw ? '🙈' : '👁'}</Text>
@@ -332,7 +341,7 @@ export default function RegisterScreen() {
             </TouchableOpacity>
             <TextInput
               ref={phoneRef}
-              style={[s.input, s.phoneInput, errors.phone ? s.inputErr : undefined]}
+              style={[s.input, s.phoneInput, errors.phone ? s.inputErr : undefined, focusedField === 'phone' && s.inputFocused]}
               placeholder="Téléphone *"
               placeholderTextColor={colors.dim}
               value={phone}
@@ -340,6 +349,8 @@ export default function RegisterScreen() {
               keyboardType="phone-pad"
               returnKeyType="next"
               onSubmitEditing={() => countryRef.current?.focus()}
+              onFocus={() => setFocusedField('phone')}
+              onBlur={() => setFocusedField(null)}
             />
           </View>
           {errors.phone ? <Text style={s.errTxt}>{errors.phone}</Text> : null}
@@ -349,7 +360,7 @@ export default function RegisterScreen() {
         <View style={s.field}>
           <TextInput
             ref={countryRef}
-            style={[s.input, errors.country ? s.inputErr : undefined]}
+            style={[s.input, errors.country ? s.inputErr : undefined, focusedField === 'country' && s.inputFocused]}
             placeholder="Pays *"
             placeholderTextColor={colors.dim}
             value={country}
@@ -357,6 +368,8 @@ export default function RegisterScreen() {
             autoCapitalize="words"
             returnKeyType="next"
             onSubmitEditing={() => cityRef.current?.focus()}
+            onFocus={() => setFocusedField('country')}
+            onBlur={() => setFocusedField(null)}
           />
           {errors.country ? <Text style={s.errTxt}>{errors.country}</Text> : null}
         </View>
@@ -366,7 +379,7 @@ export default function RegisterScreen() {
           <View style={s.half}>
             <TextInput
               ref={cityRef}
-              style={[s.input, errors.city ? s.inputErr : undefined]}
+              style={[s.input, errors.city ? s.inputErr : undefined, focusedField === 'city' && s.inputFocused]}
               placeholder="Ville *"
               placeholderTextColor={colors.dim}
               value={city}
@@ -374,13 +387,15 @@ export default function RegisterScreen() {
               autoCapitalize="words"
               returnKeyType="next"
               onSubmitEditing={() => postcodeRef.current?.focus()}
+              onFocus={() => setFocusedField('city')}
+              onBlur={() => setFocusedField(null)}
             />
             {errors.city ? <Text style={s.errTxt}>{errors.city}</Text> : null}
           </View>
           <View style={s.half}>
             <TextInput
               ref={postcodeRef}
-              style={[s.input, errors.postcode ? s.inputErr : undefined]}
+              style={[s.input, errors.postcode ? s.inputErr : undefined, focusedField === 'postcode' && s.inputFocused]}
               placeholder="Code postal *"
               placeholderTextColor={colors.dim}
               value={postcode}
@@ -388,6 +403,8 @@ export default function RegisterScreen() {
               keyboardType="default"
               returnKeyType="next"
               onSubmitEditing={() => addressRef.current?.focus()}
+              onFocus={() => setFocusedField('postcode')}
+              onBlur={() => setFocusedField(null)}
             />
             {errors.postcode ? <Text style={s.errTxt}>{errors.postcode}</Text> : null}
           </View>
@@ -397,7 +414,7 @@ export default function RegisterScreen() {
         <View style={s.field}>
           <TextInput
             ref={addressRef}
-            style={[s.input, s.textarea, errors.address ? s.inputErr : undefined]}
+            style={[s.input, s.textarea, errors.address ? s.inputErr : undefined, focusedField === 'address' && s.inputFocused]}
             placeholder="Adresse complète *"
             placeholderTextColor={colors.dim}
             value={address}
@@ -405,6 +422,8 @@ export default function RegisterScreen() {
             multiline
             numberOfLines={2}
             textAlignVertical="top"
+            onFocus={() => setFocusedField('address')}
+            onBlur={() => setFocusedField(null)}
           />
           {errors.address ? <Text style={s.errTxt}>{errors.address}</Text> : null}
         </View>
@@ -514,7 +533,8 @@ const s = StyleSheet.create({
   field:        { gap: 3 },
   input:        { borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 13, color: colors.fg, fontSize: 14, backgroundColor: colors.bg1 },
   inputErr:     { borderColor: 'rgba(255,80,80,0.5)' },
-  errTxt:       { fontSize: 10, color: '#FF8080', fontFamily: 'Courier New' },
+  inputFocused: { borderColor: colors.gold2, backgroundColor: 'rgba(196,150,58,0.06)' },
+  errTxt:       { fontSize: 10, color: colors.error, fontFamily: 'Courier New' },
   textarea:     { height: 66, textAlignVertical: 'top', paddingTop: 11 },
   picker:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pickerVal:    { color: colors.fg, fontSize: 14 },

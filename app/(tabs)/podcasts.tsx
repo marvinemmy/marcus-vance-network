@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import {
-  View, Text, FlatList, TouchableOpacity, StyleSheet,
+  View, Text, FlatList, TouchableOpacity, StyleSheet, Animated,
   RefreshControl, Image, ImageErrorEventData, NativeSyntheticEvent,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -101,6 +101,12 @@ export default function PodcastsScreen() {
   const [fetchError, setFetchError] = useState(false)
   const [credits, setCredits]   = useState<number | null>(null)
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
+  const favScales = useRef<Record<string, Animated.Value>>({})
+
+  function getFavScale(key: string): Animated.Value {
+    if (!favScales.current[key]) favScales.current[key] = new Animated.Value(1)
+    return favScales.current[key]
+  }
 
   const loadCredits = useCallback(async () => {
     try { const r = await creditsApi.getBalance(); setCredits(r.balance) } catch {}
@@ -118,6 +124,11 @@ export default function PodcastsScreen() {
 
   const toggleFavorite = useCallback(async (seriesTitle: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    const scale = getFavScale(seriesTitle)
+    Animated.sequence([
+      Animated.timing(scale, { toValue: 1.4, duration: 120, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: true, tension: 200, friction: 6 }),
+    ]).start()
     setFavorites(prev => {
       const next = new Set(prev)
       if (next.has(seriesTitle)) next.delete(seriesTitle)
@@ -265,9 +276,12 @@ export default function PodcastsScreen() {
           <TouchableOpacity
             style={s.favBtn}
             onPress={e => { e.stopPropagation(); toggleFavorite(item.title) }}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            activeOpacity={0.7}
           >
-            <Text style={[s.favIcon, isFav && s.favIconActive]}>{isFav ? '♥' : '♡'}</Text>
+            <Animated.Text style={[s.favIcon, isFav && s.favIconActive, { transform: [{ scale: getFavScale(item.title) }] }]}>
+              {isFav ? '♥' : '♡'}
+            </Animated.Text>
           </TouchableOpacity>
           <Text style={s.arrow}>→</Text>
         </View>
@@ -310,7 +324,7 @@ export default function PodcastsScreen() {
               onPress={() => { Haptics.selectionAsync(); setActiveCat(c.key) }}
             >
               <Text style={[s.filterText, isActive && s.filterTextActive]}>
-                {c.label}
+                {c.key === 'all' ? t.filterAll : c.label}
               </Text>
               <View style={[s.filterCount, isActive && s.filterCountActive]}>
                 <Text style={[s.filterCountText, isActive && s.filterCountTextActive]}>{count}</Text>
@@ -341,6 +355,7 @@ export default function PodcastsScreen() {
           data={displayed}
           keyExtractor={item => item.title}
           contentContainerStyle={s.list}
+          showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
           renderItem={renderSeries}
           ListHeaderComponent={favoriteSeries.length > 0 ? (

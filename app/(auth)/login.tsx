@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import {
-  View, Text, TextInput, TouchableOpacity,
+  View, Text, TextInput, TouchableOpacity, ActivityIndicator,
   StyleSheet, KeyboardAvoidingView, Platform, Alert, TextInput as TI, Modal, FlatList,
 } from 'react-native'
 import { router } from 'expo-router'
@@ -20,6 +20,8 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [showLangPicker, setShowLangPicker] = useState(false)
+  const [emailFocused, setEmailFocused] = useState(false)
+  const [passwordFocused, setPasswordFocused] = useState(false)
   const passwordRef = useRef<TI>(null)
   const { lang, setLang } = useLang()
 
@@ -58,7 +60,7 @@ export default function LoginScreen() {
         <Text style={s.title}>Connexion</Text>
 
         <TextInput
-          style={s.input}
+          style={[s.input, emailFocused && s.inputFocused]}
           placeholder="Email"
           placeholderTextColor={colors.dim}
           value={email}
@@ -67,6 +69,8 @@ export default function LoginScreen() {
           keyboardType="email-address"
           autoComplete="email"
           returnKeyType="next"
+          onFocus={() => setEmailFocused(true)}
+          onBlur={() => setEmailFocused(false)}
           onSubmitEditing={() => passwordRef.current?.focus()}
           blurOnSubmit={false}
         />
@@ -74,7 +78,7 @@ export default function LoginScreen() {
         <View style={s.passwordWrap}>
           <TextInput
             ref={passwordRef}
-            style={[s.input, s.passwordInput]}
+            style={[s.input, s.passwordInput, passwordFocused && s.inputFocused]}
             placeholder="Mot de passe"
             placeholderTextColor={colors.dim}
             value={password}
@@ -82,6 +86,8 @@ export default function LoginScreen() {
             secureTextEntry={!showPassword}
             autoComplete="password"
             returnKeyType="done"
+            onFocus={() => setPasswordFocused(true)}
+            onBlur={() => setPasswordFocused(false)}
             onSubmitEditing={handleLogin}
           />
           <TouchableOpacity
@@ -97,8 +103,11 @@ export default function LoginScreen() {
           <Text style={s.forgotText}>Mot de passe oublié ?</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={[s.btn, loading && s.btnOff]} onPress={handleLogin} disabled={loading}>
-          <Text style={s.btnText}>{loading ? 'Connexion…' : 'Se connecter →'}</Text>
+        <TouchableOpacity style={[s.btn, loading && s.btnOff]} onPress={handleLogin} disabled={loading} activeOpacity={0.8}>
+          {loading
+            ? <ActivityIndicator color="#0A0A0A" size="small" />
+            : <Text style={s.btnText}>Se connecter →</Text>
+          }
         </TouchableOpacity>
 
         <View style={s.divider}>
@@ -159,7 +168,8 @@ const s = StyleSheet.create({
   langChevron: { fontSize: 10, color: colors.dim },
   logo: { fontFamily: 'Courier New', fontSize: 11, letterSpacing: 4, color: colors.gold2, marginBottom: 4 },
   title: { fontSize: 36, fontWeight: '900', color: colors.fg, letterSpacing: -1, marginBottom: 10 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 15, color: colors.fg, fontSize: 15, backgroundColor: colors.bg1 },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 15, color: colors.fg, fontSize: 15, backgroundColor: colors.bg1, minHeight: 52 },
+  inputFocused: { borderColor: colors.gold2, backgroundColor: 'rgba(196,150,58,0.06)' },
   passwordWrap: { position: 'relative' },
   passwordInput: { paddingRight: 50 },
   eyeBtn: { position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' },

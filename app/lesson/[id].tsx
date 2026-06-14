@@ -11,6 +11,7 @@ import { colors } from '../../lib/theme'
 import { useLang } from '../../lib/LanguageContext'
 import EmptyState from '../../components/EmptyState'
 import StarRating from '../../components/StarRating'
+import { htmlToMarkdown } from '../../lib/html'
 
 type Lesson = {
   id: string
@@ -134,6 +135,8 @@ export default function LessonScreen() {
   const [results, setResults] = useState<QuizResult[]>([])
   const [quizScore, setQuizScore] = useState<number>(0)
   const [submitting, setSubmitting] = useState(false)
+  const [attemptCount, setAttemptCount] = useState(0)
+  const [showHints, setShowHints] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
   // Rating state
   const [lessonRating, setLessonRating] = useState<number>(0)
@@ -226,7 +229,7 @@ export default function LessonScreen() {
       try { await api('/api/progress', { method: 'POST', body: JSON.stringify({ lesson_id: lesson.id }) }) } catch {}
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
-      // Server doesn't expose a delete-progress endpoint — just update UI
+      try { await api('/api/progress/delete', { method: 'POST', body: JSON.stringify({ lesson_id: lesson.id }) }) } catch {}
     }
   }
 
@@ -262,6 +265,9 @@ export default function LessonScreen() {
     setSelected({})
     setResults([])
     setQuizPhase('answering')
+    const next = attemptCount + 1
+    setAttemptCount(next)
+    if (next >= 2) setShowHints(true)
   }
 
   async function submitLessonRating(rating: number) {
@@ -299,9 +305,12 @@ export default function LessonScreen() {
     )
   }
 
-  const blocks = lesson.content ? parseMarkdown(lesson.content) : []
+  const rawContent = lesson.content ?? ''
+  const isHtml = /<[a-z][\s\S]*>/i.test(rawContent)
+  const normalizedContent = isHtml ? htmlToMarkdown(rawContent) : rawContent
+  const blocks = normalizedContent ? parseMarkdown(normalizedContent) : []
   const hasVideo = blocks.some(b => b.type === 'video')
-  const readTime = lesson.content ? estimateReadTime(lesson.content) : 0
+  const readTime = normalizedContent ? estimateReadTime(normalizedContent) : 0
   const hasQuizzes = quizzes.length > 0
   const quizBlocked = hasQuizzes && quizPhase !== 'passed'
   const allAnswered = quizzes.every(q => selected[q.id] !== undefined)
@@ -454,6 +463,14 @@ export default function LessonScreen() {
                         )
                       })}
                     </View>
+                    {showHints && quiz.explanation ? (
+                      <View style={s.hintBox}>
+                        <Text style={s.hintLabel}>💡 INDICE ({attemptCount + 1}e tentative)</Text>
+                        <Text style={s.hintText}>{quiz.explanation.slice(0, 80)}…</Text>
+                      </View>
+                    ) : showHints && (
+                      <Text style={s.hintLabel}>💡 Relisez la leçon pour trouver la réponse.</Text>
+                    )}
                   </View>
                 ))}
                 <TouchableOpacity
@@ -659,6 +676,9 @@ const s = StyleSheet.create({
   explanationBox: { backgroundColor: 'rgba(196,150,58,0.06)', borderRadius: 8, padding: 10, gap: 3 },
   explanationLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, color: colors.gold2 },
   explanationText: { fontSize: 13, color: colors.muted, lineHeight: 19 },
+  hintBox: { backgroundColor: 'rgba(250,204,21,0.06)', borderRadius: 8, padding: 10, gap: 3, borderWidth: 1, borderColor: 'rgba(250,204,21,0.2)' },
+  hintLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, color: '#FACC15' },
+  hintText: { fontSize: 12, color: colors.muted, lineHeight: 18, fontStyle: 'italic' },
 
   retryBtn: { borderWidth: 1, borderColor: colors.gold, borderRadius: 100, paddingVertical: 14, alignItems: 'center' },
   retryBtnText: { color: colors.gold2, fontWeight: '700', fontSize: 14 },

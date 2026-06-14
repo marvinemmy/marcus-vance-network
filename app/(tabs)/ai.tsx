@@ -280,6 +280,7 @@ export default function AIScreen() {
           data={messages}
           keyExtractor={m => m.id}
           contentContainerStyle={s.list}
+          showsVerticalScrollIndicator={false}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
           renderItem={renderMessage}
           ListFooterComponent={loading ? (

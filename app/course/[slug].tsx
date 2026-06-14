@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback } from 'react'
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, Alert, TextInput } from 'react-native'
+import { useEffect, useState, useCallback, useRef } from 'react'
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl, Alert, TextInput, Animated, Share } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
@@ -7,6 +7,7 @@ import { supabase, api } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
 import { useLang } from '../../lib/LanguageContext'
 import StarRating from '../../components/StarRating'
+import { stripHtml, htmlToMarkdown } from '../../lib/html'
 
 type Lesson = {
   id: string
@@ -54,6 +55,28 @@ export default function CourseDetailScreen() {
   const [reviewText, setReviewText] = useState('')
   const [reviewSubmitted, setReviewSubmitted] = useState(false)
   const [submittingReview, setSubmittingReview] = useState(false)
+  const [prevPct, setPrevPct] = useState(0)
+  const [showConfetti, setShowConfetti] = useState(false)
+  const progressAnim = useRef(new Animated.Value(0)).current
+  const sectionAnims = useRef<Record<string, Animated.Value>>({})
+  const chevronAnims = useRef<Record<string, Animated.Value>>({})
+  const confettiParticles = useRef(
+    Array.from({ length: 20 }, () => ({
+      x: new Animated.Value(0),
+      y: new Animated.Value(0),
+      opacity: new Animated.Value(0),
+      scale: new Animated.Value(0),
+    }))
+  ).current
+
+  function getSectionAnim(id: string): Animated.Value {
+    if (!sectionAnims.current[id]) sectionAnims.current[id] = new Animated.Value(0)
+    return sectionAnims.current[id]
+  }
+  function getChevronAnim(id: string): Animated.Value {
+    if (!chevronAnims.current[id]) chevronAnims.current[id] = new Animated.Value(0)
+    return chevronAnims.current[id]
+  }
 
   const load = useCallback(async () => {
     const [courseData, { data: { user } }] = await Promise.all([
@@ -86,6 +109,37 @@ export default function CourseDetailScreen() {
 
   useEffect(() => { load().finally(() => setLoading(false)) }, [load])
 
+  // Animate progress bar whenever progressPct changes
+  useEffect(() => {
+    if (loading) return
+    const totalLessons = course?.course_sections.reduce((n, sec) => n + sec.lessons.length, 0) ?? 0
+    const completedLessons = Object.keys(progress).length
+    const pct = totalLessons > 0 ? Math.min(100, Math.round((completedLessons / totalLessons) * 100)) : 0
+    Animated.timing(progressAnim, { toValue: pct / 100, duration: 400, useNativeDriver: false }).start()
+    if (pct === 100 && prevPct < 100) {
+      setShowConfetti(true)
+      // Burst confetti particles
+      confettiParticles.forEach((p, i) => {
+        const angle = (i / confettiParticles.length) * Math.PI * 2
+        const dist = 80 + Math.random() * 80
+        Animated.sequence([
+          Animated.delay(i * 30),
+          Animated.parallel([
+            Animated.timing(p.opacity, { toValue: 1, duration: 100, useNativeDriver: true }),
+            Animated.timing(p.scale, { toValue: 1, duration: 150, useNativeDriver: true }),
+            Animated.timing(p.x, { toValue: Math.cos(angle) * dist, duration: 600, useNativeDriver: true }),
+            Animated.timing(p.y, { toValue: Math.sin(angle) * dist - 40, duration: 600, useNativeDriver: true }),
+          ]),
+          Animated.timing(p.opacity, { toValue: 0, duration: 400, useNativeDriver: true }),
+        ]).start(() => {
+          p.x.setValue(0); p.y.setValue(0); p.scale.setValue(0)
+        })
+      })
+      setTimeout(() => setShowConfetti(false), 1500)
+    }
+    setPrevPct(pct)
+  }, [progress, course, loading])
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     await load()
@@ -112,6 +166,13 @@ export default function CourseDetailScreen() {
 
   function toggleSection(id: string) {
     Haptics.selectionAsync()
+    const isOpen = expandedSections.has(id)
+    const sectionAnim = getSectionAnim(id)
+    const chevronAnim = getChevronAnim(id)
+    Animated.parallel([
+      Animated.timing(sectionAnim, { toValue: isOpen ? 0 : 1, duration: 220, useNativeDriver: false }),
+      Animated.timing(chevronAnim, { toValue: isOpen ? 0 : 1, duration: 200, useNativeDriver: true }),
+    ]).start()
     setExpandedSections(prev => {
       const n = new Set(prev)
       n.has(id) ? n.delete(id) : n.add(id)
@@ -135,14 +196,15 @@ export default function CourseDetailScreen() {
     const totalDone = Object.keys(progress).length
     if (totalDone === 0) return
     Alert.alert(
-      'Réinitialiser la progression',
+      t.confirmResetTitle,
       `Supprimer les ${totalDone} leçon${totalDone > 1 ? 's' : ''} complétée${totalDone > 1 ? 's' : ''} de ce cours ?`,
       [
-        { text: 'Annuler', style: 'cancel' },
+        { text: t.cancel, style: 'cancel' },
         {
-          text: 'Réinitialiser', style: 'destructive',
+          text: t.resetProgress, style: 'destructive',
           onPress: async () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+            try { await api('/api/progress/delete-batch', { method: 'POST', body: JSON.stringify({ lesson_ids: Object.keys(progress) }) }) } catch {}
             setProgress({})
           },
         },
@@ -226,8 +288,6 @@ export default function CourseDetailScreen() {
   const totalLessons = course.course_sections.reduce((n, sec) => n + sec.lessons.length, 0)
   const completedLessons = Object.keys(progress).length
   const progressPct = totalLessons > 0 ? Math.min(100, Math.round((completedLessons / totalLessons) * 100)) : 0
-  const totalMinutes = 0
-  const remainingMinutes = 0
   const allExpanded = expandedSections.size === course.course_sections.length
   const nextLesson = getNextLesson()
 
@@ -266,16 +326,24 @@ export default function CourseDetailScreen() {
             ) : null}
           </View>
           <Text style={s.title}>{course.title}</Text>
-          {course.excerpt ? <Text style={s.excerpt}>{course.excerpt}</Text> : null}
+          {course.excerpt ? <Text style={s.excerpt}>{stripHtml(course.excerpt)}</Text> : null}
 
           {/* Description complète (contenu de la première leçon) */}
           {(() => {
             const firstContent = course.course_sections?.[0]?.lessons?.[0]?.content
-            if (!firstContent || firstContent.trim() === (course.excerpt ?? '').trim()) return null
+            if (!firstContent) return null
+            const mdText = htmlToMarkdown(firstContent).trim()
+            const shortExcerpt = stripHtml(course.excerpt).trim().slice(0, 80)
+            if (!mdText || mdText.slice(0, 80) === shortExcerpt) return null
+            const paras = mdText.split(/\n{2,}/).map(p => p.trim()).filter(Boolean)
             return (
               <View style={s.descBlock}>
-                <Text style={s.descBlockTitle}>DESCRIPTION</Text>
-                <Text style={s.descBlockText}>{firstContent}</Text>
+                <Text style={s.descBlockTitle}>{t.descriptionLabel}</Text>
+                {paras.map((para, i) => (
+                  <Text key={i} style={[s.descBlockText, i > 0 && { marginTop: 8 }]}>
+                    {para.replace(/^#{1,6}\s+/, '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/_(.*?)_/g, '$1')}
+                  </Text>
+                ))}
               </View>
             )
           })()}
@@ -283,11 +351,11 @@ export default function CourseDetailScreen() {
           {/* Objectifs d'apprentissage */}
           {course.learning_objectives ? (
             <View style={s.infoBlock}>
-              <Text style={s.infoBlockTitle}>CE QUE VOUS APPRENDREZ</Text>
-              {course.learning_objectives.split('\n').filter(Boolean).map((obj, i) => (
+              <Text style={s.infoBlockTitle}>{t.learningObjectivesLabel}</Text>
+              {stripHtml(course.learning_objectives).split('\n').filter(Boolean).map((obj, i) => (
                 <View key={i} style={s.infoBlockRow}>
                   <Text style={s.infoBlockDot}>✓</Text>
-                  <Text style={s.infoBlockText}>{obj.replace(/^[-•*]\s*/, '')}</Text>
+                  <Text style={s.infoBlockText}>{obj.replace(/^[-•*✓→]\s*/, '').trim()}</Text>
                 </View>
               ))}
             </View>
@@ -296,35 +364,49 @@ export default function CourseDetailScreen() {
           {/* Prérequis */}
           {course.prerequisites ? (
             <View style={s.infoBlock}>
-              <Text style={s.infoBlockTitle}>PRÉREQUIS</Text>
-              {course.prerequisites.split('\n').filter(Boolean).map((req, i) => (
+              <Text style={s.infoBlockTitle}>{t.prerequisitesLabel}</Text>
+              {stripHtml(course.prerequisites).split('\n').filter(Boolean).map((req, i) => (
                 <View key={i} style={s.infoBlockRow}>
                   <Text style={s.infoBlockDot}>→</Text>
-                  <Text style={s.infoBlockText}>{req.replace(/^[-•*]\s*/, '')}</Text>
+                  <Text style={s.infoBlockText}>{req.replace(/^[-•*✓→]\s*/, '').trim()}</Text>
                 </View>
               ))}
             </View>
           ) : null}
 
-          {/* Progress bar */}
+          {/* Progress bar animée */}
           <View style={s.progressWrap}>
             <View style={s.progressTrack}>
-              <View style={[s.progressFill, { width: `${progressPct}%` as any }]} />
+              <Animated.View style={[s.progressFill, {
+                width: progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] })
+              }]} />
             </View>
             <Text style={s.progressLabel}>{progressPct}%</Text>
           </View>
 
+          {/* Confetti burst sur complétion */}
+          {showConfetti && (
+            <View style={s.confettiWrap} pointerEvents="none">
+              {confettiParticles.map((p, i) => (
+                <Animated.Text
+                  key={i}
+                  style={[s.confettiDot, {
+                    color: ['#C4963A','#E0B86A','#4ADE80','#60A5FA','#F472B6','#FB923C'][i % 6],
+                    opacity: p.opacity,
+                    transform: [{ translateX: p.x }, { translateY: p.y }, { scale: p.scale }],
+                  }]}
+                >
+                  {['★','✦','◆','●','✿','▲'][i % 6]}
+                </Animated.Text>
+              ))}
+            </View>
+          )}
+
           {/* Stats row */}
           <View style={s.statsRow}>
-            <Stat label="LEÇONS" value={`${completedLessons}/${totalLessons}`} />
+            <Stat label={t.lessonsLabel} value={`${completedLessons}/${totalLessons}`} />
             <View style={s.statDiv} />
-            <Stat label="SECTIONS" value={`${course.course_sections.length}`} />
-            {totalMinutes > 0 && (
-              <>
-                <View style={s.statDiv} />
-                <Stat label="RESTANT" value={remainingMinutes > 0 ? `${remainingMinutes} min` : '—'} />
-              </>
-            )}
+            <Stat label={t.sectionsLabel} value={`${course.course_sections.length}`} />
           </View>
 
           {/* Continue CTA */}
@@ -332,7 +414,7 @@ export default function CourseDetailScreen() {
             <TouchableOpacity style={s.continueBtn} onPress={handleContinue} activeOpacity={0.8}>
               <View style={s.continueDot} />
               <View style={s.continueMid}>
-                <Text style={s.continueCta}>CONTINUER</Text>
+                <Text style={s.continueCta}>{t.continueBtn}</Text>
                 <Text style={s.continueTitle} numberOfLines={1}>{nextLesson.lesson.title}</Text>
               </View>
               <Text style={s.continueArrow}>→</Text>
@@ -340,12 +422,12 @@ export default function CourseDetailScreen() {
           ) : progressPct >= 100 ? (
             <View style={s.completeBanner}>
               <Text style={s.completeIcon}>🏆</Text>
-              <Text style={s.completeTitle}>Cours terminé !</Text>
-              <Text style={s.completeSub}>Félicitations — {completedLessons} leçons validées.</Text>
+              <Text style={s.completeTitle}>{t.courseCompleted}</Text>
+              <Text style={s.completeSub}>Félicitations — {completedLessons} {t.courseCompletedSub}</Text>
 
               {/* Note 5 étoiles */}
               <View style={s.ratingWrap}>
-                <Text style={s.ratingLabel}>NOTER CE COURS</Text>
+                <Text style={s.ratingLabel}>{t.rateCourseLabel}</Text>
                 {ratingSubmitted ? (
                   <Text style={s.ratingThanks}>{t.ratingThanks}</Text>
                 ) : (
@@ -353,16 +435,30 @@ export default function CourseDetailScreen() {
                 )}
               </View>
 
+              {/* Share réussite */}
+              <TouchableOpacity
+                style={s.shareBtn}
+                onPress={async () => {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+                  await Share.share({
+                    message: `🎓 Je viens de terminer "${course?.title}" sur Marcus Vance Network — ${completedLessons} leçons complétées ! 🏆\n\nRejoingnez la plateforme → marcusvance.com`,
+                  })
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={s.shareBtnText}>🔗 Partager ma réussite</Text>
+              </TouchableOpacity>
+
               {/* Avis texte */}
               <View style={s.reviewWrap}>
-                <Text style={s.ratingLabel}>VOTRE AVIS (OPTIONNEL)</Text>
+                <Text style={s.ratingLabel}>{t.courseReviewLabel}</Text>
                 {reviewSubmitted ? (
                   <Text style={s.ratingThanks}>Merci pour votre retour !</Text>
                 ) : (
                   <>
                     <TextInput
                       style={s.reviewInput}
-                      placeholder="Ce que vous avez aimé, ce qui pourrait être amélioré…"
+                      placeholder={t.courseReviewPlaceholder}
                       placeholderTextColor="rgba(245,245,240,0.2)"
                       value={reviewText}
                       onChangeText={setReviewText}
@@ -378,7 +474,7 @@ export default function CourseDetailScreen() {
                     >
                       {submittingReview
                         ? <ActivityIndicator color="#0A0A0A" size="small" />
-                        : <Text style={s.reviewBtnText}>Envoyer l'avis →</Text>
+                        : <Text style={s.reviewBtnText}>{t.sendReview} →</Text>
                       }
                     </TouchableOpacity>
                   </>
@@ -393,7 +489,7 @@ export default function CourseDetailScreen() {
           <View style={s.sectionControls}>
             <Text style={s.sectionControlsLabel}>{course.course_sections.length} sections</Text>
             <TouchableOpacity onPress={toggleExpandAll}>
-              <Text style={s.expandAllBtn}>{allExpanded ? 'Tout fermer' : 'Tout ouvrir'}</Text>
+              <Text style={s.expandAllBtn}>{allExpanded ? t.closeAll : t.openAll}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -404,14 +500,15 @@ export default function CourseDetailScreen() {
           const sectionDone = section.lessons.filter(l => progress[l.id]).length
           const allDone = sectionDone === section.lessons.length && section.lessons.length > 0
           const sectionPct = section.lessons.length > 0 ? Math.round((sectionDone / section.lessons.length) * 100) : 0
+          const chevronRot = getChevronAnim(section.id).interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] })
 
           return (
             <View key={section.id} style={s.section}>
-              <TouchableOpacity style={s.sectionHeader} onPress={() => toggleSection(section.id)} activeOpacity={0.8}>
+              <TouchableOpacity style={s.sectionHeader} onPress={() => toggleSection(section.id)} activeOpacity={0.8} hitSlop={{ top: 4, bottom: 4 }}>
                 <View style={s.sectionLeft}>
                   <View style={s.sectionTitleRow}>
                     {allDone && <Text style={s.sectionDoneIcon}>✓ </Text>}
-                    <Text style={[s.sectionTitle, allDone && s.sectionTitleDone]}>{section.title}</Text>
+                    <Text style={[s.sectionTitle, allDone && s.sectionTitleDone]} numberOfLines={2}>{section.title}</Text>
                   </View>
                   <View style={s.sectionMetaRow}>
                     <Text style={s.sectionMeta}>{sectionDone}/{section.lessons.length} leçons</Text>
@@ -420,7 +517,7 @@ export default function CourseDetailScreen() {
                     )}
                   </View>
                 </View>
-                <Text style={s.sectionChevron}>{isOpen ? '▲' : '▼'}</Text>
+                <Animated.Text style={[s.sectionChevron, { transform: [{ rotate: chevronRot }] }]}>▼</Animated.Text>
               </TouchableOpacity>
 
               {isOpen && section.lessons.map((lesson, idx) => {
@@ -451,7 +548,7 @@ export default function CourseDetailScreen() {
                       <Text style={[s.lessonTitle, done && s.lessonTitleDone]}>{lesson.title}</Text>
                       <View style={s.lessonMetaRow}>
                         {lesson.content ? <Text style={s.contentTag}>📄 Texte</Text> : null}
-                        {isNext ? <Text style={s.nextTag}>SUIVANTE</Text> : null}
+                        {isNext ? <Text style={s.nextTag}>{t.nextLessonTag}</Text> : null}
                       </View>
                     </View>
                     {lesson.content && <Text style={s.lessonArrow}>→</Text>}
@@ -511,9 +608,12 @@ const s = StyleSheet.create({
   infoBlockText: { flex: 1, fontSize: 13, color: colors.fg2, lineHeight: 19 },
 
   progressWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  progressTrack: { flex: 1, height: 4, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 2 },
+  progressTrack: { flex: 1, height: 5, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden' },
+  progressFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 3 },
   progressLabel: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, minWidth: 30, textAlign: 'right' },
+
+  confettiWrap: { position: 'absolute', top: '50%', left: '50%', alignItems: 'center', justifyContent: 'center' },
+  confettiDot: { position: 'absolute', fontSize: 14, fontWeight: '900' },
 
   statsRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   statDiv: { width: 1, height: 24, backgroundColor: colors.border },
@@ -541,6 +641,8 @@ const s = StyleSheet.create({
   reviewInput: { width: '100%', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 10, padding: 12, color: colors.fg, fontSize: 13, lineHeight: 20, backgroundColor: 'rgba(255,255,255,0.03)', textAlignVertical: 'top', minHeight: 90 },
   reviewBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingHorizontal: 24, paddingVertical: 11, alignSelf: 'center' },
   reviewBtnText: { fontWeight: '800', fontSize: 13, color: '#0A0A0A' },
+  shareBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: 'rgba(196,150,58,0.4)', borderRadius: 100, paddingHorizontal: 20, paddingVertical: 10, alignSelf: 'center' },
+  shareBtnText: { fontSize: 13, fontWeight: '700', color: colors.gold2 },
 
   sectionControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
   sectionControlsLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted },
