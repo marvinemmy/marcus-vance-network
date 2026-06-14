@@ -66,7 +66,7 @@ function WaveformOverlay({ isPlaying }: { isPlaying: boolean }) {
         {heights.map((h, i) => (
           <Animated.View
             key={i}
-            style={[wv.bar, { height: h, opacity: isPlaying ? 0.72 : 0.22 }]}
+            style={[wv.bar, { height: h, opacity: isPlaying ? 0.85 : 0.45 }]}
           />
         ))}
       </View>
@@ -80,17 +80,18 @@ const wv = StyleSheet.create({
     justifyContent: 'flex-end',
     alignItems: 'center',
     paddingBottom: 14,
-    borderRadius: 24,
     overflow: 'hidden',
   },
   fade: {
     position: 'absolute', bottom: 0, left: 0, right: 0, height: 90,
-    backgroundColor: 'rgba(10,10,10,0.45)',
+    backgroundColor: 'rgba(10,10,10,0.5)',
+    zIndex: 0,
   },
   bars: {
     flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: BAR_MAX_H,
+    zIndex: 2,
   },
-  bar: { width: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.9)' },
+  bar: { width: 5, borderRadius: 3, backgroundColor: '#FFFFFF' },
 })
 // ──────────────────────────────────────────────────────────────────────────────
 
@@ -410,16 +411,14 @@ const s = StyleSheet.create({
   favIconActive: { color: '#FF6B8A' },
   scroll: { paddingHorizontal: 28, paddingBottom: 60, alignItems: 'center' },
   artworkWrap: {
-    marginTop: 28, marginBottom: 8,
-    width: SCREEN_W - 56, height: SCREEN_W - 56,
-    borderRadius: 24,
+    marginTop: 20, marginBottom: 8,
+    width: SCREEN_W, marginHorizontal: -28,
+    height: SCREEN_W,
     overflow: 'hidden',
     backgroundColor: colors.bg2,
-    borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)',
   },
   artworkWrapPlaying: {
-    borderColor: 'rgba(196,150,58,0.55)',
-    shadowColor: colors.gold, shadowOpacity: 0.25, shadowRadius: 20, elevation: 12,
+    shadowColor: colors.gold, shadowOpacity: 0.3, shadowRadius: 24, elevation: 14,
   },
   artworkThumb: { width: '100%', height: '100%' },
   artworkFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg2 },

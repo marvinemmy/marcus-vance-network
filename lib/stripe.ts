@@ -1,0 +1,83 @@
+/**
+ * Stripe payment utilities
+ * Pré-remplit le billing depuis le profil utilisateur
+ * Supporte Google Pay nativement via @stripe/stripe-react-native
+ */
+import { useStripe } from '@stripe/stripe-react-native'
+import { api } from './supabase'
+
+export const STRIPE_PUBLISHABLE_KEY =
+  process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ''
+
+export type StripeProduct =
+  | { type: 'gems'; lot_index: number; gems: number; price_usd: number }
+  | { type: 'unlimited'; price_usd: number }
+
+/** Hook — retourne une fonction `buyWithStripe(product, profile)` */
+export function useStripePurchase() {
+  const { initPaymentSheet, presentPaymentSheet } = useStripe()
+
+  async function buyWithStripe(
+    product: StripeProduct,
+    profile: { first_name?: string | null; last_name?: string | null; email?: string | null } = {}
+  ): Promise<{ ok: boolean; error?: string }> {
+    try {
+      // 1. Créer le PaymentIntent côté serveur
+      const intentRes = await api('/api/stripe/create-intent', {
+        method: 'POST',
+        body: JSON.stringify({
+          product_type: product.type,
+          ...(product.type === 'gems' ? { lot_index: product.lot_index } : {}),
+        }),
+      })
+
+      const { client_secret, ephemeral_key, customer_id } = intentRes
+
+      // 2. Initialiser le Payment Sheet
+      const { error: initError } = await initPaymentSheet({
+        merchantDisplayName: 'Marcus Vance Network',
+        paymentIntentClientSecret: client_secret,
+        ...(ephemeral_key && customer_id
+          ? { customerId: customer_id, customerEphemeralKeySecret: ephemeral_key }
+          : {}),
+        defaultBillingDetails: {
+          name: [profile.first_name, profile.last_name].filter(Boolean).join(' ') || undefined,
+          email: profile.email ?? undefined,
+        },
+        googlePay: {
+          merchantCountryCode: 'US',
+          currencyCode: 'USD',
+          testEnv: false,
+        },
+        applePay: {
+          merchantCountryCode: 'US',
+        },
+        allowsDelayedPaymentMethods: false,
+      })
+
+      if (initError) return { ok: false, error: initError.message }
+
+      // 3. Présenter le Payment Sheet
+      const { error: presentError } = await presentPaymentSheet()
+      if (presentError) {
+        if (presentError.code === 'Canceled') return { ok: false, error: 'cancelled' }
+        return { ok: false, error: presentError.message }
+      }
+
+      // 4. Confirmer côté serveur (accorder gems/unlimited)
+      await api('/api/stripe/confirm', {
+        method: 'POST',
+        body: JSON.stringify({
+          product_type: product.type,
+          ...(product.type === 'gems' ? { lot_index: product.lot_index } : {}),
+        }),
+      })
+
+      return { ok: true }
+    } catch (e: any) {
+      return { ok: false, error: e.message ?? 'Erreur de paiement' }
+    }
+  }
+
+  return { buyWithStripe }
+}

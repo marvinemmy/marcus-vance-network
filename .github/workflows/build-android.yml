@@ -32,6 +32,7 @@ jobs:
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5bXFpbHdlZGR3ZHNxcW95cWFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwODg0OTAsImV4cCI6MjA5MzY2NDQ5MH0.3ksk68jBcs-ysvehVrxV0NwX__770xPKCQyjSrrLMZI
+          EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
         run: npx expo prebuild --platform android --no-install
 
       - name: Restore release keystore
@@ -86,8 +87,8 @@ jobs:
 
       - name: Update versionCode and versionName
         run: |
-          sed -i 's/versionCode [0-9]*/versionCode 6/' android/app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "1.4.0"/' android/app/build.gradle
+          sed -i 's/versionCode [0-9]*/versionCode 7/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.5.0"/' android/app/build.gradle
 
       - name: Patch gradle.properties for CI
         run: |
@@ -127,11 +128,12 @@ jobs:
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5bXFpbHdlZGR3ZHNxcW95cWFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwODg0OTAsImV4cCI6MjA5MzY2NDQ5MH0.3ksk68jBcs-ysvehVrxV0NwX__770xPKCQyjSrrLMZI
+          EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: marcus-vance-v1.4.0
+          name: marcus-vance-v1.5.0
           path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30

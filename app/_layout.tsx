@@ -4,6 +4,7 @@ import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import * as Updates from 'expo-updates'
+import { StripeProvider } from '@stripe/stripe-react-native'
 
 import { AudioPlayerProvider } from '../lib/audio-player'
 import { supabase, api } from '../lib/supabase'
@@ -14,6 +15,7 @@ import ErrorBoundary from '../components/ErrorBoundary'
 import { LanguageProvider } from '../lib/LanguageContext'
 import { startHeartbeat, stopHeartbeat } from '../lib/p2p-heartbeat'
 import { syncOfflineContent } from '../lib/offlineSync'
+import { STRIPE_PUBLISHABLE_KEY } from '../lib/stripe'
 
 type AuthState = 'loading' | 'unauthed' | 'no_license' | 'incomplete_profile' | 'authed'
 
@@ -118,6 +120,7 @@ export default function RootLayout() {
   }
 
   return (
+    <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY} merchantIdentifier="merchant.com.marcusvance.app">
     <SafeAreaProvider>
       <LanguageProvider>
       <ErrorBoundary>
@@ -134,12 +137,15 @@ export default function RootLayout() {
             <Stack.Screen name="course/[slug]" />
             <Stack.Screen name="league" />
             <Stack.Screen name="about" />
+            <Stack.Screen name="privacy" />
+            <Stack.Screen name="terms" />
             <Stack.Screen name="reset-password" options={{ headerShown: false }} />
           </Stack>
         </AudioPlayerProvider>
       </ErrorBoundary>
       </LanguageProvider>
     </SafeAreaProvider>
+    </StripeProvider>
   )
 }
 

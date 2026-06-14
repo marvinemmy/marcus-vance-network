@@ -10,6 +10,7 @@ import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import { supabase, api, creditsApi, gemsApi, unlimitedApi, UNLIMITED_PRICE_USD } from '../../lib/supabase'
+import { useStripePurchase } from '../../lib/stripe'
 import { getDownloadedSize } from '../../lib/downloads'
 import { syncOfflineContent, offlineAudioCount } from '../../lib/offlineSync'
 import { clearAllCaches } from '../../lib/cache'
@@ -72,6 +73,7 @@ export default function ProfileScreen() {
   const { t, lang, setLang } = useLang()
   const { profile, email, userId, loading, refresh, displayName, initials, contribution } = useProfile()
   const contrib = useContribution()
+  const { buyWithStripe } = useStripePurchase()
   const [downloadSize, setDownloadSize] = useState('...')
   const [offlineCount, setOfflineCount] = useState(0)
   const [syncing, setSyncing] = useState(false)
@@ -440,20 +442,7 @@ export default function ProfileScreen() {
                 </View>
                 <TouchableOpacity
                   style={{ flex: 1, backgroundColor: 'rgba(250,204,21,0.12)', borderRadius: 10, padding: 10, alignItems: 'center' }}
-                  onPress={async () => {
-                    Alert.alert('Accès Illimité ⚡', `Débloquez tout le catalogue pour $${UNLIMITED_PRICE_USD}.\n\nPaiement sécurisé — accès à vie.`, [
-                      { text: 'Annuler', style: 'cancel' },
-                      { text: 'Acheter $299', onPress: async () => {
-                        try {
-                          await unlimitedApi.purchase()
-                          setIsUnlimited(true)
-                          Alert.alert('✅ Accès illimité activé !', 'Vous avez maintenant accès à tout le catalogue.')
-                        } catch (e: any) {
-                          Alert.alert('Erreur', e.message || 'Impossible d\'activer l\'accès illimité.')
-                        }
-                      }}
-                    ])
-                  }}
+                  onPress={() => setShowGemsStore(true)}
                   activeOpacity={0.7}
                 >
                   <Text style={{ color: '#FACC15', fontWeight: '700', fontSize: 13 }}>⚡ $299</Text>
@@ -763,7 +752,7 @@ export default function ProfileScreen() {
               <Text style={rs.label}>Conditions d'utilisation</Text>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]} onPress={() => { Haptics.selectionAsync(); Linking.openURL('https://marcusvance.com/privacy') }}>
+            <TouchableOpacity style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]} onPress={() => { Haptics.selectionAsync(); router.push('/privacy' as any) }}>
               <Text style={rs.label}>Politique de confidentialité</Text>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>
@@ -853,15 +842,17 @@ export default function ProfileScreen() {
                 style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: purchasingGemIdx === i ? '#A78BFA' : 'rgba(167,139,250,0.25)' }}
                 onPress={async () => {
                   setPurchasingGemIdx(i)
-                  try {
-                    const res = await gemsApi.purchase(i)
-                    setGems(res.balance)
-                    Alert.alert('✅ Achat réussi !', `+${res.gems_added} 💎 ajoutés. Solde : ${res.balance} 💎`)
+                  const result = await buyWithStripe(
+                    { type: 'gems', lot_index: i, gems: lot.gems, price_usd: lot.price },
+                    { first_name: profile?.first_name, last_name: profile?.last_name, email }
+                  )
+                  setPurchasingGemIdx(null)
+                  if (result.ok) {
+                    await loadGems()
+                    Alert.alert('✅ Achat réussi !', `+${lot.gems} 💎 ajoutés à votre compte.`)
                     setShowGemsStore(false)
-                  } catch (e: any) {
-                    Alert.alert('Erreur', e.message || 'Achat impossible.')
-                  } finally {
-                    setPurchasingGemIdx(null)
+                  } else if (result.error !== 'cancelled') {
+                    Alert.alert('Erreur', result.error || 'Achat impossible.')
                   }
                 }}
                 activeOpacity={0.8}
@@ -871,7 +862,7 @@ export default function ProfileScreen() {
                   <Text style={{ color: colors.muted, fontSize: 12 }}>{lot.label}</Text>
                 </View>
                 <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 20 }}>
-                  {purchasingGemIdx === i ? '...' : `$${lot.price}`}
+                  {purchasingGemIdx === i ? '⏳' : `$${lot.price}`}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -893,19 +884,17 @@ export default function ProfileScreen() {
               <TouchableOpacity
                 style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(250,204,21,0.08)', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: 'rgba(250,204,21,0.3)' }}
                 onPress={async () => {
-                  setShowGemsStore(false)
-                  Alert.alert('Accès Illimité ⚡', `Débloquez tout le catalogue pour $${UNLIMITED_PRICE_USD}.\n\nPaiement sécurisé — accès à vie.`, [
-                    { text: 'Annuler', style: 'cancel' },
-                    { text: `Acheter $${UNLIMITED_PRICE_USD}`, onPress: async () => {
-                      try {
-                        await unlimitedApi.purchase()
-                        setIsUnlimited(true)
-                        Alert.alert('⚡ Accès Illimité !', 'Tout le catalogue est désormais débloqué.')
-                      } catch (e: any) {
-                        Alert.alert('Erreur', e.message || 'Achat impossible.')
-                      }
-                    }},
-                  ])
+                  const result = await buyWithStripe(
+                    { type: 'unlimited', price_usd: UNLIMITED_PRICE_USD },
+                    { first_name: profile?.first_name, last_name: profile?.last_name, email }
+                  )
+                  if (result.ok) {
+                    setIsUnlimited(true)
+                    setShowGemsStore(false)
+                    Alert.alert('⚡ Accès Illimité !', 'Tout le catalogue est désormais débloqué à vie.')
+                  } else if (result.error !== 'cancelled') {
+                    Alert.alert('Erreur', result.error || 'Achat impossible.')
+                  }
                 }}
                 activeOpacity={0.8}
               >
