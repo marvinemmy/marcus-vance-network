@@ -467,6 +467,44 @@ export const podcastsApi = {
   },
 }
 
+// ── Gems 💎 ────────────────────────────────────────────────────────────────────
+
+export const GEM_LOTS = [
+  { gems: 5,  price_usd: 25 },
+  { gems: 10, price_usd: 45 },
+  { gems: 20, price_usd: 85 },
+  { gems: 50, price_usd: 200 },
+]
+
+export const GEMS_COST = { course: 2, podcast: 1 }
+export const UNLIMITED_PRICE_USD = 299
+
+export const gemsApi = {
+  async getBalance(): Promise<{ balance: number; recent: any[]; lots: typeof GEM_LOTS; costs: typeof GEMS_COST }> {
+    try { return await api('/api/gems') }
+    catch { return { balance: 0, recent: [], lots: GEM_LOTS, costs: GEMS_COST } }
+  },
+
+  async purchase(lot_index: number): Promise<{ ok: boolean; gems_added: number; balance: number; price_usd: number }> {
+    return await api('/api/gems/purchase', { method: 'POST', body: JSON.stringify({ lot_index }) })
+  },
+
+  async unlock(item_id: string, item_type: 'course' | 'podcast'): Promise<{ ok: boolean; gems_spent: number; balance: number }> {
+    return await api('/api/gems/unlock', { method: 'POST', body: JSON.stringify({ item_id, item_type }) })
+  },
+}
+
+export const unlimitedApi = {
+  async getStatus(): Promise<{ is_unlimited: boolean; price_usd: number }> {
+    try { return await api('/api/unlimited') }
+    catch { return { is_unlimited: false, price_usd: UNLIMITED_PRICE_USD } }
+  },
+
+  async purchase(): Promise<{ ok: boolean; plan: string }> {
+    return await api('/api/unlimited/purchase', { method: 'POST', body: JSON.stringify({}) })
+  },
+}
+
 // ── Export ─────────────────────────────────────────────────────────────────────
 
 export const supabase = {

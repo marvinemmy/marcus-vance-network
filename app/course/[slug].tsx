@@ -225,7 +225,7 @@ export default function CourseDetailScreen() {
 
   const totalLessons = course.course_sections.reduce((n, sec) => n + sec.lessons.length, 0)
   const completedLessons = Object.keys(progress).length
-  const progressPct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0
+  const progressPct = totalLessons > 0 ? Math.min(100, Math.round((completedLessons / totalLessons) * 100)) : 0
   const totalMinutes = 0
   const remainingMinutes = 0
   const allExpanded = expandedSections.size === course.course_sections.length
@@ -337,7 +337,7 @@ export default function CourseDetailScreen() {
               </View>
               <Text style={s.continueArrow}>→</Text>
             </TouchableOpacity>
-          ) : progressPct === 100 ? (
+          ) : progressPct >= 100 ? (
             <View style={s.completeBanner}>
               <Text style={s.completeIcon}>🏆</Text>
               <Text style={s.completeTitle}>Cours terminé !</Text>
@@ -530,16 +530,16 @@ const s = StyleSheet.create({
   continueTitle: { fontSize: 14, fontWeight: '700', color: colors.fg, letterSpacing: -0.2 },
   continueArrow: { fontSize: 16, color: colors.gold2 },
 
-  completeBanner: { padding: 20, borderRadius: 12, backgroundColor: 'rgba(196,150,58,0.08)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', alignItems: 'center', gap: 10 },
+  completeBanner: { padding: 20, borderRadius: 12, backgroundColor: 'rgba(196,150,58,0.08)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', alignItems: 'center', gap: 6 },
   completeIcon: { fontSize: 32 },
   completeTitle: { fontSize: 18, fontWeight: '900', color: colors.gold2, letterSpacing: -0.4 },
-  completeSub: { fontSize: 13, color: colors.muted },
-  ratingWrap: { marginTop: 4, alignItems: 'center', gap: 8, width: '100%', paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.15)' },
-  ratingLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
+  completeSub: { fontSize: 13, color: colors.muted, marginBottom: 6 },
+  ratingWrap: { alignItems: 'center', gap: 10, width: '100%', paddingTop: 16, paddingBottom: 16, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.2)' },
+  ratingLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted },
   ratingThanks: { fontSize: 13, color: '#4ADE80', fontWeight: '600' },
-  reviewWrap: { width: '100%', gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.15)', alignItems: 'center' },
-  reviewInput: { width: '100%', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 10, padding: 12, color: colors.fg, fontSize: 13, lineHeight: 20, backgroundColor: 'rgba(255,255,255,0.03)', textAlignVertical: 'top', minHeight: 80 },
-  reviewBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingHorizontal: 20, paddingVertical: 10 },
+  reviewWrap: { width: '100%', gap: 10, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.2)', alignItems: 'center' },
+  reviewInput: { width: '100%', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 10, padding: 12, color: colors.fg, fontSize: 13, lineHeight: 20, backgroundColor: 'rgba(255,255,255,0.03)', textAlignVertical: 'top', minHeight: 90 },
+  reviewBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingHorizontal: 24, paddingVertical: 11, alignSelf: 'center' },
   reviewBtnText: { fontWeight: '800', fontSize: 13, color: '#0A0A0A' },
 
   sectionControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },

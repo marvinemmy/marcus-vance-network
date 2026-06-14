@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { supabase, creditsApi, api } from '../../lib/supabase'
+import { supabase, creditsApi, gemsApi, GEMS_COST, api } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
 import { useDebounce } from '../../lib/useDebounce'
 import { useLang } from '../../lib/LanguageContext'
@@ -110,9 +110,11 @@ export default function CoursesScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [fetchError, setFetchError] = useState(false)
   const [credits, setCredits] = useState<number>(0)
+  const [gems, setGems] = useState<number>(0)
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
   const [unlockModal, setUnlockModal] = useState<UnlockModal | null>(null)
   const [unlocking, setUnlocking] = useState(false)
+  const [unlockingGems, setUnlockingGems] = useState(false)
   const [unlockError, setUnlockError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
@@ -160,8 +162,12 @@ export default function CoursesScreen() {
 
   const loadCredits = useCallback(async () => {
     try {
-      const res = await creditsApi.getBalance()
-      setCredits(res.balance)
+      const [credRes, gemsRes] = await Promise.allSettled([
+        creditsApi.getBalance(),
+        gemsApi.getBalance(),
+      ])
+      if (credRes.status === 'fulfilled') setCredits(credRes.value.balance)
+      if (gemsRes.status === 'fulfilled') setGems(gemsRes.value.balance ?? 0)
     } catch {}
   }, [])
 
@@ -297,6 +303,31 @@ export default function CoursesScreen() {
     }
   }
 
+  const doUnlockWithGems = async () => {
+    if (!unlockModal) return
+    setUnlockingGems(true)
+    setUnlockError(null)
+    try {
+      const res = await gemsApi.unlock(unlockModal.course.id, 'course')
+      if (res.ok) {
+        setGems(res.balance)
+        setCourses(prev => prev.map(c =>
+          c.id === unlockModal.course.id ? { ...c, is_accessible: true } : c
+        ))
+        setUnlockModal(null)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        router.push({ pathname: '/course/[slug]', params: { slug: unlockModal.course.slug } })
+      } else {
+        setUnlockError('Gems insuffisantes (besoin 2 💎)')
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      }
+    } catch (e: any) {
+      setUnlockError(e.message || t.errUnknown)
+    } finally {
+      setUnlockingGems(false)
+    }
+  }
+
   const handleCoursePress = (item: Course) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     const accessible = item.is_accessible !== false || item.is_unlocked === true || (item.credit_cost ?? 0) === 0
@@ -354,10 +385,10 @@ export default function CoursesScreen() {
               }}
             />
           ) : (
-            <>
+            <View style={s.thumbFallback}>
               <View style={[s.thumbRing, { borderColor: accent + '30' }]} />
               <Text style={[s.thumbIcon, { color: accent }]}>{icon}</Text>
-            </>
+            </View>
           )}
 
           {levelStyle && (
@@ -379,8 +410,8 @@ export default function CoursesScreen() {
             <View style={s.lockOverlay}>
               <Text style={s.lockEmoji}>🔒</Text>
               {enoughCredits
-                ? <Text style={[s.lockCost, { color: '#4ADE80' }]}>◈{cost} → {t.unlock}</Text>
-                : <Text style={[s.lockCost, { color: colors.gold2 }]}>◈{cost}</Text>
+                ? <Text style={[s.lockCost, { color: '#4ADE80' }]}>🪙{cost} → {t.unlock}</Text>
+                : <Text style={[s.lockCost, { color: colors.gold2 }]}>🪙{cost}</Text>
               }
             </View>
           )}
@@ -450,7 +481,7 @@ export default function CoursesScreen() {
             ) : (
               <View style={[s.ctaPill, { borderColor: enoughCredits ? '#4ADE8050' : 'rgba(196,150,58,0.3)', backgroundColor: enoughCredits ? 'rgba(74,222,128,0.08)' : 'rgba(196,150,58,0.08)' }]}>
                 <Text style={[s.ctaPillText, { color: enoughCredits ? '#4ADE80' : colors.gold2 }]}>
-                  {enoughCredits ? `◈${cost} → ${t.coursesUnlockFor}` : `◈${cost} ${t.coursesCreditsNeeded}`}
+                  {enoughCredits ? `🪙${cost} → ${t.coursesUnlockFor}` : `🪙${cost} ${t.coursesCreditsNeeded}`}
                 </Text>
               </View>
             )}
@@ -478,7 +509,7 @@ export default function CoursesScreen() {
               <Text style={s.sortBtnText}>{sortLabel[sort]}</Text>
             </TouchableOpacity>
             <View style={[s.creditsRow]}>
-              <Text style={s.creditsIcon}>◈</Text>
+              <Text style={s.creditsIcon}>🪙</Text>
               <Text style={s.creditsVal}>{credits}</Text>
               <Text style={s.creditsUnit}> crédits</Text>
             </View>
@@ -734,12 +765,12 @@ export default function CoursesScreen() {
 
                   <View style={s.modalCostRow}>
                     <View style={[s.modalCostBox, { borderColor: accent + '40' }]}>
-                      <Text style={[s.modalCostNum, { color: accent }]}>◈ {cost}</Text>
+                      <Text style={[s.modalCostNum, { color: accent }]}>🪙 {cost}</Text>
                       <Text style={s.modalCostLabel}>{t.coursesCreditsNeeded}</Text>
                     </View>
                     <Text style={s.modalArrow}>→</Text>
                     <View style={[s.modalCostBox, { borderColor: enough ? '#4ADE8040' : colors.border }]}>
-                      <Text style={[s.modalCostNum, { color: enough ? '#4ADE80' : colors.dim }]}>◈ {credits}</Text>
+                      <Text style={[s.modalCostNum, { color: enough ? '#4ADE80' : colors.dim }]}>🪙 {credits}</Text>
                       <Text style={s.modalCostLabel}>{t.creditsBalance}</Text>
                     </View>
                   </View>
@@ -759,7 +790,7 @@ export default function CoursesScreen() {
                     >
                       {unlocking
                         ? <ActivityIndicator color="#0A0A0A" />
-                        : <Text style={s.modalBtnText}>{t.coursesUnlockFor} — ◈{cost}</Text>
+                        : <Text style={s.modalBtnText}>{t.coursesUnlockFor} — 🪙{cost}</Text>
                       }
                     </TouchableOpacity>
                   ) : (
@@ -768,6 +799,22 @@ export default function CoursesScreen() {
                         <Text style={s.insufficientText}>{t.podcastsInsufficientCredits}</Text>
                         <Text style={s.missingText}>+{cost - credits} {t.creditsMissing}</Text>
                       </View>
+                      {/* Gems alternative — 2 💎 = ce cours */}
+                      <TouchableOpacity
+                        style={[s.modalBtn, { backgroundColor: gems >= GEMS_COST.course ? '#7C3AED' : 'rgba(124,58,237,0.3)', marginBottom: 10 }]}
+                        onPress={doUnlockWithGems}
+                        disabled={unlockingGems || gems < GEMS_COST.course}
+                        activeOpacity={0.85}
+                      >
+                        {unlockingGems
+                          ? <ActivityIndicator color="#fff" />
+                          : <Text style={[s.modalBtnText, { color: '#fff' }]}>
+                              {gems >= GEMS_COST.course
+                                ? `💎 Débloquer ce cours (2 💎) — solde : ${gems} 💎`
+                                : `💎 Gems insuffisantes (besoin 2 💎, solde ${gems} 💎)`}
+                            </Text>
+                        }
+                      </TouchableOpacity>
                       <TouchableOpacity style={s.modalBtnSecondary} onPress={() => setUnlockModal(null)}>
                         <Text style={s.modalBtnSecondaryText}>{t.close}</Text>
                       </TouchableOpacity>
@@ -839,7 +886,8 @@ const s = StyleSheet.create({
   cardLocked: { opacity: 0.88 },
 
   cardThumb: { width: '100%', height: 110, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' },
-  thumbImg: { width: '100%', height: 110, position: 'absolute', top: 0, left: 0 },
+  thumbImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  thumbFallback: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   thumbRing: { position: 'absolute', width: 80, height: 80, borderRadius: 40, borderWidth: 1 },
   thumbIcon: { fontSize: 38, fontWeight: '900' },
   levelBadge: { position: 'absolute', top: 10, left: 12, borderRadius: 100, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },

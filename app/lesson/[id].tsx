@@ -619,7 +619,7 @@ const s = StyleSheet.create({
   quizPassedEmoji: { fontSize: 32 },
   quizPassedTitle: { fontSize: 16, fontWeight: '800', color: '#4ADE80' },
   quizPassedScore: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted },
-  ratingSection: { marginTop: 10, alignItems: 'center', gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(74,222,128,0.15)', width: '100%' },
+  ratingSection: { marginTop: 14, alignItems: 'center', gap: 10, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(74,222,128,0.2)', width: '100%' },
   ratingLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
   ratingThanks: { fontSize: 13, color: '#4ADE80', fontWeight: '600' },
 

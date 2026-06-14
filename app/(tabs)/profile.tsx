@@ -9,7 +9,7 @@ import * as ImagePicker from 'expo-image-picker'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
-import { supabase, api } from '../../lib/supabase'
+import { supabase, api, creditsApi, gemsApi, unlimitedApi, UNLIMITED_PRICE_USD } from '../../lib/supabase'
 import { getDownloadedSize } from '../../lib/downloads'
 import { clearAllCaches } from '../../lib/cache'
 import { useProfile } from '../../lib/useProfile'
@@ -86,6 +86,34 @@ export default function ProfileScreen() {
   const [tooltipBadge, setTooltipBadge] = useState<BadgeTooltip>(null)
   const [notifPrefs, setNotifPrefs] = useState<Record<string, boolean> | null>(null)
   const [showLangPicker, setShowLangPicker] = useState(false)
+  const [credits, setCredits] = useState(0)
+  const [earnRate, setEarnRate] = useState<{ credits_per_p2p_hour: number; total_content_credits: number } | null>(null)
+  const [gems, setGems] = useState(0)
+  const [isUnlimited, setIsUnlimited] = useState(false)
+  const [showGemsStore, setShowGemsStore] = useState(false)
+  const [purchasingGemIdx, setPurchasingGemIdx] = useState<number | null>(null)
+
+  const loadCredits = useCallback(async () => {
+    try {
+      const [bal, rate] = await Promise.allSettled([
+        creditsApi.getBalance(),
+        api('/api/credits/rate'),
+      ])
+      if (bal.status === 'fulfilled') setCredits(typeof bal.value === 'number' ? bal.value : (bal.value?.balance ?? 0))
+      if (rate.status === 'fulfilled' && rate.value) setEarnRate(rate.value)
+    } catch {}
+  }, [])
+
+  const loadGems = useCallback(async () => {
+    try {
+      const [gemsRes, unlimitedRes] = await Promise.allSettled([
+        gemsApi.getBalance(),
+        unlimitedApi.getStatus(),
+      ])
+      if (gemsRes.status === 'fulfilled') setGems(gemsRes.value.balance ?? 0)
+      if (unlimitedRes.status === 'fulfilled') setIsUnlimited(unlimitedRes.value.is_unlimited ?? false)
+    } catch {}
+  }, [])
 
   const loadBadgesAndXP = useCallback(async () => {
     try {
@@ -121,6 +149,8 @@ export default function ProfileScreen() {
     getDownloadedSize().then(setDownloadSize)
     getStreak().then(setStreak)
     loadBadgesAndXP()
+    loadCredits()
+    loadGems()
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
       if (user.created_at) setMemberSinceDate(memberSince(user.created_at))
@@ -132,7 +162,7 @@ export default function ProfileScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await Promise.all([refresh(), contrib.refresh(), loadBadgesAndXP()])
+    await Promise.all([refresh(), contrib.refresh(), loadBadgesAndXP(), loadCredits(), loadGems()])
     getDownloadedSize().then(setDownloadSize)
     setRefreshing(false)
   }, [refresh, contrib, loadBadgesAndXP])
@@ -330,6 +360,103 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </View>
           </View>
+        </View>
+
+        {/* Wallet Crédits */}
+        <View style={s.group}>
+          <Text style={s.groupLabel}>WALLET 🪙</Text>
+          <View style={s.walletCard}>
+            <View style={s.walletRow}>
+              <View style={s.walletMain}>
+                <Text style={s.walletEmoji}>🪙</Text>
+                <View>
+                  <Text style={s.walletBalance}>{credits}</Text>
+                  <Text style={s.walletLabel}>crédits disponibles</Text>
+                </View>
+              </View>
+              {earnRate && (
+                <View style={s.walletRate}>
+                  <Text style={s.walletRateVal}>+{earnRate.credits_per_p2p_hour.toFixed(1)}</Text>
+                  <Text style={s.walletRateLabel}>🪙/h P2P</Text>
+                </View>
+              )}
+            </View>
+            <TouchableOpacity
+              style={s.walletLink}
+              onPress={() => router.push('/credits-history' as any)}
+              activeOpacity={0.7}
+            >
+              <Text style={s.walletLinkText}>Voir les transactions →</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Wallet Gems 💎 */}
+        <View style={s.group}>
+          <Text style={s.groupLabel}>GEMS 💎</Text>
+          {isUnlimited ? (
+            <View style={[s.walletCard, { borderColor: 'rgba(250,204,21,0.4)' }]}>
+              <View style={s.walletRow}>
+                <View style={s.walletMain}>
+                  <Text style={{ fontSize: 32 }}>⚡</Text>
+                  <View>
+                    <Text style={[s.walletBalance, { color: '#FACC15' }]}>ILLIMITÉ</Text>
+                    <Text style={s.walletLabel}>accès à tout le catalogue</Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          ) : (
+            <View style={[s.walletCard, { borderColor: 'rgba(167,139,250,0.35)' }]}>
+              <View style={s.walletRow}>
+                <View style={s.walletMain}>
+                  <Text style={{ fontSize: 32 }}>💎</Text>
+                  <View>
+                    <Text style={[s.walletBalance, { color: '#A78BFA' }]}>{gems}</Text>
+                    <Text style={s.walletLabel}>gems disponibles</Text>
+                  </View>
+                </View>
+                <TouchableOpacity
+                  style={[s.walletLink, { marginBottom: 0, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(167,139,250,0.15)' }]}
+                  onPress={() => setShowGemsStore(true)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[s.walletLinkText, { color: '#A78BFA' }]}>Acheter 💎</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+                <View style={{ flex: 1, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
+                  <Text style={{ color: '#A78BFA', fontWeight: '700', fontSize: 13 }}>2 💎</Text>
+                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>par cours</Text>
+                </View>
+                <View style={{ flex: 1, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
+                  <Text style={{ color: '#A78BFA', fontWeight: '700', fontSize: 13 }}>1 💎</Text>
+                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>par série podcast</Text>
+                </View>
+                <TouchableOpacity
+                  style={{ flex: 1, backgroundColor: 'rgba(250,204,21,0.12)', borderRadius: 10, padding: 10, alignItems: 'center' }}
+                  onPress={async () => {
+                    Alert.alert('Accès Illimité ⚡', `Débloquez tout le catalogue pour $${UNLIMITED_PRICE_USD}.\n\nPaiement sécurisé — accès à vie.`, [
+                      { text: 'Annuler', style: 'cancel' },
+                      { text: 'Acheter $299', onPress: async () => {
+                        try {
+                          await unlimitedApi.purchase()
+                          setIsUnlimited(true)
+                          Alert.alert('✅ Accès illimité activé !', 'Vous avez maintenant accès à tout le catalogue.')
+                        } catch (e: any) {
+                          Alert.alert('Erreur', e.message || 'Impossible d\'activer l\'accès illimité.')
+                        }
+                      }}
+                    ])
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={{ color: '#FACC15', fontWeight: '700', fontSize: 13 }}>⚡ $299</Text>
+                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>illimité à vie</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
         </View>
 
         {/* P2P Node */}
@@ -662,6 +789,49 @@ export default function ProfileScreen() {
           </View>
         </Pressable>
       </Modal>
+
+      {/* Gems Store Modal */}
+      <Modal visible={showGemsStore} transparent animationType="slide" onRequestClose={() => setShowGemsStore(false)}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' }} onPress={() => setShowGemsStore(false)}>
+          <Pressable style={{ backgroundColor: '#111827', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 }} onPress={e => e.stopPropagation()}>
+            <Text style={{ color: '#A78BFA', fontSize: 22, fontWeight: '900', marginBottom: 4 }}>Boutique Gems 💎</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 20 }}>1 💎 = $5 — débloquez du contenu immédiatement</Text>
+            {[
+              { gems: 5,  price: 25,  label: 'Starter' },
+              { gems: 10, price: 45,  label: 'Standard' },
+              { gems: 20, price: 85,  label: 'Pro' },
+              { gems: 50, price: 200, label: 'Elite' },
+            ].map((lot, i) => (
+              <TouchableOpacity
+                key={i}
+                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: purchasingGemIdx === i ? '#A78BFA' : 'rgba(167,139,250,0.25)' }}
+                onPress={async () => {
+                  setPurchasingGemIdx(i)
+                  try {
+                    const res = await gemsApi.purchase(i)
+                    setGems(res.balance)
+                    Alert.alert('✅ Achat réussi !', `+${res.gems_added} 💎 ajoutés. Solde : ${res.balance} 💎`)
+                    setShowGemsStore(false)
+                  } catch (e: any) {
+                    Alert.alert('Erreur', e.message || 'Achat impossible.')
+                  } finally {
+                    setPurchasingGemIdx(null)
+                  }
+                }}
+                activeOpacity={0.8}
+              >
+                <View>
+                  <Text style={{ color: '#A78BFA', fontWeight: '700', fontSize: 18 }}>{lot.gems} 💎</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>{lot.label}</Text>
+                </View>
+                <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 20 }}>
+                  {purchasingGemIdx === i ? '...' : `$${lot.price}`}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   )
 }
@@ -747,6 +917,19 @@ const s = StyleSheet.create({
   xpMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   xpMetaText: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim },
   leagueLink: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 0.5 },
+
+  // Wallet
+  walletCard: { borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', borderRadius: 12, backgroundColor: colors.bg1, padding: 16, gap: 12 },
+  walletRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  walletMain: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  walletEmoji: { fontSize: 32 },
+  walletBalance: { fontSize: 28, fontWeight: '900', color: colors.gold2, letterSpacing: -1 },
+  walletLabel: { fontSize: 11, color: colors.muted, marginTop: 1 },
+  walletRate: { alignItems: 'flex-end' },
+  walletRateVal: { fontSize: 16, fontWeight: '700', color: '#4ADE80' },
+  walletRateLabel: { fontSize: 10, color: colors.muted },
+  walletLink: { paddingTop: 4, borderTopWidth: 1, borderTopColor: colors.border },
+  walletLinkText: { fontSize: 12, color: colors.gold2, fontWeight: '600' },
 
   // Node
   nodeCard: { borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', borderRadius: 12, backgroundColor: colors.bg1, padding: 16, gap: 10 },

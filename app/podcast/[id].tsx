@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastById } from '../../lib/podcasts-cdn'
+import { api } from '../../lib/supabase'
 import { useAudioPlayer, formatTime } from '../../lib/audio-player'
 import { useFavorites } from '../../lib/useFavorites'
 import { isDownloaded, downloadAudio, deleteDownload, getLocalUri } from '../../lib/downloads'
@@ -93,11 +94,22 @@ export default function PodcastDetailScreen() {
   const isPlaying = isCurrentTrack && player.playing
 
   useEffect(() => {
-    fetchPodcastById(id ?? '').then(async (data) => {
-      setEpisode(data)
-      if (data) setDownloaded(await isDownloaded(data.id))
+    async function loadEpisode() {
+      try {
+        // Try CDN first
+        let data = await fetchPodcastById(id ?? '').catch(() => null)
+        // Fallback to GCP API if CDN fails or episode not found
+        if (!data) {
+          try {
+            data = await api(`/api/podcasts/${id}`)
+          } catch {}
+        }
+        setEpisode(data)
+        if (data) setDownloaded(await isDownloaded(data.id))
+      } catch {}
       setLoading(false)
-    }).catch(() => setLoading(false))
+    }
+    loadEpisode()
   }, [id])
 
   useEffect(() => {

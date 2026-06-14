@@ -8,12 +8,12 @@ import MiniPlayer from '../../components/MiniPlayer'
 
 type TabConfig = { icon: string; label: string }
 const TAB_CONFIG: Record<string, TabConfig> = {
-  index:    { icon: '⌂', label: 'Accueil' },
-  courses:  { icon: '▶', label: 'Cours' },
-  ai:       { icon: '◈', label: 'AI' },
-  podcasts: { icon: '◉', label: 'Podcasts' },
-  league:   { icon: '⬡', label: 'Ligue' },
-  profile:  { icon: '◯', label: 'Profil' },
+  index:     { icon: '⌂', label: 'Accueil' },
+  courses:   { icon: '▶', label: 'Cours' },
+  resources: { icon: '📄', label: 'Ressources' },
+  podcasts:  { icon: '◉', label: 'Podcasts' },
+  league:    { icon: '⬡', label: 'Ligue' },
+  profile:   { icon: '◯', label: 'Profil' },
 }
 
 function TabItem({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) {
@@ -70,14 +70,15 @@ export default function TabsLayout() {
   return (
     <NewContentProvider>
       <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
-        <Tabs.Screen name="index"    options={{ tabBarIcon: ({ focused }: any) => <TabItem name="index" focused={focused} /> }} />
-        <Tabs.Screen name="courses"  options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses" focused={focused} badge={badge} /> }} />
-        <Tabs.Screen name="ai"       options={{ tabBarIcon: ({ focused }: any) => <TabItem name="ai" focused={focused} /> }} />
-        <Tabs.Screen name="podcasts" options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="podcasts" focused={focused} badge={badge} /> }} />
-        <Tabs.Screen name="league"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="league" focused={focused} /> }} />
-        <Tabs.Screen name="profile"  options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile" focused={focused} /> }} />
+        <Tabs.Screen name="index"     options={{ tabBarIcon: ({ focused }: any) => <TabItem name="index" focused={focused} /> }} />
+        <Tabs.Screen name="courses"   options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses" focused={focused} badge={badge} /> }} />
+        <Tabs.Screen name="resources" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="resources" focused={focused} /> }} />
+        <Tabs.Screen name="podcasts"  options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="podcasts" focused={focused} badge={badge} /> }} />
+        <Tabs.Screen name="league"    options={{ tabBarIcon: ({ focused }: any) => <TabItem name="league" focused={focused} /> }} />
+        <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile" focused={focused} /> }} />
         {/* Hidden from tab bar — accessible via navigation */}
-        <Tabs.Screen name="search"   options={{ href: null }} />
+        <Tabs.Screen name="ai"        options={{ href: null }} />
+        <Tabs.Screen name="search"    options={{ href: null }} />
       </Tabs>
     </NewContentProvider>
   )

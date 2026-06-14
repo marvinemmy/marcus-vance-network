@@ -12,7 +12,7 @@
     "preview": {
       "distribution": "internal",
       "channel": "production",
-      "android": { "buildType": "apk" },
+      "android": { "buildType": "apk", "credentialsSource": "local" },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://lnsgroup.dev",
         "EXPO_PUBLIC_APP_URL": "https://marcusvance.com",

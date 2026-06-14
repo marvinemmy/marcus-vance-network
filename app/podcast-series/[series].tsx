@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
-import { podcastsApi, creditsApi } from '../../lib/supabase'
+import { podcastsApi, creditsApi, gemsApi, GEMS_COST } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
 import { useLang } from '../../lib/LanguageContext'
 
@@ -56,8 +56,10 @@ export default function PodcastSeriesScreen() {
   const [episodes, setEpisodes] = useState<Episode[]>([])
   const [loading, setLoading] = useState(true)
   const [credits, setCredits] = useState<number>(0)
+  const [gems, setGems] = useState<number>(0)
   const [unlockModal, setUnlockModal] = useState<UnlockModal | null>(null)
   const [unlocking, setUnlocking] = useState(false)
+  const [unlockingGems, setUnlockingGems] = useState(false)
   const [unlockError, setUnlockError] = useState<string | null>(null)
 
   const palette = SERIES_PALETTES[hashIndex(seriesTitle ?? '', SERIES_PALETTES.length)]
@@ -99,6 +101,8 @@ export default function PodcastSeriesScreen() {
       setEpisodes(inSeries)
 
       if (balResult.status === 'fulfilled') setCredits(balResult.value.balance)
+      const gemsRes = await gemsApi.getBalance().catch(() => ({ balance: 0 }))
+      setGems(gemsRes.balance ?? 0)
     } catch {}
   }, [seriesTitle])
 
@@ -154,6 +158,31 @@ export default function PodcastSeriesScreen() {
     }
   }
 
+  const doUnlockWithGems = async () => {
+    if (!seriesTitle) return
+    setUnlockingGems(true)
+    setUnlockError(null)
+    try {
+      const res = await gemsApi.unlock(seriesTitle, 'podcast')
+      if (res.ok) {
+        setGems(res.balance)
+        setEpisodes(prev => prev.map(ep => ({ ...ep, is_accessible: true })))
+        setUnlockModal(null)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        if (unlockModal) {
+          router.push({ pathname: '/podcast/[id]', params: { id: unlockModal.episode.id, preview: '0' } })
+        }
+      } else {
+        setUnlockError('Gems insuffisantes (besoin 1 💎)')
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      }
+    } catch (e: any) {
+      setUnlockError(e.message || t.errUnknown)
+    } finally {
+      setUnlockingGems(false)
+    }
+  }
+
   const renderEpisode = ({ item, index }: { item: Episode; index: number }) => {
     const cost = creditCostOf(item)
     const accessible = item.is_accessible !== false || cost === 0
@@ -188,7 +217,7 @@ export default function PodcastSeriesScreen() {
             {index > 0 && !accessible && cost > 0 && (
               <View style={[s.costChip, enoughCredits && s.costChipReady]}>
                 <Text style={[s.costChipText, enoughCredits && s.costChipTextReady]}>
-                  {enoughCredits ? `◈ ${cost} → ${t.unlock}` : `◈ ${cost} ${t.podcastsCreditsNeeded}`}
+                  {enoughCredits ? `🪙 ${cost} → ${t.unlock}` : `🪙 ${cost} ${t.podcastsCreditsNeeded}`}
                 </Text>
               </View>
             )}
@@ -199,7 +228,7 @@ export default function PodcastSeriesScreen() {
           ? <Text style={[s.playIcon, { color: palette.color }]}>▶</Text>
           : cost > 0 && !enoughCredits
             ? <Text style={s.missingCredits}>+{cost - credits}</Text>
-            : <Text style={[s.playIcon, { color: palette.color }]}>◈</Text>
+            : <Text style={[s.playIcon, { color: palette.color }]}>🪙</Text>
         }
       </TouchableOpacity>
     )
@@ -233,7 +262,7 @@ export default function PodcastSeriesScreen() {
         <View style={s.creditsRow}>
           <Text style={s.creditsLabel}>{t.creditsBalance}</Text>
           <View style={[s.creditsBadge, { backgroundColor: palette.color }]}>
-            <Text style={s.creditsBadgeText}>◈ {credits}</Text>
+            <Text style={s.creditsBadgeText}>🪙 {credits}</Text>
           </View>
         </View>
       </View>
@@ -273,12 +302,12 @@ export default function PodcastSeriesScreen() {
 
             <View style={s.modalCostRow}>
               <View style={[s.modalCostBox, { borderColor: palette.color + '40' }]}>
-                <Text style={[s.modalCostNum, { color: palette.color }]}>◈ {unlockModal?.cost}</Text>
+                <Text style={[s.modalCostNum, { color: palette.color }]}>🪙 {unlockModal?.cost}</Text>
                 <Text style={s.modalCostLabel}>{t.podcastsCreditsNeeded}</Text>
               </View>
               <View style={s.modalArrow}><Text style={s.modalArrowText}>→</Text></View>
               <View style={[s.modalCostBox, { borderColor: credits >= (unlockModal?.cost ?? 0) ? '#4ADE80' : colors.border }]}>
-                <Text style={[s.modalCostNum, { color: credits >= (unlockModal?.cost ?? 0) ? '#4ADE80' : colors.dim }]}>◈ {credits}</Text>
+                <Text style={[s.modalCostNum, { color: credits >= (unlockModal?.cost ?? 0) ? '#4ADE80' : colors.dim }]}>🪙 {credits}</Text>
                 <Text style={s.modalCostLabel}>{t.creditsBalance}</Text>
               </View>
             </View>
@@ -298,7 +327,7 @@ export default function PodcastSeriesScreen() {
               >
                 {unlocking
                   ? <ActivityIndicator color="#0A0A0A" />
-                  : <Text style={s.modalBtnText}>{t.podcastsUnlockBtn} — {t.podcastsUnlockFor} ◈{unlockModal?.cost}</Text>
+                  : <Text style={s.modalBtnText}>{t.podcastsUnlockBtn} — {t.podcastsUnlockFor} 🪙{unlockModal?.cost}</Text>
                 }
               </TouchableOpacity>
             ) : (
@@ -311,6 +340,22 @@ export default function PodcastSeriesScreen() {
                     {(unlockModal?.cost ?? 0) - credits} {t.creditsMissing}
                   </Text>
                 </View>
+                {/* Gems alternative unlock — 1 💎 = toute la série */}
+                <TouchableOpacity
+                  style={[s.modalBtn, { backgroundColor: gems >= GEMS_COST.podcast ? '#7C3AED' : 'rgba(124,58,237,0.3)', marginBottom: 10 }]}
+                  onPress={doUnlockWithGems}
+                  disabled={unlockingGems || gems < GEMS_COST.podcast}
+                  activeOpacity={0.85}
+                >
+                  {unlockingGems
+                    ? <ActivityIndicator color="#fff" />
+                    : <Text style={[s.modalBtnText, { color: '#fff' }]}>
+                        {gems >= GEMS_COST.podcast
+                          ? `💎 Débloquer la série (1 💎) — solde : ${gems} 💎`
+                          : `💎 Gems insuffisantes (besoin 1 💎, solde ${gems} 💎)`}
+                      </Text>
+                  }
+                </TouchableOpacity>
                 <TouchableOpacity style={s.modalBtnSecondary} onPress={() => setUnlockModal(null)}>
                   <Text style={s.modalBtnSecondaryText}>{t.close}</Text>
                 </TouchableOpacity>
