@@ -181,7 +181,7 @@ export default function AffiliateScreen() {
         <View style={s.payoutNote}>
           <Text style={s.payoutNoteTitle}>💳 Comment sont versées les commissions ?</Text>
           <Text style={s.payoutNoteText}>
-            Les commissions sont versées par virement PayPal ou USDT (cryptomonnaie) selon votre préférence.
+            Les commissions sont versées par virement Wise ou USDT (cryptomonnaie) selon votre préférence.
             Minimum de $50 pour demander un versement. Traitement sous 3–5 jours ouvrés.
             Les informations de paiement vous seront demandées lors de votre première demande.
           </Text>
@@ -280,7 +280,7 @@ export default function AffiliateScreen() {
         <View style={s.payoutNote}>
           <Text style={s.payoutNoteTitle}>💳 Versement des commissions</Text>
           <Text style={s.payoutNoteText}>
-            Par PayPal ou USDT selon votre choix. Minimum $50. Traitement sous 3–5 jours ouvrés.
+            Par Wise ou USDT selon votre choix. Minimum $50. Traitement sous 3–5 jours ouvrés.
           </Text>
         </View>
 
