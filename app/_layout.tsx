@@ -13,6 +13,7 @@ import { setupNotificationHandlers, registerForPushNotifications, updatePushToke
 import ErrorBoundary from '../components/ErrorBoundary'
 import { LanguageProvider } from '../lib/LanguageContext'
 import { startHeartbeat, stopHeartbeat } from '../lib/p2p-heartbeat'
+import { syncOfflineContent } from '../lib/offlineSync'
 
 type AuthState = 'loading' | 'unauthed' | 'no_license' | 'incomplete_profile' | 'authed'
 
@@ -55,6 +56,8 @@ export default function RootLayout() {
         updateLastSeen(session.user.id)
         updateStreak()
         startHeartbeat()
+        // Sync contenu débloqué pour accès hors ligne (fire-and-forget)
+        syncOfflineContent()
       } catch {
         setState('unauthed')
       } finally {

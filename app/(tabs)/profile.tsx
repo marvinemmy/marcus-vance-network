@@ -11,6 +11,7 @@ import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import { supabase, api, creditsApi, gemsApi, unlimitedApi, UNLIMITED_PRICE_USD } from '../../lib/supabase'
 import { getDownloadedSize } from '../../lib/downloads'
+import { syncOfflineContent, offlineAudioCount } from '../../lib/offlineSync'
 import { clearAllCaches } from '../../lib/cache'
 import { useProfile } from '../../lib/useProfile'
 import { useContribution } from '../../lib/useContribution'
@@ -72,6 +73,8 @@ export default function ProfileScreen() {
   const { profile, email, userId, loading, refresh, displayName, initials, contribution } = useProfile()
   const contrib = useContribution()
   const [downloadSize, setDownloadSize] = useState('...')
+  const [offlineCount, setOfflineCount] = useState(0)
+  const [syncing, setSyncing] = useState(false)
   const [memberSinceDate, setMemberSinceDate] = useState('—')
   const [lessonsCount, setLessonsCount] = useState(0)
   const [streak, setStreak] = useState(0)
@@ -147,6 +150,7 @@ export default function ProfileScreen() {
 
   useEffect(() => {
     getDownloadedSize().then(setDownloadSize)
+    offlineAudioCount().then(setOfflineCount)
     getStreak().then(setStreak)
     loadBadgesAndXP()
     loadCredits()
@@ -164,6 +168,7 @@ export default function ProfileScreen() {
     setRefreshing(true)
     await Promise.all([refresh(), contrib.refresh(), loadBadgesAndXP(), loadCredits(), loadGems()])
     getDownloadedSize().then(setDownloadSize)
+    offlineAudioCount().then(setOfflineCount)
     setRefreshing(false)
   }, [refresh, contrib, loadBadgesAndXP])
 
@@ -663,13 +668,33 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Stockage */}
+        {/* Stockage & Hors ligne */}
         <View style={s.group}>
           <Text style={s.groupLabel}>{t.profileStorage.toUpperCase()}</Text>
           <View style={s.card}>
             <StaticRow label={t.profileDownloads} value={downloadSize} />
+            <StaticRow label="Épisodes hors ligne" value={`${offlineCount} épisode${offlineCount > 1 ? 's' : ''}`} />
             <StaticRow label={t.profileVersion} value={Constants.expoConfig?.version ?? '1.0.0'} />
             <StaticRow label={t.profileMemberSince} value={memberSinceDate} />
+            <TouchableOpacity
+              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
+              disabled={syncing}
+              onPress={async () => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+                setSyncing(true)
+                await syncOfflineContent()
+                const count = await offlineAudioCount()
+                const size = await getDownloadedSize()
+                setOfflineCount(count)
+                setDownloadSize(size)
+                setSyncing(false)
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+                Alert.alert('✅ Sync terminée', `${count} épisode${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''} hors ligne.`)
+              }}
+            >
+              <Text style={rs.label}>{syncing ? 'Synchronisation...' : '↓ Sync hors ligne'}</Text>
+              <Text style={rs.actionText}>{syncing ? '⏳' : '↓'}</Text>
+            </TouchableOpacity>
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => Alert.alert(
@@ -681,6 +706,8 @@ export default function ProfileScreen() {
                     text: t.delete, style: 'destructive',
                     onPress: async () => {
                       await clearAllCaches()
+                      setOfflineCount(0)
+                      setDownloadSize('0 MB')
                       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
                     },
                   },
