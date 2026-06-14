@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  View, Text, TouchableOpacity, StyleSheet, Alert,
+  View, Text, TouchableOpacity, StyleSheet, Alert, Linking,
   ScrollView, Image, ActivityIndicator, TextInput, RefreshControl,
   KeyboardAvoidingView, Platform, Modal, Pressable, Switch, FlatList,
 } from 'react-native'
@@ -727,6 +727,25 @@ export default function ProfileScreen() {
             </View>
           </View>
         )}
+
+        {/* Légal */}
+        <View style={s.group}>
+          <Text style={s.groupLabel}>LÉGAL</Text>
+          <View style={s.card}>
+            <TouchableOpacity style={rs.row} onPress={() => { Haptics.selectionAsync(); router.push('/terms' as any) }}>
+              <Text style={rs.label}>Conditions d'utilisation</Text>
+              <Text style={rs.actionText}>→</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]} onPress={() => { Haptics.selectionAsync(); Linking.openURL('https://marcusvance.com/privacy') }}>
+              <Text style={rs.label}>Politique de confidentialité</Text>
+              <Text style={rs.actionText}>→</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]} onPress={() => { Haptics.selectionAsync(); router.push('/about' as any) }}>
+              <Text style={rs.label}>À propos</Text>
+              <Text style={rs.actionText}>→</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
 
         {/* Sign out */}
         <View style={s.group}>
