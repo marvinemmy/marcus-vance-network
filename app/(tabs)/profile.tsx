@@ -597,6 +597,16 @@ export default function ProfileScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/(tabs)/affiliate' as any) }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 16 }}>🔗</Text>
+                <Text style={rs.label}>Affiliation</Text>
+              </View>
+              <Text style={rs.actionText}>→</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/faq' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -872,13 +882,29 @@ export default function ProfileScreen() {
 
             {/* Accès Illimité ⚡ */}
             {isUnlimited ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(250,204,21,0.08)', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: 'rgba(250,204,21,0.3)' }}>
-                <Text style={{ fontSize: 28, marginRight: 12 }}>⚡</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#FACC15', fontWeight: '900', fontSize: 15 }}>Accès Illimité activé</Text>
-                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Tout le catalogue débloqué à vie</Text>
+              <View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(250,204,21,0.08)', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: 'rgba(250,204,21,0.3)' }}>
+                  <Text style={{ fontSize: 28, marginRight: 12 }}>⚡</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: '#FACC15', fontWeight: '900', fontSize: 15 }}>Accès Illimité activé</Text>
+                    <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Tout le catalogue débloqué à vie</Text>
+                  </View>
+                  <Text style={{ color: '#4ADE80', fontSize: 20 }}>✓</Text>
                 </View>
-                <Text style={{ color: '#4ADE80', fontSize: 20 }}>✓</Text>
+                <TouchableOpacity
+                  style={{ marginTop: 8, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(167,139,250,0.3)', borderRadius: 10 }}
+                  onPress={async () => {
+                    const result = await buyWithStripe(
+                      { type: 'gems', lot_index: 0, gems: 5, price_usd: 25 },
+                      { first_name: profile?.first_name, last_name: profile?.last_name, email }
+                    )
+                    if (result.ok) Alert.alert('✅ Test réussi', 'Le flux Stripe fonctionne.')
+                    else if (result.error !== 'cancelled') Alert.alert('Erreur', result.error)
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={{ color: '#A78BFA', fontSize: 11, fontFamily: 'Courier New', letterSpacing: 1 }}>👁 TESTER LE PAIEMENT STRIPE</Text>
+                </TouchableOpacity>
               </View>
             ) : (
               <TouchableOpacity

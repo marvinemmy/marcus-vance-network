@@ -76,7 +76,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="community" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="community" focused={focused} /> }} />
         <Tabs.Screen name="coaching"  options={{ tabBarIcon: ({ focused }: any) => <TabItem name="coaching" focused={focused} /> }} />
         <Tabs.Screen name="resources" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="resources" focused={focused} /> }} />
-        <Tabs.Screen name="affiliate" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="affiliate" focused={focused} /> }} />
+        <Tabs.Screen name="affiliate" options={{ href: null }} />
         <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile" focused={focused} /> }} />
         {/* Hidden from tab bar — accessible via navigation */}
         <Tabs.Screen name="ai"        options={{ href: null }} />
