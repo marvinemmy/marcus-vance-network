@@ -134,6 +134,10 @@ export default function PodcastDetailScreen() {
         uri: localUri ?? episode.audio_url,
         durationSec: episode.duration_sec ?? undefined,
       })
+      // Auto-cache en background : télécharge silencieusement après lancement du stream
+      if (!downloaded && !isPreview && episode.audio_url) {
+        downloadAudio(episode.id, episode.audio_url).then(() => setDownloaded(true)).catch(() => {})
+      }
     }
   }, [episode, isCurrentTrack, isPlaying, downloaded, player, isPreview, showUnlockOverlay])
 
@@ -320,7 +324,7 @@ export default function PodcastDetailScreen() {
               </View>
             ) : (
               <Text style={[s.downloadText, downloaded && s.downloadTextDone]}>
-                {downloaded ? '✓ Téléchargé — appuyer pour supprimer' : '↓ Télécharger pour écouter hors ligne'}
+                {downloaded ? '✓ Disponible hors ligne — appuyer pour libérer' : '↓ Sauvegarder hors ligne'}
               </Text>
             )}
           </TouchableOpacity>}
