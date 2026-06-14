@@ -116,6 +116,6 @@ const t = StyleSheet.create({
 
 const s = StyleSheet.create({
   safeArea: { backgroundColor: colors.bg1, borderTopWidth: 1, borderTopColor: colors.border },
-  bar: { flexDirection: 'row', height: 58 },
-  tabBtn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  bar: { flexDirection: 'row', height: 58, width: '100%', justifyContent: 'space-evenly', alignItems: 'stretch' },
+  tabBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
 })
