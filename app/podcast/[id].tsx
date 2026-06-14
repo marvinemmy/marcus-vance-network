@@ -31,47 +31,66 @@ const SCREEN_W = Dimensions.get('window').width
 
 const PREVIEW_SEC = 120
 
-// ── Waveform oscillator ────────────────────────────────────────────────────────
-const BAR_MAX_H = 44
-const BAR_MIN_H = 5
-const BAR_SPEEDS = [700, 450, 580, 380, 660, 510, 720]
-const BAR_PEAKS  = [0.75, 0.9, 0.55, 0.85, 0.65, 0.8, 0.5]
+// ── Waveform oscillator overlay ───────────────────────────────────────────────
+const N_BARS    = 28
+const BAR_MAX_H = 52
+const BAR_MIN_H = 4
+const SPEEDS    = [680,420,560,350,640,490,700,430,520,610,370,590,450,670,400,540,380,630,480,720,410,570,440,660,390,610,470,580]
+const PEAKS     = [0.7,0.95,0.5,0.85,0.6,0.9,0.55,0.8,0.65,0.75,0.45,0.88,0.7,0.5,0.92,0.6,0.82,0.48,0.76,0.55,0.89,0.65,0.78,0.52,0.83,0.62,0.71,0.94]
 
-function WaveformBars({ isPlaying }: { isPlaying: boolean }) {
-  const heights = useRef(BAR_SPEEDS.map(() => new Animated.Value(BAR_MIN_H))).current
+function WaveformOverlay({ isPlaying }: { isPlaying: boolean }) {
+  const heights = useRef(SPEEDS.map(() => new Animated.Value(BAR_MIN_H))).current
 
   useEffect(() => {
     if (isPlaying) {
       const loops = heights.map((h, i) =>
         Animated.loop(
           Animated.sequence([
-            Animated.timing(h, { toValue: BAR_MAX_H * BAR_PEAKS[i], duration: BAR_SPEEDS[i] / 2, useNativeDriver: false }),
-            Animated.timing(h, { toValue: BAR_MIN_H, duration: BAR_SPEEDS[i] / 2, useNativeDriver: false }),
+            Animated.timing(h, { toValue: BAR_MAX_H * PEAKS[i], duration: SPEEDS[i] / 2, useNativeDriver: false }),
+            Animated.timing(h, { toValue: BAR_MIN_H, duration: SPEEDS[i] / 2, useNativeDriver: false }),
           ])
         )
       )
-      loops.forEach((l, i) => setTimeout(() => l.start(), i * 60))
+      loops.forEach((l, i) => setTimeout(() => l.start(), i * 40))
       return () => loops.forEach(l => l.stop())
     } else {
-      heights.forEach(h => Animated.timing(h, { toValue: BAR_MIN_H, duration: 250, useNativeDriver: false }).start())
+      heights.forEach(h => Animated.timing(h, { toValue: BAR_MIN_H, duration: 300, useNativeDriver: false }).start())
     }
   }, [isPlaying])
 
   return (
-    <View style={wv.container}>
-      {heights.map((h, i) => (
-        <Animated.View
-          key={i}
-          style={[wv.bar, { height: h, opacity: isPlaying ? 1 : 0.35 }]}
-        />
-      ))}
+    <View style={wv.overlay} pointerEvents="none">
+      {/* gradient fade en bas */}
+      <View style={wv.fade} />
+      <View style={wv.bars}>
+        {heights.map((h, i) => (
+          <Animated.View
+            key={i}
+            style={[wv.bar, { height: h, opacity: isPlaying ? 0.72 : 0.22 }]}
+          />
+        ))}
+      </View>
     </View>
   )
 }
 
 const wv = StyleSheet.create({
-  container: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: BAR_MAX_H, justifyContent: 'center', marginTop: 16 },
-  bar: { width: 5, borderRadius: 3, backgroundColor: colors.gold },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    paddingBottom: 14,
+    borderRadius: 24,
+    overflow: 'hidden',
+  },
+  fade: {
+    position: 'absolute', bottom: 0, left: 0, right: 0, height: 90,
+    backgroundColor: 'rgba(10,10,10,0.45)',
+  },
+  bars: {
+    flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: BAR_MAX_H,
+  },
+  bar: { width: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.9)' },
 })
 // ──────────────────────────────────────────────────────────────────────────────
 
@@ -225,23 +244,17 @@ export default function PodcastDetailScreen() {
         </View>
 
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-          {/* Artwork circle — real image if available */}
-          <View style={s.artworkWrap}>
-            <View style={[s.artwork, isPlaying && s.artworkPlaying]}>
-              <View style={s.artworkRing1} />
-              <View style={s.artworkRing2} />
-              <View style={s.artworkCore}>
-                {effectiveArtworkUrl ? (
-                  <Image source={{ uri: effectiveArtworkUrl }} style={s.artworkImage} />
-                ) : (
-                  <Text style={s.artworkIcon}>◉</Text>
-                )}
+          {/* Artwork thumbnail + oscillateur overlay */}
+          <View style={[s.artworkWrap, isPlaying && s.artworkWrapPlaying]}>
+            {effectiveArtworkUrl ? (
+              <Image source={{ uri: effectiveArtworkUrl }} style={s.artworkThumb} resizeMode="cover" />
+            ) : (
+              <View style={s.artworkFallback}>
+                <Text style={s.artworkIcon}>◉</Text>
               </View>
-            </View>
+            )}
+            <WaveformOverlay isPlaying={isPlaying} />
           </View>
-
-          {/* Waveform oscillator */}
-          <WaveformBars isPlaying={isPlaying} />
 
           <Text style={s.series}>{episode.series_title?.toUpperCase()}</Text>
           <Text style={s.title}>{episode.episode_title}</Text>
@@ -396,14 +409,21 @@ const s = StyleSheet.create({
   favIcon: { fontSize: 22, color: colors.dim },
   favIconActive: { color: '#FF6B8A' },
   scroll: { paddingHorizontal: 28, paddingBottom: 60, alignItems: 'center' },
-  artworkWrap: { marginTop: 28, marginBottom: 0, width: 220, height: 220, alignItems: 'center', justifyContent: 'center' },
-  artwork: { width: 200, height: 200, borderRadius: 100, backgroundColor: colors.bg2, borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' },
-  artworkPlaying: { borderColor: 'rgba(196,150,58,0.6)', shadowColor: colors.gold, shadowOpacity: 0.3, shadowRadius: 16, elevation: 10 },
-  artworkRing1: { position: 'absolute', width: 160, height: 160, borderRadius: 80, borderWidth: 1, borderColor: 'rgba(196,150,58,0.15)' },
-  artworkRing2: { position: 'absolute', width: 110, height: 110, borderRadius: 55, borderWidth: 1, borderColor: 'rgba(196,150,58,0.22)' },
-  artworkCore: { width: 80, height: 80, borderRadius: 40, overflow: 'hidden', backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', alignItems: 'center', justifyContent: 'center' },
-  artworkImage: { width: 200, height: 200, position: 'absolute', top: -60, left: -60 },
-  artworkIcon: { fontSize: 28, color: colors.gold },
+  artworkWrap: {
+    marginTop: 28, marginBottom: 8,
+    width: SCREEN_W - 56, height: SCREEN_W - 56,
+    borderRadius: 24,
+    overflow: 'hidden',
+    backgroundColor: colors.bg2,
+    borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)',
+  },
+  artworkWrapPlaying: {
+    borderColor: 'rgba(196,150,58,0.55)',
+    shadowColor: colors.gold, shadowOpacity: 0.25, shadowRadius: 20, elevation: 12,
+  },
+  artworkThumb: { width: '100%', height: '100%' },
+  artworkFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg2 },
+  artworkIcon: { fontSize: 64, color: colors.gold },
   series: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.gold2, marginBottom: 10, marginTop: 8, textAlign: 'center' },
   title: { fontSize: 22, fontWeight: '900', color: colors.fg, letterSpacing: -0.5, textAlign: 'center', marginBottom: 6, lineHeight: 28 },
   meta: { fontSize: 12, color: colors.dim, marginBottom: 28, textAlign: 'center' },
