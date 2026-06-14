@@ -829,6 +829,48 @@ export default function ProfileScreen() {
                 </Text>
               </TouchableOpacity>
             ))}
+
+            {/* Séparateur */}
+            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.07)', marginVertical: 14 }} />
+
+            {/* Accès Illimité ⚡ */}
+            {isUnlimited ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(250,204,21,0.08)', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: 'rgba(250,204,21,0.3)' }}>
+                <Text style={{ fontSize: 28, marginRight: 12 }}>⚡</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: '#FACC15', fontWeight: '900', fontSize: 15 }}>Accès Illimité activé</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Tout le catalogue débloqué à vie</Text>
+                </View>
+                <Text style={{ color: '#4ADE80', fontSize: 20 }}>✓</Text>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(250,204,21,0.08)', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: 'rgba(250,204,21,0.3)' }}
+                onPress={async () => {
+                  setShowGemsStore(false)
+                  Alert.alert('Accès Illimité ⚡', `Débloquez tout le catalogue pour $${UNLIMITED_PRICE_USD}.\n\nPaiement sécurisé — accès à vie.`, [
+                    { text: 'Annuler', style: 'cancel' },
+                    { text: `Acheter $${UNLIMITED_PRICE_USD}`, onPress: async () => {
+                      try {
+                        await unlimitedApi.purchase()
+                        setIsUnlimited(true)
+                        Alert.alert('⚡ Accès Illimité !', 'Tout le catalogue est désormais débloqué.')
+                      } catch (e: any) {
+                        Alert.alert('Erreur', e.message || 'Achat impossible.')
+                      }
+                    }},
+                  ])
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 28, marginRight: 12 }}>⚡</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: '#FACC15', fontWeight: '900', fontSize: 15 }}>Accès Illimité à Vie</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Débloque tous les cours + podcasts — pour toujours</Text>
+                </View>
+                <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 20 }}>${UNLIMITED_PRICE_USD}</Text>
+              </TouchableOpacity>
+            )}
           </Pressable>
         </Pressable>
       </Modal>

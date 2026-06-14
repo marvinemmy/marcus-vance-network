@@ -225,6 +225,7 @@ export default function PodcastsScreen() {
             <Image
               source={{ uri: item.artworkUrl }}
               style={s.artImg}
+              resizeMode="cover"
               onError={() => {
                 setAllSeries(prev => prev.map(s => s.title === item.title ? { ...s, artworkFailed: true } : s))
               }}
@@ -252,7 +253,7 @@ export default function PodcastsScreen() {
             )}
             {item.lockedCount > 0 && (
               <View style={s.lockChip}>
-                <Text style={s.lockChipText}>🔒 {item.lockedCount}</Text>
+                <Text style={s.lockChipText}>🔒 {item.lockedCount} · 1 💎 ou 5 🪙</Text>
               </View>
             )}
           </View>
@@ -391,9 +392,9 @@ const s = StyleSheet.create({
 
   card: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg1 },
 
-  art: { width: 64, height: 64, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' },
-  artImg: { width: 64, height: 64, borderRadius: 12 },
-  artInitials: { fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
+  art: { width: 76, height: 76, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' },
+  artImg: { width: 76, height: 76, borderRadius: 14 },
+  artInitials: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
 
   info: { flex: 1, gap: 3 },
   cat: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2 },
