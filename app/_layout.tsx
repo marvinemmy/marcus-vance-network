@@ -140,6 +140,11 @@ export default function RootLayout() {
             <Stack.Screen name="privacy" />
             <Stack.Screen name="terms" />
             <Stack.Screen name="reset-password" options={{ headerShown: false }} />
+            <Stack.Screen name="credits-history" />
+            <Stack.Screen name="p2p-stats" />
+            <Stack.Screen name="blog" />
+            <Stack.Screen name="blog/[slug]" />
+            <Stack.Screen name="faq" />
           </Stack>
         </AudioPlayerProvider>
       </ErrorBoundary>

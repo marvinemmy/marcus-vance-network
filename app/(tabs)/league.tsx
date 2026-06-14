@@ -119,14 +119,37 @@ export default function LeagueTabScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const countdown = useCountdown()
 
+  // Map English DB league names to French tier names used in LEAGUE_TIERS
+  const DB_TO_TIER: Record<string, string> = {
+    'Bronze': 'Bronze', 'Silver': 'Argent', 'Gold': 'Or',
+    'Platinum': 'Platine', 'Diamond': 'Diamant',
+  }
+
   const load = useCallback(async () => {
     try {
       const res = await api('/api/league')
-      if (res && res.entries) {
-        setData(res)
-      } else {
-        setData(MOCK_DATA)
-      }
+      if (!res) { setData(MOCK_DATA); return }
+      // API returns { league: {name,icon,color,...}, members: [...], my_xp, my_position }
+      const leagueObj = res.league ?? {}
+      const dbName: string = typeof leagueObj === 'string' ? leagueObj : (leagueObj.name ?? 'Bronze')
+      const tierName = DB_TO_TIER[dbName] ?? dbName
+      const tier = LEAGUE_TIERS.find(lt => lt.name === tierName) ?? LEAGUE_TIERS[2]
+      const members: any[] = res.members ?? res.entries ?? []
+      setData({
+        league: tierName,
+        league_icon: leagueObj.icon ?? tier.icon,
+        league_color: leagueObj.color ?? tier.color,
+        entries: members.map((m: any) => ({
+          rank: m.position ?? m.rank ?? 1,
+          user_id: m.user_id ?? m.id ?? '',
+          name: m.name ?? `${m.first_name ?? ''} ${m.last_name ?? ''}`.trim() || '—',
+          avatar_url: m.avatar_url ?? null,
+          xp_week: m.xp_this_week ?? m.xp_week ?? 0,
+          is_current_user: m.is_me ?? m.is_current_user ?? false,
+        })),
+        current_rank: res.my_position ?? res.current_rank,
+        current_xp: res.my_xp ?? res.current_xp,
+      })
     } catch {
       setData(MOCK_DATA)
     }

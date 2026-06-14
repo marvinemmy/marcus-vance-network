@@ -105,7 +105,7 @@ export default function ResourcesScreen() {
         style={s.card}
         onPress={() => {
           Haptics.selectionAsync()
-          router.push({ pathname: '/course/[slug]', params: { slug: item.slug } } as any)
+          router.push({ pathname: '/blog/[slug]', params: { slug: item.slug } } as any)
         }}
         activeOpacity={0.85}
       >

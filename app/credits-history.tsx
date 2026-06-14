@@ -1,0 +1,191 @@
+import { useEffect, useState, useCallback } from 'react'
+import {
+  View, Text, FlatList, TouchableOpacity, StyleSheet,
+  ActivityIndicator, RefreshControl,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { router } from 'expo-router'
+import { api } from '../lib/supabase'
+import { colors } from '../lib/theme'
+
+type TxEntry = {
+  id: string
+  type: 'gem' | 'p2p'
+  delta: number
+  reason: string
+  item_id: string | null
+  created_at: string
+}
+
+const REASON_LABELS: Record<string, string> = {
+  purchase: 'Achat Stripe',
+  gems_purchase: 'Achat Gems',
+  unlock_course: 'Déverrouillage cours',
+  unlock_podcast: 'Déverrouillage podcast',
+  p2p_contribution: 'Contribution P2P',
+  p2p_earn: 'Gains P2P',
+  refund: 'Remboursement',
+  bonus: 'Bonus',
+  admin: 'Ajustement admin',
+}
+
+function fmtDate(iso: string): string {
+  const d = new Date(iso)
+  return d.toLocaleDateString('fr-FR', {
+    day: 'numeric', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  })
+}
+
+export default function CreditsHistoryScreen() {
+  const [entries, setEntries] = useState<TxEntry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [balance, setBalance] = useState(0)
+  const [gems, setGems] = useState(0)
+
+  const load = useCallback(async () => {
+    try {
+      const [creditsRes, histRes] = await Promise.allSettled([
+        api('/api/credits'),
+        api('/api/credits/history'),
+      ])
+      if (creditsRes.status === 'fulfilled' && creditsRes.value) {
+        setBalance(creditsRes.value.balance ?? 0)
+      }
+      if (histRes.status === 'fulfilled' && histRes.value) {
+        const h = histRes.value
+        setGems(h.gems_balance ?? 0)
+        setEntries(h.entries ?? [])
+      }
+    } catch {}
+  }, [])
+
+  useEffect(() => {
+    load().finally(() => setLoading(false))
+  }, [load])
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    await load()
+    setRefreshing(false)
+  }, [load])
+
+  const renderItem = ({ item }: { item: TxEntry }) => {
+    const positive = item.delta > 0
+    const label = REASON_LABELS[item.reason] ?? item.reason
+    const icon = item.type === 'gem' ? '💎' : '◈'
+    const color = positive ? '#4ADE80' : '#F87171'
+
+    return (
+      <View style={s.row}>
+        <View style={s.rowLeft}>
+          <Text style={s.rowIcon}>{icon}</Text>
+          <View style={s.rowInfo}>
+            <Text style={s.rowLabel} numberOfLines={1}>{label}</Text>
+            {item.item_id && (
+              <Text style={s.rowItem} numberOfLines={1}>{item.item_id}</Text>
+            )}
+            <Text style={s.rowDate}>{fmtDate(item.created_at)}</Text>
+          </View>
+        </View>
+        <Text style={[s.rowDelta, { color }]}>
+          {positive ? '+' : ''}{item.delta} {item.type === 'gem' ? '💎' : '◈'}
+        </Text>
+      </View>
+    )
+  }
+
+  const ListHeader = (
+    <View style={s.header}>
+      <View style={s.balanceRow}>
+        <View style={s.balanceCard}>
+          <Text style={s.balanceLabel}>CRÉDITS P2P</Text>
+          <Text style={s.balanceValue}>◈ {balance}</Text>
+        </View>
+        <View style={[s.balanceCard, { borderColor: 'rgba(167,139,250,0.3)' }]}>
+          <Text style={s.balanceLabel}>GEMS</Text>
+          <Text style={[s.balanceValue, { color: '#A78BFA' }]}>💎 {gems}</Text>
+        </View>
+      </View>
+      {entries.length > 0 && (
+        <Text style={s.sectionTitle}>HISTORIQUE · {entries.length} TRANSACTIONS</Text>
+      )}
+    </View>
+  )
+
+  return (
+    <SafeAreaView style={s.root} edges={['top', 'bottom']}>
+      <View style={s.topBar}>
+        <TouchableOpacity onPress={() => router.back()}>
+          <Text style={s.back}>← Retour</Text>
+        </TouchableOpacity>
+        <Text style={s.topBarTitle}>MES TRANSACTIONS</Text>
+        <View style={{ width: 60 }} />
+      </View>
+
+      {loading ? (
+        <ActivityIndicator color={colors.gold2} style={{ marginTop: 80 }} />
+      ) : (
+        <FlatList
+          data={entries}
+          keyExtractor={item => item.id}
+          renderItem={renderItem}
+          ListHeaderComponent={ListHeader}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />
+          }
+          contentContainerStyle={{ paddingBottom: 60 }}
+          ListEmptyComponent={
+            <View style={s.empty}>
+              <Text style={s.emptyIcon}>💳</Text>
+              <Text style={s.emptyText}>Aucune transaction pour l'instant.</Text>
+              <Text style={s.emptyHint}>
+                Vos achats de gems et gains P2P apparaîtront ici.
+              </Text>
+            </View>
+          }
+        />
+      )}
+    </SafeAreaView>
+  )
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  topBar: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 20, paddingVertical: 14,
+    borderBottomWidth: 1, borderBottomColor: colors.border,
+  },
+  back: { color: colors.gold2, fontSize: 14, width: 60 },
+  topBarTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.fg },
+
+  header: { padding: 20, gap: 16 },
+  balanceRow: { flexDirection: 'row', gap: 10 },
+  balanceCard: {
+    flex: 1, backgroundColor: colors.bg1, borderWidth: 1,
+    borderColor: 'rgba(196,150,58,0.25)', borderRadius: 12, padding: 14, gap: 4,
+  },
+  balanceLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted },
+  balanceValue: { fontSize: 22, fontWeight: '900', color: colors.gold2, letterSpacing: -0.5 },
+  sectionTitle: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 3, color: colors.muted },
+
+  row: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 20, paddingVertical: 14,
+    borderBottomWidth: 1, borderBottomColor: colors.border,
+  },
+  rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
+  rowIcon: { fontSize: 22, width: 28, textAlign: 'center' },
+  rowInfo: { flex: 1, gap: 2 },
+  rowLabel: { fontSize: 14, fontWeight: '600', color: colors.fg },
+  rowItem: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.5 },
+  rowDate: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, letterSpacing: 0.3 },
+  rowDelta: { fontSize: 15, fontWeight: '800', fontFamily: 'Courier New', marginLeft: 12 },
+
+  empty: { alignItems: 'center', paddingVertical: 60, gap: 10, paddingHorizontal: 40 },
+  emptyIcon: { fontSize: 48 },
+  emptyText: { fontSize: 14, color: colors.muted, textAlign: 'center', fontWeight: '600' },
+  emptyHint: { fontSize: 12, color: colors.dim, textAlign: 'center', lineHeight: 18 },
+})
