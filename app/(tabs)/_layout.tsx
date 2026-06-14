@@ -10,7 +10,7 @@ type TabConfig = { icon: string; label: string }
 const TAB_CONFIG: Record<string, TabConfig> = {
   index:     { icon: '⌂', label: 'Accueil' },
   courses:   { icon: '▶', label: 'Cours' },
-  resources: { icon: '📄', label: 'Ressources' },
+  resources: { icon: '📄', label: 'Blog' },
   podcasts:  { icon: '◉', label: 'Podcasts' },
   league:    { icon: '⬡', label: 'Ligue' },
   profile:   { icon: '◯', label: 'Profil' },
