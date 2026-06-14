@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  ActivityIndicator, RefreshControl,
+  ActivityIndicator, RefreshControl, Modal, Pressable,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -46,11 +46,118 @@ function fmtRam(mb: number | null): string {
   return mb >= 1024 ? `${(mb / 1024).toFixed(1)} Go` : `${mb} Mo`
 }
 
+// ── Heatmap contribution (8 semaines × 7 jours) ─────────────────────────────
+function heatColor(minutes: number): string {
+  if (minutes === 0) return 'rgba(255,255,255,0.05)'
+  if (minutes < 30) return 'rgba(196,150,58,0.25)'
+  if (minutes < 60) return 'rgba(196,150,58,0.5)'
+  if (minutes < 120) return 'rgba(196,150,58,0.78)'
+  return colors.gold
+}
+
+function ContribHeatmap({ history }: { history: DaySession[] }) {
+  const today = new Date()
+  const cells: { date: string; minutes: number }[] = []
+  for (let i = 55; i >= 0; i--) {
+    const d = new Date(today)
+    d.setDate(d.getDate() - i)
+    const iso = d.toISOString().slice(0, 10)
+    const found = history.find(h => h.day === iso)
+    cells.push({ date: iso, minutes: found?.active_minutes ?? 0 })
+  }
+  const weeks: typeof cells[] = []
+  for (let w = 0; w < 8; w++) weeks.push(cells.slice(w * 7, w * 7 + 7))
+
+  return (
+    <View style={hm.wrap}>
+      {weeks.map((week, wi) => (
+        <View key={wi} style={hm.col}>
+          {week.map((cell, di) => (
+            <View key={di} style={[hm.cell, { backgroundColor: heatColor(cell.minutes) }]} />
+          ))}
+        </View>
+      ))}
+      <View style={hm.legend}>
+        <Text style={hm.legendLabel}>0 min</Text>
+        {[0, 30, 60, 120].map(v => (
+          <View key={v} style={[hm.legendCell, { backgroundColor: heatColor(v === 0 ? 0 : v) }]} />
+        ))}
+        <Text style={hm.legendLabel}>2h+</Text>
+      </View>
+    </View>
+  )
+}
+
+const hm = StyleSheet.create({
+  wrap: { gap: 3 },
+  col: { flexDirection: 'row', gap: 3, justifyContent: 'space-between' },
+  cell: { flex: 1, aspectRatio: 1, borderRadius: 3, maxWidth: 34, maxHeight: 34 },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8, justifyContent: 'center' },
+  legendCell: { width: 12, height: 12, borderRadius: 2 },
+  legendLabel: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 0.5 },
+})
+
+// ── Modal explication formule ─────────────────────────────────────────────────
+function FormulaModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable style={fm.backdrop} onPress={onClose}>
+        <Pressable style={fm.card} onPress={e => e.stopPropagation()}>
+          <Text style={fm.title}>⬡ COMMENT EST CALCULÉ LE SCORE ?</Text>
+
+          <Text style={fm.subtitle}>Formule de base</Text>
+          <View style={fm.formulaBox}>
+            <Text style={fm.formula}>score = min(100,</Text>
+            <Text style={fm.formula}>  min_pondérées_7j / 60</Text>
+            <Text style={fm.formula}>  × multiplicateur</Text>
+            <Text style={fm.formula}>  × 10)</Text>
+          </View>
+
+          <Text style={fm.subtitle}>Minutes pondérées</Text>
+          <View style={fm.row}><Text style={fm.key}>Actif</Text><Text style={fm.val}>× 1.0</Text></View>
+          <View style={fm.row}><Text style={fm.key}>Veille</Text><Text style={fm.val}>× 0.3</Text></View>
+
+          <Text style={fm.subtitle}>Multiplicateur appareil (RAM)</Text>
+          <View style={fm.row}><Text style={fm.key}>{'< 2 Go'}</Text><Text style={fm.val}>× 0.5</Text></View>
+          <View style={fm.row}><Text style={fm.key}>2 – 4 Go</Text><Text style={fm.val}>× 0.8</Text></View>
+          <View style={fm.row}><Text style={fm.key}>4 – 6 Go</Text><Text style={fm.val}>× 1.2</Text></View>
+          <View style={fm.row}><Text style={fm.key}>6 – 8 Go</Text><Text style={fm.val}>× 1.6</Text></View>
+          <View style={fm.row}><Text style={fm.key}>{'> 8 Go'}</Text><Text style={fm.val}>× 2.0</Text></View>
+
+          <Text style={fm.subtitle}>Débloquer les podcasts</Text>
+          <Text style={fm.hint}>Un score ≥ 60% débloque la plupart des épisodes complets. Certains épisodes premium requièrent 80%+.</Text>
+
+          <TouchableOpacity style={fm.close} onPress={onClose}>
+            <Text style={fm.closeText}>Compris</Text>
+          </TouchableOpacity>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  )
+}
+
+const fm = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: 24 },
+  card: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 20, padding: 24, gap: 10 },
+  title: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.gold2, textAlign: 'center', marginBottom: 4 },
+  subtitle: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted, marginTop: 6 },
+  formulaBox: { backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 10, padding: 12, gap: 2 },
+  formula: { fontFamily: 'Courier New', fontSize: 11, color: colors.gold, letterSpacing: 0.3 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: colors.border },
+  key: { fontSize: 13, color: colors.fg },
+  val: { fontSize: 13, fontWeight: '700', color: colors.gold2 },
+  hint: { fontSize: 12, color: colors.dim, lineHeight: 18, fontStyle: 'italic' },
+  close: { marginTop: 8, backgroundColor: colors.gold, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+  closeText: { fontSize: 14, fontWeight: '800', color: '#0A0A0A' },
+})
+// ─────────────────────────────────────────────────────────────────────────────
+
 export default function P2PStatsScreen() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [history, setHistory] = useState<DaySession[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [formulaVisible, setFormulaVisible] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -95,13 +202,21 @@ export default function P2PStatsScreen() {
         <Text style={s.headerTitle}>CONTRIBUTIONS P2P</Text>
       </View>
 
+      <FormulaModal visible={formulaVisible} onClose={() => setFormulaVisible(false)} />
+
       <ScrollView
         contentContainerStyle={s.scroll}
+        showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
       >
         {/* Score card */}
         <View style={s.scoreCard}>
-          <Text style={s.scoreLabel}>SCORE DE CONTRIBUTION</Text>
+          <View style={s.scoreLabelRow}>
+            <Text style={s.scoreLabel}>SCORE DE CONTRIBUTION</Text>
+            <TouchableOpacity onPress={() => setFormulaVisible(true)} style={s.infoBtn}>
+              <Text style={s.infoBtnText}>ℹ</Text>
+            </TouchableOpacity>
+          </View>
           <Text style={s.scoreValue}>{score}%</Text>
           <View style={s.scoreTrack}>
             <View style={[s.scoreFill, { width: `${score}%` as any }]} />
@@ -132,6 +247,14 @@ export default function P2PStatsScreen() {
               <Text style={[s.statVal, { color: colors.gold }]}>{stats?.last_7_days.weighted_minutes ?? 0}</Text>
               <Text style={s.statLbl}>Min pondérées</Text>
             </View>
+          </View>
+        </View>
+
+        {/* Heatmap 8 semaines */}
+        <View style={s.section}>
+          <Text style={s.sectionTitle}>CALENDRIER DE CONTRIBUTION · 8 SEMAINES</Text>
+          <View style={s.chartCard}>
+            <ContribHeatmap history={history} />
           </View>
         </View>
 
@@ -234,7 +357,10 @@ const s = StyleSheet.create({
   scroll: { padding: 20, paddingBottom: 60, gap: 20 },
 
   scoreCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 16, padding: 20, gap: 10 },
+  scoreLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   scoreLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 3, color: colors.muted },
+  infoBtn: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  infoBtnText: { fontSize: 11, color: colors.dim },
   scoreValue: { fontSize: 52, fontWeight: '900', color: colors.gold, letterSpacing: -2 },
   scoreTrack: { height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden' },
   scoreFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 3 },

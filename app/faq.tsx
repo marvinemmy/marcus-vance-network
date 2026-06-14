@@ -80,7 +80,7 @@ export default function FAQScreen() {
         </TouchableOpacity>
         <Text style={s.headerTitle}>{t.faqTitle}</Text>
       </View>
-      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={s.card}>
           {faqs.map((faq, i) => (
             <View key={i}>

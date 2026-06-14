@@ -24,7 +24,7 @@ export default function AboutScreen() {
           <Text style={s.back}>← {t.back}</Text>
         </TouchableOpacity>
       </View>
-      <ScrollView contentContainerStyle={s.scroll}>
+      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         <View style={s.hero}>
           <View style={s.logoWrap}>
             <View style={s.logoRingOuter} />

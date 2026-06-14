@@ -41,5 +41,5 @@ const s = StyleSheet.create({
     width: 7, height: 7, borderRadius: 4,
     backgroundColor: colors.error,
   },
-  text: { fontSize: 12, color: '#FF8080', fontFamily: 'Courier New', letterSpacing: 0.5, flex: 1 },
+  text: { fontSize: 12, color: colors.error, fontFamily: 'Courier New', letterSpacing: 0.5, flex: 1 },
 })

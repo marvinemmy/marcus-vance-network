@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import React, { useEffect, useState, useCallback, useRef } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   TextInput, KeyboardAvoidingView, Platform, Alert,
@@ -9,11 +9,49 @@ import * as Haptics from 'expo-haptics'
 import { api } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
 import { useStripePurchase } from '../../lib/stripe'
+import { useLang } from '../../lib/LanguageContext'
 
-type Profile = { plan?: string; first_name?: string; xp?: number; streak_days?: number }
+type Profile = { plan?: string; first_name?: string; xp?: number; streak_days?: number; lessons_count?: number }
 type Message = { role: 'user' | 'assistant'; content: string; ts: number }
+type Tone = 'motivant' | 'analytique' | 'socratique'
 
 const PLAN_ACCESS = ['unlimited', 'coaching', 'coaching_community', 'bundle']
+
+const TONES: { key: Tone; icon: string; label: string }[] = [
+  { key: 'motivant',   icon: '🔥', label: 'Motivant' },
+  { key: 'analytique', icon: '📊', label: 'Analytique' },
+  { key: 'socratique', icon: '🤔', label: 'Socratique' },
+]
+
+function renderMarkdown(text: string): React.ReactNode[] {
+  const lines = text.split('\n')
+  return lines.map((line, i) => {
+    if (/^\*\*(.+)\*\*$/.test(line)) {
+      return <Text key={i} style={md.bold}>{line.replace(/\*\*/g, '')}</Text>
+    }
+    if (/^#{1,3} /.test(line)) {
+      return <Text key={i} style={md.heading}>{line.replace(/^#+\s/, '')}</Text>
+    }
+    if (/^[-•*] /.test(line)) {
+      return <Text key={i} style={md.bullet}>{`  · ${line.replace(/^[-•*] /, '')}`}</Text>
+    }
+    if (/^\d+\. /.test(line)) {
+      return <Text key={i} style={md.bullet}>{line}</Text>
+    }
+    if (line.trim() === '') return <Text key={i}>{'\n'}</Text>
+    const inlineRe = /\*\*(.+?)\*\*/g
+    const parts: React.ReactNode[] = []
+    let last = 0
+    let m: RegExpExecArray | null
+    while ((m = inlineRe.exec(line)) !== null) {
+      if (m.index > last) parts.push(<Text key={`t${i}-${last}`}>{line.slice(last, m.index)}</Text>)
+      parts.push(<Text key={`b${i}-${m.index}`} style={md.boldInline}>{m[1]}</Text>)
+      last = m.index + m[0].length
+    }
+    if (last < line.length) parts.push(<Text key={`t${i}-end`}>{line.slice(last)}</Text>)
+    return <Text key={i} style={md.paragraph}>{parts}</Text>
+  })
+}
 
 const STARTER_PROMPTS = [
   'Aide-moi à définir mon offre de services',
@@ -26,7 +64,7 @@ const STARTER_PROMPTS = [
 
 function LockedScreen({ onSubscribe }: { onSubscribe: (plan: string) => void }) {
   return (
-    <ScrollView contentContainerStyle={lk.scroll}>
+    <ScrollView contentContainerStyle={lk.scroll} showsVerticalScrollIndicator={false}>
       <View style={lk.hero}>
         <Text style={lk.heroIcon}>🧠</Text>
         <Text style={lk.heroTitle}>Coaching IA Personnalisé</Text>
@@ -94,11 +132,13 @@ function LockedScreen({ onSubscribe }: { onSubscribe: (plan: string) => void }) 
 }
 
 export default function CoachingScreen() {
+  const { t } = useLang()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [tone, setTone] = useState<Tone>('motivant')
   const scrollRef = useRef<ScrollView>(null)
   const { buyWithStripe } = useStripePurchase()
 
@@ -142,7 +182,7 @@ export default function CoachingScreen() {
       { first_name: undefined, last_name: undefined, email: undefined }
     )
     if (result.ok) {
-      Alert.alert('✅ Coaching activé !', 'Votre accès coaching est actif.')
+      Alert.alert(t.coachingActivatedTitle, t.coachingActivatedMsg)
       loadProfile()
     } else if (result.error !== 'cancelled') {
       Alert.alert('Erreur', result.error)
@@ -161,12 +201,21 @@ export default function CoachingScreen() {
     try {
       const res = await api('/api/coach/chat', {
         method: 'POST',
-        body: JSON.stringify({ message: content }),
+        body: JSON.stringify({
+          message: content,
+          tone,
+          context: {
+            xp: profile?.xp ?? 0,
+            streak_days: profile?.streak_days ?? 0,
+            lessons_count: profile?.lessons_count ?? 0,
+            first_name: profile?.first_name ?? '',
+          },
+        }),
       })
-      const reply = res?.reply ?? 'Je suis là pour vous aider. Pouvez-vous préciser votre question ?'
+      const reply = res?.reply ?? t.coachingFallback
       setMessages(prev => [...prev, { role: 'assistant', content: reply, ts: Date.now() }])
     } catch {
-      setMessages(prev => [...prev, { role: 'assistant', content: 'Connexion temporairement indisponible. Réessayez dans un instant.', ts: Date.now() }])
+      setMessages(prev => [...prev, { role: 'assistant', content: t.coachingConnError, ts: Date.now() }])
     } finally {
       setSending(false)
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150)
@@ -182,8 +231,8 @@ export default function CoachingScreen() {
   if (!hasAccess) return (
     <SafeAreaView style={s.root} edges={['top']}>
       <View style={s.topBar}>
-        <Text style={s.topBarTitle}>COACHING IA</Text>
-        <View style={s.lockBadge}><Text style={s.lockBadgeText}>🔒 RÉSERVÉ</Text></View>
+        <Text style={s.topBarTitle}>{t.coachingTitle}</Text>
+        <View style={s.lockBadge}><Text style={s.lockBadgeText}>{t.coachingLocked}</Text></View>
       </View>
       <LockedScreen onSubscribe={handleSubscribe} />
     </SafeAreaView>
@@ -195,13 +244,32 @@ export default function CoachingScreen() {
     <SafeAreaView style={s.root} edges={['top']}>
       <View style={s.topBar}>
         <View style={s.topBarLeft}>
-          <Text style={s.topBarTitle}>COACHING IA</Text>
-          <View style={s.activeBadge}><Text style={s.activeBadgeText}>● ACTIF</Text></View>
+          <Text style={s.topBarTitle}>{t.coachingTitle}</Text>
+          <View style={s.activeBadge}><Text style={s.activeBadgeText}>{t.coachingActive}</Text></View>
         </View>
         <View style={s.statsRow}>
           <Text style={s.statItem}>🔥 {profile?.streak_days ?? 0}j</Text>
           <Text style={s.statItem}>⭐ {profile?.xp ?? 0} XP</Text>
+          <TouchableOpacity
+            onPress={() => { Haptics.selectionAsync(); setMessages([]) }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={s.statItem}>🗑</Text>
+          </TouchableOpacity>
         </View>
+      </View>
+      {/* Tone picker */}
+      <View style={s.toneBar}>
+        {TONES.map(tn => (
+          <TouchableOpacity
+            key={tn.key}
+            style={[s.toneChip, tone === tn.key && s.toneChipActive]}
+            onPress={() => { Haptics.selectionAsync(); setTone(tn.key) }}
+          >
+            <Text style={s.toneIcon}>{tn.icon}</Text>
+            <Text style={[s.toneLabel, tone === tn.key && s.toneLabelActive]}>{tn.label}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
       <KeyboardAvoidingView
@@ -212,17 +280,15 @@ export default function CoachingScreen() {
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={s.messages}
+          showsVerticalScrollIndicator={false}
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
         >
           {messages.length === 0 && (
             <View style={s.welcome}>
               <Text style={s.welcomeIcon}>🧠</Text>
-              <Text style={s.welcomeTitle}>Bonjour {firstName} !</Text>
-              <Text style={s.welcomeText}>
-                Je suis votre coach business IA. Je connais votre progression sur la plateforme
-                et je suis là pour vous aider à atteindre vos objectifs.
-              </Text>
-              <Text style={s.welcomeSub}>Choisissez un point de départ ou posez votre question :</Text>
+              <Text style={s.welcomeTitle}>{t.coachingGreeting} {firstName} !</Text>
+              <Text style={s.welcomeText}>{t.coachingWelcomeText}</Text>
+              <Text style={s.welcomeSub}>{t.coachingWelcomeSub}</Text>
               <View style={s.prompts}>
                 {STARTER_PROMPTS.map(p => (
                   <TouchableOpacity key={p} style={s.promptChip} onPress={() => sendMessage(p)} activeOpacity={0.7}>
@@ -239,7 +305,10 @@ export default function CoachingScreen() {
                 <View style={s.aiAvatar}><Text style={s.aiAvatarText}>🧠</Text></View>
               )}
               <View style={[s.bubbleBody, msg.role === 'user' ? s.bubbleBodyUser : s.bubbleBodyAI]}>
-                <Text style={[s.bubbleText, msg.role === 'user' && s.bubbleTextUser]}>{msg.content}</Text>
+                {msg.role === 'assistant'
+                  ? <View>{renderMarkdown(msg.content)}</View>
+                  : <Text style={s.bubbleText}>{msg.content}</Text>
+                }
               </View>
             </View>
           ))}
@@ -259,7 +328,7 @@ export default function CoachingScreen() {
             style={s.input}
             value={input}
             onChangeText={setInput}
-            placeholder="Posez votre question..."
+            placeholder={t.coachingPlaceholder ?? 'Posez votre question...'}
             placeholderTextColor={colors.dim}
             multiline
             maxLength={1000}
@@ -289,6 +358,12 @@ const s = StyleSheet.create({
   activeBadgeText: { fontFamily: 'Courier New', fontSize: 8, color: '#4ADE80', letterSpacing: 0.5 },
   statsRow: { flexDirection: 'row', gap: 12 },
   statItem: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted },
+  toneBar: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
+  toneChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 100, borderWidth: 1, borderColor: colors.border },
+  toneChipActive: { borderColor: 'rgba(196,150,58,0.5)', backgroundColor: 'rgba(196,150,58,0.1)' },
+  toneIcon: { fontSize: 12 },
+  toneLabel: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, letterSpacing: 0.3 },
+  toneLabelActive: { color: colors.gold2 },
   messages: { padding: 16, gap: 12, paddingBottom: 20 },
   welcome: { alignItems: 'center', paddingVertical: 20, gap: 12 },
   welcomeIcon: { fontSize: 48 },
@@ -314,6 +389,14 @@ const s = StyleSheet.create({
   input: { flex: 1, fontSize: 14, color: colors.fg, maxHeight: 100, lineHeight: 20 },
   sendBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.gold2, alignItems: 'center', justifyContent: 'center' },
   sendBtnText: { fontSize: 16, color: '#0A0A0A', fontWeight: '900' },
+})
+
+const md = StyleSheet.create({
+  paragraph: { fontSize: 14, color: colors.fg, lineHeight: 21 },
+  bold: { fontSize: 14, fontWeight: '800', color: colors.fg, lineHeight: 21, marginVertical: 2 },
+  boldInline: { fontWeight: '800', color: colors.fg },
+  heading: { fontSize: 15, fontWeight: '900', color: colors.gold2, lineHeight: 22, marginVertical: 4 },
+  bullet: { fontSize: 14, color: colors.fg, lineHeight: 21, paddingLeft: 4 },
 })
 
 const lk = StyleSheet.create({

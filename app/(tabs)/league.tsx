@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  ActivityIndicator, RefreshControl, Image, ScrollView,
+  ActivityIndicator, RefreshControl, Image, ScrollView, Share,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../lib/supabase'
@@ -242,6 +242,34 @@ export default function LeagueTabScreen() {
             <Text style={[s.myRankValue, { color: leagueColor }]}>#{data?.current_rank ?? MOCK_DATA.current_rank}</Text>
             <Text style={s.myRankSep}>·</Text>
             <Text style={s.myRankXP}>{data?.current_xp ?? MOCK_DATA.current_xp} XP</Text>
+            <TouchableOpacity
+              onPress={() => Share.share({ message: `⚜ Ligue ${data?.league ?? 'Or'} — Je suis #${data?.current_rank} avec ${data?.current_xp} XP cette semaine sur Marcus Vance Network ! 🏆\nmarcusvance.com` })}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={{ marginLeft: 8 }}
+            >
+              <Text style={{ color: leagueColor, fontSize: 14 }}>🔗</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        {/* Progression vers tier suivant */}
+        {currentTierIdx < LEAGUE_TIERS.length - 1 && (data?.current_xp ?? 0) > 0 && (
+          <View style={[s.tierProgressWrap, { borderColor: leagueColor + '20' }]}>
+            <View style={s.tierProgressLabels}>
+              <Text style={[s.tierProgressCurrent, { color: leagueColor }]}>{data?.league ?? MOCK_DATA.league}</Text>
+              <Text style={s.tierProgressArrow}>→</Text>
+              <Text style={[s.tierProgressNext, { color: LEAGUE_TIERS[currentTierIdx + 1].color }]}>
+                {LEAGUE_TIERS[currentTierIdx + 1].icon} {LEAGUE_TIERS[currentTierIdx + 1].name}
+              </Text>
+            </View>
+            <View style={s.tierProgressTrack}>
+              <View style={[s.tierProgressFill, {
+                width: `${Math.min(100, Math.round(((data?.current_xp ?? 0) / Math.max(1, (data?.entries?.[0]?.xp_week ?? 1000))) * 100))}%` as any,
+                backgroundColor: leagueColor,
+              }]} />
+            </View>
+            <Text style={s.tierProgressHint}>
+              {data?.current_xp ?? 0} / {data?.entries?.[0]?.xp_week ?? '—'} XP du leader
+            </Text>
           </View>
         )}
       </View>
@@ -298,6 +326,7 @@ export default function LeagueTabScreen() {
           data={data?.entries ?? MOCK_DATA.entries}
           keyExtractor={item => item.user_id}
           contentContainerStyle={{ paddingBottom: 60 }}
+          showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
           renderItem={renderEntry}
           ListHeaderComponent={ListHeader}
@@ -353,6 +382,14 @@ const s = StyleSheet.create({
   youBadge: { borderWidth: 1, borderRadius: 100, paddingHorizontal: 7, paddingVertical: 2 },
   youBadgeText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 0.5, fontWeight: '700' },
   xpWeek: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted },
+  tierProgressWrap: { width: '100%', gap: 6, marginTop: 10, borderTopWidth: 1, paddingTop: 12 },
+  tierProgressLabels: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tierProgressCurrent: { fontFamily: 'Courier New', fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
+  tierProgressArrow: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim },
+  tierProgressNext: { fontFamily: 'Courier New', fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
+  tierProgressTrack: { height: 4, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 2, width: '100%' },
+  tierProgressFill: { height: '100%', borderRadius: 2 },
+  tierProgressHint: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.3 },
   tiersSection: { paddingHorizontal: 20, paddingTop: 28, paddingBottom: 40, borderTopWidth: 1, borderTopColor: colors.border },
   tiersSectionTitle: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 20 },
   tiersList: { gap: 0 },

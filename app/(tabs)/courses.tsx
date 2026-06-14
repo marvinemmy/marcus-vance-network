@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import {
-  View, Text, FlatList, TouchableOpacity, TextInput,
+  View, Text, FlatList, TouchableOpacity, TextInput, Animated,
   StyleSheet, RefreshControl, Modal, Pressable, ActivityIndicator, Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -119,6 +119,12 @@ export default function CoursesScreen() {
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const listRef = useRef<FlatList<Course>>(null)
+  const favScales = useRef<Record<string, Animated.Value>>({})
+
+  function getFavScale(id: string): Animated.Value {
+    if (!favScales.current[id]) favScales.current[id] = new Animated.Value(1)
+    return favScales.current[id]
+  }
   const debouncedQuery = useDebounce(query, 350)
 
   const isFiltered = activeCat !== 'all' || activeSubcat !== null || activeTag !== null || debouncedQuery.trim() !== '' || sort !== 'az' || activeLevel !== null
@@ -139,6 +145,11 @@ export default function CoursesScreen() {
 
   const toggleFavorite = useCallback(async (courseId: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    const scale = getFavScale(courseId)
+    Animated.sequence([
+      Animated.timing(scale, { toValue: 1.5, duration: 120, useNativeDriver: true }),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: true, tension: 200, friction: 6 }),
+    ]).start()
     setFavorites(prev => {
       const next = new Set(prev)
       if (next.has(courseId)) next.delete(courseId)
@@ -318,7 +329,7 @@ export default function CoursesScreen() {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
         router.push({ pathname: '/course/[slug]', params: { slug: unlockModal.course.slug } })
       } else {
-        setUnlockError('Gems insuffisantes (besoin 2 💎)')
+        setUnlockError(t.gemsInsufficient)
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
       }
     } catch (e: any) {
@@ -401,9 +412,12 @@ export default function CoursesScreen() {
           <TouchableOpacity
             style={s.favBtn}
             onPress={e => { e.stopPropagation(); toggleFavorite(item.id) }}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            activeOpacity={0.7}
           >
-            <Text style={[s.favIcon, isFav && s.favIconActive]}>{isFav ? '♥' : '♡'}</Text>
+            <Animated.Text style={[s.favIcon, isFav && s.favIconActive, { transform: [{ scale: getFavScale(item.id) }] }]}>
+              {isFav ? '♥' : '♡'}
+            </Animated.Text>
           </TouchableOpacity>
 
           {!accessible && (
@@ -468,7 +482,7 @@ export default function CoursesScreen() {
           )}
 
           {accessible && (
-            <Text style={s.studentCount}>👥 {studentDisplay} étudiants</Text>
+            <Text style={s.studentCount}>👥 {studentDisplay} {t.studentsLabel}</Text>
           )}
 
           <View style={s.cardFooter}>
@@ -498,7 +512,7 @@ export default function CoursesScreen() {
       {/* Header */}
       <View style={s.header}>
         <View style={s.headerTop}>
-          <Text style={s.eyebrow}>BIBLIOTHÈQUE</Text>
+          <Text style={s.eyebrow}>{t.library}</Text>
           <View style={s.headerRight}>
             {/* Sort button */}
             <TouchableOpacity
@@ -511,7 +525,7 @@ export default function CoursesScreen() {
             <View style={[s.creditsRow]}>
               <Text style={s.creditsIcon}>🪙</Text>
               <Text style={s.creditsVal}>{credits}</Text>
-              <Text style={s.creditsUnit}> crédits</Text>
+              <Text style={s.creditsUnit}> {t.creditsLabel}</Text>
             </View>
           </View>
         </View>
@@ -651,6 +665,7 @@ export default function CoursesScreen() {
           ref={listRef}
           data={filteredCourses}
           keyExtractor={item => item.id}
+          showsVerticalScrollIndicator={false}
           contentContainerStyle={filteredCourses.length === 0 ? s.emptyContainer : { paddingTop: 14, paddingBottom: 40 }}
           renderItem={renderItem}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}

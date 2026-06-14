@@ -169,7 +169,7 @@ export default function AffiliateScreen() {
       <View style={s.topBar}>
         <Text style={s.topBarTitle}>AFFILIATION</Text>
       </View>
-      <ScrollView contentContainerStyle={s.joinScroll}>
+      <ScrollView contentContainerStyle={s.joinScroll} showsVerticalScrollIndicator={false}>
         <View style={s.joinHero}>
           <Text style={s.joinIcon}>🔗</Text>
           <Text style={s.joinTitle}>Programme d'Affiliation</Text>
@@ -248,6 +248,7 @@ export default function AffiliateScreen() {
 
       <ScrollView
         contentContainerStyle={s.scroll}
+        showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
       >
         {/* Link card */}

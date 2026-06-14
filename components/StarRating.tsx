@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { colors } from '../lib/theme'
 
 type Props = {
   rating: number
@@ -18,7 +19,7 @@ export default function StarRating({ rating, onRate, size = 28, readonly = false
           return (
             <Text
               key={star}
-              style={[s.star, { fontSize: size, color: filled || half ? '#FFD700' : '#555' }]}
+              style={[s.star, { fontSize: size, color: filled || half ? colors.gold2 : colors.muted }]}
             >
               {filled ? '★' : half ? '⯨' : '☆'}
             </Text>
@@ -44,7 +45,7 @@ export default function StarRating({ rating, onRate, size = 28, readonly = false
             {/* Star text — sits behind the transparent touchables */}
             <View style={StyleSheet.absoluteFill} pointerEvents="none">
               <Text
-                style={[s.star, s.starCentered, { fontSize: size, color: filled || half ? '#FFD700' : '#555' }]}
+                style={[s.star, s.starCentered, { fontSize: size, color: filled || half ? colors.gold2 : colors.muted }]}
               >
                 {filled ? '★' : half ? '⯨' : '☆'}
               </Text>

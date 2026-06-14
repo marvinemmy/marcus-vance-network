@@ -9,7 +9,7 @@ import { StripeProvider } from '@stripe/stripe-react-native'
 import { AudioPlayerProvider } from '../lib/audio-player'
 import { supabase, api } from '../lib/supabase'
 import { colors } from '../lib/theme'
-import { trackAppOpen, trackLocation, updateLastSeen, updateStreak } from '../lib/analytics'
+import { trackAppOpen, trackLocation, updateLastSeen, updateStreak, trackInstall } from '../lib/analytics'
 import { setupNotificationHandlers, registerForPushNotifications, updatePushTokenLastSeen } from '../lib/notificationsApi'
 import ErrorBoundary from '../components/ErrorBoundary'
 import { LanguageProvider } from '../lib/LanguageContext'
@@ -53,6 +53,7 @@ export default function RootLayout() {
         await resolveAuthState(session.user.id)
         trackAppOpen(session.user.id)
         trackLocation(session.user.id)
+        trackInstall(session.user.id)   // idempotent — ne s'exécute qu'une fois
         registerForPushNotifications()
         updatePushTokenLastSeen()
         updateLastSeen(session.user.id)
@@ -155,47 +156,140 @@ export default function RootLayout() {
 }
 
 function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
-  const scale = useRef(new Animated.Value(0.85)).current
-  const dotsOpacity = useRef(new Animated.Value(0)).current
+  const logoScale    = useRef(new Animated.Value(0.6)).current
+  const logoOpacity  = useRef(new Animated.Value(0)).current
+  const ring1Scale   = useRef(new Animated.Value(0.4)).current
+  const ring1Opacity = useRef(new Animated.Value(0)).current
+  const ring2Scale   = useRef(new Animated.Value(0.4)).current
+  const ring2Opacity = useRef(new Animated.Value(0)).current
+  const ring3Scale   = useRef(new Animated.Value(0.4)).current
+  const ring3Opacity = useRef(new Animated.Value(0)).current
+  const ring4Scale   = useRef(new Animated.Value(0.4)).current
+  const ring4Opacity = useRef(new Animated.Value(0)).current
+  const textOpacity  = useRef(new Animated.Value(0)).current
+  const tagOpacity   = useRef(new Animated.Value(0)).current
+  const progressW    = useRef(new Animated.Value(0)).current
+  const shimmer      = useRef(new Animated.Value(-1)).current
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.spring(scale, { toValue: 1, useNativeDriver: true, tension: 60, friction: 10 }),
-      Animated.timing(dotsOpacity, { toValue: 1, duration: 600, delay: 300, useNativeDriver: true }),
+    // Shimmer loop on logo
+    Animated.loop(
+      Animated.timing(shimmer, { toValue: 1, duration: 1800, useNativeDriver: true })
+    ).start()
+
+    // Séquence d'entrée
+    Animated.sequence([
+      // Rings apparaissent en cascade
+      Animated.parallel([
+        Animated.spring(ring1Scale,   { toValue: 1, useNativeDriver: true, tension: 40, friction: 8 }),
+        Animated.timing(ring1Opacity, { toValue: 1, duration: 400, useNativeDriver: true }),
+      ]),
+      Animated.parallel([
+        Animated.spring(ring2Scale,   { toValue: 1, useNativeDriver: true, tension: 45, friction: 9 }),
+        Animated.timing(ring2Opacity, { toValue: 1, duration: 350, useNativeDriver: true }),
+      ]),
+      Animated.parallel([
+        Animated.spring(ring3Scale,   { toValue: 1, useNativeDriver: true, tension: 50, friction: 10 }),
+        Animated.timing(ring3Opacity, { toValue: 1, duration: 300, useNativeDriver: true }),
+      ]),
+      Animated.parallel([
+        Animated.spring(ring4Scale,   { toValue: 1, useNativeDriver: true, tension: 55, friction: 10 }),
+        Animated.timing(ring4Opacity, { toValue: 1, duration: 250, useNativeDriver: true }),
+      ]),
+      // Logo pop
+      Animated.parallel([
+        Animated.spring(logoScale,   { toValue: 1, useNativeDriver: true, tension: 70, friction: 7 }),
+        Animated.timing(logoOpacity, { toValue: 1, duration: 300, useNativeDriver: true }),
+      ]),
+      // Texte + progress
+      Animated.parallel([
+        Animated.timing(textOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
+        Animated.timing(tagOpacity,  { toValue: 1, duration: 600, delay: 150, useNativeDriver: true }),
+        Animated.timing(progressW,   { toValue: 1, duration: 3200, useNativeDriver: false }),
+      ]),
     ]).start()
   }, [])
 
   return (
     <Animated.View style={[ss.splash, { opacity: fadeAnim }]}>
       <StatusBar style="light" />
-      {/* Decorative rings */}
-      <View style={ss.ringOuter} />
-      <View style={ss.ringMid} />
+
+      {/* Fond radial glow */}
+      <View style={ss.bgGlow} />
+
+      {/* Rings concentriques */}
+      <Animated.View style={[ss.ring4, { transform: [{ scale: ring4Scale }], opacity: ring4Opacity }]} />
+      <Animated.View style={[ss.ring3, { transform: [{ scale: ring3Scale }], opacity: ring3Opacity }]} />
+      <Animated.View style={[ss.ring2, { transform: [{ scale: ring2Scale }], opacity: ring2Opacity }]} />
+      <Animated.View style={[ss.ring1, { transform: [{ scale: ring1Scale }], opacity: ring1Opacity }]} />
 
       {/* Logo */}
-      <Animated.View style={[ss.logoWrap, { transform: [{ scale }] }]}>
-        <Text style={ss.mv}>◈</Text>
+      <Animated.View style={[ss.logoWrap, { transform: [{ scale: logoScale }], opacity: logoOpacity }]}>
+        <View style={ss.logoInner}>
+          <Text style={ss.logoM}>M</Text>
+          <Text style={ss.logoV}>V</Text>
+        </View>
+        {/* Shimmer overlay */}
+        <Animated.View style={[ss.logoShimmer, {
+          transform: [{ translateX: shimmer.interpolate({ inputRange: [-1, 1], outputRange: [-110, 110] }) }]
+        }]} />
       </Animated.View>
 
-      {/* Animated dots */}
-      <Animated.View style={[ss.dotsRow, { opacity: dotsOpacity }]}>
-        {[0, 1, 2].map(i => <View key={i} style={ss.dot} />)}
+      {/* Textes brand */}
+      <Animated.View style={[ss.textBlock, { opacity: textOpacity }]}>
+        <Text style={ss.brandMain}>MARCUS VANCE</Text>
+        <Animated.Text style={[ss.brandTag, { opacity: tagOpacity }]}>N E T W O R K</Animated.Text>
       </Animated.View>
+
+      {/* Barre de progression */}
+      <View style={ss.progressTrack}>
+        <Animated.View style={[ss.progressFill, {
+          width: progressW.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] })
+        }]} />
+      </View>
     </Animated.View>
   )
 }
 
 const ss = StyleSheet.create({
-  splash: { flex: 1, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center', gap: 16 },
-  ringOuter: { position: 'absolute', width: 240, height: 240, borderRadius: 120, borderWidth: 1, borderColor: 'rgba(196,150,58,0.07)' },
-  ringMid: { position: 'absolute', width: 160, height: 160, borderRadius: 80, borderWidth: 1, borderColor: 'rgba(196,150,58,0.12)' },
-  logoWrap: { width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(196,150,58,0.08)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', alignItems: 'center', justifyContent: 'center' },
-  mv: { fontSize: 42, fontWeight: '900', color: '#E8B84B', letterSpacing: -2 },
-  name: { fontSize: 10, letterSpacing: 6, color: 'rgba(245,245,240,0.35)', marginTop: 4 },
-  dotsRow: { flexDirection: 'row', gap: 6, marginTop: 8 },
-  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: 'rgba(196,150,58,0.4)' },
+  splash: { flex: 1, backgroundColor: '#080808', alignItems: 'center', justifyContent: 'center', gap: 20 },
+
+  bgGlow: {
+    position: 'absolute', width: 400, height: 400, borderRadius: 200,
+    backgroundColor: 'rgba(196,150,58,0.04)',
+    top: '50%', left: '50%',
+    transform: [{ translateX: -200 }, { translateY: -200 }],
+  },
+
+  ring4: { position: 'absolute', width: 360, height: 360, borderRadius: 180, borderWidth: 1, borderColor: 'rgba(196,150,58,0.04)' },
+  ring3: { position: 'absolute', width: 280, height: 280, borderRadius: 140, borderWidth: 1, borderColor: 'rgba(196,150,58,0.07)' },
+  ring2: { position: 'absolute', width: 200, height: 200, borderRadius: 100, borderWidth: 1, borderColor: 'rgba(196,150,58,0.12)' },
+  ring1: { position: 'absolute', width: 140, height: 140, borderRadius: 70,  borderWidth: 1, borderColor: 'rgba(196,150,58,0.20)' },
+
+  logoWrap: {
+    width: 100, height: 100, borderRadius: 50,
+    backgroundColor: 'rgba(196,150,58,0.10)',
+    borderWidth: 1.5, borderColor: 'rgba(224,184,106,0.45)',
+    alignItems: 'center', justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  logoInner: { flexDirection: 'row', alignItems: 'baseline', gap: 1 },
+  logoM: { fontSize: 38, fontWeight: '900', color: '#E8B84B', letterSpacing: -3 },
+  logoV: { fontSize: 38, fontWeight: '900', color: '#F0CA8A', letterSpacing: -3 },
+  logoShimmer: {
+    position: 'absolute', top: 0, bottom: 0, width: 40,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    transform: [{ skewX: '-20deg' }],
+  },
+
+  textBlock: { alignItems: 'center', gap: 5 },
+  brandMain: { fontSize: 11, fontWeight: '900', letterSpacing: 5, color: 'rgba(245,245,240,0.75)', fontFamily: 'Courier New' },
+  brandTag:  { fontSize: 9, letterSpacing: 6, color: '#C4963A', fontFamily: 'Courier New' },
+
+  progressTrack: {
+    position: 'absolute', bottom: 60, left: 60, right: 60,
+    height: 1, backgroundColor: 'rgba(196,150,58,0.12)', borderRadius: 1, overflow: 'hidden',
+  },
+  progressFill: { height: '100%', backgroundColor: '#C4963A', borderRadius: 1 },
 })
 
-const s = StyleSheet.create({
-  splash: { flex: 1, backgroundColor: '#0A0A0A', alignItems: 'center', justifyContent: 'center', gap: 12 },
-})

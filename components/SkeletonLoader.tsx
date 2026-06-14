@@ -5,34 +5,45 @@ import { colors } from '../lib/theme'
 type Props = { width?: number | string; height?: number; borderRadius?: number; style?: ViewStyle }
 
 export default function Skeleton({ width = '100%', height = 16, borderRadius = 6, style }: Props) {
-  const opacity = useRef(new Animated.Value(0.3)).current
+  const shimmer = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
     const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.7, duration: 800, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 0.3, duration: 800, useNativeDriver: true }),
-      ])
+      Animated.timing(shimmer, { toValue: 1, duration: 1200, useNativeDriver: true })
     )
     anim.start()
     return () => anim.stop()
-  }, [opacity])
+  }, [shimmer])
+
+  const translateX = shimmer.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-300, 300],
+  })
 
   return (
-    <Animated.View
-      style={[s.base, { width: width as any, height, borderRadius, opacity }, style]}
-    />
+    <View style={[s.base, { width: width as any, height, borderRadius, overflow: 'hidden' }, style]}>
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          s.shimmer,
+          { transform: [{ translateX }] },
+        ]}
+      />
+    </View>
   )
 }
 
 export function SkeletonCourse() {
   return (
     <View style={s.courseRow}>
-      <Skeleton width={6} height={6} borderRadius={3} style={s.dot} />
+      <View style={s.thumbPlaceholder}>
+        <Skeleton width="100%" height="100%" borderRadius={10} />
+      </View>
       <View style={s.courseBody}>
-        <Skeleton width={60} height={8} borderRadius={4} style={s.mb4} />
-        <Skeleton width="90%" height={14} borderRadius={6} style={s.mb4} />
-        <Skeleton width="70%" height={11} borderRadius={4} />
+        <Skeleton width={60} height={8} borderRadius={4} style={s.mb6} />
+        <Skeleton width="90%" height={14} borderRadius={6} style={s.mb6} />
+        <Skeleton width="70%" height={11} borderRadius={4} style={s.mb6} />
+        <Skeleton width="40%" height={8} borderRadius={4} />
       </View>
     </View>
   )
@@ -41,11 +52,13 @@ export function SkeletonCourse() {
 export function SkeletonPodcast() {
   return (
     <View style={s.podRow}>
-      <Skeleton width={40} height={40} borderRadius={20} />
+      <View style={{ borderRadius: 12, overflow: 'hidden' }}>
+        <Skeleton width={56} height={56} borderRadius={12} />
+      </View>
       <View style={s.podBody}>
-        <Skeleton width={80} height={8} borderRadius={4} style={s.mb4} />
-        <Skeleton width="85%" height={14} borderRadius={6} style={s.mb4} />
-        <Skeleton width={60} height={10} borderRadius={4} />
+        <Skeleton width={80} height={8} borderRadius={4} style={s.mb6} />
+        <Skeleton width="85%" height={14} borderRadius={6} style={s.mb6} />
+        <Skeleton width={100} height={10} borderRadius={4} />
       </View>
     </View>
   )
@@ -53,10 +66,15 @@ export function SkeletonPodcast() {
 
 const s = StyleSheet.create({
   base: { backgroundColor: colors.bg2 },
-  courseRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 18, paddingHorizontal: 24, gap: 14 },
-  dot: { marginTop: 6 },
-  courseBody: { flex: 1, gap: 4 },
-  podRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 18, paddingHorizontal: 24, gap: 14 },
-  podBody: { flex: 1, gap: 4 },
-  mb4: { marginBottom: 4 },
+  shimmer: {
+    width: 120,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    transform: [{ skewX: '-15deg' }],
+  },
+  courseRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 10, paddingHorizontal: 16, gap: 14 },
+  thumbPlaceholder: { width: 90, height: 64, borderRadius: 10, overflow: 'hidden' },
+  courseBody: { flex: 1, gap: 0 },
+  podRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, gap: 14 },
+  podBody: { flex: 1, gap: 0 },
+  mb6: { marginBottom: 6 },
 })

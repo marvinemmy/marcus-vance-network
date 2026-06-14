@@ -5,6 +5,7 @@
  */
 import { useStripe } from '@stripe/stripe-react-native'
 import { api } from './supabase'
+import { trackFunnelEvent, trackPurchaseComplete } from './analytics'
 
 export const STRIPE_PUBLISHABLE_KEY =
   process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ''
@@ -19,9 +20,17 @@ export function useStripePurchase() {
 
   async function buyWithStripe(
     product: StripeProduct,
-    profile: { first_name?: string | null; last_name?: string | null; email?: string | null } = {}
+    profile: { id?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null } = {}
   ): Promise<{ ok: boolean; error?: string }> {
     try {
+      // Funnel: intention d'achat
+      const userId = profile.id ?? ''
+      const label = product.type === 'unlimited' ? 'unlimited' : `gems_${product.gems}`
+      await trackFunnelEvent(userId, `${product.type === 'unlimited' ? 'unlimited' : 'gems'}_tap_buy`, {
+        product_type: label,
+        price_usd: product.price_usd,
+      })
+
       // 1. Créer le PaymentIntent côté serveur
       const intentRes = await api('/api/stripe/create-intent', {
         method: 'POST',
@@ -72,6 +81,10 @@ export function useStripePurchase() {
           ...(product.type === 'gems' ? { lot_index: product.lot_index } : {}),
         }),
       })
+
+      // Tracking achat complété
+      const productKey = product.type === 'unlimited' ? 'unlimited' : `gems_${(product as any).gems}`
+      await trackPurchaseComplete(userId, productKey, product.price_usd)
 
       return { ok: true }
     } catch (e: any) {

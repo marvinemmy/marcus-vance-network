@@ -2,13 +2,20 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   RefreshControl, ActivityIndicator, TextInput,
-  KeyboardAvoidingView, Platform, FlatList,
+  KeyboardAvoidingView, Platform, FlatList, Alert, Modal,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { api } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
 import { useStripePurchase } from '../../lib/stripe'
+import { useLang } from '../../lib/LanguageContext'
+
+function stableAccent(name: string): string {
+  let h = 0
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffffffff
+  return ACCENT_COLORS[Math.abs(h) % ACCENT_COLORS.length]
+}
 
 type Profile = { plan?: string; first_name?: string }
 type Message = {
@@ -26,14 +33,17 @@ type Message = {
 const PLAN_ACCESS = ['unlimited', 'community', 'coaching_community', 'bundle']
 const ACCENT_COLORS = ['#C4963A', '#A78BFA', '#34D399', '#F472B6', '#60A5FA', '#FB923C', '#22D3EE']
 
-const SALONS: { key: string; icon: string; label: string; desc: string }[] = [
-  { key: 'general',      icon: '💬', label: 'Général',      desc: 'Discussion libre' },
-  { key: 'marketing',    icon: '📣', label: 'Marketing',    desc: 'Copywriting, SEO, ads' },
-  { key: 'business',     icon: '💼', label: 'Business',     desc: 'Offres, clients, prix' },
-  { key: 'victoires',    icon: '🏆', label: 'Victoires',    desc: 'Partagez vos wins' },
-  { key: 'outils',       icon: '⚙️', label: 'Outils IA',   desc: 'Apps, prompts, workflow' },
-  { key: 'annonces',     icon: '📌', label: 'Annonces',     desc: 'Updates Marcus Vance' },
-]
+type Salon = { key: string; icon: string; label: string; desc: string }
+function getSalons(t: ReturnType<typeof useLang>['t']): Salon[] {
+  return [
+    { key: 'general',   icon: '💬', label: t.salonGeneral,    desc: t.salonGeneralDesc    },
+    { key: 'marketing', icon: '📣', label: t.salonMarketing,  desc: t.salonMarketingDesc  },
+    { key: 'business',  icon: '💼', label: t.salonBusiness,   desc: t.salonBusinessDesc   },
+    { key: 'victoires', icon: '🏆', label: t.salonVictoires,  desc: t.salonVictoiresDesc  },
+    { key: 'outils',    icon: '⚙️', label: t.salonOutils,    desc: t.salonOutilsDesc     },
+    { key: 'annonces',  icon: '📌', label: t.salonAnnonces,   desc: t.salonAnnoncesDesc   },
+  ]
+}
 
 const MOCK_MESSAGES: Record<string, Message[]> = {
   general: [
@@ -63,19 +73,19 @@ const MOCK_MESSAGES: Record<string, Message[]> = {
   ],
 }
 
-function timeAgo(iso: string): string {
+function timeAgo(iso: string, nowWord: string): string {
   const diff = Date.now() - new Date(iso).getTime()
   const m = Math.floor(diff / 60000)
-  if (m < 1) return 'maintenant'
+  if (m < 1) return nowWord
   if (m < 60) return `${m}m`
   const h = Math.floor(m / 60)
   if (h < 24) return `${h}h`
   return `${Math.floor(h / 24)}j`
 }
 
-function LockedScreen({ onSubscribe }: { onSubscribe: (plan: string) => void }) {
+function LockedScreen({ onSubscribe, salons }: { onSubscribe: (plan: string) => void; salons: Salon[] }) {
   return (
-    <ScrollView contentContainerStyle={lk.scroll}>
+    <ScrollView contentContainerStyle={lk.scroll} showsVerticalScrollIndicator={false}>
       <View style={lk.hero}>
         <Text style={lk.heroIcon}>👥</Text>
         <Text style={lk.heroTitle}>Communauté Privée</Text>
@@ -84,7 +94,7 @@ function LockedScreen({ onSubscribe }: { onSubscribe: (plan: string) => void }) 
         </Text>
       </View>
       <View style={lk.salonsPreview}>
-        {SALONS.map(s => (
+        {salons.map(s => (
           <View key={s.key} style={lk.salonRow}>
             <Text style={lk.salonIcon}>{s.icon}</Text>
             <View>
@@ -115,6 +125,8 @@ function LockedScreen({ onSubscribe }: { onSubscribe: (plan: string) => void }) 
 }
 
 export default function CommunityScreen() {
+  const { t } = useLang()
+  const SALONS = getSalons(t)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -124,8 +136,11 @@ export default function CommunityScreen() {
   const [sending, setSending] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set())
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editContent, setEditContent] = useState('')
   const flatRef = useRef<FlatList>(null)
   const { buyWithStripe } = useStripePurchase()
+  const myAuthor = profile?.first_name ?? null
 
   const loadProfile = useCallback(async () => {
     try {
@@ -156,6 +171,13 @@ export default function CommunityScreen() {
     if (hasAccess) loadMessages(activeSalon)
   }, [activeSalon, hasAccess, loadMessages])
 
+  // Polling 10s pour les nouveaux messages
+  useEffect(() => {
+    if (!hasAccess) return
+    const interval = setInterval(() => loadMessages(activeSalon), 10000)
+    return () => clearInterval(interval)
+  }, [hasAccess, activeSalon, loadMessages])
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     await loadMessages(activeSalon)
@@ -172,7 +194,7 @@ export default function CommunityScreen() {
       id: `tmp-${Date.now()}`,
       author: profile?.first_name ?? 'Vous',
       initials,
-      accent: ACCENT_COLORS[Math.floor(Math.random() * ACCENT_COLORS.length)],
+      accent: stableAccent(profile?.first_name ?? 'U'),
       content: text,
       created_at: new Date().toISOString(),
       likes: 0, liked: false,
@@ -203,6 +225,34 @@ export default function CommunityScreen() {
     ))
   }, [likedIds])
 
+  const handleLongPress = useCallback((msg: Message) => {
+    if (!myAuthor || !msg.author.startsWith(myAuthor)) return
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    Alert.alert(msg.author, undefined, [
+      { text: '✏️ Modifier', onPress: () => { setEditingId(msg.id); setEditContent(msg.content) } },
+      {
+        text: '🗑 Supprimer', style: 'destructive', onPress: async () => {
+          setMessages(prev => prev.filter(m => m.id !== msg.id))
+          try { await api(`/api/community/messages/${msg.id}`, { method: 'DELETE' }) } catch {}
+        },
+      },
+      { text: 'Annuler', style: 'cancel' },
+    ])
+  }, [myAuthor])
+
+  const handleEditSave = useCallback(async () => {
+    if (!editingId || !editContent.trim()) return
+    const newContent = editContent.trim()
+    setMessages(prev => prev.map(m => m.id === editingId ? { ...m, content: newContent } : m))
+    setEditingId(null)
+    try {
+      await api(`/api/community/messages/${editingId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ content: newContent }),
+      })
+    } catch {}
+  }, [editingId, editContent])
+
   const handleSubscribe = useCallback(async (plan: string) => {
     const priceMap: Record<string, number> = { community: 29, unlimited: 299 }
     await buyWithStripe({ amount: priceMap[plan] ?? 29, currency: 'usd', description: `Plan ${plan}`, plan })
@@ -220,7 +270,7 @@ export default function CommunityScreen() {
         <Text style={s.topBarTitle}>COMMUNAUTÉ</Text>
         <View style={s.lockBadge}><Text style={s.lockBadgeText}>🔒 RÉSERVÉ</Text></View>
       </View>
-      <LockedScreen onSubscribe={handleSubscribe} />
+      <LockedScreen onSubscribe={handleSubscribe} salons={SALONS} />
     </SafeAreaView>
   )
 
@@ -276,32 +326,63 @@ export default function CommunityScreen() {
           data={messages}
           keyExtractor={m => m.id}
           contentContainerStyle={s.messagesList}
+          showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
           onContentSizeChange={() => flatRef.current?.scrollToEnd({ animated: false })}
-          renderItem={({ item: msg }) => (
-            <View style={[s.msgRow, msg.is_pinned && s.msgRowPinned]}>
-              {msg.is_pinned && <Text style={s.pinLabel}>📌 ÉPINGLÉ</Text>}
-              <View style={s.msgHeader}>
-                <View style={[s.avatar, { backgroundColor: msg.accent + '20', borderColor: msg.accent + '40' }]}>
-                  <Text style={[s.avatarText, { color: msg.accent }]}>{msg.initials}</Text>
-                </View>
-                <View style={s.msgMeta}>
-                  <Text style={s.msgAuthor}>{msg.author}</Text>
-                  <Text style={s.msgTime}>{timeAgo(msg.created_at)}</Text>
-                </View>
-              </View>
-              <Text style={s.msgContent}>{msg.content}</Text>
+          renderItem={({ item: msg }) => {
+            const accent = stableAccent(msg.author)
+            const isMine = myAuthor ? msg.author.startsWith(myAuthor) : false
+            return (
               <TouchableOpacity
-                style={s.likeBtn}
-                onPress={() => handleLike(msg.id)}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={[s.msgRow, msg.is_pinned && s.msgRowPinned]}
+                onLongPress={() => handleLongPress(msg)}
+                activeOpacity={0.95}
+                delayLongPress={500}
               >
-                <Text style={[s.likeBtnText, likedIds.has(msg.id) && s.likeBtnActive]}>
-                  {likedIds.has(msg.id) ? '♥' : '♡'} {msg.likes + (likedIds.has(msg.id) ? 1 : 0)}
-                </Text>
+                {msg.is_pinned && <Text style={s.pinLabel}>📌 ÉPINGLÉ</Text>}
+                <View style={s.msgHeader}>
+                  <View style={[s.avatar, { backgroundColor: accent + '20', borderColor: accent + '40' }]}>
+                    <Text style={[s.avatarText, { color: accent }]}>{msg.initials}</Text>
+                  </View>
+                  <View style={s.msgMeta}>
+                    <Text style={s.msgAuthor}>{msg.author}</Text>
+                    <Text style={s.msgTime}>{timeAgo(msg.created_at, t.nowLabel)}</Text>
+                    {isMine && <Text style={s.mineTag}>vous</Text>}
+                  </View>
+                </View>
+                {editingId === msg.id ? (
+                  <View style={s.editWrap}>
+                    <TextInput
+                      style={s.editInput}
+                      value={editContent}
+                      onChangeText={setEditContent}
+                      autoFocus
+                      multiline
+                    />
+                    <View style={s.editActions}>
+                      <TouchableOpacity onPress={() => setEditingId(null)} style={s.editCancel}>
+                        <Text style={s.editCancelText}>Annuler</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={handleEditSave} style={s.editSave}>
+                        <Text style={s.editSaveText}>Sauvegarder</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ) : (
+                  <Text style={s.msgContent}>{msg.content}</Text>
+                )}
+                <TouchableOpacity
+                  style={s.likeBtn}
+                  onPress={() => handleLike(msg.id)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <Text style={[s.likeBtnText, likedIds.has(msg.id) && s.likeBtnActive]}>
+                    {likedIds.has(msg.id) ? '♥' : '♡'} {msg.likes + (likedIds.has(msg.id) ? 1 : 0)}
+                  </Text>
+                </TouchableOpacity>
               </TouchableOpacity>
-            </View>
-          )}
+            )
+          }}
         />
 
         {/* Input bar */}
@@ -384,7 +465,15 @@ const s = StyleSheet.create({
   msgContent: { fontSize: 14, color: colors.fg, lineHeight: 20, paddingLeft: 44 },
   likeBtn: { paddingLeft: 44, marginTop: 6 },
   likeBtnText: { fontFamily: 'Courier New', fontSize: 11, color: colors.muted },
-  likeBtnActive: { color: '#EF4444' },
+  likeBtnActive: { color: colors.error },
+  mineTag: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold2, letterSpacing: 0.5 },
+  editWrap: { paddingLeft: 44, gap: 8 },
+  editInput: { fontSize: 14, color: colors.fg, backgroundColor: 'rgba(196,150,58,0.06)', borderWidth: 1, borderColor: colors.gold2, borderRadius: 8, padding: 10, lineHeight: 20 },
+  editActions: { flexDirection: 'row', gap: 8 },
+  editCancel: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border },
+  editCancelText: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted },
+  editSave: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6, backgroundColor: colors.gold2 },
+  editSaveText: { fontFamily: 'Courier New', fontSize: 10, color: '#0A0A0A', fontWeight: '700' },
 
   inputBar: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 12, paddingVertical: 10, paddingBottom: 14, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg1 },
   input: { flex: 1, fontSize: 14, color: colors.fg, maxHeight: 100, lineHeight: 20, paddingTop: 8, paddingBottom: 8 },

@@ -97,6 +97,17 @@ export default function ProfileScreen() {
   const [isUnlimited, setIsUnlimited] = useState(false)
   const [showGemsStore, setShowGemsStore] = useState(false)
   const [purchasingGemIdx, setPurchasingGemIdx] = useState<number | null>(null)
+  const [xpBreakdownVisible, setXpBreakdownVisible] = useState(false)
+  const [showStreakFreeze, setShowStreakFreeze] = useState(false)
+  const [showPwdModal, setShowPwdModal] = useState(false)
+  const [pwdNew, setPwdNew] = useState('')
+  const [pwdConfirm, setPwdConfirm] = useState('')
+  const [pwdError, setPwdError] = useState('')
+  const [pwdSaving, setPwdSaving] = useState(false)
+  const [showDndPicker, setShowDndPicker] = useState(false)
+  const [dndTarget, setDndTarget] = useState<'from' | 'to'>('from')
+  const [dndFrom, setDndFrom] = useState(22)
+  const [dndTo, setDndTo] = useState(7)
 
   const loadCredits = useCallback(async () => {
     try {
@@ -149,6 +160,33 @@ export default function ProfileScreen() {
       await api('/api/notifications/preferences', { method: 'PUT', body: JSON.stringify({ [key]: value }) })
     } catch {}
   }, [])
+
+  async function changePassword() {
+    setPwdError('')
+    if (pwdNew.length < 6) { setPwdError('Mot de passe trop court (min. 6 caractères)'); return }
+    if (pwdNew !== pwdConfirm) { setPwdError('Les mots de passe ne correspondent pas'); return }
+    setPwdSaving(true)
+    const { error } = await supabase.auth.updateUser({ password: pwdNew })
+    setPwdSaving(false)
+    if (error) { setPwdError(error.message); return }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    setShowPwdModal(false)
+    setPwdNew('')
+    setPwdConfirm('')
+    Alert.alert('✓ Mot de passe modifié', 'Votre mot de passe a été mis à jour.')
+  }
+
+  async function saveDnd(from: number, to: number) {
+    if (dndTarget === 'from') setDndFrom(from)
+    else setDndTo(to)
+    setShowDndPicker(false)
+    try {
+      await api('/api/notifications/preferences', {
+        method: 'PUT',
+        body: JSON.stringify({ dnd_from: dndTarget === 'from' ? from : dndFrom, dnd_to: dndTarget === 'to' ? to : dndTo }),
+      })
+    } catch {}
+  }
 
   useEffect(() => {
     getDownloadedSize().then(setDownloadSize)
@@ -284,6 +322,7 @@ export default function ProfileScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView
         contentContainerStyle={s.scroll}
+        showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
       >
@@ -344,17 +383,22 @@ export default function ProfileScreen() {
 
           <View style={s.xpCard}>
             <View style={s.xpRow}>
-              <View style={s.xpLeft}>
+              <TouchableOpacity style={s.xpLeft} onPress={() => { Haptics.selectionAsync(); setXpBreakdownVisible(true) }} activeOpacity={0.7}>
                 <Text style={s.xpValue}>{xpData?.xp ?? 0} XP</Text>
-                <Text style={s.xpSub}>{t.xpProgress}</Text>
-              </View>
+                <Text style={s.xpSub}>{t.xpProgress} · Voir détail →</Text>
+              </TouchableOpacity>
               <View style={s.xpRight}>
-                {/* Streak */}
-                <View style={s.streakBadge}>
+                {/* Streak + freeze */}
+                <TouchableOpacity
+                  style={s.streakBadge}
+                  onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setShowStreakFreeze(true) }}
+                  delayLongPress={500}
+                >
                   <Text style={s.streakFire}>🔥</Text>
                   <Text style={s.streakCount}>{streak}</Text>
                   <Text style={s.streakLabel}>{t.streakLabel}</Text>
-                </View>
+                  {gems >= 10 && <Text style={s.streakFreezeHint}>🧊</Text>}
+                </TouchableOpacity>
               </View>
             </View>
             <View style={s.xpTrack}>
@@ -371,14 +415,14 @@ export default function ProfileScreen() {
 
         {/* Wallet Crédits */}
         <View style={s.group}>
-          <Text style={s.groupLabel}>WALLET 🪙</Text>
+          <Text style={s.groupLabel}>{t.walletTitle}</Text>
           <View style={s.walletCard}>
             <View style={s.walletRow}>
               <View style={s.walletMain}>
                 <Text style={s.walletEmoji}>🪙</Text>
                 <View>
                   <Text style={s.walletBalance}>{credits}</Text>
-                  <Text style={s.walletLabel}>crédits disponibles</Text>
+                  <Text style={s.walletLabel}>{t.walletCredits}</Text>
                 </View>
               </View>
               {earnRate && (
@@ -400,7 +444,7 @@ export default function ProfileScreen() {
 
         {/* Wallet Gems 💎 */}
         <View style={s.group}>
-          <Text style={s.groupLabel}>GEMS 💎</Text>
+          <Text style={s.groupLabel}>{t.gemsTitle}</Text>
           {isUnlimited ? (
             <View style={[s.walletCard, { borderColor: 'rgba(250,204,21,0.4)' }]}>
               <View style={s.walletRow}>
@@ -420,7 +464,7 @@ export default function ProfileScreen() {
                   <Text style={{ fontSize: 32 }}>💎</Text>
                   <View>
                     <Text style={[s.walletBalance, { color: '#A78BFA' }]}>{gems}</Text>
-                    <Text style={s.walletLabel}>gems disponibles</Text>
+                    <Text style={s.walletLabel}>{t.gemsAvailable}</Text>
                   </View>
                 </View>
                 <TouchableOpacity
@@ -504,7 +548,7 @@ export default function ProfileScreen() {
         {completedCourses.length > 0 && (
           <View style={s.group}>
             <View style={s.badgesHeaderRow}>
-              <Text style={s.groupLabel}>MES COURS</Text>
+              <Text style={s.groupLabel}>{t.myCourses}</Text>
               <Text style={s.badgesCount}>
                 {completedCourses.filter(c => c.is_completed).length} terminé{completedCourses.filter(c => c.is_completed).length > 1 ? 's' : ''}
                 {' · '}
@@ -565,7 +609,7 @@ export default function ProfileScreen() {
                     <Text style={s.badgeLockIcon}>🔒</Text>
                   </View>
                 )}
-                <Text style={[s.badgeLabel, !badge.earned && { color: colors.dim }]}>{badge.label}</Text>
+                <Text style={[s.badgeLabel, !badge.earned && { color: colors.muted }]}>{badge.label}</Text>
                 <Text style={s.badgeDesc}>{badge.description}</Text>
               </TouchableOpacity>
             ))}
@@ -601,7 +645,7 @@ export default function ProfileScreen() {
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ fontSize: 16 }}>🔗</Text>
-                <Text style={rs.label}>Affiliation</Text>
+                <Text style={rs.label}>{t.affiliateLabel}</Text>
               </View>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>
@@ -635,6 +679,13 @@ export default function ProfileScreen() {
             <EditRow label={t.firstName} value={editing ? draft.first_name : (profile?.first_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, first_name: v }))} />
             <EditRow label={t.lastName} value={editing ? draft.last_name : (profile?.last_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, last_name: v }))} />
             <StaticRow label={t.email} value={email} />
+            <TouchableOpacity
+              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
+              onPress={() => { Haptics.selectionAsync(); setShowPwdModal(true) }}
+            >
+              <Text style={rs.label}>Mot de passe</Text>
+              <Text style={rs.actionText}>Modifier →</Text>
+            </TouchableOpacity>
             <EditRow label={t.phone} value={editing ? draft.phone : (profile?.phone ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, phone: v }))} keyboardType="phone-pad" />
             <EditRow label={t.country} value={editing ? draft.country : (profile?.country ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, country: v }))} />
             <EditRow label={t.address} value={editing ? draft.address : (profile?.address ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, address: v }))} last />
@@ -691,14 +742,14 @@ export default function ProfileScreen() {
                 Alert.alert('✅ Sync terminée', `${count} épisode${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''} hors ligne.`)
               }}
             >
-              <Text style={rs.label}>{syncing ? 'Synchronisation...' : '↓ Sync hors ligne'}</Text>
+              <Text style={rs.label}>{syncing ? t.syncing : t.syncOfflineLabel}</Text>
               <Text style={rs.actionText}>{syncing ? '⏳' : '↓'}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => Alert.alert(
                 t.profileClearCache,
-                t.errNoConnection,
+                t.clearCacheConfirmMsg,
                 [
                   { text: t.cancel, style: 'cancel' },
                   {
@@ -725,13 +776,13 @@ export default function ProfileScreen() {
             <Text style={s.groupLabel}>{t.profileNotifications.toUpperCase()}</Text>
             <View style={s.card}>
               {([
-                { key: 'badge_earned',     label: '🏅 Badges & récompenses' },
-                { key: 'league_result',    label: '🏆 Résultats de ligue' },
-                { key: 'streak_reminder',  label: '🔥 Rappel de série' },
-                { key: 'weekly_recap',     label: '📊 Bilan hebdomadaire' },
-                { key: 'credit_threshold', label: '🔓 Seuils de crédits' },
-                { key: 'new_article',      label: '📰 Nouveaux articles' },
-                { key: 'new_member',       label: '🌟 Nouveaux membres' },
+                { key: 'badge_earned',     label: t.notifBadges },
+                { key: 'league_result',    label: t.notifLeague },
+                { key: 'streak_reminder',  label: t.notifStreak },
+                { key: 'weekly_recap',     label: t.notifWeekly },
+                { key: 'credit_threshold', label: t.notifCreditThreshold },
+                { key: 'new_article',      label: t.notifNewArticle },
+                { key: 'new_member',       label: t.notifNewMember },
               ] as const).map(({ key, label }, idx, arr) => (
                 <View
                   key={key}
@@ -750,24 +801,40 @@ export default function ProfileScreen() {
                   />
                 </View>
               ))}
+              {/* DND */}
+              <View style={[s.notifRow, { borderTopWidth: 1, borderTopColor: colors.border }]}>
+                <View style={{ gap: 2 }}>
+                  <Text style={s.notifLabel}>Ne pas déranger</Text>
+                  <Text style={{ fontFamily: 'Courier New', fontSize: 9, color: colors.dim }}>{dndFrom}h – {dndTo}h</Text>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <TouchableOpacity style={s.dndChip} onPress={() => { setDndTarget('from'); setShowDndPicker(true) }}>
+                    <Text style={s.dndChipText}>{dndFrom}h</Text>
+                  </TouchableOpacity>
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>–</Text>
+                  <TouchableOpacity style={s.dndChip} onPress={() => { setDndTarget('to'); setShowDndPicker(true) }}>
+                    <Text style={s.dndChipText}>{dndTo}h</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
             </View>
           </View>
         )}
 
         {/* Légal */}
         <View style={s.group}>
-          <Text style={s.groupLabel}>LÉGAL</Text>
+          <Text style={s.groupLabel}>{t.legalSection}</Text>
           <View style={s.card}>
             <TouchableOpacity style={rs.row} onPress={() => { Haptics.selectionAsync(); router.push('/terms' as any) }}>
-              <Text style={rs.label}>Conditions d'utilisation</Text>
+              <Text style={rs.label}>{t.termsOfUse}</Text>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]} onPress={() => { Haptics.selectionAsync(); router.push('/privacy' as any) }}>
-              <Text style={rs.label}>Politique de confidentialité</Text>
+              <Text style={rs.label}>{t.privacyPolicy}</Text>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]} onPress={() => { Haptics.selectionAsync(); router.push('/about' as any) }}>
-              <Text style={rs.label}>À propos</Text>
+              <Text style={rs.label}>{t.aboutLabel}</Text>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>
           </View>
@@ -839,8 +906,8 @@ export default function ProfileScreen() {
       <Modal visible={showGemsStore} transparent animationType="slide" onRequestClose={() => setShowGemsStore(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' }} onPress={() => setShowGemsStore(false)}>
           <Pressable style={{ backgroundColor: '#111827', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 }} onPress={e => e.stopPropagation()}>
-            <Text style={{ color: '#A78BFA', fontSize: 22, fontWeight: '900', marginBottom: 4 }}>Boutique Gems 💎</Text>
-            <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 20 }}>1 💎 = $5 — débloquez du contenu immédiatement</Text>
+            <Text style={{ color: '#A78BFA', fontSize: 22, fontWeight: '900', marginBottom: 4 }}>{t.gemsStoreTitle}</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 20 }}>{t.gemsStoreDesc}</Text>
             {[
               { gems: 5,  price: 25,  label: 'Starter' },
               { gems: 10, price: 45,  label: 'Standard' },
@@ -886,25 +953,11 @@ export default function ProfileScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(250,204,21,0.08)', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: 'rgba(250,204,21,0.3)' }}>
                   <Text style={{ fontSize: 28, marginRight: 12 }}>⚡</Text>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#FACC15', fontWeight: '900', fontSize: 15 }}>Accès Illimité activé</Text>
-                    <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Tout le catalogue débloqué à vie</Text>
+                    <Text style={{ color: '#FACC15', fontWeight: '900', fontSize: 15 }}>{t.unlimitedActivated}</Text>
+                    <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{t.allCatalogForever}</Text>
                   </View>
                   <Text style={{ color: '#4ADE80', fontSize: 20 }}>✓</Text>
                 </View>
-                <TouchableOpacity
-                  style={{ marginTop: 8, padding: 10, alignItems: 'center', borderWidth: 1, borderColor: 'rgba(167,139,250,0.3)', borderRadius: 10 }}
-                  onPress={async () => {
-                    const result = await buyWithStripe(
-                      { type: 'gems', lot_index: 0, gems: 5, price_usd: 25 },
-                      { first_name: profile?.first_name, last_name: profile?.last_name, email }
-                    )
-                    if (result.ok) Alert.alert('✅ Test réussi', 'Le flux Stripe fonctionne.')
-                    else if (result.error !== 'cancelled') Alert.alert('Erreur', result.error)
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <Text style={{ color: '#A78BFA', fontSize: 11, fontFamily: 'Courier New', letterSpacing: 1 }}>👁 TESTER LE PAIEMENT STRIPE</Text>
-                </TouchableOpacity>
               </View>
             ) : (
               <TouchableOpacity
@@ -932,6 +985,143 @@ export default function ProfileScreen() {
                 <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 20 }}>${UNLIMITED_PRICE_USD}</Text>
               </TouchableOpacity>
             )}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* XP Breakdown Modal */}
+      <Modal visible={xpBreakdownVisible} transparent animationType="fade" onRequestClose={() => setXpBreakdownVisible(false)}>
+        <Pressable style={s.tooltipOverlay} onPress={() => setXpBreakdownVisible(false)}>
+          <Pressable style={[s.tooltipBox, { gap: 14 }]} onPress={e => e.stopPropagation()}>
+            <Text style={s.tooltipIcon}>⭐</Text>
+            <Text style={s.tooltipTitle}>Détail XP</Text>
+            {[
+              { label: 'Leçon complétée', xp: '+50 XP' },
+              { label: 'Podcast écouté', xp: '+10 XP' },
+              { label: 'Quiz réussi (100%)', xp: '+30 XP' },
+              { label: 'Cours terminé', xp: '+200 XP' },
+              { label: 'Streak quotidien', xp: '+5 XP/j' },
+              { label: 'Avis laissé', xp: '+15 XP' },
+            ].map(row => (
+              <View key={row.label} style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', paddingVertical: 3, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                <Text style={{ fontSize: 13, color: colors.muted }}>{row.label}</Text>
+                <Text style={{ fontFamily: 'Courier New', fontSize: 12, color: colors.gold2 }}>{row.xp}</Text>
+              </View>
+            ))}
+            <Text style={{ fontFamily: 'Courier New', fontSize: 10, color: colors.dim, textAlign: 'center', marginTop: 4 }}>
+              Total : {xpData?.xp ?? 0} XP · Niveau {xpData?.level ?? 1}
+            </Text>
+            <TouchableOpacity style={s.tooltipClose} onPress={() => setXpBreakdownVisible(false)}>
+              <Text style={s.tooltipCloseText}>Fermer</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Streak Freeze Modal */}
+      <Modal visible={showStreakFreeze} transparent animationType="fade" onRequestClose={() => setShowStreakFreeze(false)}>
+        <Pressable style={s.tooltipOverlay} onPress={() => setShowStreakFreeze(false)}>
+          <Pressable style={[s.tooltipBox, { gap: 12 }]} onPress={e => e.stopPropagation()}>
+            <Text style={s.tooltipIcon}>🧊</Text>
+            <Text style={s.tooltipTitle}>Streak Freeze</Text>
+            <Text style={s.tooltipDesc}>Protégez votre streak de {streak} jour{streak > 1 ? 's' : ''} pendant 24h en cas d'absence.</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
+              <Text style={{ fontSize: 20 }}>💎</Text>
+              <Text style={{ fontSize: 24, fontWeight: '900', color: '#A78BFA' }}>10 gems</Text>
+            </View>
+            {gems < 10 && (
+              <Text style={{ fontFamily: 'Courier New', fontSize: 10, color: colors.error }}>Vous avez {gems} gems — insuffisant.</Text>
+            )}
+            <TouchableOpacity
+              style={[s.reviewBtn, { width: '100%', alignItems: 'center', opacity: gems >= 10 ? 1 : 0.4 }]}
+              disabled={gems < 10}
+              onPress={async () => {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+                setGems(g => g - 10)
+                setShowStreakFreeze(false)
+                try { await api('/api/streak/freeze', { method: 'POST' }) } catch {}
+                Alert.alert('🧊 Freeze activé !', 'Votre streak est protégé pendant 24h.')
+              }}
+              activeOpacity={0.8}
+            >
+              <Text style={s.reviewBtnText}>Activer le freeze</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={s.tooltipClose} onPress={() => setShowStreakFreeze(false)}>
+              <Text style={s.tooltipCloseText}>Annuler</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Password Change Modal */}
+      <Modal visible={showPwdModal} transparent animationType="fade" onRequestClose={() => { setShowPwdModal(false); setPwdNew(''); setPwdConfirm(''); setPwdError('') }}>
+        <Pressable style={s.tooltipOverlay} onPress={() => { setShowPwdModal(false); setPwdNew(''); setPwdConfirm(''); setPwdError('') }}>
+          <Pressable style={[s.tooltipBox, { gap: 14 }]} onPress={e => e.stopPropagation()}>
+            <Text style={s.tooltipIcon}>🔐</Text>
+            <Text style={s.tooltipTitle}>Changer le mot de passe</Text>
+            <View style={s.pwdInputWrap}>
+              <Text style={s.pwdLabel}>Nouveau mot de passe</Text>
+              <TextInput
+                style={s.pwdInput}
+                value={pwdNew}
+                onChangeText={v => { setPwdNew(v); setPwdError('') }}
+                secureTextEntry
+                placeholder="••••••••"
+                placeholderTextColor={colors.dim}
+                autoCapitalize="none"
+              />
+            </View>
+            <View style={s.pwdInputWrap}>
+              <Text style={s.pwdLabel}>Confirmer</Text>
+              <TextInput
+                style={s.pwdInput}
+                value={pwdConfirm}
+                onChangeText={v => { setPwdConfirm(v); setPwdError('') }}
+                secureTextEntry
+                placeholder="••••••••"
+                placeholderTextColor={colors.dim}
+                autoCapitalize="none"
+              />
+            </View>
+            {pwdError ? <Text style={s.pwdError}>{pwdError}</Text> : null}
+            <TouchableOpacity
+              style={[s.reviewBtn, { width: '100%', alignItems: 'center', opacity: pwdSaving ? 0.6 : 1 }]}
+              onPress={changePassword}
+              disabled={pwdSaving}
+              activeOpacity={0.8}
+            >
+              {pwdSaving
+                ? <ActivityIndicator size="small" color="#0A0A0A" />
+                : <Text style={s.reviewBtnText}>Mettre à jour</Text>
+              }
+            </TouchableOpacity>
+            <TouchableOpacity style={s.tooltipClose} onPress={() => { setShowPwdModal(false); setPwdNew(''); setPwdConfirm(''); setPwdError('') }}>
+              <Text style={s.tooltipCloseText}>Annuler</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* DND Hour Picker */}
+      <Modal visible={showDndPicker} transparent animationType="fade" onRequestClose={() => setShowDndPicker(false)}>
+        <Pressable style={s.tooltipOverlay} onPress={() => setShowDndPicker(false)}>
+          <Pressable style={[s.tooltipBox, { gap: 12 }]} onPress={e => e.stopPropagation()}>
+            <Text style={s.tooltipTitle}>{dndTarget === 'from' ? 'Début du silence' : 'Fin du silence'}</Text>
+            <View style={s.dndGrid}>
+              {Array.from({ length: 24 }, (_, i) => (
+                <TouchableOpacity
+                  key={i}
+                  style={[s.dndHourChip, (dndTarget === 'from' ? dndFrom : dndTo) === i && s.dndHourChipActive]}
+                  onPress={() => saveDnd(i, i)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[s.dndHourText, (dndTarget === 'from' ? dndFrom : dndTo) === i && s.dndHourTextActive]}>{i}h</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <TouchableOpacity style={s.tooltipClose} onPress={() => setShowDndPicker(false)}>
+              <Text style={s.tooltipCloseText}>Fermer</Text>
+            </TouchableOpacity>
           </Pressable>
         </Pressable>
       </Modal>
@@ -1015,6 +1205,7 @@ const s = StyleSheet.create({
   streakFire: { fontSize: 13 },
   streakCount: { fontFamily: 'Courier New', fontSize: 12, fontWeight: '900', color: '#FB923C' },
   streakLabel: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim, letterSpacing: 0.3 },
+  streakFreezeHint: { fontSize: 12, marginLeft: 2 },
   xpTrack: { height: 4, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
   xpFill: { height: '100%', borderRadius: 2 },
   xpMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -1086,6 +1277,10 @@ const s = StyleSheet.create({
   signOutBtn: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.25)', borderRadius: 12, backgroundColor: 'rgba(255,80,80,0.05)', paddingVertical: 16, alignItems: 'center' },
   signOutText: { color: colors.error, fontSize: 15, fontWeight: '700' },
 
+  // Shared modal overlay
+  tooltipOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center', padding: 28 },
+  tooltipBox: { backgroundColor: colors.bg1, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 24, alignItems: 'center', width: '100%' },
+
   // Badge tooltip
   tooltipBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', padding: 40 },
   tooltipCard: { backgroundColor: colors.bg1, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 24, alignItems: 'center', gap: 10, width: '100%', maxWidth: 280 },
@@ -1097,6 +1292,8 @@ const s = StyleSheet.create({
   tooltipStatusLocked: { borderColor: colors.border, backgroundColor: 'transparent' },
   tooltipStatusText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, fontWeight: '700' },
   tooltipClose: { paddingVertical: 10, paddingHorizontal: 20 },
+  reviewBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingHorizontal: 24, paddingVertical: 12 },
+  reviewBtnText: { fontWeight: '800', fontSize: 13, color: '#0A0A0A' },
   tooltipCloseText: { color: colors.muted, fontSize: 14 },
 
   // Language picker modal
@@ -1109,4 +1306,19 @@ const s = StyleSheet.create({
   langRowLabel: { flex: 1, fontSize: 16, color: colors.fg, fontWeight: '600' },
   langRowLabelActive: { color: colors.gold2 },
   langCheck: { fontSize: 16, color: colors.gold2 },
+
+  // Password modal
+  pwdInputWrap: { width: '100%', gap: 6 },
+  pwdLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted },
+  pwdInput: { width: '100%', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.fg, backgroundColor: colors.bg2 },
+  pwdError: { fontFamily: 'Courier New', fontSize: 10, color: colors.error, textAlign: 'center' as const },
+
+  // DND
+  dndChip: { borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.bg2 },
+  dndChipText: { fontFamily: 'Courier New', fontSize: 11, color: colors.gold2 },
+  dndGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8, justifyContent: 'center' as const, width: '100%' as any },
+  dndHourChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg2 },
+  dndHourChipActive: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.15)' },
+  dndHourText: { fontFamily: 'Courier New', fontSize: 11, color: colors.muted },
+  dndHourTextActive: { color: colors.gold2, fontWeight: '700' as const },
 })
