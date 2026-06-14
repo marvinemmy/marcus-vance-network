@@ -142,7 +142,7 @@ export default function LeagueTabScreen() {
         entries: members.map((m: any) => ({
           rank: m.position ?? m.rank ?? 1,
           user_id: m.user_id ?? m.id ?? '',
-          name: m.name ?? `${m.first_name ?? ''} ${m.last_name ?? ''}`.trim() || '—',
+          name: (m.name ?? `${m.first_name ?? ''} ${m.last_name ?? ''}`.trim()) || '—',
           avatar_url: m.avatar_url ?? null,
           xp_week: m.xp_this_week ?? m.xp_week ?? 0,
           is_current_user: m.is_me ?? m.is_current_user ?? false,
