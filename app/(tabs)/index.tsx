@@ -432,7 +432,7 @@ const ph = StyleSheet.create({
   artworkImg: { width: '100%', height: '100%', borderRadius: 10 },
   lockOverlay: { position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   lockIcon: { fontSize: 14 },
-  lockBadge: { position: 'absolute', bottom: -4, right: -4, fontSize: 12 },
+  lockBadge: { position: 'absolute', bottom: 0, right: 0, fontSize: 12 },
   series: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 1.5, color: colors.muted },
   title: { fontSize: 12, fontWeight: '800', color: colors.fg, letterSpacing: -0.2, lineHeight: 16 },
   meta: { fontSize: 10, color: colors.dim },

@@ -30,7 +30,7 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
           </View>
         )}
       </View>
-      <Text style={[t.label, focused && t.labelActive, name === 'ai' && focused && t.labelAI]}>{cfg.label}</Text>
+      {focused && <Text style={[t.label, t.labelActive, name === 'ai' && t.labelAI]}>{cfg.label}</Text>}
     </View>
   )
 }
@@ -89,7 +89,7 @@ export default function TabsLayout() {
 }
 
 const t = StyleSheet.create({
-  item: { alignItems: 'center', gap: 3, paddingVertical: 5, paddingHorizontal: 2, position: 'relative' },
+  item: { alignItems: 'center', gap: 2, paddingVertical: 4, paddingHorizontal: 1, position: 'relative' },
   indicator: {
     position: 'absolute', top: 0,
     width: 20, height: 2, borderRadius: 1,
@@ -97,7 +97,7 @@ const t = StyleSheet.create({
   },
   indicatorAI: { backgroundColor: colors.purple },
   iconWrap: { position: 'relative' },
-  icon: { fontSize: 16, color: colors.dim },
+  icon: { fontSize: 18, color: colors.dim },
   iconActive: { color: colors.gold2 },
   iconAI: { color: colors.purple },
   badge: {
@@ -109,13 +109,13 @@ const t = StyleSheet.create({
     borderWidth: 1.5, borderColor: '#0A0A0A',
   },
   badgeText: { fontSize: 8, fontWeight: '900', color: '#fff', letterSpacing: 0 },
-  label: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 0.5, color: colors.dim },
+  label: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 0, color: colors.gold2 },
   labelActive: { color: colors.gold2 },
   labelAI: { color: colors.purple },
 })
 
 const s = StyleSheet.create({
   safeArea: { backgroundColor: colors.bg1, borderTopWidth: 1, borderTopColor: colors.border },
-  bar: { flexDirection: 'row', height: 54 },
+  bar: { flexDirection: 'row', height: 58 },
   tabBtn: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 })
