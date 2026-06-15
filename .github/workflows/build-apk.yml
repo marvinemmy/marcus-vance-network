@@ -59,3 +59,12 @@ jobs:
             android/app/build/outputs/apk/release/app-release.apk \
             elise@34.9.153.144:/home/elise/Elise/downloads/marcus-vance-latest.apk
           echo "APK deploye sur https://lnsgroup.dev/download/marcus-vance-latest.apk"
+
+      - name: Publish OTA update
+        if: success()
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx eas-cli update --channel production --non-interactive \
+            --message "ci: OTA update from GitHub Actions" \
+            --environment production || echo "OTA skipped (non-critical)"
