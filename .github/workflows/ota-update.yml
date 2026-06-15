@@ -28,7 +28,7 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          export EXPO_TOKEN=$(printf '%s' "$EXPO_TOKEN_RAW" | tr -d '\r\n')
+          export EXPO_TOKEN=$(python3 -c "import os,sys; raw=os.environ.get('EXPO_TOKEN_RAW',''); sys.stdout.write(''.join(c for c in raw if c.isprintable() and not c.isspace()))")
           echo "Runtime version in app.json:"
           node -e "const a=require('./app.json'); console.log(a.expo.runtimeVersion)"
           npx eas-cli update \
