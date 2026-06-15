@@ -451,7 +451,9 @@ export default function CourseDetailScreen() {
                 onPress={async () => {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
                   await Share.share({
-                    message: `🎓 Je viens de terminer "${course?.title}" sur Marcus Vance Network — ${completedLessons} leçons complétées ! 🏆\n\nRejoingnez la plateforme → marcusvance.com`,
+                    message: t.courseShareMsg
+                      .replace('{{title}}', course?.title ?? '')
+                      .replace('{{n}}', String(completedLessons)),
                   })
                 }}
                 activeOpacity={0.8}

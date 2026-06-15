@@ -47,7 +47,7 @@ export async function setOffline<T>(key: string, data: T): Promise<void> {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ALL_CACHE_KEYS = ['courses_list', 'podcasts_list', 'courses_list_v3', 'podcasts_v2']
+const ALL_CACHE_KEYS = ['courses_list', 'podcasts_list', 'courses_list_v3', 'courses_list_v4', 'podcasts_v2']
 const ALL_PREFS_KEYS = ['mv_recent_searches']
 
 export async function clearAllCaches(): Promise<void> {
