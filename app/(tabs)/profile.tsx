@@ -245,6 +245,7 @@ export default function ProfileScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     await refresh()
     setEditing(false)
+    Alert.alert('✓ Profil mis à jour', 'Vos informations ont été sauvegardées.')
   }
 
   async function pickAvatar() {

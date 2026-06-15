@@ -463,13 +463,13 @@ export default function LessonScreen() {
                         )
                       })}
                     </View>
-                    {showHints && quiz.explanation ? (
+                    {showHints && (
                       <View style={s.hintBox}>
-                        <Text style={s.hintLabel}>💡 INDICE ({attemptCount + 1}e tentative)</Text>
-                        <Text style={s.hintText}>{quiz.explanation.slice(0, 80)}…</Text>
+                        <Text style={s.hintLabel}>💡 INDICE — tentative {attemptCount + 1}</Text>
+                        <Text style={s.hintText}>
+                          {quiz.explanation || 'Relisez attentivement le contenu de la leçon ci-dessus.'}
+                        </Text>
                       </View>
-                    ) : showHints && (
-                      <Text style={s.hintLabel}>💡 Relisez la leçon pour trouver la réponse.</Text>
                     )}
                   </View>
                 ))}

@@ -460,7 +460,7 @@ export default function CourseDetailScreen() {
               <View style={s.reviewWrap}>
                 <Text style={s.ratingLabel}>{t.courseReviewLabel}</Text>
                 {reviewSubmitted ? (
-                  <Text style={s.ratingThanks}>Merci pour votre retour !</Text>
+                  <Text style={s.ratingThanks}>{t.ratingThanks}</Text>
                 ) : (
                   <>
                     <TextInput
