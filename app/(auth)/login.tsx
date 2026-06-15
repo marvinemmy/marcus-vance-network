@@ -23,7 +23,7 @@ export default function LoginScreen() {
   const [emailFocused, setEmailFocused] = useState(false)
   const [passwordFocused, setPasswordFocused] = useState(false)
   const passwordRef = useRef<TI>(null)
-  const { lang, setLang } = useLang()
+  const { lang, setLang, t } = useLang()
 
   async function handleLogin() {
     if (!email.trim() || !password) {
@@ -57,11 +57,11 @@ export default function LoginScreen() {
         </TouchableOpacity>
 
         <Text style={s.logo}>MARCUS VANCE</Text>
-        <Text style={s.title}>Connexion</Text>
+        <Text style={s.title}>{t.loginTitle}</Text>
 
         <TextInput
           style={[s.input, emailFocused && s.inputFocused]}
-          placeholder="Email"
+          placeholder={t.email}
           placeholderTextColor={colors.dim}
           value={email}
           onChangeText={setEmail}
@@ -79,7 +79,7 @@ export default function LoginScreen() {
           <TextInput
             ref={passwordRef}
             style={[s.input, s.passwordInput, passwordFocused && s.inputFocused]}
-            placeholder="Mot de passe"
+            placeholder={t.password}
             placeholderTextColor={colors.dim}
             value={password}
             onChangeText={setPassword}
@@ -102,13 +102,13 @@ export default function LoginScreen() {
         </View>
 
         <TouchableOpacity onPress={() => router.push('/(auth)/forgot-password')} style={s.forgotWrap}>
-          <Text style={s.forgotText}>Mot de passe oublié ?</Text>
+          <Text style={s.forgotText}>{t.forgotPwd}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={[s.btn, loading && s.btnOff]} onPress={handleLogin} disabled={loading} activeOpacity={0.8}>
           {loading
             ? <ActivityIndicator color="#0A0A0A" size="small" />
-            : <Text style={s.btnText}>Se connecter →</Text>
+            : <Text style={s.btnText}>{t.loginBtn}</Text>
           }
         </TouchableOpacity>
 
@@ -119,7 +119,7 @@ export default function LoginScreen() {
         </View>
 
         <TouchableOpacity style={s.btnSecondary} onPress={() => router.push('/(auth)/register')}>
-          <Text style={s.btnSecondaryText}>Créer un compte</Text>
+          <Text style={s.btnSecondaryText}>{t.registerBtn}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => router.push('/(auth)/onboarding')} style={s.linkBtn}>
@@ -133,7 +133,7 @@ export default function LoginScreen() {
       <Modal visible={showLangPicker} transparent animationType="fade" onRequestClose={() => setShowLangPicker(false)}>
         <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowLangPicker(false)}>
           <View style={s.modalSheet}>
-            <Text style={s.modalTitle}>Choisir la langue</Text>
+            <Text style={s.modalTitle}>{t.langTitle}</Text>
             <FlatList
               data={SUPPORTED_LANGS}
               keyExtractor={l => l}
