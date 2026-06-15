@@ -16,8 +16,13 @@ allprojects {
   repositories {
     google()
     mavenCentral()
-    maven { url 'https://maven.stripe.com/releases' }
-    maven { url 'https://www.jitpack.io' }
+    maven {
+      url 'https://www.jitpack.io'
+      content {
+        // JitPack uniquement pour les packages com.github.* — évite timeouts sur com.stripe.*
+        includeGroupByRegex("com\\.github\\..*")
+      }
+    }
   }
 }
 
