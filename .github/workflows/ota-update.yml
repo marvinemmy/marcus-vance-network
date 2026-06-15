@@ -1,0 +1,36 @@
+name: OTA Update
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  ota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Publish OTA update
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_PUBLIC_API_URL: https://lnsgroup.dev
+          EXPO_PUBLIC_APP_URL: https://marcusvance.com
+          EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          echo "Runtime version in app.json:"
+          node -e "const a=require('./app.json'); console.log(a.expo.runtimeVersion)"
+          npx eas-cli update \
+            --channel production \
+            --non-interactive \
+            --message "ota: ${{ github.event.head_commit.message }}"
