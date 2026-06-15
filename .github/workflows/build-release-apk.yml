@@ -74,7 +74,8 @@ jobs:
           GCP_USER: ${{ secrets.GCP_USER }}
         run: |
           mkdir -p ~/.ssh
-          echo "$GCP_SSH_KEY" > ~/.ssh/elise_gcp
+          printf '%s' "$GCP_SSH_KEY" | tr -d '\r' > ~/.ssh/elise_gcp
+          echo "" >> ~/.ssh/elise_gcp
           chmod 600 ~/.ssh/elise_gcp
           ssh-keyscan -H "$GCP_IP" >> ~/.ssh/known_hosts
 
