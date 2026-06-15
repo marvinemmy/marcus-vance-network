@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastById } from '../../lib/podcasts-cdn'
-import { api } from '../../lib/supabase'
+import { api, gemsApi, GEMS_COST } from '../../lib/supabase'
 import { useAudioPlayer, formatTime } from '../../lib/audio-player'
 import { useFavorites } from '../../lib/useFavorites'
 import { isDownloaded, downloadAudio, deleteDownload, getLocalUri } from '../../lib/downloads'
@@ -106,6 +106,8 @@ export default function PodcastDetailScreen() {
   const [downloading, setDownloading] = useState(false)
   const [dlProgress, setDlProgress] = useState(0)
   const [showUnlockOverlay, setShowUnlockOverlay] = useState(false)
+  const [gems, setGems] = useState(0)
+  const [unlockingGems, setUnlockingGems] = useState(false)
   const player = useAudioPlayer()
   const { isFavorite, toggle: toggleFav } = useFavorites('podcast')
   const { score: myScore, unlockHint } = useContribution()
@@ -113,6 +115,28 @@ export default function PodcastDetailScreen() {
   const overlayAnim = useRef(new Animated.Value(0)).current
   const lastSavedRef = useRef(0)
   const posKey = `podcast_pos_${id}`
+
+  useEffect(() => {
+    gemsApi.getBalance().then(r => setGems(r.balance)).catch(() => {})
+  }, [])
+
+  async function doUnlockWithGems() {
+    if (!episode) return
+    setUnlockingGems(true)
+    try {
+      const res = await gemsApi.unlock(episode.id, 'podcast')
+      if (res.ok) {
+        setGems(res.balance)
+        dismissOverlay()
+      } else {
+        Alert.alert('Erreur', (res as any).message || 'Impossible de débloquer')
+      }
+    } catch (e: any) {
+      Alert.alert('Erreur', e.message || 'Impossible de débloquer')
+    } finally {
+      setUnlockingGems(false)
+    }
+  }
 
   function showOverlayAnimated() {
     setShowUnlockOverlay(true)
@@ -200,12 +224,18 @@ export default function PodcastDetailScreen() {
     onPanResponderGrant: (_, gs) => {
       const dur = isCurrentTrack ? player.durationSec : (episode?.duration_sec ?? 0)
       const maxSec = isPreview ? Math.min(dur, PREVIEW_SEC) : dur
-      if (dur > 0) player.seekTo(Math.max(0, Math.min(maxSec, (gs.x0 / progressBarWidth) * dur)))
+      if (dur > 0 && progressBarWidth > 0) {
+        const pct = Math.max(0, Math.min(1, gs.x0 / progressBarWidth))
+        player.seekTo(Math.max(0, Math.min(maxSec, pct * dur)))
+      }
     },
     onPanResponderMove: (_, gs) => {
       const dur = isCurrentTrack ? player.durationSec : (episode?.duration_sec ?? 0)
       const maxSec = isPreview ? Math.min(dur, PREVIEW_SEC) : dur
-      if (dur > 0) player.seekTo(Math.max(0, Math.min(maxSec, (gs.moveX / progressBarWidth) * dur)))
+      if (dur > 0 && progressBarWidth > 0) {
+        const pct = Math.max(0, Math.min(1, gs.moveX / progressBarWidth))
+        player.seekTo(Math.max(0, Math.min(maxSec, pct * dur)))
+      }
     },
   })
 
@@ -331,7 +361,13 @@ export default function PodcastDetailScreen() {
               <Text style={s.skipLabel}>15s</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={s.playBtn} onPress={handlePlayPause} activeOpacity={0.8}>
+            <TouchableOpacity
+              style={s.playBtn}
+              onPress={handlePlayPause}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
+            >
               {player.loading && isCurrentTrack
                 ? <ActivityIndicator color="#0A0A0A" size="small" />
                 : <Text style={s.playIcon}>{isPlaying ? '❙❙' : '▶'}</Text>
@@ -421,6 +457,29 @@ export default function PodcastDetailScreen() {
               >
                 <Text style={s.overlayCtaText}>⚡ Contribuer au réseau</Text>
               </TouchableOpacity>
+
+              {/* Gems alternative */}
+              {gems >= GEMS_COST.podcast ? (
+                <TouchableOpacity
+                  style={[s.overlayGemsBtn, unlockingGems && { opacity: 0.5 }]}
+                  onPress={doUnlockWithGems}
+                  disabled={unlockingGems}
+                  activeOpacity={0.85}
+                >
+                  {unlockingGems
+                    ? <ActivityIndicator color={colors.bg} size="small" />
+                    : <Text style={s.overlayGemsBtnText}>{`💎 Débloquer (${GEMS_COST.podcast} 💎) — solde ${gems} 💎`}</Text>
+                  }
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={s.overlayGemsBtn}
+                  onPress={() => dismissOverlay(() => router.push('/shop' as any))}
+                  activeOpacity={0.85}
+                >
+                  <Text style={s.overlayGemsBtnText}>💎 Acheter des gems →</Text>
+                </TouchableOpacity>
+              )}
 
               <TouchableOpacity
                 style={s.overlaySecondaryBtn}
@@ -515,7 +574,9 @@ const s = StyleSheet.create({
   overlayBarTarget: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: colors.fg },
   overlayHint: { fontSize: 12, color: colors.muted, textAlign: 'center', fontStyle: 'italic', lineHeight: 18 },
   overlayCtaBtn: { backgroundColor: colors.gold, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 28, width: '100%', alignItems: 'center' },
-  overlayCtaText: { fontSize: 15, fontWeight: '800', color: '#0A0A0A', letterSpacing: -0.3 },
+  overlayCtaText: { fontSize: 15, fontWeight: '800', color: colors.bg, letterSpacing: -0.3 },
+  overlayGemsBtn: { backgroundColor: '#7C3AED', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 28, width: '100%', alignItems: 'center' },
+  overlayGemsBtnText: { fontSize: 14, fontWeight: '700', color: '#fff' },
   overlaySecondaryBtn: { paddingVertical: 8 },
   overlaySecondaryText: { fontSize: 13, color: colors.dim },
 })
