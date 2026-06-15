@@ -47,7 +47,7 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.MVN_KEYSTORE_B64 }}
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
+          echo "$KEYSTORE_B64" | tr -d '\r\n' | base64 --decode > android/app/release.keystore
 
       - name: Build Release APK
         env:
