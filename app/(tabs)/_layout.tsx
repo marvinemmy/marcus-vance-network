@@ -8,18 +8,21 @@ import { useLang } from '../../lib/LanguageContext'
 import MiniPlayer from '../../components/MiniPlayer'
 
 const TABS = [
-  { name: 'index',     icon: '⌂',  iconActive: '⌂',  labelKey: 'navHome' },
-  { name: 'courses',   icon: '▤',  iconActive: '▤',  labelKey: 'navCourses' },
-  { name: 'community', icon: '◎',  iconActive: '◎',  labelKey: 'navCommunity' },
-  { name: 'podcasts',  icon: '◉',  iconActive: '◉',  labelKey: 'navPodcasts' },
-  { name: 'profile',   icon: '◯',  iconActive: '◉',  labelKey: 'navProfile' },
+  { name: 'index',     icon: '⌂',  iconActive: '⌂',  labelKey: 'navHome',      label: 'Accueil' },
+  { name: 'courses',   icon: '▤',  iconActive: '▤',  labelKey: 'navCourses',   label: 'Cours' },
+  { name: 'coaching',  icon: '◆',  iconActive: '◆',  labelKey: 'navCoaching',  label: 'Coaching' },
+  { name: 'resources', icon: '▦',  iconActive: '▦',  labelKey: 'navResources', label: 'Ressources' },
+  { name: 'affiliate', icon: '◈',  iconActive: '◈',  labelKey: 'navAffiliate', label: 'Affiliation' },
+  { name: 'community', icon: '◎',  iconActive: '◎',  labelKey: 'navCommunity', label: 'Communauté' },
+  { name: 'podcasts',  icon: '◉',  iconActive: '◉',  labelKey: 'navPodcasts',  label: 'Podcasts' },
+  { name: 'profile',   icon: '◯',  iconActive: '◉',  labelKey: 'navProfile',   label: 'Profil' },
 ]
 
 function TabItem({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) {
   const { t } = useLang()
   const tab = TABS.find(tb => tb.name === name)
   if (!tab) return null
-  const label = (t as any)[tab.labelKey] ?? name
+  const label = (t as any)[tab.labelKey] ?? tab.label ?? name
   return (
     <View style={ti.item}>
       {focused && <View style={ti.indicator} />}
@@ -31,7 +34,7 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
           </View>
         )}
       </View>
-      <Text style={[ti.label, focused && ti.labelActive]} numberOfLines={1}>{label}</Text>
+      {focused && <Text style={[ti.label, ti.labelActive]} numberOfLines={1}>{label}</Text>}
     </View>
   )
 }
@@ -75,13 +78,12 @@ export default function TabsLayout() {
       <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
         <Tabs.Screen name="index"     options={{ tabBarIcon: ({ focused }: any) => <TabItem name="index"     focused={focused} /> }} />
         <Tabs.Screen name="courses"   options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses"   focused={focused} badge={badge} /> }} />
+        <Tabs.Screen name="coaching"  options={{ tabBarIcon: ({ focused }: any) => <TabItem name="coaching"  focused={focused} /> }} />
+        <Tabs.Screen name="resources" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="resources" focused={focused} /> }} />
+        <Tabs.Screen name="affiliate" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="affiliate" focused={focused} /> }} />
         <Tabs.Screen name="community" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="community" focused={focused} /> }} />
         <Tabs.Screen name="podcasts"  options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="podcasts"  focused={focused} badge={badge} /> }} />
         <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile"   focused={focused} /> }} />
-        {/* Écrans secondaires — navigables depuis Accueil/Profil */}
-        <Tabs.Screen name="coaching"  options={{ href: null }} />
-        <Tabs.Screen name="resources" options={{ href: null }} />
-        <Tabs.Screen name="affiliate" options={{ href: null }} />
         <Tabs.Screen name="ai"        options={{ href: null }} />
         <Tabs.Screen name="search"    options={{ href: null }} />
         <Tabs.Screen name="league"    options={{ href: null }} />
@@ -91,7 +93,7 @@ export default function TabsLayout() {
 }
 
 const ti = StyleSheet.create({
-  item: { alignItems: 'center', gap: 3, paddingVertical: 6, paddingHorizontal: 2, position: 'relative' },
+  item: { alignItems: 'center', gap: 2, paddingVertical: 4, paddingHorizontal: 0, position: 'relative' },
   indicator: {
     position: 'absolute', top: 0,
     width: 28, height: 2, borderRadius: 1,
