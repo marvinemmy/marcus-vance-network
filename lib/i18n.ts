@@ -342,6 +342,9 @@ export type T = {
   perCourse: string; perPodcastSeries: string; lifetimeAccess: string
   unlimitedActivated: string; allCatalogForever: string; gemsStoreTitle: string; gemsStoreDesc: string
   unlimitedLifetimeTitle: string; unlimitedLifetimeDesc: string
+  oneTimePayment: string; bestValueBadge: string; popularBadge: string
+  shopTitle: string; coursesUnlockedNow: string; newContentIncluded: string
+  courseShareMsg: string
   legalSection: string; termsOfUse: string; privacyPolicy: string
   affiliateLabel: string; syncOfflineLabel: string; syncing: string; syncSuccess: string; clearCacheConfirmMsg: string
   notifBadges: string; notifLeague: string; notifStreak: string; notifWeekly: string
@@ -653,6 +656,9 @@ const fr: T = {
   unlimitedActivated: 'Accès Illimité activé', allCatalogForever: 'Tout le catalogue débloqué à vie',
   gemsStoreTitle: 'Boutique Gems 💎', gemsStoreDesc: '1 💎 = $5 — débloquez du contenu immédiatement',
   unlimitedLifetimeTitle: 'Accès Illimité à Vie', unlimitedLifetimeDesc: 'Débloque tous les cours + podcasts — pour toujours',
+  oneTimePayment: 'paiement unique', bestValueBadge: 'MEILLEURE VALEUR', popularBadge: 'POPULAIRE',
+  shopTitle: 'BOUTIQUE', coursesUnlockedNow: 'cours débloqués immédiatement', newContentIncluded: 'Nouveaux contenus inclus automatiquement',
+  courseShareMsg: '🎓 Je viens de terminer "{{title}}" sur Marcus Vance Network — {{n}} leçons complétées ! 🏆\n\nRejoignez la plateforme → marcusvance.com',
   legalSection: 'LÉGAL', termsOfUse: 'Conditions d\'utilisation', privacyPolicy: 'Politique de confidentialité',
   affiliateLabel: 'Affiliation', syncOfflineLabel: '↓ Sync hors ligne', syncing: 'Synchronisation…', syncSuccess: 'Sync terminée',
   clearCacheConfirmMsg: 'Cette action supprimera tous les fichiers hors ligne.',
@@ -969,6 +975,9 @@ const en: T = {
   unlimitedActivated: 'Unlimited access activated', allCatalogForever: 'Entire catalog unlocked forever',
   gemsStoreTitle: 'Gems Store 💎', gemsStoreDesc: '1 💎 = $5 — unlock content instantly',
   unlimitedLifetimeTitle: 'Lifetime Unlimited Access', unlimitedLifetimeDesc: 'Unlocks all courses + podcasts — forever',
+  oneTimePayment: 'one-time payment', bestValueBadge: 'BEST VALUE', popularBadge: 'POPULAR',
+  shopTitle: 'SHOP', coursesUnlockedNow: 'courses unlocked instantly', newContentIncluded: 'New content included automatically',
+  courseShareMsg: '🎓 I just completed "{{title}}" on Marcus Vance Network — {{n}} lessons done! 🏆\n\nJoin the platform → marcusvance.com',
   legalSection: 'LEGAL', termsOfUse: 'Terms of use', privacyPolicy: 'Privacy policy',
   affiliateLabel: 'Affiliate', syncOfflineLabel: '↓ Sync offline', syncing: 'Syncing…', syncSuccess: 'Sync complete',
   clearCacheConfirmMsg: 'This will remove all offline files.',
@@ -1274,6 +1283,9 @@ const es: T = {
   unlimitedActivated: 'Acceso ilimitado activado', allCatalogForever: 'Todo el catálogo desbloqueado de por vida',
   gemsStoreTitle: 'Tienda de Gemas 💎', gemsStoreDesc: '1 💎 = $5 — desbloquea contenido al instante',
   unlimitedLifetimeTitle: 'Acceso Ilimitado de por Vida', unlimitedLifetimeDesc: 'Desbloquea todos los cursos + podcasts — para siempre',
+  oneTimePayment: 'pago único', bestValueBadge: 'MEJOR VALOR', popularBadge: 'POPULAR',
+  shopTitle: 'TIENDA', coursesUnlockedNow: 'cursos desbloqueados de inmediato', newContentIncluded: 'Nuevo contenido incluido automáticamente',
+  courseShareMsg: '🎓 Acabo de completar "{{title}}" en Marcus Vance Network — ¡{{n}} lecciones completadas! 🏆\n\nÚnete → marcusvance.com',
   legalSection: 'LEGAL', termsOfUse: 'Términos de uso', privacyPolicy: 'Política de privacidad',
   affiliateLabel: 'Afiliación', syncOfflineLabel: '↓ Sincronizar offline', syncing: 'Sincronizando…', syncSuccess: 'Sincronización completa',
   clearCacheConfirmMsg: 'Esto eliminará todos los archivos sin conexión.',
@@ -1579,6 +1591,9 @@ const it: T = {
   unlimitedActivated: 'Accesso illimitato attivato', allCatalogForever: 'Tutto il catalogo sbloccato per sempre',
   gemsStoreTitle: 'Negozio Gemme 💎', gemsStoreDesc: '1 💎 = $5 — sblocca contenuti immediatamente',
   unlimitedLifetimeTitle: 'Accesso Illimitato a Vita', unlimitedLifetimeDesc: 'Sblocca tutti i corsi + podcast — per sempre',
+  oneTimePayment: 'pagamento unico', bestValueBadge: 'MIGLIOR VALORE', popularBadge: 'POPOLARE',
+  shopTitle: 'NEGOZIO', coursesUnlockedNow: 'corsi sbloccati immediatamente', newContentIncluded: 'Nuovi contenuti inclusi automaticamente',
+  courseShareMsg: '🎓 Ho appena completato "{{title}}" su Marcus Vance Network — {{n}} lezioni completate! 🏆\n\nUnisciti → marcusvance.com',
   legalSection: 'LEGALE', termsOfUse: 'Termini di utilizzo', privacyPolicy: 'Informativa sulla privacy',
   affiliateLabel: 'Affiliazione', syncOfflineLabel: '↓ Sincronizza offline', syncing: 'Sincronizzazione…', syncSuccess: 'Sincronizzazione completata',
   clearCacheConfirmMsg: 'Verranno rimossi tutti i file offline.',
@@ -1884,6 +1899,9 @@ const pt: T = {
   unlimitedActivated: 'Acesso ilimitado ativado', allCatalogForever: 'Todo o catálogo desbloqueado para sempre',
   gemsStoreTitle: 'Loja de Gemas 💎', gemsStoreDesc: '1 💎 = $5 — desbloqueie conteúdo imediatamente',
   unlimitedLifetimeTitle: 'Acesso Ilimitado Vitalício', unlimitedLifetimeDesc: 'Desbloqueia todos os cursos + podcasts — para sempre',
+  oneTimePayment: 'pagamento único', bestValueBadge: 'MELHOR VALOR', popularBadge: 'POPULAR',
+  shopTitle: 'LOJA', coursesUnlockedNow: 'cursos desbloqueados imediatamente', newContentIncluded: 'Novos conteúdos incluídos automaticamente',
+  courseShareMsg: '🎓 Acabei de completar "{{title}}" na Marcus Vance Network — {{n}} lições concluídas! 🏆\n\nAdera → marcusvance.com',
   legalSection: 'LEGAL', termsOfUse: 'Termos de uso', privacyPolicy: 'Política de privacidade',
   affiliateLabel: 'Afiliação', syncOfflineLabel: '↓ Sincronizar offline', syncing: 'Sincronizando…', syncSuccess: 'Sincronização completa',
   clearCacheConfirmMsg: 'Isso removerá todos os arquivos offline.',
@@ -2189,6 +2207,9 @@ const ru: T = {
   unlimitedActivated: 'Безлимитный доступ активирован', allCatalogForever: 'Весь каталог разблокирован навсегда',
   gemsStoreTitle: 'Магазин кристаллов 💎', gemsStoreDesc: '1 💎 = $5 — разблокируйте контент сразу',
   unlimitedLifetimeTitle: 'Пожизненный безлимитный доступ', unlimitedLifetimeDesc: 'Разблокирует все курсы + подкасты — навсегда',
+  oneTimePayment: 'единоразовый платёж', bestValueBadge: 'ЛУЧШАЯ ЦЕНА', popularBadge: 'ПОПУЛЯРНО',
+  shopTitle: 'МАГАЗИН', coursesUnlockedNow: 'курсов разблокировано сразу', newContentIncluded: 'Новый контент включается автоматически',
+  courseShareMsg: '🎓 Только что завершил "{{title}}" на Marcus Vance Network — {{n}} уроков пройдено! 🏆\n\nПрисоединяйся → marcusvance.com',
   legalSection: 'ПРАВОВОЕ', termsOfUse: 'Условия использования', privacyPolicy: 'Политика конфиденциальности',
   affiliateLabel: 'Партнёрство', syncOfflineLabel: '↓ Синхронизация offline', syncing: 'Синхронизация…', syncSuccess: 'Синхронизация завершена',
   clearCacheConfirmMsg: 'Это удалит все автономные файлы.',
@@ -2494,6 +2515,9 @@ const de: T = {
   unlimitedActivated: 'Unbegrenzter Zugang aktiviert', allCatalogForever: 'Gesamter Katalog lebenslang freigeschaltet',
   gemsStoreTitle: 'Gems-Shop 💎', gemsStoreDesc: '1 💎 = $5 — Inhalte sofort freischalten',
   unlimitedLifetimeTitle: 'Unbegrenzter lebenslanger Zugang', unlimitedLifetimeDesc: 'Schaltet alle Kurse + Podcasts frei — für immer',
+  oneTimePayment: 'Einmalzahlung', bestValueBadge: 'BESTES ANGEBOT', popularBadge: 'BELIEBT',
+  shopTitle: 'SHOP', coursesUnlockedNow: 'Kurse sofort freigeschaltet', newContentIncluded: 'Neue Inhalte automatisch inklusive',
+  courseShareMsg: '🎓 Ich habe gerade "{{title}}" auf Marcus Vance Network abgeschlossen — {{n}} Lektionen! 🏆\n\nMitmachen → marcusvance.com',
   legalSection: 'RECHTLICHES', termsOfUse: 'Nutzungsbedingungen', privacyPolicy: 'Datenschutzerklärung',
   affiliateLabel: 'Affiliate', syncOfflineLabel: '↓ Offline synchronisieren', syncing: 'Synchronisierung…', syncSuccess: 'Synchronisierung abgeschlossen',
   clearCacheConfirmMsg: 'Alle Offline-Dateien werden gelöscht.',
