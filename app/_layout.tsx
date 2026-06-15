@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { View, Text, Animated, StyleSheet } from 'react-native'
+import { View, Text, Image, Animated, StyleSheet } from 'react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -158,6 +158,7 @@ export default function RootLayout() {
 function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
   const logoScale    = useRef(new Animated.Value(0.6)).current
   const logoOpacity  = useRef(new Animated.Value(0)).current
+  const logoPulse    = useRef(new Animated.Value(1)).current
   const ring1Scale   = useRef(new Animated.Value(0.4)).current
   const ring1Opacity = useRef(new Animated.Value(0)).current
   const ring2Scale   = useRef(new Animated.Value(0.4)).current
@@ -172,14 +173,11 @@ function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
   const shimmer      = useRef(new Animated.Value(-1)).current
 
   useEffect(() => {
-    // Shimmer loop on logo
     Animated.loop(
-      Animated.timing(shimmer, { toValue: 1, duration: 1800, useNativeDriver: true })
+      Animated.timing(shimmer, { toValue: 1, duration: 2000, useNativeDriver: true })
     ).start()
 
-    // Séquence d'entrée
     Animated.sequence([
-      // Rings apparaissent en cascade
       Animated.parallel([
         Animated.spring(ring1Scale,   { toValue: 1, useNativeDriver: true, tension: 40, friction: 8 }),
         Animated.timing(ring1Opacity, { toValue: 1, duration: 400, useNativeDriver: true }),
@@ -198,7 +196,7 @@ function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
       ]),
       // Logo pop
       Animated.parallel([
-        Animated.spring(logoScale,   { toValue: 1, useNativeDriver: true, tension: 70, friction: 7 }),
+        Animated.spring(logoScale,   { toValue: 1, useNativeDriver: true, tension: 60, friction: 6 }),
         Animated.timing(logoOpacity, { toValue: 1, duration: 300, useNativeDriver: true }),
       ]),
       // Texte + progress
@@ -207,41 +205,43 @@ function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
         Animated.timing(tagOpacity,  { toValue: 1, duration: 600, delay: 150, useNativeDriver: true }),
         Animated.timing(progressW,   { toValue: 1, duration: 3200, useNativeDriver: false }),
       ]),
-    ]).start()
+    ]).start(() => {
+      // Pulse continu du logo après l'entrée
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(logoPulse, { toValue: 1.07, duration: 1100, useNativeDriver: true }),
+          Animated.timing(logoPulse, { toValue: 1,    duration: 1100, useNativeDriver: true }),
+        ])
+      ).start()
+    })
   }, [])
 
   return (
     <Animated.View style={[ss.splash, { opacity: fadeAnim }]}>
       <StatusBar style="light" />
 
-      {/* Fond radial glow */}
       <View style={ss.bgGlow} />
 
-      {/* Rings concentriques */}
       <Animated.View style={[ss.ring4, { transform: [{ scale: ring4Scale }], opacity: ring4Opacity }]} />
       <Animated.View style={[ss.ring3, { transform: [{ scale: ring3Scale }], opacity: ring3Opacity }]} />
       <Animated.View style={[ss.ring2, { transform: [{ scale: ring2Scale }], opacity: ring2Opacity }]} />
       <Animated.View style={[ss.ring1, { transform: [{ scale: ring1Scale }], opacity: ring1Opacity }]} />
 
-      {/* Logo */}
+      {/* Logo image avec pulse */}
       <Animated.View style={[ss.logoWrap, { transform: [{ scale: logoScale }], opacity: logoOpacity }]}>
-        <View style={ss.logoInner}>
-          <Text style={ss.logoM}>M</Text>
-          <Text style={ss.logoV}>V</Text>
-        </View>
-        {/* Shimmer overlay */}
+        <Animated.View style={{ transform: [{ scale: logoPulse }] }}>
+          <Image source={require('../assets/icon.png')} style={ss.logoImage} resizeMode="cover" />
+        </Animated.View>
         <Animated.View style={[ss.logoShimmer, {
-          transform: [{ translateX: shimmer.interpolate({ inputRange: [-1, 1], outputRange: [-110, 110] }) }]
+          transform: [{ translateX: shimmer.interpolate({ inputRange: [-1, 1], outputRange: [-130, 130] }) }]
         }]} />
       </Animated.View>
 
-      {/* Textes brand */}
       <Animated.View style={[ss.textBlock, { opacity: textOpacity }]}>
         <Text style={ss.brandMain}>MARCUS VANCE</Text>
         <Animated.Text style={[ss.brandTag, { opacity: tagOpacity }]}>N E T W O R K</Animated.Text>
       </Animated.View>
 
-      {/* Barre de progression */}
       <View style={ss.progressTrack}>
         <Animated.View style={[ss.progressFill, {
           width: progressW.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] })
@@ -267,18 +267,15 @@ const ss = StyleSheet.create({
   ring1: { position: 'absolute', width: 140, height: 140, borderRadius: 70,  borderWidth: 1, borderColor: 'rgba(196,150,58,0.20)' },
 
   logoWrap: {
-    width: 100, height: 100, borderRadius: 50,
-    backgroundColor: 'rgba(196,150,58,0.10)',
-    borderWidth: 1.5, borderColor: 'rgba(224,184,106,0.45)',
+    width: 120, height: 120, borderRadius: 28,
+    borderWidth: 1.5, borderColor: 'rgba(224,184,106,0.35)',
     alignItems: 'center', justifyContent: 'center',
     overflow: 'hidden',
   },
-  logoInner: { flexDirection: 'row', alignItems: 'baseline', gap: 1 },
-  logoM: { fontSize: 38, fontWeight: '900', color: '#E8B84B', letterSpacing: -3 },
-  logoV: { fontSize: 38, fontWeight: '900', color: '#F0CA8A', letterSpacing: -3 },
+  logoImage: { width: 120, height: 120, borderRadius: 28 },
   logoShimmer: {
-    position: 'absolute', top: 0, bottom: 0, width: 40,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    position: 'absolute', top: 0, bottom: 0, width: 50,
+    backgroundColor: 'rgba(255,255,255,0.06)',
     transform: [{ skewX: '-20deg' }],
   },
 
