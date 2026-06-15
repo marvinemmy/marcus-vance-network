@@ -408,8 +408,8 @@ const s = StyleSheet.create({
 
   card: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg1 },
 
-  art: { width: 76, height: 76, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' },
-  artImg: { width: 76, height: 76, borderRadius: 14 },
+  art: { width: 96, height: 96, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' },
+  artImg: { width: 96, height: 96, borderRadius: 16 },
   artInitials: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
 
   info: { flex: 1, gap: 3 },

@@ -116,7 +116,7 @@ export default function PodcastSeriesScreen() {
 
   const handleEpisodePress = (ep: Episode, index: number) => {
     Haptics.selectionAsync()
-    const accessible = ep.is_accessible !== false
+    const accessible = ep.is_accessible === true || creditCostOf(ep) === 0
     const cost = creditCostOf(ep)
     const isFirst = index === 0
 
@@ -185,7 +185,7 @@ export default function PodcastSeriesScreen() {
 
   const renderEpisode = ({ item, index }: { item: Episode; index: number }) => {
     const cost = creditCostOf(item)
-    const accessible = item.is_accessible !== false || cost === 0
+    const accessible = item.is_accessible === true || cost === 0
     const enoughCredits = credits >= cost
 
     return (
@@ -195,10 +195,21 @@ export default function PodcastSeriesScreen() {
         activeOpacity={0.8}
       >
         <View style={[s.epNum, { backgroundColor: (accessible || index === 0) ? palette.bg : 'rgba(255,255,255,0.04)' }]}>
-          {(accessible || index === 0)
+          {item.artwork_url ?? item.thumbnail_url ? (
+            <Image
+              source={{ uri: (item.artwork_url ?? item.thumbnail_url)! }}
+              style={s.epArt}
+              resizeMode="cover"
+            />
+          ) : (accessible || index === 0)
             ? <Text style={[s.epNumText, { color: palette.color }]}>{item.episode_number}</Text>
             : <Text style={s.lockIcon}>🔒</Text>
           }
+          {!accessible && index > 0 && (
+            <View style={s.epLockOverlay}>
+              <Text style={{ fontSize: 14 }}>🔒</Text>
+            </View>
+          )}
         </View>
 
         <View style={s.epBody}>
@@ -395,8 +406,10 @@ const s = StyleSheet.create({
 
   epItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, gap: 14 },
   epLocked: { opacity: 0.85 },
-  epNum: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  epNumText: { fontFamily: 'Courier New', fontSize: 13, fontWeight: '700' },
+  epNum: { width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden', position: 'relative' },
+  epArt: { width: 52, height: 52, borderRadius: 12 },
+  epLockOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  epNumText: { fontFamily: 'Courier New', fontSize: 14, fontWeight: '700' },
   lockIcon: { fontSize: 14 },
   epBody: { flex: 1, gap: 5 },
   epTitle: { fontSize: 14, fontWeight: '700', color: colors.fg, letterSpacing: -0.2, lineHeight: 19 },
