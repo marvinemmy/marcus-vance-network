@@ -97,9 +97,9 @@ export default function HomeScreen() {
         .limit(1)
         .single(),
       supabase.from('unlocks').select('item_id').eq('user_id', user.id).eq('item_type', 'course'),
-    ])
+    ]).catch(() => [null, null, null, null] as const)
 
-    if (profileRes.data?.first_name) setFirstName(profileRes.data.first_name)
+    if (profileRes?.data?.first_name) setFirstName(profileRes.data.first_name)
     else if (user.email) setFirstName(user.email.split('@')[0])
 
     let totalCourses = 0
@@ -111,8 +111,8 @@ export default function HomeScreen() {
     const dlCount = await offlineAudioCount().catch(() => 0)
 
     setStats({
-      coursesStarted: Array.isArray(unlocksRes.data) ? unlocksRes.data.length : 0,
-      lessonsCompleted: Array.isArray(progressRes.data) ? progressRes.data.length : 0,
+      coursesStarted: unlocksRes?.data?.length ?? 0,
+      lessonsCompleted: progressRes?.data?.length ?? 0,
       episodesDownloaded: dlCount,
       totalCourses,
       totalPodcasts: 0,
@@ -130,7 +130,7 @@ export default function HomeScreen() {
       setStats(prev => prev ? { ...prev, totalPodcasts: eps.length } : prev)
     }).catch(() => {})
 
-    if (lastProgressRes.data?.lesson_id) {
+    if (lastProgressRes?.data?.lesson_id) {
       try {
         const lessonId = lastProgressRes.data.lesson_id
         const lessonData = await api(`/api/lessons/${lessonId}/course`)
@@ -281,8 +281,8 @@ export default function HomeScreen() {
               >
                 <View style={s.startIcon}><Text style={s.startIconText}>▶</Text></View>
                 <View style={s.startBody}>
-                  <Text style={s.startTitle}>Commencer votre premier cours</Text>
-                  <Text style={s.startSub}>{stats?.totalCourses ? `${stats.totalCourses} cours disponibles` : 'Explorez le catalogue →'}</Text>
+                  <Text style={s.startTitle}>{t.homeStartFirstCourse}</Text>
+                  <Text style={s.startSub}>{stats?.totalCourses ? t.homeCoursesAvailable.replace('{{n}}', String(stats.totalCourses)) : 'Explorez le catalogue →'}</Text>
                 </View>
                 <Text style={s.continueArrow}>→</Text>
               </TouchableOpacity>
