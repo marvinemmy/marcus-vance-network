@@ -306,6 +306,8 @@ export type T = {
   // Home — stat labels
   homeStatLessons: string
   homeStatEpisodes: string
+  homeStartFirstCourse: string
+  homeCoursesAvailable: string
   // About
   aboutSection: string
   aboutDescription: string
@@ -609,6 +611,8 @@ const fr: T = {
   homeTimeDaysAgo: 'il y a {{n}} jours',
   homeStatLessons: 'Leçons',
   homeStatEpisodes: 'Épisodes',
+  homeStartFirstCourse: 'Commencer votre premier cours',
+  homeCoursesAvailable: '{{n}} cours disponibles',
   aboutSection: 'À propos',
   aboutDescription: 'Marcus Vance est une plateforme d\'apprentissage premium réservée aux membres du réseau P2P. Accédez à plus de 1 000 cours, podcasts et ressources exclusives.',
   aboutLinks: 'Liens',
@@ -916,6 +920,8 @@ const en: T = {
   homeTimeDaysAgo: '{{n}} days ago',
   homeStatLessons: 'Lessons',
   homeStatEpisodes: 'Episodes',
+  homeStartFirstCourse: 'Start your first course',
+  homeCoursesAvailable: '{{n}} courses available',
   aboutSection: 'About',
   aboutDescription: 'Marcus Vance is a premium learning platform exclusively for P2P network members. Access 1,000+ courses, podcasts and exclusive resources.',
   aboutLinks: 'Links',
@@ -1223,6 +1229,8 @@ const es: T = {
   homeTimeDaysAgo: 'hace {{n}} días',
   homeStatLessons: 'Lecciones',
   homeStatEpisodes: 'Episodios',
+  homeStartFirstCourse: 'Comenzar su primer curso',
+  homeCoursesAvailable: '{{n}} cursos disponibles',
   aboutSection: 'Acerca de', aboutDescription: 'Marcus Vance es una plataforma de aprendizaje premium exclusiva para miembros de la red P2P. Accede a más de 1.000 cursos, podcasts y recursos exclusivos.', aboutLinks: 'Enlaces', aboutWebsite: 'Sitio web', aboutTerms: 'Términos de uso', aboutPrivacy: 'Política de privacidad', aboutSupport: 'Soporte', aboutFaq: 'FAQ y Ayuda', aboutTechnical: 'Técnico', aboutRights: 'Todos los derechos reservados.',
   faqTitle: 'FAQ y Ayuda', faqContactTitle: '¿NECESITAS AYUDA?', faqContactBody: 'Nuestro equipo responde en 24 horas.',
   faqQ1: '¿Cómo obtengo mi clave de licencia?', faqA1: 'Tu clave de licencia se envía por correo electrónico al unirte a la red Marcus Vance. Revisa tu bandeja de entrada y spam.',
@@ -1519,6 +1527,8 @@ const it: T = {
   homeTimeDaysAgo: '{{n}} giorni fa',
   homeStatLessons: 'Lezioni',
   homeStatEpisodes: 'Episodi',
+  homeStartFirstCourse: 'Inizia il tuo primo corso',
+  homeCoursesAvailable: '{{n}} corsi disponibili',
   aboutSection: 'Informazioni', aboutDescription: 'Marcus Vance è una piattaforma di apprendimento premium esclusiva per i membri della rete P2P. Accedi a oltre 1.000 corsi, podcast e risorse esclusive.', aboutLinks: 'Link', aboutWebsite: 'Sito web', aboutTerms: 'Termini di utilizzo', aboutPrivacy: 'Privacy', aboutSupport: 'Supporto', aboutFaq: 'FAQ e Aiuto', aboutTechnical: 'Tecnico', aboutRights: 'Tutti i diritti riservati.',
   faqTitle: 'FAQ e Aiuto', faqContactTitle: 'HAI BISOGNO DI AIUTO?', faqContactBody: 'Il nostro team risponde entro 24 ore.',
   faqQ1: 'Come ottengo la mia chiave di licenza?', faqA1: 'La chiave di licenza viene inviata via email all\'adesione alla rete Marcus Vance. Controlla la casella di posta e la cartella spam.',
@@ -1815,6 +1825,8 @@ const pt: T = {
   homeTimeDaysAgo: 'há {{n}} dias',
   homeStatLessons: 'Lições',
   homeStatEpisodes: 'Episódios',
+  homeStartFirstCourse: 'Começar seu primeiro curso',
+  homeCoursesAvailable: '{{n}} cursos disponíveis',
   aboutSection: 'Sobre', aboutDescription: 'Marcus Vance é uma plataforma de aprendizagem premium exclusiva para membros da rede P2P. Acesse mais de 1.000 cursos, podcasts e recursos exclusivos.', aboutLinks: 'Links', aboutWebsite: 'Site', aboutTerms: 'Termos de uso', aboutPrivacy: 'Privacidade', aboutSupport: 'Suporte', aboutFaq: 'FAQ e Ajuda', aboutTechnical: 'Técnico', aboutRights: 'Todos os direitos reservados.',
   faqTitle: 'FAQ e Ajuda', faqContactTitle: 'PRECISA DE AJUDA?', faqContactBody: 'Nossa equipe responde em 24 horas.',
   faqQ1: 'Como obtenho minha chave de licença?', faqA1: 'Sua chave de licença é enviada por e-mail ao entrar na rede Marcus Vance. Verifique sua caixa de entrada e spam.',
@@ -2111,6 +2123,8 @@ const ru: T = {
   homeTimeDaysAgo: '{{n}} дн. назад',
   homeStatLessons: 'Уроки',
   homeStatEpisodes: 'Эпизоды',
+  homeStartFirstCourse: 'Начать первый курс',
+  homeCoursesAvailable: '{{n}} курсов доступно',
   aboutSection: 'О приложении', aboutDescription: 'Marcus Vance — премиум-платформа обучения для участников P2P-сети. Доступ к 1000+ курсам, подкастам и эксклюзивным ресурсам.', aboutLinks: 'Ссылки', aboutWebsite: 'Сайт', aboutTerms: 'Условия использования', aboutPrivacy: 'Конфиденциальность', aboutSupport: 'Поддержка', aboutFaq: 'FAQ и Помощь', aboutTechnical: 'Технически', aboutRights: 'Все права защищены.',
   faqTitle: 'FAQ и Помощь', faqContactTitle: 'НУЖНА ПОМОЩЬ?', faqContactBody: 'Наша команда отвечает в течение 24 часов.',
   faqQ1: 'Как получить лицензионный ключ?', faqA1: 'Лицензионный ключ высылается на email при вступлении в сеть Marcus Vance. Проверьте входящие и папку спам.',
@@ -2407,6 +2421,8 @@ const de: T = {
   homeTimeDaysAgo: 'vor {{n}} Tagen',
   homeStatLessons: 'Lektionen',
   homeStatEpisodes: 'Episoden',
+  homeStartFirstCourse: 'Ersten Kurs starten',
+  homeCoursesAvailable: '{{n}} Kurse verfügbar',
   aboutSection: 'Über uns', aboutDescription: 'Marcus Vance ist eine Premium-Lernplattform exklusiv für P2P-Netzwerkmitglieder. Zugang zu über 1.000 Kursen, Podcasts und exklusiven Ressourcen.', aboutLinks: 'Links', aboutWebsite: 'Website', aboutTerms: 'Nutzungsbedingungen', aboutPrivacy: 'Datenschutz', aboutSupport: 'Support', aboutFaq: 'FAQ & Hilfe', aboutTechnical: 'Technisch', aboutRights: 'Alle Rechte vorbehalten.',
   faqTitle: 'FAQ & Hilfe', faqContactTitle: 'HILFE BENÖTIGT?', faqContactBody: 'Unser Team antwortet innerhalb von 24 Stunden.',
   faqQ1: 'Wie erhalte ich meinen Lizenzschlüssel?', faqA1: 'Ihr Lizenzschlüssel wird per E-Mail gesendet, wenn Sie dem Marcus Vance-Netzwerk beitreten. Überprüfen Sie Ihren Posteingang und Spam.',
