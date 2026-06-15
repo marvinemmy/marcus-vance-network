@@ -1,0 +1,109 @@
+name: Build & Deploy Release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name (ex: 1.5.0)'
+        required: false
+        default: '1.5.0'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
+          restore-keys: gradle-
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.MVN_KEYSTORE_B64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
+
+      - name: Build Release APK
+        env:
+          NODE_ENV: production
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -x lint \
+            -Pandroid.injected.cmake.build.parallel.jobs=2
+
+      - name: Rename APK
+        run: |
+          VERSION="${{ github.event.inputs.version_name }}"
+          cp android/app/build/outputs/apk/release/app-release.apk marcus-v${VERSION}.apk
+          cp android/app/build/outputs/apk/release/app-release.apk marcus-vance-latest.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-release-${{ github.event.inputs.version_name }}
+          path: |
+            marcus-v*.apk
+            marcus-vance-latest.apk
+          retention-days: 30
+
+      - name: Deploy to GCP
+        env:
+          GCP_SSH_KEY: ${{ secrets.GCP_SSH_PRIVATE_KEY }}
+          GCP_IP: ${{ secrets.GCP_IP }}
+          GCP_USER: ${{ secrets.GCP_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$GCP_SSH_KEY" > ~/.ssh/elise_gcp
+          chmod 600 ~/.ssh/elise_gcp
+          ssh-keyscan -H "$GCP_IP" >> ~/.ssh/known_hosts
+
+          VERSION="${{ github.event.inputs.version_name }}"
+
+          # Upload versioned + latest
+          scp -i ~/.ssh/elise_gcp marcus-v${VERSION}.apk ${GCP_USER}@${GCP_IP}:/tmp/
+          scp -i ~/.ssh/elise_gcp marcus-vance-latest.apk ${GCP_USER}@${GCP_IP}:/tmp/
+
+          # Copier dans le dossier downloads nginx
+          ssh -i ~/.ssh/elise_gcp ${GCP_USER}@${GCP_IP} "
+            sudo cp /tmp/marcus-v${VERSION}.apk /home/elise/Elise/downloads/ && \
+            sudo cp /tmp/marcus-vance-latest.apk /home/elise/Elise/downloads/ && \
+            sudo chmod 644 /home/elise/Elise/downloads/marcus-v${VERSION}.apk && \
+            sudo chmod 644 /home/elise/Elise/downloads/marcus-vance-latest.apk && \
+            echo 'APK deployed OK'
+          "
+
+      - name: Verify download URL
+        env:
+          GCP_IP: ${{ secrets.GCP_IP }}
+        run: |
+          VERSION="${{ github.event.inputs.version_name }}"
+          sleep 3
+          curl -sI "https://lnsgroup.dev/download/marcus-v${VERSION}.apk" | head -5
+          curl -sI "https://lnsgroup.dev/download/marcus-vance-latest.apk" | head -5
