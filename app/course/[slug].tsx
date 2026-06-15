@@ -79,10 +79,13 @@ export default function CourseDetailScreen() {
   }
 
   const load = useCallback(async () => {
-    const [courseData, { data: { user } }] = await Promise.all([
+    const [courseResult, authResult] = await Promise.allSettled([
       api(`/api/courses/${slug}`),
       supabase.auth.getUser(),
     ])
+
+    const courseData = courseResult.status === 'fulfilled' ? courseResult.value : null
+    const user = authResult.status === 'fulfilled' ? authResult.value?.data?.user : null
 
     if (courseData) {
       const sorted = { ...courseData } as Course

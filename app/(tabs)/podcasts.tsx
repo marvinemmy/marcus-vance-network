@@ -176,14 +176,16 @@ export default function PodcastsScreen() {
       if (gcpEps.length > 0) {
         const cdnMap = new Map<string, Episode>()
         for (const ep of cdnEps) {
-          cdnMap.set(`${ep.series_title}|||${ep.episode_number}`, ep)
+          const key = `${ep.series_title ?? ''}|||${ep.episode_number ?? ''}`
+          if (!cdnMap.has(key)) cdnMap.set(key, ep)
         }
         episodes = gcpEps.map(gcpEp => {
-          const cdnEp = cdnMap.get(`${gcpEp.series_title}|||${gcpEp.episode_number}`)
+          const key = `${gcpEp.series_title ?? ''}|||${gcpEp.episode_number ?? ''}`
+          const cdnEp = cdnMap.get(key)
           return {
             ...gcpEp,
-            audio_url: gcpEp.audio_url ?? cdnEp?.audio_url ?? '',
-            artwork_url: gcpEp.thumbnail_url ?? cdnEp?.artwork_url ?? null,
+            audio_url: gcpEp.audio_url || cdnEp?.audio_url || '',
+            artwork_url: gcpEp.thumbnail_url || cdnEp?.artwork_url || null,
           }
         })
       } else if (cdnEps.length > 0) {

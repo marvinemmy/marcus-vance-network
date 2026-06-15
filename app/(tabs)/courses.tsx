@@ -177,8 +177,8 @@ export default function CoursesScreen() {
         creditsApi.getBalance(),
         gemsApi.getBalance(),
       ])
-      if (credRes.status === 'fulfilled') setCredits(credRes.value.balance)
-      if (gemsRes.status === 'fulfilled') setGems(gemsRes.value.balance ?? 0)
+      if (credRes.status === 'fulfilled' && credRes.value?.balance != null) setCredits(credRes.value.balance)
+      if (gemsRes.status === 'fulfilled' && gemsRes.value?.balance != null) setGems(gemsRes.value.balance)
     } catch {}
   }, [])
 

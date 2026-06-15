@@ -40,6 +40,9 @@ export function useStripePurchase() {
         }),
       })
 
+      if (!intentRes?.client_secret) {
+        return { ok: false, error: 'Impossible d\'initialiser le paiement. Veuillez réessayer.' }
+      }
       const { client_secret, ephemeral_key, customer_id } = intentRes
 
       // 2. Initialiser le Payment Sheet
@@ -69,8 +72,8 @@ export function useStripePurchase() {
       // 3. Présenter le Payment Sheet
       const { error: presentError } = await presentPaymentSheet()
       if (presentError) {
-        if (presentError.code === 'Canceled') return { ok: false, error: 'cancelled' }
-        return { ok: false, error: presentError.message }
+        if (presentError?.code === 'Canceled') return { ok: false, error: 'cancelled' }
+        return { ok: false, error: presentError?.message ?? 'Erreur de paiement' }
       }
 
       // 4. Confirmer côté serveur (accorder gems/unlimited)

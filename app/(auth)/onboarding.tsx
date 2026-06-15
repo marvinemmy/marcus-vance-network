@@ -29,7 +29,7 @@ const SLIDES: Slide[] = [
     subtitle: "L'académie des entrepreneurs ambitieux",
     body: "Accès illimité à un écosystème complet conçu pour transformer votre vision en résultats concrets.",
     bullets: [
-      '100+ formations structurées',
+      '877 formations structurées',
       'Podcasts exclusifs haute valeur',
       'Réseau P2P d\'entrepreneurs actifs',
       'Zéro intermédiaire — vos données vous appartiennent',
@@ -131,8 +131,8 @@ export default function OnboardingScreen() {
       ])
     )
     loop.start()
-    return () => loop.stop()
-  }, [step])
+    return () => { loop.stop(); pulse.setValue(1) }
+  }, [])
 
   function animateToStep(nextStep: number) {
     Haptics.selectionAsync()
