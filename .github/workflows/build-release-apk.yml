@@ -46,19 +46,24 @@ jobs:
       - name: Configure Gradle init script (filtre JitPack)
         run: |
           mkdir -p ~/.gradle/init.d
-          cat > ~/.gradle/init.d/jitpack-filter.gradle << 'INITSCRIPT'
-          allprojects {
-            afterEvaluate { project ->
-              project.repositories.each { repo ->
-                if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('jitpack')) {
-                  repo.content {
-                    includeGroupByRegex("com\\.github\\..*")
-                  }
-                }
-              }
-            }
-          }
-          INITSCRIPT
+          printf '%s\n' \
+            'gradle.beforeProject { project ->' \
+            '  project.repositories.all { repo ->' \
+            '    if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("jitpack")) {' \
+            '      repo.content {' \
+            '        includeGroupByRegex("com\\.github\\..*")' \
+            '      }' \
+            '    }' \
+            '  }' \
+            '  project.configurations.all {' \
+            '    resolutionStrategy.force "com.stripe:stripe-android:23.10.0"' \
+            '    resolutionStrategy.force "com.stripe:financial-connections:23.10.0"' \
+            '    resolutionStrategy.force "com.stripe:payment-method-messaging:23.10.0"' \
+            '  }' \
+            '}' \
+            > ~/.gradle/init.d/jitpack-filter.gradle
+          echo "Init script content:"
+          cat ~/.gradle/init.d/jitpack-filter.gradle
 
       - name: Build Release APK
         env:
