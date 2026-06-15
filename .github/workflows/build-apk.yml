@@ -1,0 +1,83 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Expo prebuild (genere android/)
+        run: npx expo prebuild --platform android --clean --non-interactive
+        env:
+          EXPO_PUBLIC_API_URL: https://lnsgroup.dev
+          EXPO_PUBLIC_APP_URL: https://marcusvance.com
+          EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+      - name: Decode keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/release.keystore
+
+      - name: Configure signing in build.gradle
+        run: |
+          cat >> android/app/build.gradle << 'GRADLE'
+
+          android.signingConfigs.release.storeFile = file('release.keystore')
+          android.signingConfigs.release.storePassword = 'mvn-release-2026'
+          android.signingConfigs.release.keyAlias = 'marcus-vance-key'
+          android.signingConfigs.release.keyPassword = 'mvn-release-2026'
+          GRADLE
+
+      - name: Build release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon \
+            -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m"
+        env:
+          EXPO_PUBLIC_API_URL: https://lnsgroup.dev
+          EXPO_PUBLIC_APP_URL: https://marcusvance.com
+          EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: marcus-vance-release
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
+
+      - name: Deploy to lnsgroup.dev
+        if: success()
+        env:
+          SSH_KEY: ${{ secrets.GCP_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan 34.9.153.144 >> ~/.ssh/known_hosts
+          scp -i ~/.ssh/id_rsa \
+            android/app/build/outputs/apk/release/app-release.apk \
+            elise@34.9.153.144:/home/elise/Elise/downloads/marcus-vance-latest.apk
+          echo "APK deploye sur https://lnsgroup.dev/download/marcus-vance-latest.apk"
