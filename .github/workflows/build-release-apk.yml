@@ -43,6 +43,23 @@ jobs:
           key: gradle-v2-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
           restore-keys: gradle-v2-
 
+      - name: Configure Gradle init script (filtre JitPack)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/jitpack-filter.gradle << 'INITSCRIPT'
+          allprojects {
+            afterEvaluate { project ->
+              project.repositories.each { repo ->
+                if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('jitpack')) {
+                  repo.content {
+                    includeGroupByRegex("com\\.github\\..*")
+                  }
+                }
+              }
+            }
+          }
+          INITSCRIPT
+
       - name: Build Release APK
         env:
           NODE_ENV: production
