@@ -13,7 +13,7 @@ Usage :
     python supabase_sync.py --once                   # sync unique (cron-friendly)
     python supabase_sync.py --status                 # afficher le statut actuel
 
-Prérequis : pip install httpx
+Optionnel : pip install httpx>=0.27.0  (fallback urllib si absent)
 """
 
 import argparse
@@ -22,14 +22,84 @@ import os
 import sys
 import time
 import getpass
+import urllib.request
+import urllib.error
 from pathlib import Path
 from datetime import datetime, timezone
 
+# Ajout au sys.path si supabase_sync.py est lancé directement depuis src/p2p/
+sys.path.insert(0, str(Path(__file__).parent))
+
 try:
     import httpx
+    _HTTPX_AVAILABLE = True
 except ImportError:
-    print("ERROR: pip install httpx")
-    sys.exit(1)
+    _HTTPX_AVAILABLE = False
+
+try:
+    from credit_manager import CreditManager as _CreditManager
+    _CREDIT_MANAGER_AVAILABLE = True
+except ImportError:
+    _CREDIT_MANAGER_AVAILABLE = False
+
+
+# ── Couche HTTP unifiée (httpx si dispo, sinon urllib stdlib) ──────────────
+
+def _http_post(url: str, headers: dict, data: dict) -> dict:
+    """POST JSON — utilise httpx si disponible, sinon urllib."""
+    if _HTTPX_AVAILABLE:
+        r = httpx.post(url, headers=headers, json=data, timeout=15)
+        return {"status_code": r.status_code, "text": r.text, "json": _safe_json(r.text)}
+    # Fallback urllib
+    body = json.dumps(data).encode("utf-8")
+    req  = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            text = resp.read().decode("utf-8")
+            return {"status_code": resp.status, "text": text, "json": _safe_json(text)}
+    except urllib.error.HTTPError as e:
+        text = e.read().decode("utf-8", errors="replace")
+        return {"status_code": e.code, "text": text, "json": {}}
+
+
+def _http_patch(url: str, headers: dict, data: dict) -> dict:
+    """PATCH JSON — utilise httpx si disponible, sinon urllib."""
+    if _HTTPX_AVAILABLE:
+        r = httpx.patch(url, headers=headers, json=data, timeout=10)
+        return {"status_code": r.status_code, "text": r.text, "json": _safe_json(r.text)}
+    # Fallback urllib
+    body = json.dumps(data).encode("utf-8")
+    req  = urllib.request.Request(url, data=body, headers=headers, method="PATCH")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            text = resp.read().decode("utf-8")
+            return {"status_code": resp.status, "text": text, "json": _safe_json(text)}
+    except urllib.error.HTTPError as e:
+        text = e.read().decode("utf-8", errors="replace")
+        return {"status_code": e.code, "text": text, "json": {}}
+
+
+def _http_get(url: str, headers: dict) -> dict:
+    """GET — utilise httpx si disponible, sinon urllib."""
+    if _HTTPX_AVAILABLE:
+        r = httpx.get(url, headers=headers, timeout=10)
+        return {"status_code": r.status_code, "text": r.text, "json": _safe_json(r.text)}
+    # Fallback urllib
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            text = resp.read().decode("utf-8")
+            return {"status_code": resp.status, "text": text, "json": _safe_json(text)}
+    except urllib.error.HTTPError as e:
+        text = e.read().decode("utf-8", errors="replace")
+        return {"status_code": e.code, "text": text, "json": {}}
+
+
+def _safe_json(text: str) -> dict:
+    try:
+        return json.loads(text)
+    except Exception:
+        return {}
 
 # ── Config ─────────────────────────────────────────────────────────────────────
 
@@ -75,17 +145,16 @@ def login_interactive():
     email    = input("Email Supabase : ").strip()
     password = getpass.getpass("Mot de passe : ")
 
-    r = httpx.post(
+    r = _http_post(
         f"{SUPABASE_URL}/auth/v1/token?grant_type=password",
         headers={"apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json"},
-        json={"email": email, "password": password},
-        timeout=15,
+        data={"email": email, "password": password},
     )
-    if r.status_code != 200:
-        print(f"Erreur auth : {r.status_code} — {r.text[:200]}")
+    if r["status_code"] != 200:
+        print(f"Erreur auth : {r['status_code']} — {r['text'][:200]}")
         sys.exit(1)
 
-    data = r.json()
+    data = r["json"]
     creds = {
         "access_token":  data["access_token"],
         "refresh_token": data["refresh_token"],
@@ -100,14 +169,13 @@ def login_interactive():
 def refresh_token(creds: dict) -> dict | None:
     """Renouvelle le JWT via le refresh_token."""
     try:
-        r = httpx.post(
+        r = _http_post(
             f"{SUPABASE_URL}/auth/v1/token?grant_type=refresh_token",
             headers={"apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json"},
-            json={"refresh_token": creds.get("refresh_token", "")},
-            timeout=15,
+            data={"refresh_token": creds.get("refresh_token", "")},
         )
-        if r.status_code == 200:
-            data = r.json()
+        if r["status_code"] == 200:
+            data = r["json"]
             creds["access_token"]  = data["access_token"]
             creds["refresh_token"] = data.get("refresh_token", creds["refresh_token"])
             creds["saved_at"]      = datetime.now(timezone.utc).isoformat()
@@ -146,24 +214,23 @@ def push_score(creds: dict, score: int, node_id: str) -> bool:
     }
     user_id = creds["user_id"]
 
-    r = httpx.patch(
+    r = _http_patch(
         f"{SUPABASE_URL}/rest/v1/profiles?id=eq.{user_id}",
         headers=headers,
-        json={"contribution_score": score, "node_id": node_id},
-        timeout=10,
+        data={"contribution_score": score, "node_id": node_id},
     )
 
-    if r.status_code in (200, 204):
+    if r["status_code"] in (200, 204):
         return True
 
     # Token expiré → essayer de rafraîchir
-    if r.status_code == 401:
+    if r["status_code"] == 401:
         new_creds = refresh_token(creds)
         if new_creds:
             creds.update(new_creds)
             return push_score(creds, score, node_id)
 
-    print(f"[sync] Erreur Supabase {r.status_code} : {r.text[:200]}")
+    print(f"[sync] Erreur Supabase {r['status_code']} : {r['text'][:200]}")
     return False
 
 
@@ -193,12 +260,23 @@ def sync_once(creds: dict) -> bool:
     score   = credits_to_score(balance)
     node_id = get_node_id()
 
+    # Applique le bonus streak si CreditManager est disponible
+    streak_bonus = 1.0
+    if _CREDIT_MANAGER_AVAILABLE:
+        try:
+            cm = _CreditManager()
+            streak_bonus = cm.get_streak_bonus()
+        except Exception:
+            streak_bonus = 1.0
+    score = min(100, int(score * streak_bonus))
+
     ok = push_score(creds, score, node_id)
     write_status(score, balance, ok)
 
     now = datetime.now().strftime("%H:%M:%S")
     status = "✓" if ok else "✗"
-    print(f"[{now}] {status}  balance={balance:.1f} crédits → score={score}%  node={node_id}")
+    bonus_str = f" (x{streak_bonus})" if streak_bonus != 1.0 else ""
+    print(f"[{now}] {status}  balance={balance:.1f} crédits → score={score}%{bonus_str}  node={node_id}")
     return ok
 
 

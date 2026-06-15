@@ -56,6 +56,15 @@ CREDIT_PER_GB_BANDWIDTH  = float(os.environ.get("MVN_CREDIT_PER_GB_BW", 1.0))
 GEO_COUNTRY  = os.environ.get("MVN_GEO_COUNTRY", "France")
 GEO_FLAG     = os.environ.get("MVN_GEO_FLAG", "🇫🇷")
 
+# ── Sécurité — signature des tâches ───────────────────────────────────────
+# Clé secrète HMAC-SHA256 pour signer/vérifier les tasks.
+# Laisser vide = backward-compatible (pas de vérification).
+TASK_SIGNING_SECRET = os.getenv("TASK_SIGNING_SECRET", "")
+
+# ── Pairs — éviction ───────────────────────────────────────────────────────
+# Délai en heures avant qu'un pair inactif soit retiré définitivement.
+PEER_EVICTION_HOURS = int(os.getenv("PEER_EVICTION_HOURS", "72"))
+
 # ── Inférence Élise locale ─────────────────────────────────────────────────
 # Chemin vers le modèle GGUF Q4_K_M d'Élise (~4.5 GB).
 # Laisser vide ou absent = nœud en mode relais uniquement (pas d'inférence locale).
