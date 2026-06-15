@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useMemo } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   ActivityIndicator, Animated, Linking, Image,
@@ -141,6 +141,11 @@ export default function LessonScreen() {
   // Rating state
   const [lessonRating, setLessonRating] = useState<number>(0)
   const [ratingSubmitted, setRatingSubmitted] = useState(false)
+
+  useEffect(() => {
+    setAttemptCount(0)
+    setShowHints(false)
+  }, [id])
 
   useEffect(() => {
     async function load() {
@@ -305,12 +310,16 @@ export default function LessonScreen() {
     )
   }
 
-  const rawContent = lesson.content ?? ''
-  const isHtml = /<[a-z][\s\S]*>/i.test(rawContent)
-  const normalizedContent = isHtml ? htmlToMarkdown(rawContent) : rawContent
-  const blocks = normalizedContent ? parseMarkdown(normalizedContent) : []
+  const { blocks, readTime } = useMemo(() => {
+    const rawContent = lesson?.content ?? ''
+    const isHtml = /<[a-z][\s\S]*>/i.test(rawContent)
+    const normalizedContent = isHtml ? htmlToMarkdown(rawContent) : rawContent
+    return {
+      blocks: normalizedContent ? parseMarkdown(normalizedContent) : [],
+      readTime: normalizedContent ? estimateReadTime(normalizedContent) : 0,
+    }
+  }, [lesson?.content])
   const hasVideo = blocks.some(b => b.type === 'video')
-  const readTime = normalizedContent ? estimateReadTime(normalizedContent) : 0
   const hasQuizzes = quizzes.length > 0
   const quizBlocked = hasQuizzes && quizPhase !== 'passed'
   const allAnswered = quizzes.every(q => selected[q.id] !== undefined)

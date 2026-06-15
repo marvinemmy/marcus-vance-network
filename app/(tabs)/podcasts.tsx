@@ -62,7 +62,7 @@ type Series = {
 function groupBySeries(episodes: Episode[]): Series[] {
   const map = new Map<string, Episode[]>()
   for (const ep of episodes) {
-    const key = ep.series_title
+    const key = ep.series_title ?? 'Sans titre'
     if (!map.has(key)) map.set(key, [])
     map.get(key)!.push(ep)
   }
@@ -83,7 +83,8 @@ function groupBySeries(episodes: Episode[]): Series[] {
 }
 
 function initials(title: string): string {
-  return title.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+  if (!title) return 'MV'
+  return title.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || title[0]?.toUpperCase() || 'MV'
 }
 
 function fmtDuration(sec: number | null): string {

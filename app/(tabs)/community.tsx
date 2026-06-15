@@ -11,7 +11,8 @@ import { colors } from '../../lib/theme'
 import { useStripePurchase } from '../../lib/stripe'
 import { useLang } from '../../lib/LanguageContext'
 
-function stableAccent(name: string): string {
+function stableAccent(name: string = ''): string {
+  if (!name) return ACCENT_COLORS[0]
   let h = 0
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffffffff
   return ACCENT_COLORS[Math.abs(h) % ACCENT_COLORS.length]

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, TextInput, Animated,
   StyleSheet, RefreshControl, Modal, Pressable, ActivityIndicator, Image,
@@ -661,9 +661,9 @@ export default function CoursesScreen() {
         </View>
       ) : fetchError ? (
         <EmptyState
-          icon="⚠"
-          title={t.coursesEmpty}
-          subtitle={t.errNoConnection}
+          icon="📡"
+          title={t.errNoConnection}
+          subtitle={t.retry}
           variant="empty"
           actionLabel={t.retry}
           onAction={() => { setLoading(true); loadData(1, true).finally(() => setLoading(false)) }}
@@ -677,7 +677,7 @@ export default function CoursesScreen() {
           contentContainerStyle={filteredCourses.length === 0 ? s.emptyContainer : { paddingTop: 14, paddingBottom: 40 }}
           renderItem={renderItem}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
-          ListHeaderComponent={favoriteCourses.length > 0 ? (
+          ListHeaderComponent={useMemo(() => favoriteCourses.length > 0 ? (
             <View style={s.favSection}>
               <Text style={s.favSectionTitle}>♥ FAVORIS</Text>
               {favoriteCourses.map(item => (
@@ -687,7 +687,7 @@ export default function CoursesScreen() {
               ))}
               <View style={s.favDivider} />
             </View>
-          ) : null}
+          ) : null, [favoriteCourses, renderItem])}
           onEndReached={hasMore ? loadMore : undefined}
           onEndReachedThreshold={0.3}
           ListFooterComponent={loadingMore ? (
