@@ -279,7 +279,15 @@ export default function CoursesScreen() {
   }, [loadingMore, hasMore, page, loadData])
 
   const mainCats = ['all', ...categoryTree.map(n => n.category)]
-  const filteredCourses = activeLevel ? courses.filter(c => c.level === activeLevel) : courses
+  // Normalise FR/EN variants so the filter works regardless of server locale
+  const LEVEL_EQUIV: Record<string, string[]> = {
+    'Débutant':      ['Débutant', 'Beginner'],
+    'Intermédiaire': ['Intermédiaire', 'Intermediate'],
+    'Expert':        ['Expert', 'Advanced'],
+  }
+  const filteredCourses = activeLevel
+    ? courses.filter(c => (LEVEL_EQUIV[activeLevel] ?? [activeLevel]).includes(c.level ?? ''))
+    : courses
   const favoriteCourses = courses.filter(c => favorites.has(c.id))
 
   const sortLabel: Record<SortOption, string> = {
@@ -341,7 +349,7 @@ export default function CoursesScreen() {
 
   const handleCoursePress = (item: Course) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    const accessible = item.is_accessible !== false || item.is_unlocked === true || (item.credit_cost ?? 0) === 0
+    const accessible = item.is_unlocked === true || (item.credit_cost ?? 0) === 0
     if (accessible) {
       router.push({ pathname: '/course/[slug]', params: { slug: item.slug } })
       return
@@ -361,7 +369,7 @@ export default function CoursesScreen() {
   }
 
   const renderItem = useCallback(({ item }: { item: Course }) => {
-    const accessible = item.is_accessible !== false || item.is_unlocked === true || (item.credit_cost ?? 0) === 0
+    const accessible = item.is_unlocked === true || (item.credit_cost ?? 0) === 0
     const cost = item.credit_cost ?? 0
     const enoughCredits = credits >= cost
     const accent = item.thumbnail_color ?? CAT_ACCENT[item.category?.toLowerCase() ?? ''] ?? CAT_ACCENT[item.subcategory?.toLowerCase() ?? ''] ?? colors.gold2
@@ -814,22 +822,30 @@ export default function CoursesScreen() {
                         <Text style={s.insufficientText}>{t.podcastsInsufficientCredits}</Text>
                         <Text style={s.missingText}>+{cost - credits} {t.creditsMissing}</Text>
                       </View>
-                      {/* Gems alternative — 2 💎 = ce cours */}
-                      <TouchableOpacity
-                        style={[s.modalBtn, { backgroundColor: gems >= GEMS_COST.course ? '#7C3AED' : 'rgba(124,58,237,0.3)', marginBottom: 10 }]}
-                        onPress={doUnlockWithGems}
-                        disabled={unlockingGems || gems < GEMS_COST.course}
-                        activeOpacity={0.85}
-                      >
-                        {unlockingGems
-                          ? <ActivityIndicator color="#fff" />
-                          : <Text style={[s.modalBtnText, { color: '#fff' }]}>
-                              {gems >= GEMS_COST.course
-                                ? `💎 Débloquer ce cours (2 💎) — solde : ${gems} 💎`
-                                : `💎 Gems insuffisantes (besoin 2 💎, solde ${gems} 💎)`}
-                            </Text>
-                        }
-                      </TouchableOpacity>
+                      {/* Gems alternative */}
+                      {gems >= GEMS_COST.course ? (
+                        <TouchableOpacity
+                          style={[s.modalBtn, { backgroundColor: '#7C3AED', marginBottom: 10 }]}
+                          onPress={doUnlockWithGems}
+                          disabled={unlockingGems}
+                          activeOpacity={0.85}
+                        >
+                          {unlockingGems
+                            ? <ActivityIndicator color="#fff" />
+                            : <Text style={[s.modalBtnText, { color: '#fff' }]}>
+                                {`💎 ${t.coursesUnlockFor} (${GEMS_COST.course} 💎) — ${gems} 💎`}
+                              </Text>
+                          }
+                        </TouchableOpacity>
+                      ) : (
+                        <TouchableOpacity
+                          style={[s.modalBtn, { backgroundColor: colors.gold, marginBottom: 10 }]}
+                          onPress={() => { setUnlockModal(null); router.push('/shop' as any) }}
+                          activeOpacity={0.85}
+                        >
+                          <Text style={s.modalBtnText}>💎 {t.buyGemsBtn} →</Text>
+                        </TouchableOpacity>
+                      )}
                       <TouchableOpacity style={s.modalBtnSecondary} onPress={() => setUnlockModal(null)}>
                         <Text style={s.modalBtnSecondaryText}>{t.close}</Text>
                       </TouchableOpacity>
