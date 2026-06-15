@@ -186,7 +186,16 @@ const auth = {
     }
   },
 
-  async updateUser(_data?: any) { return { error: null } },
+  async updateUser(data?: { data?: Record<string, any>; email?: string; password?: string }) {
+    try {
+      if (data?.data && Object.keys(data.data).length > 0) {
+        await api('/api/profile', { method: 'PATCH', body: JSON.stringify(data.data) })
+      }
+      return { error: null }
+    } catch (e: any) {
+      return { error: { message: e.message || 'Erreur mise à jour profil' } }
+    }
+  },
 }
 
 // ── Query builder — compatible Supabase fluent API ────────────────────────────
@@ -200,6 +209,7 @@ const ENDPOINT_MAP: Record<string, string> = {
   lesson_progress:    '/api/progress',
   podcasts:           '/api/podcasts',
   favorites:          '/api/favorites',
+  unlocks:            '/api/unlocks',
   license_keys:       '/api/license/keys',
   license_activations:'/api/license/activations',
 }
@@ -264,6 +274,7 @@ function from(table: string) {
       for (const f of _neqFilters) r = r.filter(row => row[f.col] != f.val)
     }
     Object.entries(_filters).forEach(([k, v]) => {
+      if (k === 'user_id') return // server already filters by JWT — skip client-side
       r = r.filter(row => row[k] == v)
     })
     if (_order) {

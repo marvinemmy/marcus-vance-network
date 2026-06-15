@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
-import { supabase } from '../../lib/supabase'
+import { api } from '../../lib/supabase'
 import { colors } from '../../lib/theme'
 import { useDebounce } from '../../lib/useDebounce'
 import EmptyState from '../../components/EmptyState'
@@ -58,16 +58,15 @@ export default function SearchScreen() {
     }
     setLoading(true)
     setSearched(true)
-    const [coursesRes, podcastsRes] = await Promise.all([
-      supabase.from('courses').select('id, slug, title, category')
-        .ilike('title', `%${q.trim()}%`).limit(8),
-      supabase.from('podcasts').select('id, episode_title, series_title, episode_number')
-        .or(`episode_title.ilike.%${q.trim()}%,series_title.ilike.%${q.trim()}%`).limit(8),
-    ])
-    setResults([
-      ...(coursesRes.data ?? []).map((c: any) => ({ type: 'course' as const, ...c })),
-      ...(podcastsRes.data ?? []).map((p: any) => ({ type: 'podcast' as const, ...p })),
-    ])
+    try {
+      const res = await api(`/api/search?q=${encodeURIComponent(q.trim())}`)
+      setResults([
+        ...(res.courses ?? []).map((c: any) => ({ type: 'course' as const, ...c })),
+        ...(res.podcasts ?? []).map((p: any) => ({ type: 'podcast' as const, ...p })),
+      ])
+    } catch {
+      setResults([])
+    }
     setLoading(false)
   }, [])
 
