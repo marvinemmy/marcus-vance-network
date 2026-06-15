@@ -389,22 +389,35 @@ export default function CommunityScreen() {
           }}
         />
 
+        {/* Mock mode notice */}
+        {isMockMode && (
+          <View style={s.mockNotice}>
+            <Text style={s.mockNoticeText}>Aperçu — les messages envoyés ici ne sont pas sauvegardés.</Text>
+          </View>
+        )}
+
         {/* Input bar */}
         <View style={s.inputBar}>
-          <TextInput
-            style={s.input}
-            value={draft}
-            onChangeText={setDraft}
-            placeholder={`Message dans #${currentSalon.label}…`}
-            placeholderTextColor={colors.dim}
-            multiline
-            maxLength={500}
-            returnKeyType="default"
-          />
+          <View style={{ flex: 1 }}>
+            <TextInput
+              style={[s.input, isMockMode && { opacity: 0.5 }]}
+              value={draft}
+              onChangeText={setDraft}
+              placeholder={isMockMode ? 'Communauté en cours de lancement…' : `Message dans #${currentSalon.label}…`}
+              placeholderTextColor={colors.dim}
+              multiline
+              maxLength={500}
+              returnKeyType="default"
+              editable={!isMockMode}
+            />
+            {draft.length > 400 && (
+              <Text style={s.charCounter}>{draft.length}/500</Text>
+            )}
+          </View>
           <TouchableOpacity
-            style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.4 }]}
+            style={[s.sendBtn, (!draft.trim() || sending || isMockMode) && { opacity: 0.4 }]}
             onPress={handleSend}
-            disabled={!draft.trim() || sending}
+            disabled={!draft.trim() || sending || isMockMode}
           >
             <Text style={s.sendBtnIcon}>↑</Text>
           </TouchableOpacity>
@@ -485,4 +498,7 @@ const s = StyleSheet.create({
   input: { flex: 1, fontSize: 14, color: colors.fg, maxHeight: 100, lineHeight: 20, paddingTop: 8, paddingBottom: 8 },
   sendBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.gold2, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   sendBtnIcon: { color: '#0A0A0A', fontSize: 16, fontWeight: '900' },
+  mockNotice: { backgroundColor: 'rgba(196,150,58,0.06)', borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.2)', paddingHorizontal: 16, paddingVertical: 8 },
+  mockNoticeText: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, letterSpacing: 0.3, textAlign: 'center' },
+  charCounter: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, textAlign: 'right', paddingRight: 4, paddingBottom: 2 },
 })

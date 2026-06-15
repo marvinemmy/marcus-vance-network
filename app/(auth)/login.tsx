@@ -28,14 +28,14 @@ export default function LoginScreen() {
   async function handleLogin() {
     if (!email.trim() || !password) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      return Alert.alert('Champs requis', 'Entrez votre email et mot de passe.')
+      return Alert.alert(t.loginFieldsRequired, `${t.email} & ${t.password}`)
     }
     setLoading(true)
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
     setLoading(false)
     if (error) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      Alert.alert('Erreur de connexion', error.message)
+      Alert.alert(t.loginError, error.message)
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       router.replace('/(tabs)')
@@ -94,6 +94,8 @@ export default function LoginScreen() {
             style={s.eyeBtn}
             onPress={() => { Haptics.selectionAsync(); setShowPassword(v => !v) }}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+            accessibilityRole="button"
           >
             <Text style={s.eyeIcon}>{showPassword ? '🙈' : '👁'}</Text>
           </TouchableOpacity>

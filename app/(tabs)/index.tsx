@@ -13,6 +13,7 @@ import { getStreak } from '../../lib/analytics'
 import OfflineBanner from '../../components/OfflineBanner'
 import Skeleton from '../../components/SkeletonLoader'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
+import { offlineAudioCount } from '../../lib/offlineSync'
 import { useLang } from '../../lib/LanguageContext'
 import type { T } from '../../lib/i18n'
 
@@ -86,7 +87,7 @@ export default function HomeScreen() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
-    const [profileRes, progressRes, lastProgressRes] = await Promise.all([
+    const [profileRes, progressRes, lastProgressRes, unlocksRes] = await Promise.all([
       supabase.from('profiles').select('first_name').eq('id', user.id).single(),
       supabase.from('lesson_progress').select('lesson_id').eq('user_id', user.id),
       supabase.from('lesson_progress')
@@ -95,6 +96,7 @@ export default function HomeScreen() {
         .order('completed_at', { ascending: false })
         .limit(1)
         .single(),
+      supabase.from('unlocks').select('item_id').eq('user_id', user.id).eq('item_type', 'course'),
     ])
 
     if (profileRes.data?.first_name) setFirstName(profileRes.data.first_name)
@@ -106,10 +108,12 @@ export default function HomeScreen() {
       totalCourses = statsData?.courses ?? 0
     } catch {}
 
+    const dlCount = await offlineAudioCount().catch(() => 0)
+
     setStats({
-      coursesStarted: 0,
+      coursesStarted: Array.isArray(unlocksRes.data) ? unlocksRes.data.length : 0,
       lessonsCompleted: Array.isArray(progressRes.data) ? progressRes.data.length : 0,
-      episodesDownloaded: 0,
+      episodesDownloaded: dlCount,
       totalCourses,
       totalPodcasts: 0,
     })
@@ -245,8 +249,8 @@ export default function HomeScreen() {
 
         <View style={s.body}>
 
-          {/* Continue Learning */}
-          {lastLesson && (
+          {/* Continue Learning or Start CTA */}
+          {lastLesson ? (
             <View style={s.section}>
               <Text style={s.sectionLabel}>{t.homeContinue.toUpperCase()}</Text>
               <TouchableOpacity
@@ -264,6 +268,21 @@ export default function HomeScreen() {
                   <Text style={s.continueLesson} numberOfLines={1}>
                     {lastLesson.lessonTitle} · {relativeTime(lastLesson.completedAt, t)}
                   </Text>
+                </View>
+                <Text style={s.continueArrow}>→</Text>
+              </TouchableOpacity>
+            </View>
+          ) : stats && stats.lessonsCompleted === 0 && (
+            <View style={s.section}>
+              <TouchableOpacity
+                style={s.startCard}
+                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push('/(tabs)/courses' as any) }}
+                activeOpacity={0.85}
+              >
+                <View style={s.startIcon}><Text style={s.startIconText}>▶</Text></View>
+                <View style={s.startBody}>
+                  <Text style={s.startTitle}>Commencer votre premier cours</Text>
+                  <Text style={s.startSub}>{stats?.totalCourses ? `${stats.totalCourses} cours disponibles` : 'Explorez le catalogue →'}</Text>
                 </View>
                 <Text style={s.continueArrow}>→</Text>
               </TouchableOpacity>
@@ -378,7 +397,7 @@ export default function HomeScreen() {
             <Text style={s.sectionLabel}>{t.homeQuickAccess}</Text>
             <View style={s.quickGrid}>
               {[
-                { label: t.navCourses, sub: '1,400+ ' + t.coursesLessons, icon: '▶', route: '/(tabs)/courses', color: '#3B82F6' },
+                { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.coursesLessons}` : t.coursesLibrary, icon: '▶', route: '/(tabs)/courses', color: '#3B82F6' },
                 { label: t.navPodcasts, sub: t.coursesLibrary, icon: '◉', route: '/(tabs)/podcasts', color: '#8B5CF6' },
                 { label: t.navAI, sub: 'AI Advisor', icon: '◈', route: '/(tabs)/ai', color: '#A78BFA' },
                 { label: t.leagueTitle, sub: t.leagueRank, icon: '⬡', route: '/league', color: colors.gold2 },
@@ -511,6 +530,18 @@ const s = StyleSheet.create({
   continueTitle: { fontSize: 15, fontWeight: '800', color: colors.fg, letterSpacing: -0.2 },
   continueLesson: { fontSize: 12, color: colors.dim },
   continueArrow: { fontSize: 16, color: colors.gold2 },
+
+  // Start CTA (new user)
+  startCard: {
+    borderWidth: 1, borderColor: colors.border,
+    borderRadius: 16, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 14,
+    backgroundColor: colors.bg1,
+  },
+  startIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(196,150,58,0.12)', alignItems: 'center', justifyContent: 'center' },
+  startIconText: { fontSize: 16, color: colors.gold2 },
+  startBody: { flex: 1, gap: 3 },
+  startTitle: { fontSize: 15, fontWeight: '800', color: colors.fg, letterSpacing: -0.2 },
+  startSub: { fontSize: 12, color: colors.dim },
 
   // P2P
   contribCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', borderRadius: 16, padding: 18, gap: 10 },
