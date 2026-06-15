@@ -22,20 +22,21 @@ export function stripHtml(html: string | null | undefined): string {
  */
 export function htmlToMarkdown(html: string | null | undefined): string {
   if (!html) return ''
+  // Use [\s\S]*? to handle multi-line tag content (JS regex has no /s dotAll in all environments)
   return html
-    .replace(/<h1[^>]*>(.*?)<\/h1>/gi, '\n# $1\n')
-    .replace(/<h2[^>]*>(.*?)<\/h2>/gi, '\n## $1\n')
-    .replace(/<h3[^>]*>(.*?)<\/h3>/gi, '\n### $1\n')
-    .replace(/<h4[^>]*>(.*?)<\/h4>/gi, '\n#### $1\n')
-    .replace(/<strong[^>]*>(.*?)<\/strong>/gi, '**$1**')
-    .replace(/<b[^>]*>(.*?)<\/b>/gi, '**$1**')
-    .replace(/<em[^>]*>(.*?)<\/em>/gi, '_$1_')
-    .replace(/<i[^>]*>(.*?)<\/i>/gi, '_$1_')
-    .replace(/<li[^>]*>(.*?)<\/li>/gi, '\n- $1')
+    .replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, (_m, c) => '\n# ' + c.replace(/<[^>]+>/g, '').trim() + '\n')
+    .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, (_m, c) => '\n## ' + c.replace(/<[^>]+>/g, '').trim() + '\n')
+    .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, (_m, c) => '\n### ' + c.replace(/<[^>]+>/g, '').trim() + '\n')
+    .replace(/<h4[^>]*>([\s\S]*?)<\/h4>/gi, (_m, c) => '\n#### ' + c.replace(/<[^>]+>/g, '').trim() + '\n')
+    .replace(/<strong[^>]*>([\s\S]*?)<\/strong>/gi, '**$1**')
+    .replace(/<b[^>]*>([\s\S]*?)<\/b>/gi, '**$1**')
+    .replace(/<em[^>]*>([\s\S]*?)<\/em>/gi, '_$1_')
+    .replace(/<i[^>]*>([\s\S]*?)<\/i>/gi, '_$1_')
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_m, c) => '\n- ' + c.replace(/<[^>]+>/g, '').trim())
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<p[^>]*>(.*?)<\/p>/gi, '\n$1\n')
+    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, (_m, c) => '\n' + c.replace(/<[^>]+>/g, '').trim() + '\n')
     .replace(/<blockquote[^>]*>([\s\S]*?)<\/blockquote>/gi, (_m, c) =>
-      c.split('\n').map((l: string) => '> ' + l.trim()).filter(Boolean).join('\n')
+      c.replace(/<[^>]+>/g, '').split('\n').map((l: string) => '> ' + l.trim()).filter(Boolean).join('\n')
     )
     .replace(/<[^>]+>/g, '')            // strip remaining tags
     .replace(/&amp;/g, '&')

@@ -132,6 +132,7 @@ export default function CommunityScreen() {
   const [loading, setLoading] = useState(true)
   const [activeSalon, setActiveSalon] = useState('general')
   const [messages, setMessages] = useState<Message[]>([])
+  const [isMockMode, setIsMockMode] = useState(false)
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -155,12 +156,12 @@ export default function CommunityScreen() {
       const res = await api(`/api/community/messages?salon=${salon}`)
       if (Array.isArray(res) && res.length > 0) {
         setMessages(res)
-      } else {
-        setMessages(MOCK_MESSAGES[salon] ?? [])
+        setIsMockMode(false)
+        return
       }
-    } catch {
-      setMessages(MOCK_MESSAGES[salon] ?? [])
-    }
+    } catch {}
+    setMessages(MOCK_MESSAGES[salon] ?? [])
+    setIsMockMode(true)
   }, [])
 
   useEffect(() => {
@@ -281,7 +282,10 @@ export default function CommunityScreen() {
       {/* Header */}
       <View style={s.topBar}>
         <Text style={s.topBarTitle}>COMMUNAUTÉ</Text>
-        <Text style={s.memberCount}>👥 Membres actifs</Text>
+        {isMockMode
+          ? <View style={s.previewBadge}><Text style={s.previewBadgeText}>APERÇU</Text></View>
+          : <Text style={s.memberCount}>👥 Membres actifs</Text>
+        }
       </View>
 
       {/* Salons bar */}
@@ -438,6 +442,8 @@ const s = StyleSheet.create({
   memberCount: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, letterSpacing: 0.5 },
   lockBadge: { backgroundColor: 'rgba(100,100,100,0.15)', borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
   lockBadgeText: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 1 },
+  previewBadge: { backgroundColor: 'rgba(196,150,58,0.1)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
+  previewBadgeText: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold2, letterSpacing: 1 },
 
   salonBar: { maxHeight: 50, borderBottomWidth: 1, borderBottomColor: colors.border },
   salonBarContent: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 8, gap: 6 },

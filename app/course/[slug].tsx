@@ -97,9 +97,15 @@ export default function CourseDetailScreen() {
         setUserId(user.id)
         try {
           const progressData = await api('/api/progress')
+          // Collect all lesson IDs in this course to filter global progress
+          const courseLessonIds = new Set(
+            (sorted.course_sections ?? []).flatMap((s: Section) => s.lessons.map((l: Lesson) => l.id))
+          )
           const map: Progress = {}
           if (Array.isArray(progressData)) {
-            progressData.forEach((p: any) => { map[p.lesson_id] = true })
+            progressData.forEach((p: any) => {
+              if (courseLessonIds.has(p.lesson_id)) map[p.lesson_id] = true
+            })
           }
           setProgress(map)
         } catch {}
@@ -159,8 +165,9 @@ export default function CourseDetailScreen() {
     try {
       if (!done) {
         await api('/api/progress', { method: 'POST', body: JSON.stringify({ lesson_id: lessonId }) })
+      } else {
+        await api('/api/progress/delete', { method: 'POST', body: JSON.stringify({ lesson_id: lessonId }) })
       }
-      // Note: server doesn't have a delete-progress endpoint yet — just track locally
     } catch {}
   }
 

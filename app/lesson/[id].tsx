@@ -165,9 +165,9 @@ export default function LessonScreen() {
           const qRes = await quizzesApi.getForLesson(id)
           setQuizzes(qRes.quizzes ?? [])
           if (qRes.quizzes?.length) {
-            // best_score is 0-100 percentage; 100 = all correct
-            if (done || qRes.best_score === 100) {
+            if (done || (qRes.best_score != null && qRes.best_score === 100)) {
               setQuizPhase('passed')
+              if (qRes.best_score != null) setQuizScore(qRes.best_score)
             } else {
               setQuizPhase('idle')
             }
