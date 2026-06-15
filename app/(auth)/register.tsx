@@ -41,19 +41,17 @@ const COUNTRY_CODES = [
 
 const LANGUAGES = [
   'Français', 'English', 'Español', 'Deutsch',
-  'Italiano', 'Português', 'العربية', 'Wolof',
+  'Italiano', 'Português', 'العربية',
 ]
 
 type Errors = {
   firstName?: string; lastName?: string; email?: string; password?: string
-  phone?: string; country?: string; city?: string; postcode?: string
-  address?: string; language?: string; avatar?: string; terms?: string
+  phone?: string; country?: string; city?: string; language?: string; terms?: string
 }
 
 function validate(fields: {
   firstName: string; lastName: string; email: string; password: string
-  phone: string; country: string; city: string; postcode: string
-  address: string; language: string; avatarUri: string | null; accepted: boolean
+  phone: string; country: string; city: string; language: string; accepted: boolean
 }): Errors {
   const e: Errors = {}
   if (!fields.firstName.trim())  e.firstName = 'Prénom requis'
@@ -65,10 +63,7 @@ function validate(fields: {
   if (!fields.phone.trim())      e.phone     = 'Téléphone requis'
   if (!fields.country.trim())    e.country   = 'Pays requis'
   if (!fields.city.trim())       e.city      = 'Ville requise'
-  if (!fields.postcode.trim())   e.postcode  = 'Code postal requis'
-  if (!fields.address.trim())    e.address   = 'Adresse requise'
   if (!fields.language)          e.language  = 'Langue requise'
-  if (!fields.avatarUri)         e.avatar    = 'Photo de profil requise (selfie)'
   if (!fields.accepted)          e.terms     = 'Acceptez les conditions pour continuer'
   return e
 }
@@ -97,8 +92,6 @@ export default function RegisterScreen() {
   const [phone,     setPhone]     = useState('')
   const [country,   setCountry]   = useState('')
   const [city,      setCity]      = useState('')
-  const [postcode,  setPostcode]  = useState('')
-  const [address,   setAddress]   = useState('')
   const [language,  setLanguage]  = useState('')
   const [avatarUri, setAvatarUri] = useState<string | null>(null)
   const [accepted,  setAccepted]  = useState(false)
@@ -114,8 +107,6 @@ export default function RegisterScreen() {
   const phoneRef     = useRef<TextInput>(null)
   const countryRef   = useRef<TextInput>(null)
   const cityRef      = useRef<TextInput>(null)
-  const postcodeRef  = useRef<TextInput>(null)
-  const addressRef   = useRef<TextInput>(null)
 
   const strength = pwStrength(password)
 
@@ -123,14 +114,14 @@ export default function RegisterScreen() {
     setErrors(e => ({ ...e, [k]: undefined }))
   }
 
-  // ── Photo de profil ────────────────────────────────────────────────────────
-  async function pickSelfie() {
+  // ── Photo de profil (optionnelle) ──────────────────────────────────────────
+  async function pickAvatar() {
     Haptics.selectionAsync()
     Alert.alert(
       'Photo de profil',
-      'Prendre un selfie ou choisir dans la galerie',
+      'Optionnel — vous pouvez en ajouter une maintenant ou plus tard',
       [
-        { text: 'Selfie (caméra)', onPress: launchCamera },
+        { text: 'Caméra', onPress: launchCamera },
         { text: 'Galerie', onPress: launchGallery },
         { text: 'Annuler', style: 'cancel' },
       ]
@@ -145,14 +136,9 @@ export default function RegisterScreen() {
     }
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.6,
+      allowsEditing: true, aspect: [1, 1], quality: 0.6,
     })
-    if (!result.canceled && result.assets[0]) {
-      setAvatarUri(result.assets[0].uri)
-      clrErr('avatar')
-    }
+    if (!result.canceled && result.assets[0]) setAvatarUri(result.assets[0].uri)
   }
 
   async function launchGallery() {
@@ -163,19 +149,14 @@ export default function RegisterScreen() {
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.6,
+      allowsEditing: true, aspect: [1, 1], quality: 0.6,
     })
-    if (!result.canceled && result.assets[0]) {
-      setAvatarUri(result.assets[0].uri)
-      clrErr('avatar')
-    }
+    if (!result.canceled && result.assets[0]) setAvatarUri(result.assets[0].uri)
   }
 
   // ── Inscription ────────────────────────────────────────────────────────────
   async function handleRegister() {
-    const e = validate({ firstName, lastName, email, password, phone, country, city, postcode, address, language, avatarUri, accepted })
+    const e = validate({ firstName, lastName, email, password, phone, country, city, language, accepted })
     setErrors(e)
     if (Object.keys(e).length > 0) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
@@ -192,8 +173,6 @@ export default function RegisterScreen() {
       phone:       phone.trim(),
       country:     country.trim(),
       city:        city.trim(),
-      postcode:    postcode.trim(),
-      address:     address.trim(),
       language,
       avatar_url:  avatarUri,
     })
@@ -204,14 +183,24 @@ export default function RegisterScreen() {
       return Alert.alert('Erreur', error.message)
     }
 
-    // Server doesn't persist profile fields from /auth/register — patch immediately after
-    await supabase.from('profiles').update({
-      first_name: firstName.trim(),
-      last_name:  lastName.trim(),
-      phone:      `${phoneCode}${phone.trim()}`,
-      country:    country.trim(),
-      address:    `${address.trim()}, ${postcode.trim()} ${city.trim()}`,
-    }).eq('id', data?.user?.id ?? '')
+    if (!data?.user?.id) {
+      setLoading(false)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      return Alert.alert('Erreur', 'Compte créé, mais profil non initialisé. Veuillez vous reconnecter.')
+    }
+
+    // Patch profile fields not persisted by /auth/register
+    try {
+      await supabase.from('profiles').update({
+        first_name: firstName.trim(),
+        last_name:  lastName.trim(),
+        phone:      `${phoneCode}${phone.trim().replace(/\D/g, '')}`,
+        country:    country.trim(),
+        city:       city.trim(),
+      }).eq('id', data.user.id)
+    } catch (e) {
+      console.warn('Profile patch failed (non-blocking):', e)
+    }
 
     setLoading(false)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
@@ -225,19 +214,18 @@ export default function RegisterScreen() {
         <Text style={s.logo}>MARCUS VANCE</Text>
         <Text style={s.title}>Créer un compte</Text>
 
-        {/* ── Photo de profil ── */}
-        <TouchableOpacity style={s.avatarWrap} onPress={pickSelfie} activeOpacity={0.8}>
+        {/* ── Photo de profil (optionnelle) ── */}
+        <TouchableOpacity style={s.avatarWrap} onPress={pickAvatar} activeOpacity={0.8}>
           {avatarUri ? (
             <Image source={{ uri: avatarUri }} style={s.avatarImg} />
           ) : (
-            <View style={[s.avatarPlaceholder, errors.avatar ? s.avatarError : undefined]}>
+            <View style={s.avatarPlaceholder}>
               <Text style={s.avatarIcon}>📸</Text>
-              <Text style={s.avatarLabel}>Photo de profil{'\n'}(selfie requis)</Text>
+              <Text style={s.avatarLabel}>Photo{'\n'}(optionnel)</Text>
             </View>
           )}
           <View style={s.avatarBadge}><Text style={s.avatarBadgeText}>✏</Text></View>
         </TouchableOpacity>
-        {errors.avatar ? <Text style={[s.errTxt, { textAlign: 'center' }]}>{errors.avatar}</Text> : null}
 
         {/* ── Nom / Prénom ── */}
         <View style={s.row}>
@@ -356,26 +344,24 @@ export default function RegisterScreen() {
           {errors.phone ? <Text style={s.errTxt}>{errors.phone}</Text> : null}
         </View>
 
-        {/* ── Pays ── */}
-        <View style={s.field}>
-          <TextInput
-            ref={countryRef}
-            style={[s.input, errors.country ? s.inputErr : undefined, focusedField === 'country' && s.inputFocused]}
-            placeholder="Pays *"
-            placeholderTextColor={colors.dim}
-            value={country}
-            onChangeText={v => { setCountry(v); clrErr('country') }}
-            autoCapitalize="words"
-            returnKeyType="next"
-            onSubmitEditing={() => cityRef.current?.focus()}
-            onFocus={() => setFocusedField('country')}
-            onBlur={() => setFocusedField(null)}
-          />
-          {errors.country ? <Text style={s.errTxt}>{errors.country}</Text> : null}
-        </View>
-
-        {/* ── Ville + Code postal ── */}
+        {/* ── Pays + Ville ── */}
         <View style={s.row}>
+          <View style={s.half}>
+            <TextInput
+              ref={countryRef}
+              style={[s.input, errors.country ? s.inputErr : undefined, focusedField === 'country' && s.inputFocused]}
+              placeholder="Pays *"
+              placeholderTextColor={colors.dim}
+              value={country}
+              onChangeText={v => { setCountry(v); clrErr('country') }}
+              autoCapitalize="words"
+              returnKeyType="next"
+              onSubmitEditing={() => cityRef.current?.focus()}
+              onFocus={() => setFocusedField('country')}
+              onBlur={() => setFocusedField(null)}
+            />
+            {errors.country ? <Text style={s.errTxt}>{errors.country}</Text> : null}
+          </View>
           <View style={s.half}>
             <TextInput
               ref={cityRef}
@@ -386,46 +372,11 @@ export default function RegisterScreen() {
               onChangeText={v => { setCity(v); clrErr('city') }}
               autoCapitalize="words"
               returnKeyType="next"
-              onSubmitEditing={() => postcodeRef.current?.focus()}
               onFocus={() => setFocusedField('city')}
               onBlur={() => setFocusedField(null)}
             />
             {errors.city ? <Text style={s.errTxt}>{errors.city}</Text> : null}
           </View>
-          <View style={s.half}>
-            <TextInput
-              ref={postcodeRef}
-              style={[s.input, errors.postcode ? s.inputErr : undefined, focusedField === 'postcode' && s.inputFocused]}
-              placeholder="Code postal *"
-              placeholderTextColor={colors.dim}
-              value={postcode}
-              onChangeText={v => { setPostcode(v); clrErr('postcode') }}
-              keyboardType="default"
-              returnKeyType="next"
-              onSubmitEditing={() => addressRef.current?.focus()}
-              onFocus={() => setFocusedField('postcode')}
-              onBlur={() => setFocusedField(null)}
-            />
-            {errors.postcode ? <Text style={s.errTxt}>{errors.postcode}</Text> : null}
-          </View>
-        </View>
-
-        {/* ── Adresse ── */}
-        <View style={s.field}>
-          <TextInput
-            ref={addressRef}
-            style={[s.input, s.textarea, errors.address ? s.inputErr : undefined, focusedField === 'address' && s.inputFocused]}
-            placeholder="Adresse complète *"
-            placeholderTextColor={colors.dim}
-            value={address}
-            onChangeText={v => { setAddress(v); clrErr('address') }}
-            multiline
-            numberOfLines={2}
-            textAlignVertical="top"
-            onFocus={() => setFocusedField('address')}
-            onBlur={() => setFocusedField(null)}
-          />
-          {errors.address ? <Text style={s.errTxt}>{errors.address}</Text> : null}
         </View>
 
         {/* ── Langue ── */}
@@ -535,7 +486,6 @@ const s = StyleSheet.create({
   inputErr:     { borderColor: 'rgba(255,80,80,0.5)' },
   inputFocused: { borderColor: colors.gold2, backgroundColor: 'rgba(196,150,58,0.06)' },
   errTxt:       { fontSize: 10, color: colors.error, fontFamily: 'Courier New' },
-  textarea:     { height: 66, textAlignVertical: 'top', paddingTop: 11 },
   picker:       { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pickerVal:    { color: colors.fg, fontSize: 14 },
   pickerPH:     { color: colors.dim, fontSize: 14 },
@@ -544,11 +494,10 @@ const s = StyleSheet.create({
   avatarWrap:   { alignSelf: 'center', marginBottom: 4 },
   avatarImg:    { width: 90, height: 90, borderRadius: 45, borderWidth: 2, borderColor: colors.gold },
   avatarPlaceholder: { width: 90, height: 90, borderRadius: 45, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.bg1, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  avatarError:  { borderColor: 'rgba(255,80,80,0.5)' },
   avatarIcon:   { fontSize: 24 },
   avatarLabel:  { color: colors.dim, fontSize: 9, textAlign: 'center', fontFamily: 'Courier New' },
   avatarBadge:  { position: 'absolute', bottom: 0, right: 0, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
-  avatarBadgeText: { color: '#0A0A0A', fontSize: 12 },
+  avatarBadgeText: { color: colors.bg, fontSize: 12 },
   // Téléphone
   phoneRow:     { flexDirection: 'row', gap: 8 },
   codeBtn:      { borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 13, backgroundColor: colors.bg1, justifyContent: 'center' },
@@ -567,13 +516,13 @@ const s = StyleSheet.create({
   termsRow:     { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 2 },
   checkbox:     { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginTop: 1, flexShrink: 0 },
   checkboxOn:   { backgroundColor: colors.gold, borderColor: colors.gold },
-  checkmark:    { color: '#0A0A0A', fontSize: 11, fontWeight: '900' },
+  checkmark:    { color: colors.bg, fontSize: 11, fontWeight: '900' },
   termsText:    { flex: 1, color: colors.muted, fontSize: 12, lineHeight: 18 },
   termsLink:    { color: colors.gold2, textDecorationLine: 'underline' },
   // Bouton
   btn:          { backgroundColor: colors.gold, borderRadius: 100, paddingVertical: 15, alignItems: 'center', marginTop: 6 },
   btnOff:       { opacity: 0.45 },
-  btnTxt:       { color: '#0A0A0A', fontWeight: '800', fontSize: 15 },
+  btnTxt:       { color: colors.bg, fontWeight: '800', fontSize: 15 },
   link:         { alignItems: 'center' },
   linkTxt:      { color: colors.muted, fontSize: 13 },
   // Modal

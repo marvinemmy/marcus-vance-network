@@ -394,6 +394,8 @@ export default function ProfileScreen() {
                   style={s.streakBadge}
                   onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setShowStreakFreeze(true) }}
                   delayLongPress={500}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Série de ${streak} jours. Appuyez longuement pour utiliser un gel.`}
                 >
                   <Text style={s.streakFire}>🔥</Text>
                   <Text style={s.streakCount}>{streak}</Text>

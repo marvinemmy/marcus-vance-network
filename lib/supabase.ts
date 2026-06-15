@@ -280,8 +280,9 @@ function from(table: string) {
     if (_order) {
       r = [...r].sort((a, b) => {
         const av = a[_order!], bv = b[_order!]
-        if (av == null) return 1
-        if (bv == null) return -1
+        if (av == null && bv == null) return 0
+        if (av == null) return _orderAsc ? 1 : -1
+        if (bv == null) return _orderAsc ? -1 : 1
         const cmp = av < bv ? -1 : av > bv ? 1 : 0
         return _orderAsc ? cmp : -cmp
       })
@@ -339,9 +340,9 @@ function from(table: string) {
       if (!endpoint) return { data: null, error: { message: `Table ${table} non supportée` }, count: null }
 
       let url = endpoint
-      if (_filters['slug'])    url = `/api/courses/${_filters['slug']}`
+      if (_filters['slug'])    url = `/api/courses/${encodeURIComponent(_filters['slug'])}`
       // profiles uses JWT auth — server already knows user from token, no id in URL
-      else if (_filters['id'] && table !== 'profiles') url = `${endpoint}/${_filters['id']}`
+      else if (_filters['id'] && table !== 'profiles') url = `${endpoint}/${encodeURIComponent(String(_filters['id']))}`
       else if (table === 'license_keys' && _filters['key']) url = `/api/license/key/${encodeURIComponent(_filters['key'])}`
 
       let data = await api(url)
@@ -366,7 +367,7 @@ function from(table: string) {
 
       // lesson_progress delete → single or batch
       if (table === 'lesson_progress' && type === 'delete') {
-        if (_in?.col === 'lesson_id' && _in.vals.length > 0) {
+        if (_in?.col === 'lesson_id' && Array.isArray(_in.vals) && _in.vals.length > 0) {
           const d = await api('/api/progress/delete-batch', { method: 'POST', body: JSON.stringify({ lesson_ids: _in.vals }) })
           return { data: d, error: null }
         }
