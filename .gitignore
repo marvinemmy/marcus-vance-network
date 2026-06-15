@@ -18,7 +18,7 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 /ios
-/android
+# /android — commité pour CI build GitHub Actions
 
 # Metro
 .metro-health-check*
