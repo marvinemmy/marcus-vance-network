@@ -27,27 +27,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Expo prebuild (genere android/)
-        run: npx expo prebuild --platform android --clean --non-interactive
-        env:
-          EXPO_PUBLIC_API_URL: https://lnsgroup.dev
-          EXPO_PUBLIC_APP_URL: https://marcusvance.com
-          EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-
       - name: Decode keystore
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android/app/release.keystore
-
-      - name: Configure signing in build.gradle
-        run: |
-          cat >> android/app/build.gradle << 'GRADLE'
-
-          android.signingConfigs.release.storeFile = file('release.keystore')
-          android.signingConfigs.release.storePassword = 'mvn-release-2026'
-          android.signingConfigs.release.keyAlias = 'marcus-vance-key'
-          android.signingConfigs.release.keyPassword = 'mvn-release-2026'
-          GRADLE
 
       - name: Build release APK
         run: |
