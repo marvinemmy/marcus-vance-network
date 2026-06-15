@@ -27,7 +27,7 @@ _inference_engine  = None   # EliseInferenceEngine | None
 _start_time        = time.time()
 
 # ── Cache des stats ────────────────────────────────────────────────────────
-_STATS_TTL      = 10.0    # secondes
+_STATS_TTL      = 30.0    # secondes (réduit la charge sur gros réseaux)
 _stats_cache:    dict | None = None
 _stats_cache_ts: float = 0.0
 _stats_lock     = threading.Lock()
@@ -229,10 +229,10 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
 
     def _health(self, params: dict) -> None:
         _json_response(self, {
-            "status":     "ok",
-            "node_id":    NODE_ID,
-            "uptime_sec": round(time.time() - _start_time, 1),
-            "ts":         time.time(),
+            "status":          "ok",
+            "node_id":         NODE_ID,
+            "uptime_seconds":  int(time.time() - _start_time),
+            "ts":              time.time(),
         })
 
     def _capabilities(self, params: dict) -> None:

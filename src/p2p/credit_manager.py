@@ -138,6 +138,54 @@ class CreditManager:
         with self._lock:
             return [t.to_dict() for t in self._history[-limit:]]
 
+    def get_streak_bonus(self) -> float:
+        """
+        Calcule un multiplicateur basé sur la continuité de contribution.
+        Examine l'historique pour compter les jours consécutifs où des crédits
+        ont été gagnés (type='earn').
+
+        Retourne :
+          1.00 — aucun bonus (< 3 jours consécutifs)
+          1.10 — 3 à 6 jours consécutifs
+          1.25 — 7 à 13 jours consécutifs
+          1.50 — 14 jours et plus consécutifs
+        """
+        import datetime as _dt
+
+        with self._lock:
+            history_copy = list(self._history)
+
+        # Collecte les jours distincts où des crédits ont été gagnés
+        earn_days: set = set()
+        for tx in history_copy:
+            if tx.type == "earn" and tx.amount > 0:
+                day = _dt.date.fromtimestamp(tx.ts)
+                earn_days.add(day)
+
+        if not earn_days:
+            return 1.0
+
+        # Compte les jours consécutifs à partir d'aujourd'hui vers le passé
+        today      = _dt.date.today()
+        streak     = 0
+        current    = today
+
+        # Si aujourd'hui n'est pas encore dans l'historique, on accepte hier comme point de départ
+        if today not in earn_days:
+            current = today - _dt.timedelta(days=1)
+
+        while current in earn_days:
+            streak  += 1
+            current -= _dt.timedelta(days=1)
+
+        if streak >= 14:
+            return 1.5
+        if streak >= 7:
+            return 1.25
+        if streak >= 3:
+            return 1.1
+        return 1.0
+
     # ── Interne ───────────────────────────────────────────────────────────
 
     def _add(self, delta: float, ttype: str, reason: str) -> float:

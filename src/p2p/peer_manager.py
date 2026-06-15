@@ -21,14 +21,14 @@ from typing import Optional
 
 from config import (
     PEERS_FILE, HEARTBEAT_INTERVAL, RECONNECT_INTERVAL,
-    PEER_TIMEOUT, NODE_ID, P2P_PORT,
+    PEER_TIMEOUT, NODE_ID, P2P_PORT, PEER_EVICTION_HOURS,
 )
 from logger import get_logger
 from config import LOG_FILE
 
 log = get_logger("p2p.peers", LOG_FILE)
 
-EVICTION_AFTER = 86_400   # 24 h offline → retrait définitif
+EVICTION_AFTER = PEER_EVICTION_HOURS * 3_600   # configurable via PEER_EVICTION_HOURS (défaut 72 h)
 MAX_BACKOFF    = 3_600    # backoff plafond : 1 heure
 MAX_WORKERS_HB = 8        # threads parallèles pour les pings
 
@@ -226,7 +226,7 @@ class PeerManager:
                     if p.status != "online" and (now - p.last_seen) > EVICTION_AFTER:
                         to_evict.append(nid)
             for nid in to_evict:
-                log.info("Éviction pair inactif depuis >24h : %s", nid)
+                log.info("Éviction pair inactif depuis >%dh : %s", PEER_EVICTION_HOURS, nid)
                 self.remove_peer(nid)
 
     def _ping_peer(self, peer: Peer) -> bool:

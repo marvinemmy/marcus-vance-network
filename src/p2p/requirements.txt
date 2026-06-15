@@ -2,6 +2,9 @@
 # Toutes les bibliothèques utilisées font partie de la stdlib Python 3.11+
 # Aucune dépendance externe requise pour l'exécution de base.
 #
+# Dépendances recommandées :
+httpx>=0.27.0    # client HTTP async/sync pour supabase_sync.py (fallback urllib si absent)
+#
 # Optionnel — pour des fonctionnalités étendues :
 # psutil>=5.9      # métriques CPU/RAM réelles (earn_for_cpu automatique)
 # requests>=2.31   # client HTTP alternatif pour le peer discovery

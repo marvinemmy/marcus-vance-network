@@ -10,13 +10,15 @@ Améliorations v2 :
 
 import uuid
 import time
+import hmac
+import hashlib
 import threading
 import concurrent.futures
 from dataclasses import dataclass, field, asdict
 from typing import Optional, Callable
 
 from logger import get_logger
-from config import LOG_FILE
+from config import LOG_FILE, TASK_SIGNING_SECRET, NODE_ID
 
 log = get_logger("p2p.tasks", LOG_FILE)
 
@@ -24,6 +26,29 @@ NUM_WORKERS  = 4     # threads de traitement parallèles
 TASK_TIMEOUT = 60    # secondes max par tâche
 MAX_RETRIES  = 2     # tentatives supplémentaires avant abandon
 MAX_HISTORY  = 500   # tâches conservées en mémoire
+
+# ── Signature HMAC-SHA256 des tâches ─────────────────────────────────────
+
+def sign_task(task_dict: dict, node_id: str, secret: str) -> str:
+    """
+    Génère une signature HMAC-SHA256 pour une tâche.
+    Le message signé est : "<node_id>:<task_id>:<task_type>"
+    Accepte la clé 'type' (dict interne) ou 'task_type' (dict API externe).
+    """
+    task_type = task_dict.get("task_type") or task_dict.get("type", "generic")
+    msg = f"{node_id}:{task_dict['task_id']}:{task_type}".encode()
+    return hmac.new(secret.encode(), msg, hashlib.sha256).hexdigest()
+
+
+def verify_task_signature(task_dict: dict, node_id: str, secret: str) -> bool:
+    """
+    Vérifie la signature HMAC-SHA256 d'une tâche.
+    Retourne True si la signature est valide, False sinon.
+    """
+    expected = sign_task(task_dict, node_id, secret)
+    actual   = task_dict.get("signature", "")
+    return hmac.compare_digest(expected, actual)
+
 
 # ── Statuts possibles ─────────────────────────────────────────────────────
 STATUS_PENDING    = "pending"
@@ -46,6 +71,7 @@ class Task:
     result:     Optional[dict] = None
     error:      Optional[str]  = None
     retry_count: int = 0
+    signature:  str   = ""   # HMAC-SHA256, vide si secret non configuré
 
     @property
     def duration_sec(self) -> Optional[float]:
@@ -88,6 +114,9 @@ class TaskManager:
 
     def submit(self, task_type: str = "generic", payload: dict | None = None) -> Task:
         task = Task(type=task_type, payload=payload or {})
+        # Signe automatiquement si le secret est configuré
+        if TASK_SIGNING_SECRET:
+            task.signature = sign_task(task.to_dict(), NODE_ID, TASK_SIGNING_SECRET)
         with self._cond:
             self._tasks[task.task_id] = task
             self._queue.append(task.task_id)
@@ -140,6 +169,20 @@ class TaskManager:
             self._process(task)
 
     def _process(self, task: Task) -> None:
+        # Vérifie la signature HMAC si le secret est configuré
+        if TASK_SIGNING_SECRET:
+            if not verify_task_signature(task.to_dict(), NODE_ID, TASK_SIGNING_SECRET):
+                log.warning("Tâche %s REJETÉE — signature HMAC invalide", task.task_id)
+                task.status      = STATUS_FAILED
+                task.error       = "Signature HMAC invalide"
+                task.finished_at = time.time()
+                if self._on_complete:
+                    try:
+                        self._on_complete(task, 0.0)
+                    except Exception as exc:
+                        log.warning("Callback on_complete échoué : %s", exc)
+                return
+
         task.status     = STATUS_PROCESSING
         task.started_at = time.time()
         log.info("Traitement tâche %s (type=%s, tentative=%d)",
