@@ -2,7 +2,7 @@
 
 // Pinne la version Stripe pour éviter la résolution dynamique 23.10.+ qui timeout sur JitPack
 ext {
-  stripeVersion = "23.10.4"
+  stripeVersion = "23.10.0"
 }
 
 buildscript {
