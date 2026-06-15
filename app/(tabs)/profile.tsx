@@ -163,8 +163,8 @@ export default function ProfileScreen() {
 
   async function changePassword() {
     setPwdError('')
-    if (pwdNew.length < 6) { setPwdError('Mot de passe trop court (min. 6 caractères)'); return }
-    if (pwdNew !== pwdConfirm) { setPwdError('Les mots de passe ne correspondent pas'); return }
+    if (pwdNew.length < 6) { setPwdError(t.pwdTooShort); return }
+    if (pwdNew !== pwdConfirm) { setPwdError(t.pwdMismatch); return }
     setPwdSaving(true)
     const { error } = await supabase.auth.updateUser({ password: pwdNew })
     setPwdSaving(false)
@@ -173,7 +173,7 @@ export default function ProfileScreen() {
     setShowPwdModal(false)
     setPwdNew('')
     setPwdConfirm('')
-    Alert.alert('✓ Mot de passe modifié', 'Votre mot de passe a été mis à jour.')
+    Alert.alert('✓', t.pwdUpdated)
   }
 
   async function saveDnd(from: number, to: number) {
@@ -684,7 +684,7 @@ export default function ProfileScreen() {
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => { Haptics.selectionAsync(); setShowPwdModal(true) }}
             >
-              <Text style={rs.label}>Mot de passe</Text>
+              <Text style={rs.label}>{t.password}</Text>
               <Text style={rs.actionText}>Modifier →</Text>
             </TouchableOpacity>
             <EditRow label={t.phone} value={editing ? draft.phone : (profile?.phone ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, phone: v }))} keyboardType="phone-pad" />
@@ -1059,9 +1059,9 @@ export default function ProfileScreen() {
         <Pressable style={s.tooltipOverlay} onPress={() => { setShowPwdModal(false); setPwdNew(''); setPwdConfirm(''); setPwdError('') }}>
           <Pressable style={[s.tooltipBox, { gap: 14 }]} onPress={e => e.stopPropagation()}>
             <Text style={s.tooltipIcon}>🔐</Text>
-            <Text style={s.tooltipTitle}>Changer le mot de passe</Text>
+            <Text style={s.tooltipTitle}>{t.changePassword}</Text>
             <View style={s.pwdInputWrap}>
-              <Text style={s.pwdLabel}>Nouveau mot de passe</Text>
+              <Text style={s.pwdLabel}>{t.newPassword}</Text>
               <TextInput
                 style={s.pwdInput}
                 value={pwdNew}
@@ -1073,7 +1073,7 @@ export default function ProfileScreen() {
               />
             </View>
             <View style={s.pwdInputWrap}>
-              <Text style={s.pwdLabel}>Confirmer</Text>
+              <Text style={s.pwdLabel}>{t.confirmPassword}</Text>
               <TextInput
                 style={s.pwdInput}
                 value={pwdConfirm}
@@ -1093,7 +1093,7 @@ export default function ProfileScreen() {
             >
               {pwdSaving
                 ? <ActivityIndicator size="small" color="#0A0A0A" />
-                : <Text style={s.reviewBtnText}>Mettre à jour</Text>
+                : <Text style={s.reviewBtnText}>{t.updateBtn}</Text>
               }
             </TouchableOpacity>
             <TouchableOpacity style={s.tooltipClose} onPress={() => { setShowPwdModal(false); setPwdNew(''); setPwdConfirm(''); setPwdError('') }}>

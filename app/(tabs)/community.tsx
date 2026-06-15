@@ -393,7 +393,7 @@ export default function CommunityScreen() {
         {/* Mock mode notice */}
         {isMockMode && (
           <View style={s.mockNotice}>
-            <Text style={s.mockNoticeText}>Aperçu — les messages envoyés ici ne sont pas sauvegardés.</Text>
+            <Text style={s.mockNoticeText}>ℹ Aperçu — accès complet requis pour envoyer des messages à la communauté.</Text>
           </View>
         )}
 
