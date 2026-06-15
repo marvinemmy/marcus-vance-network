@@ -43,9 +43,10 @@ function TabBar({ state, descriptors, navigation }: any) {
       <MiniPlayer />
       <View style={s.bar}>
         {state.routes.map((route: any, index: number) => {
+          const { options } = descriptors[route.key]
+          if (!options.tabBarIcon) return null
           const focused = state.index === index
           const badge = route.name === 'courses' ? coursesBadge : route.name === 'podcasts' ? podcastsBadge : 0
-          const { options } = descriptors[route.key]
           return (
             <TouchableOpacity
               key={route.key}
@@ -59,7 +60,7 @@ function TabBar({ state, descriptors, navigation }: any) {
               }}
               activeOpacity={0.7}
             >
-              {options.tabBarIcon?.({ focused, badge })}
+              {options.tabBarIcon({ focused, badge })}
             </TouchableOpacity>
           )
         })}
