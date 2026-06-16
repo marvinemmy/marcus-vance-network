@@ -96,9 +96,18 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
+          # pipefail: ensures Gradle exit code is preserved through the pipe
+          set -o pipefail
           ./gradlew assembleRelease --no-daemon -x lint \
-            -Pandroid.injected.cmake.build.parallel.jobs=4 \
-            --stacktrace 2>&1 | tail -50
+            -Pandroid.injected.cmake.build.parallel.jobs=4 2>&1 | tail -100
+          # Verify APK was produced
+          APK="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK" ]; then
+            echo "❌ APK not found at $APK"
+            find app/build/outputs -name "*.apk" 2>/dev/null || echo "No APK found anywhere"
+            exit 1
+          fi
+          echo "✅ APK built: $(du -sh $APK | cut -f1)"
 
       - name: Rename APK
         run: |
