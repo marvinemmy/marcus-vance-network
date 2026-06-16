@@ -20,6 +20,18 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5bXFpbHdlZGR3ZHNxcW95cWFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwODg0OTAsImV4cCI6MjA5MzY2NDQ5MH0.3ksk68jBcs-ysvehVrxV0NwX__770xPKCQyjSrrLMZI"
       }
     },
+    "release-apk": {
+      "distribution": "internal",
+      "channel": "production",
+      "android": {
+        "buildType": "apk",
+        "credentialsSource": "local"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://marcusvance-api.onrender.com",
+        "EXPO_PUBLIC_APP_URL": "https://marcusvance.com"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "channel": "production",
