@@ -153,6 +153,21 @@ jobs:
             --latest
           echo "Release $TAG créée: https://github.com/marvinemmy/marcus-vance-network/releases/tag/$TAG"
 
+      - name: Publish OTA update to EAS (JS bundle — existing users auto-update)
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "EXPO_TOKEN absent — skip EAS OTA update"
+            exit 0
+          fi
+          echo "Publishing OTA bundle to EAS channel=production..."
+          npx eas-cli update \
+            --channel production \
+            --message "v${{ github.event.inputs.version_name }} — auto OTA" \
+            --non-interactive \
+            --platform android || echo "EAS update failed — APK release still succeeded"
+
       - name: Upload APK to Render.com server (optionnel)
         if: ${{ github.event.inputs.upload_to_server == 'true' }}
         env:
