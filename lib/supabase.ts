@@ -5,7 +5,7 @@
 
 import * as SecureStore from 'expo-secure-store'
 
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim() || 'https://lnsgroup.dev'
+const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim() || 'https://marcus-vance-api.onrender.com'
 
 // ── Token storage ──────────────────────────────────────────────────────────────
 

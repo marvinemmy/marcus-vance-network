@@ -11,7 +11,7 @@ let _syncRunning = false
 
 async function isOnline(): Promise<boolean> {
   try {
-    const ping = process.env.EXPO_PUBLIC_API_URL ?? 'https://lnsgroup.dev'
+    const ping = process.env.EXPO_PUBLIC_API_URL ?? 'https://marcus-vance-api.onrender.com'
     const res = await fetch(ping, { method: 'HEAD', signal: AbortSignal.timeout(4000) })
     return res.ok || res.status < 500
   } catch { return false }
