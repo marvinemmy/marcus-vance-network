@@ -163,9 +163,7 @@ jobs:
           cd android
           chmod +x gradlew
 
-          # ── PATCH node_modules graphicsConversions.h (insurance) ─────────────
-          # Même si CMake utilise les headers prefab (AAR patché via mavenLocal),
-          # on patche aussi node_modules pour couvrir tous les chemins d'include.
+          # ── PATCH node_modules graphicsConversions.h ──────────────────────────
           GC_NODE="../node_modules/react-native/ReactCommon/react/renderer/core/graphicsConversions.h"
           if [ -f "$GC_NODE" ] && grep -q 'std::format' "$GC_NODE"; then
             echo "Patching node_modules graphicsConversions.h..."
@@ -173,47 +171,67 @@ jobs:
               sed -i '/^#pragma once/a #include <folly\/Format.h>' "$GC_NODE"
             sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$GC_NODE"
             grep -n "format\|sformat" "$GC_NODE"
+          else
+            echo "graphicsConversions.h: pas de std::format (OK)"
           fi
 
-          # ── PASS 1 — créer les transforms Gradle ─────────────────────────────
-          # Gradle extrait react-android AAR (depuis mavenLocal si ok, sinon Maven
-          # Central). On capture TOUTE la sortie pour diagnostiquer les erreurs.
-          echo "=== Pass 1: création des transforms (échec éventuel std::format attendu) ==="
-          ./gradlew assembleRelease --no-daemon -x lint \
-            -Pandroid.injected.cmake.build.parallel.jobs=1 \
-            --max-workers 2 2>&1 | tee /tmp/pass1.log | tail -10 || true
-          echo "=== ERREURS DE COMPILATION (Pass 1) ==="
-          grep -E '^\/.+\.(h|cpp|cc):[0-9]+: error:' /tmp/pass1.log | head -60 || true
-          grep -E 'error: ' /tmp/pass1.log | grep -v '^[[:space:]]*#' | head -40 || true
+          # ── Maven local status ────────────────────────────────────────────────
+          echo "=== Maven local react-android ==="
+          ls -la ~/.m2/repository/com/facebook/react/react-android/0.85.3/ 2>/dev/null || echo "Pas dans maven-local"
 
-          # ── PATCH transforms Gradle ───────────────────────────────────────────
-          # Si mavenLocal n'a pas été utilisé, l'AAR original a été extrait.
-          # On patche graphicsConversions.h dans tous les dossiers transforms.
-          echo "=== Patch graphicsConversions.h dans ~/.gradle/caches/transforms ==="
+          # ── PASS 1 — créer les fichiers cmake + capturer les erreurs ─────────
+          echo "=== Pass 1: assembleRelease (NDK 27, capture complète) ==="
+          ./gradlew assembleRelease --no-daemon -x lint \
+            -Pandroid.injected.cmake.build.parallel.jobs=2 \
+            --max-workers 2 2>&1 | tee /tmp/pass1.log || true
+          PASS1_EXIT=$?
+
+          echo "=== Pass 1 : tâches FAILED ==="
+          grep -E "^> Task .* FAILED|^FAILURE:|Caused by:" /tmp/pass1.log | head -20 || true
+
+          echo "=== Pass 1 : erreurs cmake (CMakeError.log) ==="
+          find . -name "CMakeError.log" 2>/dev/null | head -5 | while read f; do
+            echo "--- $f ---"; cat "$f" | head -50
+          done
+
+          echo "=== Pass 1 : erreurs C++ ==="
+          grep -E 'error: |error:$' /tmp/pass1.log | grep -v '^[[:space:]]*#' | head -60 || true
+
+          echo "=== Pass 1 : prefab directory ==="
+          ls -la app/.cxx/ 2>/dev/null || echo ".cxx/ not created"
+          find app/.cxx -name "*.cmake" 2>/dev/null | head -10 || true
+
+          # ── PATCH graphicsConversions.h dans .cxx/prefab si présent ──────────
+          echo "=== Patch graphicsConversions.h dans .cxx/prefab ==="
           PATCHED=0
           while IFS= read -r -d '' f; do
-            # Ajouter include folly/Format.h si absent (pour que folly::sformat soit dispo)
             grep -q 'folly/Format.h' "$f" || \
               sed -i '/^#pragma once/a #include <folly\/Format.h>' "$f"
             if grep -q 'std::format' "$f"; then
               sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$f"
               PATCHED=$((PATCHED + 1))
-              echo "Patched: $f"
+              echo "Patched cxx: $f"
+            fi
+          done < <(find app/.cxx -name "graphicsConversions.h" -print0 2>/dev/null)
+          # Aussi dans gradle caches (chemin alternatif)
+          while IFS= read -r -d '' f; do
+            grep -q 'folly/Format.h' "$f" || \
+              sed -i '/^#pragma once/a #include <folly\/Format.h>' "$f"
+            if grep -q 'std::format' "$f"; then
+              sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$f"
+              PATCHED=$((PATCHED + 1))
+              echo "Patched caches: $f"
             fi
           done < <(find ~/.gradle/caches -name "graphicsConversions.h" -print0 2>/dev/null)
-          echo "Fichiers patchés: $PATCHED"
-          # Vérifier qu'il ne reste plus de std::format
-          REMAINING=$(find ~/.gradle/caches -name "graphicsConversions.h" 2>/dev/null | \
-            xargs -r grep -l 'std::format' 2>/dev/null | wc -l)
-          echo "Restants std::format: $REMAINING (doit être 0)"
+          echo "Total patchés: $PATCHED"
 
           # ── PASS 2 — build final ──────────────────────────────────────────────
-          echo "=== Pass 2: build final (NDK 27, transforms patchées) ==="
+          echo "=== Pass 2: build final ==="
           set -o pipefail
           ./gradlew assembleRelease --no-daemon -x lint \
-            -Pandroid.injected.cmake.build.parallel.jobs=4 2>&1 | tee /tmp/pass2.log | tail -150
-          echo "=== ERREURS Pass 2 (si échec) ==="
-          grep -E 'error: ' /tmp/pass2.log | grep -v '^[[:space:]]*#' | head -40 || true
+            -Pandroid.injected.cmake.build.parallel.jobs=4 2>&1 | tee /tmp/pass2.log | tail -200
+          echo "=== Pass 2 erreurs C++ ==="
+          grep -E 'error: |error:$' /tmp/pass2.log | grep -v '^[[:space:]]*#' | head -40 || true
 
           APK="app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK" ]; then
