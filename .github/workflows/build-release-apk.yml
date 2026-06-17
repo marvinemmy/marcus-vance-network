@@ -44,24 +44,27 @@ jobs:
           yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" || true
           echo "NDK installed"
 
-      - name: Cache Gradle
+      - name: Cache Gradle (wrapper only — pas de transforms)
         uses: actions/cache@v4
         with:
           path: |
-            ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-v5-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
-          restore-keys: gradle-v5-
+            ~/.gradle/caches/modules-2
+          key: gradle-v7-modules-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
+          restore-keys: gradle-v7-modules-
 
-      - name: Purge react-android transforms cache (force re-extract depuis AAR patché)
+      - name: Purge react-android du cache modules + transforms
         run: |
-          # Supprime les transforms react-android en cache pour forcer Gradle à re-transformer
-          # depuis notre local Maven patché (sinon Gradle utilise le cache non patché)
-          find ~/.gradle/caches -type d -name "react-android*" 2>/dev/null | while read d; do
-            echo "Suppression transform cache: $d"
-            rm -rf "$d"
-          done
-          # Patch direct en cas de résidu
+          # Supprimer l'AAR original de Maven Central pour forcer l'utilisation du local Maven patché
+          rm -rf ~/.gradle/caches/modules-2/files-2.1/com.facebook.react/react-android 2>/dev/null || true
+          # Supprimer TOUTES les transforms qui contiennent react-android (UUID dirs)
+          find ~/.gradle/caches -path "*/transforms/*/workspace/transformed/react-android*" -type d 2>/dev/null | \
+            while read d; do
+              uuid_dir=$(echo "$d" | sed 's|/workspace/.*||')
+              echo "Suppression transform UUID: $uuid_dir"
+              rm -rf "$uuid_dir"
+            done
+          # Patch de sécurité sur tout graphicsConversions.h résiduel
           find ~/.gradle/caches -name "graphicsConversions.h" 2>/dev/null | while read f; do
             if grep -q 'std::format' "$f"; then
               echo "Patch résidu: $f"
