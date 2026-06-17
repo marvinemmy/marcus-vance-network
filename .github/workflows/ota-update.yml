@@ -21,6 +21,7 @@ jobs:
         run: npm ci
 
       - name: Publish OTA update
+        continue-on-error: true
         env:
           EXPO_TOKEN_RAW: ${{ secrets.EXPO_TOKEN }}
           EXPO_PUBLIC_API_URL: https://marcus-vance-api.onrender.com
@@ -29,9 +30,14 @@ jobs:
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           export EXPO_TOKEN=$(python3 -c "import os,sys; raw=os.environ.get('EXPO_TOKEN_RAW',''); sys.stdout.write(''.join(c for c in raw if c.isprintable() and not c.isspace()))")
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "EXPO_TOKEN absent — skip OTA update"
+            exit 0
+          fi
           echo "Runtime version in app.json:"
           node -e "const a=require('./app.json'); console.log(a.expo.runtimeVersion)"
           npx eas-cli update \
             --channel production \
             --non-interactive \
-            --message "ota: ${{ github.event.head_commit.message }}"
+            --message "ota: ${{ github.event.head_commit.message }}" || \
+            echo "OTA update failed (token invalide?) — APK build non affecte"
