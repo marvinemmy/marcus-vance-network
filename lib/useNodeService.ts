@@ -23,7 +23,7 @@ import { detectDevice, getConnectivityState } from './p2p-heartbeat'
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://lnsgroup.dev').trim()
+const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://marcus-vance-api.onrender.com').trim()
 const WS_URL   = API_BASE
   .replace(/^https:\/\//, 'wss://')
   .replace(/^http:\/\//, 'ws://')
