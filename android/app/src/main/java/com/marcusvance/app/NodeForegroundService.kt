@@ -232,7 +232,95 @@ class NodeForegroundService : Service() {
             JSONObject().put("summary", summary)
         }
 
+        // Découpe un texte long en chunks avec overlap — alimente le RAG d'ELISE
+        "chunk_text" -> {
+            val text     = payload.optString("text", "")
+            val maxChars = payload.optInt("max_chars", 400)
+            val overlap  = payload.optInt("overlap_chars", 50)
+            val chunks   = chunkText(text, maxChars, overlap)
+            val arr      = org.json.JSONArray()
+            chunks.forEach { arr.put(it) }
+            JSONObject().put("ok", true).put("chunks", arr).put("count", chunks.size)
+        }
+
+        // Extrait les n-grams (bi/trigrams) pour l'index de recherche
+        "ngram_index" -> {
+            val text = payload.optString("text", "")
+            val n    = payload.optInt("n", 2)
+            val words = text.lowercase()
+                .replace(Regex("[^\\w\\s]"), " ")
+                .split(Regex("\\s+"))
+                .filter { it.length > 2 }
+            val ngrams = org.json.JSONArray()
+            for (i in 0..words.size - n) {
+                ngrams.put(words.subList(i, i + n).joinToString(" "))
+            }
+            JSONObject().put("ok", true).put("ngrams", ngrams).put("count", ngrams.length())
+        }
+
+        // Résumé extractif basé sur TF-IDF simplifié (sans LLM)
+        "extractive_summary" -> {
+            val text     = payload.optString("text", "")
+            val maxSents = payload.optInt("max_sentences", 3)
+            JSONObject().put("ok", true).put("summary", extractiveSummary(text, maxSents))
+        }
+
+        // Inférence LLM locale — retourne not_capable si pas de modèle installé
+        // (Préparé pour MediaPipe Gemma 2B — infrastructure prête, modèle à charger)
+        "local_infer" -> {
+            JSONObject()
+                .put("ok", false)
+                .put("not_capable", true)
+                .put("reason", "no_local_model")
+        }
+
         else -> JSONObject().put("error", "type_inconnu:$type")
+    }
+
+    // ── Chunking avec overlap ────────────────────────────────────────────────
+
+    private fun chunkText(text: String, maxChars: Int, overlapChars: Int): List<String> {
+        if (text.length <= maxChars) return listOf(text)
+        val chunks = mutableListOf<String>()
+        var start = 0
+        while (start < text.length) {
+            val end = minOf(start + maxChars, text.length)
+            // Cherche une coupure propre (espace) proche de la fin
+            var cut = end
+            if (end < text.length) {
+                val spaceIdx = text.lastIndexOf(' ', end)
+                if (spaceIdx > start + maxChars / 2) cut = spaceIdx
+            }
+            chunks.add(text.substring(start, cut).trim())
+            start = maxOf(start + 1, cut - overlapChars)
+        }
+        return chunks.filter { it.isNotEmpty() }
+    }
+
+    // ── Résumé extractif TF-IDF simplifié ───────────────────────────────────
+
+    private fun extractiveSummary(text: String, maxSentences: Int): String {
+        val sentences = text.split(Regex("[.!?]+")).map { it.trim() }.filter { it.length > 20 }
+        if (sentences.size <= maxSentences) return text
+
+        // Fréquence des mots (TF)
+        val wordFreq = mutableMapOf<String, Int>()
+        text.lowercase().split(Regex("\\W+")).filter { it.length > 3 }.forEach {
+            wordFreq[it] = (wordFreq[it] ?: 0) + 1
+        }
+
+        // Score chaque phrase par la somme de fréquences de ses mots
+        val scored = sentences.map { sent ->
+            val score = sent.lowercase().split(Regex("\\W+"))
+                .filter { it.length > 3 }
+                .sumOf { wordFreq[it] ?: 0 }
+            Pair(score, sent)
+        }
+
+        return scored.sortedByDescending { it.first }
+            .take(maxSentences)
+            .sortedBy { sentences.indexOf(it.second) }
+            .joinToString(". ") { it.second } + "."
     }
 
     // ── Status + notification ────────────────────────────────────────────────
