@@ -197,7 +197,7 @@ jobs:
           RENDER_API_URL: ${{ secrets.RENDER_API_URL }}
         run: |
           VERSION="${{ github.event.inputs.version_name }}"
-          SERVER="${RENDER_API_URL:-https://marcusvance-api.onrender.com}"
+          SERVER="${RENDER_API_URL:-https://marcus-vance-api.onrender.com}"
           if [ -z "$ELISE_ADMIN_TOKEN" ]; then
             echo "ELISE_ADMIN_TOKEN absent — skip upload"
             exit 0
