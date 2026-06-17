@@ -49,7 +49,10 @@ export async function api(path: string, options: RequestInit = {}): Promise<any>
   if (token) headers['Authorization'] = `Bearer ${token}`
   let res: Response
   try {
-    res = await fetch(`${API_BASE}${path}`, { ...options, headers })
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 20000)
+    res = await fetch(`${API_BASE}${path}`, { ...options, headers, signal: controller.signal })
+    clearTimeout(timeout)
   } catch {
     throw { status: 0, message: _friendlyError(0) }
   }
@@ -64,7 +67,10 @@ async function apiForm(path: string, formData: FormData): Promise<any> {
   if (token) headers['Authorization'] = `Bearer ${token}`
   let res: Response
   try {
-    res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: formData })
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 20000)
+    res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: formData, signal: controller.signal })
+    clearTimeout(timeout)
   } catch {
     throw { status: 0, message: _friendlyError(0) }
   }
