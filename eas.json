@@ -14,7 +14,7 @@
       "channel": "production",
       "android": { "buildType": "apk", "credentialsSource": "local" },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://lnsgroup.dev",
+        "EXPO_PUBLIC_API_URL": "https://marcus-vance-api.onrender.com",
         "EXPO_PUBLIC_APP_URL": "https://marcusvance.com",
         "EXPO_PUBLIC_SUPABASE_URL": "https://vymqilweddwdsqqoyqaq.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5bXFpbHdlZGR3ZHNxcW95cWFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwODg0OTAsImV4cCI6MjA5MzY2NDQ5MH0.3ksk68jBcs-ysvehVrxV0NwX__770xPKCQyjSrrLMZI"
@@ -28,7 +28,7 @@
         "credentialsSource": "local"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://marcusvance-api.onrender.com",
+        "EXPO_PUBLIC_API_URL": "https://marcus-vance-api.onrender.com",
         "EXPO_PUBLIC_APP_URL": "https://marcusvance.com"
       }
     },
