@@ -71,7 +71,7 @@ export default function LoginScreen() {
         <View style={s.brandWrap}>
           <Text style={s.brandTag}>M A R C U S  V A N C E</Text>
           <Text style={s.brandTitle}>{t.loginTitle}</Text>
-          <Text style={s.brandSub}>Votre académie entrepreneuriale</Text>
+          <Text style={s.brandSub}>{t.loginSub}</Text>
         </View>
 
         {/* Form */}

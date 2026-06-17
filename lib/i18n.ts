@@ -65,6 +65,7 @@ export type T = {
   pwdUpdated: string
   updateBtn: string
   loginTitle: string
+  loginSub: string
   loginBtn: string
   registerTitle: string
   registerBtn: string
@@ -465,6 +466,7 @@ const fr: T = {
   pwdUpdated: 'Mot de passe mis à jour avec succès.',
   updateBtn: 'Mettre à jour',
   loginTitle: 'Connexion',
+  loginSub: 'Votre académie entrepreneuriale',
   loginBtn: 'Se connecter →',
   registerTitle: 'Créer un compte',
   registerBtn: 'Créer mon compte →',
@@ -839,6 +841,7 @@ const en: T = {
   pwdUpdated: 'Password updated successfully.',
   updateBtn: 'Update',
   loginTitle: 'Sign In',
+  loginSub: 'Your entrepreneurial academy',
   loginBtn: 'Sign in →',
   registerTitle: 'Create Account',
   registerBtn: 'Create my account →',
@@ -1213,6 +1216,7 @@ const es: T = {
   pwdUpdated: 'Contraseña actualizada con éxito.',
   updateBtn: 'Actualizar',
   loginTitle: 'Iniciar sesión',
+  loginSub: 'Tu academia empresarial',
   loginBtn: 'Iniciar sesión →',
   registerTitle: 'Crear cuenta',
   registerBtn: 'Crear mi cuenta →',
@@ -1576,6 +1580,7 @@ const it: T = {
   pwdUpdated: 'Password aggiornata con successo.',
   updateBtn: 'Aggiorna',
   loginTitle: 'Accedi',
+  loginSub: 'La tua accademia imprenditoriale',
   loginBtn: 'Accedi →',
   registerTitle: 'Crea account',
   registerBtn: 'Crea il mio account →',
@@ -1939,6 +1944,7 @@ const pt: T = {
   pwdUpdated: 'Senha atualizada com sucesso.',
   updateBtn: 'Atualizar',
   loginTitle: 'Entrar',
+  loginSub: 'Sua academia empreendedora',
   loginBtn: 'Entrar →',
   registerTitle: 'Criar conta',
   registerBtn: 'Criar minha conta →',
@@ -2302,6 +2308,7 @@ const ru: T = {
   pwdUpdated: 'Пароль успешно обновлён.',
   updateBtn: 'Обновить',
   loginTitle: 'Вход',
+  loginSub: 'Ваша предпринимательская академия',
   loginBtn: 'Войти →',
   registerTitle: 'Создать аккаунт',
   registerBtn: 'Создать аккаунт →',
@@ -2665,6 +2672,7 @@ const de: T = {
   pwdUpdated: 'Passwort erfolgreich aktualisiert.',
   updateBtn: 'Aktualisieren',
   loginTitle: 'Anmelden',
+  loginSub: 'Ihre unternehmerische Akademie',
   loginBtn: 'Anmelden →',
   registerTitle: 'Konto erstellen',
   registerBtn: 'Mein Konto erstellen →',
