@@ -353,7 +353,7 @@ export function useNodeService(enabled: boolean) {
     }
 
     ws.onerror = () => {
-      if (mountedRef.current) setState(s => ({ ...s, status: 'error', error: 'Connexion GCP perdue' }))
+      if (mountedRef.current) setState(s => ({ ...s, status: 'error', error: 'Connexion réseau perdue' }))
     }
 
     ws.onclose = () => {
