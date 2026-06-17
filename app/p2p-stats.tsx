@@ -168,7 +168,7 @@ export default function P2PStatsScreen() {
     colors.dim
 
   const nodeStatusLabel =
-    node.status === 'connected'   ? 'Connecté au GCP' :
+    node.status === 'connected'   ? 'Connecté au réseau P2P' :
     node.status === 'connecting'  ? 'Connexion en cours…' :
     node.status === 'error'       ? (node.error ?? 'Erreur') :
     'Inactif'

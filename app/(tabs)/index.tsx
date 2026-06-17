@@ -303,9 +303,13 @@ export default function HomeScreen() {
           ) : null}
 
           {/* ── P2P Contribution ── */}
-          {contrib.licenseKey !== null && (
-            <Section label={t.homeP2PNetwork}>
-              <View style={s.contribCard}>
+          <Section label={t.homeP2PNetwork}>
+            {contrib.licenseKey !== null ? (
+              <TouchableOpacity
+                style={s.contribCard}
+                onPress={() => router.push('/p2p-stats' as any)}
+                activeOpacity={0.82}
+              >
                 <View style={s.contribHeader}>
                   <Text style={s.contribTier}>{contrib.tierLabel.toUpperCase()}</Text>
                   <Text style={s.contribPct}>{score}%</Text>
@@ -317,9 +321,24 @@ export default function HomeScreen() {
                   <Text style={s.contribNext}>→ {t.homeP2PNetwork} {contrib.nextTierAt}%</Text>
                 )}
                 <Text style={s.contribHint}>{contrib.unlockHint}</Text>
-              </View>
-            </Section>
-          )}
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={s.p2pActivateCard}
+                onPress={() => router.push('/(tabs)/profile' as any)}
+                activeOpacity={0.82}
+              >
+                <View style={s.p2pActivateIconWrap}>
+                  <Text style={s.p2pActivateIcon}>⬡</Text>
+                </View>
+                <View style={s.p2pActivateBody}>
+                  <Text style={s.p2pActivateTitle}>Rejoindre le réseau P2P</Text>
+                  <Text style={s.p2pActivateSub}>Gagnez des crédits 🪙 en contribuant depuis votre téléphone — débloque podcasts et contenus premium gratuitement.</Text>
+                </View>
+                <Text style={s.arrow}>→</Text>
+              </TouchableOpacity>
+            )}
+          </Section>
 
           {/* ── Featured Courses ── */}
           {featuredCourses.length > 0 && (
@@ -415,6 +434,8 @@ export default function HomeScreen() {
                 { label: t.navPodcasts, sub: t.coursesLibrary, icon: '◉', route: '/(tabs)/podcasts', color: palette.purple },
                 { label: t.navAI, sub: 'AI Advisor', icon: '◈', route: '/(tabs)/ai', color: '#A78BFA' },
                 { label: t.leagueTitle, sub: t.leagueRank, icon: '⬡', route: '/league', color: palette.brand },
+                { label: t.shopTitle ?? 'Boutique', sub: '💎 Gems · ⚡ Accès illimité', icon: '◆', route: '/shop', color: '#F59E0B' },
+                { label: 'Réseau P2P', sub: '🪙 Crédits gratuits', icon: '⬡', route: '/p2p-stats', color: palette.brandLight },
               ] as const).map(item => (
                 <TouchableOpacity
                   key={item.label}
@@ -595,6 +616,21 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: palette.brand + '25',
     borderRadius: radius.lg, padding: sp[4] + 2, gap: sp[2] + 2,
   },
+  p2pActivateCard: {
+    backgroundColor: 'rgba(196,150,58,0.05)',
+    borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)',
+    borderRadius: radius.lg, padding: sp[4] + 2,
+    flexDirection: 'row', alignItems: 'center', gap: sp[3] + 2,
+  },
+  p2pActivateIconWrap: {
+    width: 44, height: 44, borderRadius: radius.md,
+    backgroundColor: 'rgba(196,150,58,0.1)',
+    alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+  },
+  p2pActivateIcon: { fontSize: 22, color: palette.brandLight },
+  p2pActivateBody: { flex: 1, gap: 4 },
+  p2pActivateTitle: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.2 },
+  p2pActivateSub:   { fontSize: fontSize.xs, color: palette.muted, lineHeight: 17, fontFamily: fontFamily.sans },
   contribHeader:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   contribTier:    { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2.5, color: palette.muted },
   contribPct:     { fontFamily: fontFamily.mono, fontSize: fontSize.h4, color: palette.brandLight, fontWeight: '900' },
