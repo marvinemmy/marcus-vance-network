@@ -235,7 +235,26 @@ jobs:
             marcus-vance-latest.apk
           retention-days: 30
 
-      - name: Upload APK to Render.com server
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${{ github.event.inputs.version_name }}"
+          TAG="v${VERSION}"
+          # Supprimer l'ancienne release si elle existe
+          gh release delete "$TAG" --yes 2>/dev/null || true
+          git tag -d "$TAG" 2>/dev/null || true
+          git push origin ":refs/tags/$TAG" 2>/dev/null || true
+          # Créer la nouvelle release
+          gh release create "$TAG" \
+            marcus-vance-latest.apk \
+            "marcus-v${VERSION}.apk" \
+            --title "Marcus Vance Network v${VERSION}" \
+            --notes "Release APK v${VERSION} — Android direct install (no Play Store required)." \
+            --latest
+          echo "Release $TAG créée: https://github.com/marvinemmy/marcus-vance-network/releases/tag/$TAG"
+
+      - name: Upload APK to Render.com server (optionnel)
         if: ${{ github.event.inputs.upload_to_server == 'true' }}
         env:
           ELISE_ADMIN_TOKEN: ${{ secrets.ELISE_ADMIN_TOKEN }}
@@ -248,17 +267,16 @@ jobs:
             exit 0
           fi
           echo "Uploading marcus-v${VERSION}.apk to $SERVER..."
-          RESPONSE=$(curl -s -w "\n%{http_code}" -X POST \
+          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time 30 -X POST \
             "$SERVER/admin/apk/upload" \
             -H "X-Elise-Admin: $ELISE_ADMIN_TOKEN" \
             -F "file=@marcus-vance-latest.apk" \
-            -F "version=${VERSION}")
+            -F "version=${VERSION}") || true
           HTTP_CODE=$(echo "$RESPONSE" | tail -1)
           BODY=$(echo "$RESPONSE" | head -1)
           echo "Response: $BODY (HTTP $HTTP_CODE)"
           if [ "$HTTP_CODE" -eq 200 ] || [ "$HTTP_CODE" -eq 201 ]; then
             echo "APK uploaded: $SERVER/download/marcus-vance-latest.apk"
           else
-            echo "Upload failed HTTP $HTTP_CODE"
-            exit 1
+            echo "Upload Render echoue (HTTP $HTTP_CODE) — APK disponible via GitHub Releases"
           fi
