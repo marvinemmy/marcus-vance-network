@@ -102,7 +102,7 @@ export default function ShopScreen() {
             <Text style={s.unlimitedSub}>{t.unlimitedLifetimeDesc}</Text>
             <View style={s.featureList}>
               {[
-                '837 ' + t.coursesUnlockedNow,
+                '877 ' + t.coursesUnlockedNow,
                 t.navPodcasts + ' premium inclus',
                 t.lifetimeAccess,
                 t.newContentIncluded,
@@ -174,6 +174,23 @@ export default function ShopScreen() {
               </TouchableOpacity>
             )
           })}
+        </View>
+
+        {/* ── Earn Free Credits ── */}
+        <View style={s.earnSection}>
+          <Text style={s.earnTitle}>🪙 Gagnez des crédits gratuitement</Text>
+          <Text style={s.earnDesc}>
+            Activez le mode <Text style={{ color: '#E0B86A', fontWeight: '700' }}>réseau P2P</Text> dans votre profil.
+            Votre téléphone contribue au réseau de calcul (uniquement en WiFi) et vous gagnez des crédits à dépenser
+            pour débloquer podcasts et contenus premium — sans rien payer.
+          </Text>
+          <TouchableOpacity
+            style={s.earnBtn}
+            onPress={() => router.push('/p2p-stats' as any)}
+            activeOpacity={0.85}
+          >
+            <Text style={s.earnBtnText}>Voir mes contributions P2P →</Text>
+          </TouchableOpacity>
         </View>
 
         <Text style={s.legal}>Paiement sécurisé via Stripe · Google Pay · Apple Pay</Text>
@@ -272,4 +289,18 @@ const s = StyleSheet.create({
   legal2: { fontSize: 10, color: colors.dim, textAlign: 'center', marginTop: 2, opacity: 0.6 },
   cgvLink: { alignItems: 'center', marginTop: 12, paddingVertical: 4 },
   cgvText: { fontSize: 11, color: colors.gold2, textDecorationLine: 'underline' },
+
+  earnSection: {
+    backgroundColor: 'rgba(196,150,58,0.06)',
+    borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)',
+    borderRadius: 16, padding: 20, marginBottom: 28, gap: 12,
+  },
+  earnTitle: { fontSize: 16, fontWeight: '800', color: colors.fg, letterSpacing: -0.3 },
+  earnDesc:  { fontSize: 13, color: colors.muted, lineHeight: 20 },
+  earnBtn: {
+    backgroundColor: 'rgba(196,150,58,0.1)',
+    borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)',
+    borderRadius: 100, paddingVertical: 12, alignItems: 'center',
+  },
+  earnBtnText: { fontSize: 13, fontWeight: '700', color: colors.gold2 },
 })
