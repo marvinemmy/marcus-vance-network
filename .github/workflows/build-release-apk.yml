@@ -89,6 +89,8 @@ jobs:
         env:
           GRADLE_OPTS: "-Xmx4096m -XX:MaxMetaspaceSize=512m"
           EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL || 'https://marcus-vance-api.onrender.com' }}
+          EXPO_PUBLIC_APP_URL: ${{ secrets.EXPO_PUBLIC_APP_URL || 'https://marcusvance.com' }}
+          EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_live_51PoGTXRobXDNv4TLXjbuQ33od3ddUaHm7UhCeUw7HKTrQ0MBtFsZEiwcdCI5MORDblLv8wvmUqjl3v5f9g4sPqAn00BTrHqhgP' }}
         run: |
           cd android
           chmod +x gradlew
