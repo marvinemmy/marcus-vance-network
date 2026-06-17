@@ -31,7 +31,7 @@ class NodeForegroundService : Service() {
         const val NOTIF_ID      = 1002
         const val PREFS_NAME    = "mvn_node_prefs"
         const val KEY_UUID      = "node_uuid"
-        const val WS_URL        = "wss://lnsgroup.dev/node/connect"
+        const val WS_URL        = "wss://marcus-vance-api.onrender.com/node/connect"
         const val TAG           = "MvnNode"
         const val HEARTBEAT_MS  = 30_000L
         const val RECONNECT_MS  = 15_000L
