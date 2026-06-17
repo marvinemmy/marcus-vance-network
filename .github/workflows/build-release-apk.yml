@@ -50,8 +50,25 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-v4-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
-          restore-keys: gradle-v4-
+          key: gradle-v5-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
+          restore-keys: gradle-v5-
+
+      - name: Purge react-android transforms cache (force re-extract depuis AAR patché)
+        run: |
+          # Supprime les transforms react-android en cache pour forcer Gradle à re-transformer
+          # depuis notre local Maven patché (sinon Gradle utilise le cache non patché)
+          find ~/.gradle/caches -type d -name "react-android*" 2>/dev/null | while read d; do
+            echo "Suppression transform cache: $d"
+            rm -rf "$d"
+          done
+          # Patch direct en cas de résidu
+          find ~/.gradle/caches -name "graphicsConversions.h" 2>/dev/null | while read f; do
+            if grep -q 'std::format' "$f"; then
+              echo "Patch résidu: $f"
+              sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$f"
+            fi
+          done
+          echo "Cache react-android nettoyé"
 
       - name: Configure Gradle init script
         run: |
