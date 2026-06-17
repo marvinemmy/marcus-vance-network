@@ -1,12 +1,12 @@
-name: Build Release APK v1.6.1
+name: Build Release APK v1.7.0
 
 on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: 'Version name (ex: 1.6.1)'
+        description: 'Version name (ex: 1.7.0)'
         required: false
-        default: '1.6.1'
+        default: '1.7.0'
       upload_to_server:
         description: 'Upload APK to Render.com server'
         required: false
@@ -15,7 +15,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -50,8 +50,8 @@ jobs:
           path: |
             ~/.gradle/wrapper
             ~/.gradle/caches/modules-2
-          key: gradle-v7-modules-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
-          restore-keys: gradle-v7-modules-
+          key: gradle-v8-modules-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
+          restore-keys: gradle-v8-modules-
 
       - name: Purge react-android du cache modules + transforms
         run: |
@@ -166,9 +166,50 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
+
+          # ── PASS 1 ──────────────────────────────────────────────────────────
+          # Déclenche l'extraction prefab de react-android (crée les transforms
+          # Gradle dans ~/.gradle/caches/9.3.1/transforms/). La compilation va
+          # échouer sur std::format à NDK 26 — c'est attendu, on l'ignore.
+          echo "=== Pass 1: création des transforms Gradle (échec std::format attendu) ==="
+          ./gradlew assembleRelease --no-daemon -x lint \
+            -Pandroid.injected.cmake.build.parallel.jobs=1 \
+            --max-workers 2 2>&1 | tail -40 || true
+
+          # ── PATCH ────────────────────────────────────────────────────────────
+          # Patch graphicsConversions.h DANS les transforms Gradle déjà créées.
+          # Gradle ne re-vérifie pas les outputs — il détecte les transforms via
+          # le hash de l'AAR en input (inchangé), donc nos fichiers patchés
+          # seront utilisés directement en Pass 2.
+          echo "=== Patch graphicsConversions.h dans ~/.gradle/caches/transforms ==="
+          PATCHED=0
+          while IFS= read -r -d '' f; do
+            if grep -q 'std::format' "$f"; then
+              sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$f"
+              PATCHED=$((PATCHED + 1))
+              echo "Patched: $f"
+            fi
+          done < <(find ~/.gradle/caches -name "graphicsConversions.h" -print0 2>/dev/null)
+          echo "Total patchés: $PATCHED"
+
+          REMAINING=$(find ~/.gradle/caches -name "graphicsConversions.h" 2>/dev/null | \
+            xargs -r grep -l 'std::format' 2>/dev/null | wc -l)
+          if [ "$REMAINING" -gt 0 ]; then
+            echo "ERREUR: $REMAINING header(s) encore avec std::format!"
+            find ~/.gradle/caches -name "graphicsConversions.h" 2>/dev/null | \
+              xargs grep -n 'std::format'
+            exit 1
+          fi
+          echo "OK — tous les headers graphicsConversions.h sont patchés."
+
+          # ── PASS 2 ────────────────────────────────────────────────────────────
+          # Build final: Gradle réutilise les transforms patchées (pas de
+          # re-extraction), reprend la compilation là où Pass 1 a échoué.
+          echo "=== Pass 2: build final avec transforms patchées ==="
           set -o pipefail
           ./gradlew assembleRelease --no-daemon -x lint \
             -Pandroid.injected.cmake.build.parallel.jobs=4 2>&1 | tail -150
+
           APK="app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK" ]; then
             echo "APK non trouvé — cherche ailleurs:"
