@@ -25,6 +25,9 @@ class NodeForegroundService : Service() {
     private var heartbeatRunnable: Runnable? = null
     private var reconnectRunnable: Runnable? = null
 
+    // LLM local — initialisé lazily au premier heartbeat WiFi+charge
+    private var llmManager: LlmNodeManager? = null
+
     companion object {
         const val ACTION_STOP   = "com.marcusvance.app.NODE_STOP"
         const val CHANNEL_ID    = "mvn_node_channel"
@@ -47,6 +50,7 @@ class NodeForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        llmManager = LlmNodeManager(applicationContext)
         createChannel()
         startForeground(NOTIF_ID, buildNotif("Nœud P2P — connexion en cours…"))
     }
@@ -66,6 +70,7 @@ class NodeForegroundService : Service() {
 
     override fun onDestroy() {
         disconnect()
+        llmManager?.release()
         super.onDestroy()
     }
 
@@ -109,7 +114,23 @@ class NodeForegroundService : Service() {
         heartbeatRunnable?.let { handler.removeCallbacks(it) }
         heartbeatRunnable = object : Runnable {
             override fun run() {
-                if (ws.send("""{"type":"heartbeat"}""")) {
+                val llm        = llmManager
+                val hasLlm     = llm?.state == LlmNodeManager.ModelState.LOADED
+                val dlProgress = llm?.downloadProgress ?: 0
+                val heartbeat  = JSONObject().apply {
+                    put("type",              "heartbeat")
+                    put("wifi_connected",    llm?.isOnWifi() ?: true)
+                    put("is_charging",       llm?.isCharging() ?: false)
+                    put("free_ram_mb",       getFreeRamMb())
+                    put("llm_ready",         hasLlm)
+                    put("llm_dl_progress",   dlProgress)
+                }
+                if (ws.send(heartbeat.toString())) {
+                    // Déclencher téléchargement LLM si WiFi+charge et pas encore fait
+                    if (llm != null && llm.isOnWifi() && llm.isCharging() &&
+                        llm.state == LlmNodeManager.ModelState.NOT_DOWNLOADED) {
+                        Thread({ llm.ensureReady(true, true) }, "llm-init").apply { isDaemon = true }.start()
+                    }
                     handler.postDelayed(this, HEARTBEAT_MS)
                 }
             }
@@ -128,8 +149,10 @@ class NodeForegroundService : Service() {
 
     private inner class NodeWebSocketListener : WebSocketListener() {
         override fun onOpen(ws: WebSocket, response: Response) {
-            val ram  = getRamGb()
-            val info = "${Build.MANUFACTURER} ${Build.MODEL}"
+            val ram    = getRamGb()
+            val info   = "${Build.MANUFACTURER} ${Build.MODEL}"
+            val llm    = llmManager
+            val hasLlm = llm?.state == LlmNodeManager.ModelState.LOADED
             ws.send(JSONObject().apply {
                 put("type", "handshake")
                 put("node_uuid", nodeUuid)
@@ -137,17 +160,42 @@ class NodeForegroundService : Service() {
                     put("cpu_model", info)
                     put("ram_gb", ram)
                     put("country", "FR")
+                    put("capabilities", org.json.JSONArray().apply {
+                        put("chunk_text"); put("ngram_index"); put("extractive_summary")
+                        if (hasLlm) put("local_infer")
+                    })
                 })
             }.toString())
             setStatus("connected")
-            updateNotif("Nœud P2P — connecté · contribue au réseau")
+            val llmLabel = if (hasLlm) " · IA locale active" else ""
+            updateNotif("Nœud P2P — connecté · contribue au réseau$llmLabel")
             startHeartbeat(ws)
+
+            // Démarrer le téléchargement du modèle si WiFi + charge
+            llm?.let { mgr ->
+                val wifi     = mgr.isOnWifi()
+                val charging = mgr.isCharging()
+                if (wifi && charging) {
+                    Thread({ mgr.ensureReady(wifi, charging) }, "llm-init").apply { isDaemon = true }.start()
+                }
+            }
         }
 
         override fun onMessage(ws: WebSocket, text: String) {
             try {
                 val msg = JSONObject(text)
-                if (msg.getString("type") == "task") handleTask(ws, msg)
+                when (msg.optString("type")) {
+                    "task"       -> handleTask(ws, msg)
+                    "heartbeat_ack" -> {
+                        // Vérifier si le modèle vient de se charger → mettre à jour la notif
+                        val llm = llmManager
+                        if (llm?.state == LlmNodeManager.ModelState.LOADED) {
+                            updateNotif("Nœud P2P — connecté · IA locale active")
+                        } else if (llm?.state == LlmNodeManager.ModelState.DOWNLOADING) {
+                            updateNotif("Nœud P2P — téléchargement modèle IA : ${llm.downloadProgress}%")
+                        }
+                    }
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "onMessage: ${e.message}")
             }
@@ -265,13 +313,30 @@ class NodeForegroundService : Service() {
             JSONObject().put("ok", true).put("summary", extractiveSummary(text, maxSents))
         }
 
-        // Inférence LLM locale — retourne not_capable si pas de modèle installé
-        // (Préparé pour MediaPipe Gemma 2B — infrastructure prête, modèle à charger)
+        // Inférence LLM locale via Gemma 2B MediaPipe
         "local_infer" -> {
-            JSONObject()
-                .put("ok", false)
-                .put("not_capable", true)
-                .put("reason", "no_local_model")
+            val prompt = payload.optString("prompt", "")
+            val llm    = llmManager
+            when {
+                prompt.isBlank() ->
+                    JSONObject().put("ok", false).put("error", "prompt_vide")
+
+                llm == null || llm.state != LlmNodeManager.ModelState.LOADED ->
+                    JSONObject()
+                        .put("ok",           false)
+                        .put("not_capable",  true)
+                        .put("llm_state",    llm?.state?.name?.lowercase() ?: "not_init")
+                        .put("dl_progress",  llm?.downloadProgress ?: 0)
+
+                else -> {
+                    val result = llm.infer(prompt)
+                    if (result != null) {
+                        JSONObject().put("ok", true).put("result", result)
+                    } else {
+                        JSONObject().put("ok", false).put("error", "inference_failed")
+                    }
+                }
+            }
         }
 
         else -> JSONObject().put("error", "type_inconnu:$type")
@@ -335,6 +400,12 @@ class NodeForegroundService : Service() {
         (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mi)
         Math.round(mi.totalMem.toDouble() / 1_073_741_824 * 10) / 10.0
     } catch (_: Exception) { 4.0 }
+
+    private fun getFreeRamMb(): Long = try {
+        val mi = ActivityManager.MemoryInfo()
+        (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(mi)
+        mi.availMem / 1_048_576L
+    } catch (_: Exception) { 0L }
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
