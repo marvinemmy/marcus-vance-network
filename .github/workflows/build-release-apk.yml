@@ -50,14 +50,18 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-v3-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
-          restore-keys: gradle-v3-
+          key: gradle-v4-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
+          restore-keys: gradle-v4-
 
       - name: Configure Gradle init script
         run: |
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/jitpack-filter.gradle << 'EOF'
           gradle.beforeProject { project ->
+            // mavenLocal() first — permet d'utiliser react-android patché
+            project.repositories {
+              mavenLocal()
+            }
             project.repositories.all { repo ->
               if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("jitpack")) {
                 repo.content {
@@ -73,21 +77,66 @@ jobs:
           }
           EOF
 
+      - name: Patch react-android AAR (fix std::format absent de NDK 26/27)
+        run: |
+          set -e
+          REACT_VER="0.85.3"
+          AAR_FILENAME="react-android-${REACT_VER}-release.aar"
+          AAR_URL="https://repo1.maven.org/maven2/com/facebook/react/react-android/${REACT_VER}/${AAR_FILENAME}"
+          POM_URL="https://repo1.maven.org/maven2/com/facebook/react/react-android/${REACT_VER}/react-android-${REACT_VER}.pom"
+
+          # Download original AAR
+          echo "Downloading react-android ${REACT_VER}..."
+          curl -sL "$AAR_URL" -o /tmp/react-android-orig.aar
+          curl -sL "$POM_URL" -o /tmp/react-android.pom
+          echo "Downloaded: $(du -sh /tmp/react-android-orig.aar | cut -f1)"
+
+          # Extract
+          WORK="/tmp/react-android-work"
+          mkdir -p "$WORK"
+          cd "$WORK"
+          unzip -q /tmp/react-android-orig.aar
+
+          # Patch graphicsConversions.h : std::format → folly::sformat
+          HEADER="prefab/modules/reactnative/include/react/renderer/core/graphicsConversions.h"
+          if [ -f "$HEADER" ] && grep -q 'std::format' "$HEADER"; then
+            echo "Patching $HEADER..."
+            sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$HEADER"
+            echo "After patch:"
+            grep -n "format\|sformat" "$HEADER"
+          else
+            echo "Header absent ou déjà sans std::format:"
+            find . -name "graphicsConversions.h" 2>/dev/null || true
+          fi
+
+          # Repack
+          zip -qr /tmp/react-android-patched.aar .
+          echo "Patched: $(du -sh /tmp/react-android-patched.aar | cut -f1)"
+
+          # Installer dans local Maven (~/.m2)
+          M2="$HOME/.m2/repository/com/facebook/react/react-android/${REACT_VER}"
+          mkdir -p "$M2"
+          cp /tmp/react-android-patched.aar "$M2/react-android-${REACT_VER}-release.aar"
+          cp /tmp/react-android.pom         "$M2/react-android-${REACT_VER}.pom"
+          sha1sum "$M2/react-android-${REACT_VER}-release.aar" | cut -d' ' -f1 > "$M2/react-android-${REACT_VER}-release.aar.sha1"
+          sha1sum "$M2/react-android-${REACT_VER}.pom"          | cut -d' ' -f1 > "$M2/react-android-${REACT_VER}.pom.sha1"
+          echo "Installed to local Maven: $M2"
+          ls -la "$M2"
+
       - name: Decode release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            # Strip all whitespace/newlines before decoding (GitHub may inject them)
             printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 --decode --ignore-garbage > android/app/release.keystore
             KSSIZE=$(stat -c%s android/app/release.keystore 2>/dev/null || echo 0)
             echo "Keystore decoded — ${KSSIZE} bytes"
             if [ "$KSSIZE" -lt 100 ]; then
-              echo "⚠️  Keystore suspiciously small (${KSSIZE} bytes) — may be corrupt"
+              echo "Keystore trop petit (${KSSIZE} bytes)"
               exit 1
             fi
           else
-            echo "⚠️  No ANDROID_KEYSTORE_BASE64 secret — APK will be unsigned"
+            echo "No ANDROID_KEYSTORE_BASE64 — APK unsigned"
           fi
 
       - name: Build Release APK
@@ -96,18 +145,16 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          # pipefail: ensures Gradle exit code is preserved through the pipe
           set -o pipefail
           ./gradlew assembleRelease --no-daemon -x lint \
-            -Pandroid.injected.cmake.build.parallel.jobs=4 2>&1 | tail -100
-          # Verify APK was produced
+            -Pandroid.injected.cmake.build.parallel.jobs=4 2>&1 | tail -150
           APK="app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK" ]; then
-            echo "❌ APK not found at $APK"
-            find app/build/outputs -name "*.apk" 2>/dev/null || echo "No APK found anywhere"
+            echo "APK non trouvé — cherche ailleurs:"
+            find app/build/outputs -name "*.apk" 2>/dev/null || echo "Aucun APK"
             exit 1
           fi
-          echo "✅ APK built: $(du -sh $APK | cut -f1)"
+          echo "APK built: $(du -sh $APK | cut -f1)"
 
       - name: Rename APK
         run: |
@@ -134,27 +181,22 @@ jobs:
         run: |
           VERSION="${{ github.event.inputs.version_name }}"
           SERVER="${RENDER_API_URL:-https://marcusvance-api.onrender.com}"
-
           if [ -z "$ELISE_ADMIN_TOKEN" ]; then
-            echo "⚠️  ELISE_ADMIN_TOKEN not set — skipping server upload"
+            echo "ELISE_ADMIN_TOKEN absent — skip upload"
             exit 0
           fi
-
-          echo "📤 Uploading marcus-v${VERSION}.apk to $SERVER..."
+          echo "Uploading marcus-v${VERSION}.apk to $SERVER..."
           RESPONSE=$(curl -s -w "\n%{http_code}" -X POST \
             "$SERVER/admin/apk/upload" \
             -H "X-Elise-Admin: $ELISE_ADMIN_TOKEN" \
             -F "file=@marcus-vance-latest.apk" \
             -F "version=${VERSION}")
-
           HTTP_CODE=$(echo "$RESPONSE" | tail -1)
           BODY=$(echo "$RESPONSE" | head -1)
-
           echo "Response: $BODY (HTTP $HTTP_CODE)"
-
           if [ "$HTTP_CODE" -eq 200 ] || [ "$HTTP_CODE" -eq 201 ]; then
-            echo "✅ APK uploaded successfully to $SERVER/download/marcus-vance-latest.apk"
+            echo "APK uploaded: $SERVER/download/marcus-vance-latest.apk"
           else
-            echo "❌ Upload failed with HTTP $HTTP_CODE"
+            echo "Upload failed HTTP $HTTP_CODE"
             exit 1
           fi
