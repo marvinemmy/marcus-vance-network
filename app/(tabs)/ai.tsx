@@ -15,30 +15,21 @@ const colors = {
   success: palette.positive, error: palette.negative,
 }
 
-const GROQ_API = 'https://api.groq.com/openai/v1'
-const GROQ_KEY = process.env.EXPO_PUBLIC_GROQ_KEY ?? ''
+import { api } from '../../lib/supabase'
 
 async function getGroqReply(
   history: Array<{ role: string; content: string }>,
   systemPrompt: string,
 ): Promise<string> {
-  const res = await fetch(`${GROQ_API}/chat/completions`, {
+  const data = await api('/api/ai/groq', {
     method: 'POST',
-    signal: AbortSignal.timeout(15000),
-    headers: { 'Authorization': `Bearer ${GROQ_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
-      messages: [
-        { role: 'system', content: systemPrompt },
-        ...history,
-      ],
+      messages: history,
+      system: systemPrompt,
       max_tokens: 350,
-      temperature: 0.72,
     }),
   })
-  if (!res.ok) throw new Error(`Groq ${res.status}`)
-  const data = await res.json()
-  return data.choices?.[0]?.message?.content?.trim() ?? ''
+  return data.content?.trim() ?? ''
 }
 
 const APP_URL = process.env.EXPO_PUBLIC_APP_URL ?? 'https://marcusvance.com'
