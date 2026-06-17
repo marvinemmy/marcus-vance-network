@@ -1,8 +1,14 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { View, Text, TouchableOpacity, Modal, StyleSheet, ScrollView, Pressable } from 'react-native'
 import { useLang } from '../lib/LanguageContext'
 import { SUPPORTED_LANGS, LANG_FLAGS, LANG_LABELS, type Lang } from '../lib/i18n'
-import { colors } from '../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 
 type Props = {
   compact?: boolean

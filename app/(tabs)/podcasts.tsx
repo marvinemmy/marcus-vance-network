@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet, Animated,
   RefreshControl, Image, ImageErrorEventData, NativeSyntheticEvent,
@@ -8,7 +8,12 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { podcastsApi, creditsApi, api } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight,
+}
 import { getCached, setCached, getOffline, setOffline } from '../../lib/cache'
 import { useLang } from '../../lib/LanguageContext'
 import OfflineBanner from '../../components/OfflineBanner'
@@ -215,15 +220,22 @@ export default function PodcastsScreen() {
     setRefreshing(false)
   }, [loadData, loadCredits])
 
-  const displayed = activeCat === 'all'
-    ? allSeries
-    : allSeries.filter(s => (s.category ?? '').toLowerCase() === activeCat)
-  const favoriteSeries = allSeries.filter(s => favorites.has(s.title))
+  const displayed = useMemo(() =>
+    activeCat === 'all'
+      ? allSeries
+      : allSeries.filter(s => (s.category ?? '').toLowerCase() === activeCat),
+    [allSeries, activeCat]
+  )
 
-  const renderSeries = ({ item }: { item: Series }) => {
-    const cat     = item.category ?? ''
-    const palette = CAT_COLORS[cat] ?? { color: colors.gold2, bg: 'rgba(196,150,58,0.1)', border: 'rgba(196,150,58,0.3)' }
-    const isFav   = favorites.has(item.title)
+  const favoriteSeries = useMemo(() =>
+    allSeries.filter(s => favorites.has(s.title)),
+    [allSeries, favorites]
+  )
+
+  const renderSeries = useCallback(({ item }: { item: Series }) => {
+    const cat      = item.category ?? ''
+    const catTheme = CAT_COLORS[cat] ?? { color: colors.gold2, bg: 'rgba(196,150,58,0.1)', border: 'rgba(196,150,58,0.3)' }
+    const isFav    = favorites.has(item.title)
 
     return (
       <TouchableOpacity
@@ -235,7 +247,7 @@ export default function PodcastsScreen() {
         activeOpacity={0.82}
       >
         {/* Artwork */}
-        <View style={[s.art, { backgroundColor: palette.bg, borderColor: palette.border }]}>
+        <View style={[s.art, { backgroundColor: catTheme.bg, borderColor: catTheme.border }]}>
           {item.artworkUrl && !item.artworkFailed ? (
             <Image
               source={{ uri: item.artworkUrl }}
@@ -246,14 +258,14 @@ export default function PodcastsScreen() {
               }}
             />
           ) : (
-            <Text style={[s.artInitials, { color: palette.color }]}>{initials(item.title)}</Text>
+            <Text style={[s.artInitials, { color: catTheme.color }]}>{initials(item.title)}</Text>
           )}
         </View>
 
         {/* Info */}
         <View style={s.info}>
           {item.category && (
-            <Text style={[s.cat, { color: palette.color }]}>{item.category.toUpperCase()}</Text>
+            <Text style={[s.cat, { color: catTheme.color }]}>{item.category.toUpperCase()}</Text>
           )}
           <Text style={s.title} numberOfLines={2}>{item.title}</Text>
           <View style={s.meta}>
@@ -290,7 +302,7 @@ export default function PodcastsScreen() {
         </View>
       </TouchableOpacity>
     )
-  }
+  }, [allSeries, favorites, toggleFavorite, getFavScale, t, colors])
 
   return (
     <SafeAreaView style={s.root} edges={['top']}>
@@ -360,6 +372,7 @@ export default function PodcastsScreen() {
           contentContainerStyle={s.list}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
+          getItemLayout={(_d, index) => ({ length: 120, offset: 120 * index, index })}
           renderItem={renderSeries}
           ListHeaderComponent={favoriteSeries.length > 0 ? (
             <View style={s.favSection}>
@@ -385,62 +398,62 @@ export default function PodcastsScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: { flex: 1, backgroundColor: palette.bg },
 
-  header: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: colors.border },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  eyebrow: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted },
-  creditsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(196,150,58,0.1)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
-  creditsIcon: { fontSize: 10, color: colors.gold2 },
-  creditsVal: { fontFamily: 'Courier New', fontSize: 12, color: colors.gold, fontWeight: '700' },
-  creditsLabel: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2 },
-  heading: { fontSize: 32, fontWeight: '900', color: colors.fg, letterSpacing: -1, marginBottom: 4 },
-  subtitle: { fontSize: 12, color: colors.muted },
+  header: { paddingHorizontal: sp[6], paddingTop: sp[7], paddingBottom: sp[3] + 2, borderBottomWidth: 1, borderBottomColor: palette.border },
+  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: sp[2] },
+  eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted },
+  creditsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
+  creditsIcon: { fontSize: fontSize.caption, color: palette.brandLight },
+  creditsVal: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, color: palette.brand, fontWeight: '700' },
+  creditsLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight },
+  heading: { fontSize: fontSize.h1, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -1, marginBottom: sp[1] },
+  subtitle: { fontSize: fontSize.sm, color: palette.muted, fontFamily: fontFamily.sans },
 
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border },
-  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 100, borderWidth: 1, borderColor: colors.border },
-  filterBtnActive: { borderColor: 'rgba(196,150,58,0.5)', backgroundColor: 'rgba(196,150,58,0.08)' },
-  filterText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted, textTransform: 'uppercase' },
-  filterTextActive: { color: colors.gold2 },
-  filterCount: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 100, paddingHorizontal: 6, paddingVertical: 1 },
-  filterCountActive: { backgroundColor: 'rgba(196,150,58,0.12)' },
-  filterCountText: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim },
-  filterCountTextActive: { color: colors.gold2 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[2], paddingHorizontal: sp[5], paddingVertical: sp[3] + 2, borderBottomWidth: 1, borderBottomColor: palette.border },
+  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 2, paddingVertical: sp[1] + 2, paddingHorizontal: sp[3] + 2, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
+  filterBtnActive: { borderColor: palette.brand + '80', backgroundColor: palette.brandFaint },
+  filterText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted, textTransform: 'uppercase' },
+  filterTextActive: { color: palette.brandLight },
+  filterCount: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: radius.full, paddingHorizontal: sp[1] + 2, paddingVertical: 1 },
+  filterCountActive: { backgroundColor: palette.brandFaint },
+  filterCountText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim },
+  filterCountTextActive: { color: palette.brandLight },
 
-  list: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 40, gap: 10 },
+  list: { paddingHorizontal: sp[5], paddingTop: sp[3], paddingBottom: sp[10], gap: sp[2] + 2 },
 
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg1 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: sp[3] + 2, paddingVertical: sp[3] + 2, paddingHorizontal: sp[4], borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface1 },
 
-  art: { width: 96, height: 96, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' },
-  artImg: { width: 96, height: 96, borderRadius: 16 },
-  artInitials: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
+  art: { width: 96, height: 96, borderRadius: radius.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' },
+  artImg: { width: 96, height: 96, borderRadius: radius.lg },
+  artInitials: { fontSize: 26, fontFamily: fontFamily.sansBlack, letterSpacing: -0.5 },
 
   info: { flex: 1, gap: 3 },
-  cat: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2 },
-  title: { fontSize: 15, fontWeight: '700', color: colors.fg, letterSpacing: -0.2, lineHeight: 20 },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginTop: 2 },
-  metaText: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.5 },
+  cat: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 2 },
+  title: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.2, lineHeight: 20 },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[1] + 2, alignItems: 'center', marginTop: 2 },
+  metaText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 0.5 },
 
-  freeChip: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: 100, paddingHorizontal: 7, paddingVertical: 2 },
-  freeChipText: { fontFamily: 'Courier New', fontSize: 8, color: '#4ADE80' },
-  lockChip: { backgroundColor: 'rgba(196,150,58,0.1)', borderRadius: 100, paddingHorizontal: 7, paddingVertical: 2 },
-  lockChipText: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold2 },
+  freeChip: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: radius.full, paddingHorizontal: 7, paddingVertical: 2 },
+  freeChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: '#4ADE80' },
+  lockChip: { backgroundColor: palette.brandFaint, borderRadius: radius.full, paddingHorizontal: 7, paddingVertical: 2 },
+  lockChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.brandLight },
 
-  cardRight: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
-  favBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: colors.border },
+  cardRight: { flexDirection: 'row', alignItems: 'center', gap: sp[2], flexShrink: 0 },
+  favBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: palette.border },
   favIcon: { fontSize: 15, color: 'rgba(255,255,255,0.4)' },
-  favIconActive: { color: '#EF4444' },
+  favIconActive: { color: palette.negative },
 
-  favSection: { marginBottom: 4 },
-  favSectionTitle: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: '#EF4444', paddingTop: 4, paddingBottom: 10, opacity: 0.85 },
-  favDivider: { height: 1, backgroundColor: colors.border, marginTop: 4, marginBottom: 10 },
+  favSection: { marginBottom: sp[1] },
+  favSectionTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.negative, paddingTop: sp[1], paddingBottom: sp[2] + 2, opacity: 0.85 },
+  favDivider: { height: 1, backgroundColor: palette.border, marginTop: sp[1], marginBottom: sp[2] + 2 },
 
-  arrow: { color: colors.dim, fontSize: 18, flexShrink: 0 },
+  arrow: { color: palette.dim, fontSize: fontSize.h4, flexShrink: 0 },
 
-  errorBox: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 40, gap: 12 },
-  errorIcon: { fontSize: 40, color: colors.muted },
-  errorTitle: { fontSize: 16, fontWeight: '700', color: colors.fg, textAlign: 'center' },
-  errorSub: { fontSize: 13, color: colors.muted, textAlign: 'center', lineHeight: 20 },
-  retryBtn: { marginTop: 8, backgroundColor: colors.gold, borderRadius: 100, paddingHorizontal: 24, paddingVertical: 12 },
-  retryBtnText: { fontWeight: '700', fontSize: 14, color: '#0A0A0A' },
+  errorBox: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: sp[10], gap: sp[3] },
+  errorIcon: { fontSize: 40, color: palette.muted },
+  errorTitle: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBold, color: palette.fg, textAlign: 'center' },
+  errorSub: { fontSize: fontSize.xs, color: palette.muted, textAlign: 'center', lineHeight: 20, fontFamily: fontFamily.sans },
+  retryBtn: { marginTop: sp[2], backgroundColor: palette.brand, borderRadius: radius.full, paddingHorizontal: sp[6], paddingVertical: sp[3] },
+  retryBtnText: { fontFamily: fontFamily.sansBold, fontSize: fontSize.sm, color: palette.onBrand },
 })

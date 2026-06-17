@@ -8,6 +8,7 @@ import { router } from 'expo-router'
 import { api } from '../lib/supabase'
 import { colors } from '../lib/theme'
 import { P2PActivityChart } from '../components/P2PActivityChart'
+import { useNodeState } from '../lib/NodeServiceContext'
 
 type DaySession = {
   day: string
@@ -158,6 +159,19 @@ export default function P2PStatsScreen() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [formulaVisible, setFormulaVisible] = useState(false)
+  const node = useNodeState()
+
+  const nodeStatusColor =
+    node.status === 'connected'   ? colors.success :
+    node.status === 'connecting'  ? colors.gold2 :
+    node.status === 'error'       ? colors.error :
+    colors.dim
+
+  const nodeStatusLabel =
+    node.status === 'connected'   ? 'Connecté au GCP' :
+    node.status === 'connecting'  ? 'Connexion en cours…' :
+    node.status === 'error'       ? (node.error ?? 'Erreur') :
+    'Inactif'
 
   const load = useCallback(async () => {
     try {
@@ -209,6 +223,35 @@ export default function P2PStatsScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
       >
+        {/* Nœud WebSocket */}
+        <View style={s.nodeCard}>
+          <View style={s.nodeTitleRow}>
+            <View style={[s.nodeDot, { backgroundColor: nodeStatusColor }]} />
+            <Text style={s.sectionTitle}>NŒUD RÉSEAU P2P</Text>
+          </View>
+
+          <Text style={s.nodeStatusText}>{nodeStatusLabel}</Text>
+
+          <View style={s.nodeStatsRow}>
+            <View style={s.nodeStatBox}>
+              <Text style={s.nodeStatVal}>{node.tasksProcessed}</Text>
+              <Text style={s.nodeStatLbl}>Tâches traitées</Text>
+            </View>
+            <View style={s.nodeStatBox}>
+              <Text style={s.nodeStatVal}>{Math.round(node.cpuSecondsTotal)}s</Text>
+              <Text style={s.nodeStatLbl}>CPU contribué</Text>
+            </View>
+            {node.nodeUuid && (
+              <View style={[s.nodeStatBox, { flex: 2 }]}>
+                <Text style={[s.nodeStatVal, { fontSize: 9, letterSpacing: 0.3 }]} numberOfLines={1}>
+                  {node.nodeUuid.slice(0, 18)}…
+                </Text>
+                <Text style={s.nodeStatLbl}>ID nœud</Text>
+              </View>
+            )}
+          </View>
+        </View>
+
         {/* Score card */}
         <View style={s.scoreCard}>
           <View style={s.scoreLabelRow}>
@@ -406,4 +449,13 @@ const s = StyleSheet.create({
   emptyIcon: { fontSize: 40, color: colors.muted },
   emptyText: { fontSize: 14, color: colors.muted, textAlign: 'center' },
   emptyHint: { fontSize: 12, color: colors.dim, textAlign: 'center', lineHeight: 18 },
+
+  nodeCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', borderRadius: 16, padding: 16, gap: 10 },
+  nodeTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  nodeDot: { width: 8, height: 8, borderRadius: 4 },
+  nodeStatusText: { fontSize: 12, color: colors.dim, fontFamily: 'Courier New', letterSpacing: 0.3 },
+  nodeStatsRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  nodeStatBox: { flex: 1, backgroundColor: colors.bg2, borderRadius: 10, padding: 10, gap: 3 },
+  nodeStatVal: { fontSize: 16, fontWeight: '800', color: colors.gold2, letterSpacing: -0.3 },
+  nodeStatLbl: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 1 },
 })

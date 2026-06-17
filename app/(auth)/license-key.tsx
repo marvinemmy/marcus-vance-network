@@ -1,11 +1,17 @@
-import { useState, useRef, useEffect } from 'react'
+﻿import { useState, useRef, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator, Animated,
 } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import { supabase } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 
 type Status = 'idle' | 'checking' | 'success' | 'error'
 

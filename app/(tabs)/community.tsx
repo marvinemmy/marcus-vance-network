@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+﻿import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   RefreshControl, ActivityIndicator, TextInput,
@@ -7,7 +7,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { api } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 import { useStripePurchase } from '../../lib/stripe'
 import { useLang } from '../../lib/LanguageContext'
 
@@ -127,7 +133,7 @@ function LockedScreen({ onSubscribe, salons }: { onSubscribe: (plan: string) => 
 
 export default function CommunityScreen() {
   const { t } = useLang()
-  const SALONS = getSalons(t)
+  const SALONS = useMemo(() => getSalons(t), [t])
   const [profile, setProfile] = useState<Profile | null>(null)
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -260,6 +266,61 @@ export default function CommunityScreen() {
     await buyWithStripe({ amount: priceMap[plan] ?? 29, currency: 'usd', description: `Plan ${plan}`, plan })
   }, [buyWithStripe])
 
+  const renderMessage = useCallback(({ item: msg }: { item: Message }) => {
+    const accent = stableAccent(msg.author)
+    const isMine = myAuthor ? msg.author.startsWith(myAuthor) : false
+    return (
+      <TouchableOpacity
+        style={[s.msgRow, msg.is_pinned && s.msgRowPinned]}
+        onLongPress={() => handleLongPress(msg)}
+        activeOpacity={0.95}
+        delayLongPress={500}
+      >
+        {msg.is_pinned && <Text style={s.pinLabel}>📌 ÉPINGLÉ</Text>}
+        <View style={s.msgHeader}>
+          <View style={[s.avatar, { backgroundColor: accent + '20', borderColor: accent + '40' }]}>
+            <Text style={[s.avatarText, { color: accent }]}>{msg.initials}</Text>
+          </View>
+          <View style={s.msgMeta}>
+            <Text style={s.msgAuthor}>{msg.author}</Text>
+            <Text style={s.msgTime}>{timeAgo(msg.created_at, t.nowLabel)}</Text>
+            {isMine && <Text style={s.mineTag}>vous</Text>}
+          </View>
+        </View>
+        {editingId === msg.id ? (
+          <View style={s.editWrap}>
+            <TextInput
+              style={s.editInput}
+              value={editContent}
+              onChangeText={setEditContent}
+              autoFocus
+              multiline
+            />
+            <View style={s.editActions}>
+              <TouchableOpacity onPress={() => setEditingId(null)} style={s.editCancel}>
+                <Text style={s.editCancelText}>Annuler</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={handleEditSave} style={s.editSave}>
+                <Text style={s.editSaveText}>Sauvegarder</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : (
+          <Text style={s.msgContent}>{msg.content}</Text>
+        )}
+        <TouchableOpacity
+          style={s.likeBtn}
+          onPress={() => handleLike(msg.id)}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <Text style={[s.likeBtnText, likedIds.has(msg.id) && s.likeBtnActive]}>
+            {likedIds.has(msg.id) ? '♥' : '♡'} {msg.likes + (likedIds.has(msg.id) ? 1 : 0)}
+          </Text>
+        </TouchableOpacity>
+      </TouchableOpacity>
+    )
+  }, [myAuthor, handleLongPress, t.nowLabel, editingId, editContent, handleEditSave, handleLike, likedIds])
+
   if (loading) return (
     <SafeAreaView style={s.root} edges={['top']}>
       <ActivityIndicator color={colors.gold2} style={{ marginTop: 80 }} />
@@ -334,60 +395,7 @@ export default function CommunityScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
           onContentSizeChange={() => flatRef.current?.scrollToEnd({ animated: false })}
-          renderItem={({ item: msg }) => {
-            const accent = stableAccent(msg.author)
-            const isMine = myAuthor ? msg.author.startsWith(myAuthor) : false
-            return (
-              <TouchableOpacity
-                style={[s.msgRow, msg.is_pinned && s.msgRowPinned]}
-                onLongPress={() => handleLongPress(msg)}
-                activeOpacity={0.95}
-                delayLongPress={500}
-              >
-                {msg.is_pinned && <Text style={s.pinLabel}>📌 ÉPINGLÉ</Text>}
-                <View style={s.msgHeader}>
-                  <View style={[s.avatar, { backgroundColor: accent + '20', borderColor: accent + '40' }]}>
-                    <Text style={[s.avatarText, { color: accent }]}>{msg.initials}</Text>
-                  </View>
-                  <View style={s.msgMeta}>
-                    <Text style={s.msgAuthor}>{msg.author}</Text>
-                    <Text style={s.msgTime}>{timeAgo(msg.created_at, t.nowLabel)}</Text>
-                    {isMine && <Text style={s.mineTag}>vous</Text>}
-                  </View>
-                </View>
-                {editingId === msg.id ? (
-                  <View style={s.editWrap}>
-                    <TextInput
-                      style={s.editInput}
-                      value={editContent}
-                      onChangeText={setEditContent}
-                      autoFocus
-                      multiline
-                    />
-                    <View style={s.editActions}>
-                      <TouchableOpacity onPress={() => setEditingId(null)} style={s.editCancel}>
-                        <Text style={s.editCancelText}>Annuler</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity onPress={handleEditSave} style={s.editSave}>
-                        <Text style={s.editSaveText}>Sauvegarder</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                ) : (
-                  <Text style={s.msgContent}>{msg.content}</Text>
-                )}
-                <TouchableOpacity
-                  style={s.likeBtn}
-                  onPress={() => handleLike(msg.id)}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Text style={[s.likeBtnText, likedIds.has(msg.id) && s.likeBtnActive]}>
-                    {likedIds.has(msg.id) ? '♥' : '♡'} {msg.likes + (likedIds.has(msg.id) ? 1 : 0)}
-                  </Text>
-                </TouchableOpacity>
-              </TouchableOpacity>
-            )
-          }}
+          renderItem={renderMessage}
         />
 
         {/* Mock mode notice */}

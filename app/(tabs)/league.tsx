@@ -1,11 +1,17 @@
-import { useEffect, useState, useCallback } from 'react'
+﻿import { useEffect, useState, useCallback } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   ActivityIndicator, RefreshControl, Image, ScrollView, Share,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 import { useLang } from '../../lib/LanguageContext'
 
 type LeagueEntry = {
@@ -328,6 +334,7 @@ export default function LeagueTabScreen() {
           contentContainerStyle={{ paddingBottom: 60 }}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
+          getItemLayout={(_d, index) => ({ length: 64, offset: 64 * index, index })}
           renderItem={renderEntry}
           ListHeaderComponent={ListHeader}
           ListFooterComponent={TiersSection}

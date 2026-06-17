@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react'
+﻿import { useState, useCallback, useEffect } from 'react'
 import {
   View, Text, TextInput, FlatList, TouchableOpacity,
   StyleSheet, ActivityIndicator, ScrollView,
@@ -8,7 +8,13 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 import { useDebounce } from '../../lib/useDebounce'
 import EmptyState from '../../components/EmptyState'
 
@@ -72,7 +78,7 @@ export default function SearchScreen() {
 
   useEffect(() => { search(debouncedQ) }, [debouncedQ, search])
 
-  async function navigate(item: Result) {
+  const navigate = useCallback(async (item: Result) => {
     Haptics.selectionAsync()
     const term = query.trim()
     if (term.length >= 2) {
@@ -84,7 +90,31 @@ export default function SearchScreen() {
     } else {
       router.push({ pathname: '/podcast/[id]', params: { id: item.id } })
     }
-  }
+  }, [query, recentSearches])
+
+  const renderResult = useCallback(({ item }: { item: Result }) => (
+    <TouchableOpacity style={s.item} onPress={() => navigate(item)} activeOpacity={0.7}>
+      <View style={[s.badge, item.type === 'course' ? s.courseBadge : s.podBadge]}>
+        <Text style={[s.badgeIcon, item.type === 'course' ? s.courseIcon : s.podIcon]}>
+          {item.type === 'course' ? '▶' : '◉'}
+        </Text>
+      </View>
+      <View style={s.itemBody}>
+        {item.type === 'course' ? (
+          <>
+            <Text style={s.itemSub}>{item.category?.toUpperCase()}</Text>
+            <Text style={s.itemTitle}>{item.title}</Text>
+          </>
+        ) : (
+          <>
+            <Text style={s.itemSub}>{item.series_title?.toUpperCase()} · Ép. {item.episode_number}</Text>
+            <Text style={s.itemTitle}>{item.episode_title}</Text>
+          </>
+        )}
+      </View>
+      <Text style={s.arrow}>→</Text>
+    </TouchableOpacity>
+  ), [navigate])
 
   function useRecent(term: string) {
     Haptics.selectionAsync()
@@ -125,29 +155,7 @@ export default function SearchScreen() {
           keyExtractor={item => item.type + item.id}
           contentContainerStyle={results.length === 0 ? s.emptyWrap : s.list}
           ItemSeparatorComponent={() => <View style={s.sep} />}
-          renderItem={({ item }) => (
-            <TouchableOpacity style={s.item} onPress={() => navigate(item)} activeOpacity={0.7}>
-              <View style={[s.badge, item.type === 'course' ? s.courseBadge : s.podBadge]}>
-                <Text style={[s.badgeIcon, item.type === 'course' ? s.courseIcon : s.podIcon]}>
-                  {item.type === 'course' ? '▶' : '◉'}
-                </Text>
-              </View>
-              <View style={s.itemBody}>
-                {item.type === 'course' ? (
-                  <>
-                    <Text style={s.itemSub}>{item.category?.toUpperCase()}</Text>
-                    <Text style={s.itemTitle}>{item.title}</Text>
-                  </>
-                ) : (
-                  <>
-                    <Text style={s.itemSub}>{item.series_title?.toUpperCase()} · Ép. {item.episode_number}</Text>
-                    <Text style={s.itemTitle}>{item.episode_title}</Text>
-                  </>
-                )}
-              </View>
-              <Text style={s.arrow}>→</Text>
-            </TouchableOpacity>
-          )}
+          renderItem={renderResult}
           ListEmptyComponent={
             <EmptyState
               icon="🔍"

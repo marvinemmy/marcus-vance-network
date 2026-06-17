@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+﻿import { useEffect, useState, useCallback, useRef } from 'react'
 import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView,
   ActivityIndicator, Alert, PanResponder, Dimensions, Image, Animated,
@@ -13,7 +13,13 @@ import { useAudioPlayer, formatTime } from '../../lib/audio-player'
 import { useFavorites } from '../../lib/useFavorites'
 import { isDownloaded, downloadAudio, deleteDownload, getLocalUri } from '../../lib/downloads'
 import { useContribution } from '../../lib/useContribution'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 
 type Episode = {
   id: string

@@ -13,6 +13,7 @@ export const STRIPE_PUBLISHABLE_KEY =
 export type StripeProduct =
   | { type: 'gems'; lot_index: number; gems: number; price_usd: number }
   | { type: 'unlimited'; price_usd: number }
+  | { type: 'subscription'; plan_key: string; price_usd: number; lot_index?: number; gems?: number; label?: string }
 
 /** Hook — retourne une fonction `buyWithStripe(product, profile)` */
 export function useStripePurchase() {
@@ -76,10 +77,13 @@ export function useStripePurchase() {
         return { ok: false, error: presentError?.message ?? 'Erreur de paiement' }
       }
 
-      // 4. Confirmer côté serveur (accorder gems/unlimited)
+      // 4. Confirmer côté serveur (accorder gems/unlimited) — idempotent via payment_intent_id
+      // Extract pi_xxx from "pi_xxx_secret_yyy"
+      const paymentIntentId = client_secret.split('_secret_')[0]
       await api('/api/stripe/confirm', {
         method: 'POST',
         body: JSON.stringify({
+          payment_intent_id: paymentIntentId,
           product_type: product.type,
           ...(product.type === 'gems' ? { lot_index: product.lot_index } : {}),
         }),

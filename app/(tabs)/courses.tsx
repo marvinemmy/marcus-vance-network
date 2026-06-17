@@ -7,7 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { supabase, creditsApi, gemsApi, GEMS_COST, api } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+// backward compat alias
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+}
 import { useDebounce } from '../../lib/useDebounce'
 import { useLang } from '../../lib/LanguageContext'
 import OfflineBanner from '../../components/OfflineBanner'
@@ -278,24 +284,32 @@ export default function CoursesScreen() {
     setLoadingMore(false)
   }, [loadingMore, hasMore, page, loadData])
 
-  const mainCats = ['all', ...categoryTree.map(n => n.category)]
-  // Normalise FR/EN variants so the filter works regardless of server locale
-  const LEVEL_EQUIV: Record<string, string[]> = {
+  const mainCats = useMemo(() => ['all', ...categoryTree.map(n => n.category)], [categoryTree])
+
+  const LEVEL_EQUIV = useMemo<Record<string, string[]>>(() => ({
     'Débutant':      ['Débutant', 'Beginner'],
     'Intermédiaire': ['Intermédiaire', 'Intermediate'],
     'Expert':        ['Expert', 'Advanced'],
-  }
-  const filteredCourses = activeLevel
-    ? courses.filter(c => (LEVEL_EQUIV[activeLevel] ?? [activeLevel]).includes(c.level ?? ''))
-    : courses
-  const favoriteCourses = courses.filter(c => favorites.has(c.id))
+  }), [])
 
-  const sortLabel: Record<SortOption, string> = {
+  const filteredCourses = useMemo(() =>
+    activeLevel
+      ? courses.filter(c => (LEVEL_EQUIV[activeLevel] ?? [activeLevel]).includes(c.level ?? ''))
+      : courses,
+    [courses, activeLevel, LEVEL_EQUIV]
+  )
+
+  const favoriteCourses = useMemo(() =>
+    courses.filter(c => favorites.has(c.id)),
+    [courses, favorites]
+  )
+
+  const sortLabel = useMemo<Record<SortOption, string>>(() => ({
     az: t.coursesSortAZ,
     za: t.coursesSortZA,
     rating: t.coursesSortRating,
     popular: t.coursesSortPopular,
-  }
+  }), [t])
 
   const doUnlock = async () => {
     if (!unlockModal) return
@@ -675,6 +689,7 @@ export default function CoursesScreen() {
           keyExtractor={item => item.id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={filteredCourses.length === 0 ? s.emptyContainer : { paddingTop: 14, paddingBottom: 40 }}
+          getItemLayout={(_d, index) => ({ length: 200, offset: 200 * index, index })}
           renderItem={renderItem}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
           ListHeaderComponent={useMemo(() => favoriteCourses.length > 0 ? (
@@ -862,143 +877,143 @@ export default function CoursesScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: { flex: 1, backgroundColor: palette.bg },
 
-  header: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 10 },
+  header: { paddingHorizontal: sp[6], paddingTop: sp[7], paddingBottom: sp[4], borderBottomWidth: 1, borderBottomColor: palette.border, gap: sp[2] + 2 },
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  eyebrow: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted },
-  creditsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(196,150,58,0.1)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
-  creditsIcon: { fontSize: 10, color: colors.gold2 },
-  creditsVal: { fontFamily: 'Courier New', fontSize: 12, color: colors.gold, fontWeight: '700' },
-  creditsUnit: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2 },
-  title: { fontSize: 32, fontWeight: '900', color: colors.fg, letterSpacing: -1 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
+  eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted },
+  creditsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
+  creditsIcon: { fontSize: fontSize.caption, color: palette.brandLight },
+  creditsVal: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, color: palette.brand, fontWeight: '700' },
+  creditsUnit: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight },
+  title: { fontSize: fontSize.h1, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -1 },
 
-  sortBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: colors.bg1 },
-  sortBtnIcon: { fontSize: 11, color: colors.muted },
-  sortBtnText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 0.5, color: colors.muted },
+  sortBtn: { flexDirection: 'row', alignItems: 'center', gap: sp[1], borderWidth: 1, borderColor: palette.border, borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1], backgroundColor: palette.surface1 },
+  sortBtnIcon: { fontSize: fontSize.caption, color: palette.muted },
+  sortBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.muted },
 
-  searchWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingHorizontal: 12, gap: 8 },
-  searchIcon: { fontSize: 13 },
-  search: { flex: 1, paddingVertical: 12, color: colors.fg, fontSize: 14 },
-  searchClear: { fontSize: 12, color: colors.dim, padding: 4 },
+  searchWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm + 2, paddingHorizontal: sp[3], gap: sp[2] },
+  searchIcon: { fontSize: fontSize.xs },
+  search: { flex: 1, paddingVertical: sp[3], color: palette.fg, fontSize: fontSize.sm, fontFamily: fontFamily.sans },
+  searchClear: { fontSize: fontSize.sm, color: palette.dim, padding: sp[1] },
 
-  cats: { paddingVertical: 14, borderBottomWidth: 0 },
-  catBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 100, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center' },
-  catBtnText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
-  catBtnCount: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim },
+  cats: { paddingVertical: sp[3] + 2, borderBottomWidth: 0 },
+  catBtn: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 3, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border, flexDirection: 'row', alignItems: 'center' },
+  catBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 2, color: palette.muted },
+  catBtnCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim },
 
-  subcats: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
-  subcatBtn: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 100, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', flexDirection: 'row', alignItems: 'center' },
-  subcatBtnText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.dim },
-  subcatBtnCount: { fontFamily: 'Courier New', fontSize: 7, color: colors.dim },
+  subcats: { paddingVertical: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border },
+  subcatBtn: { paddingHorizontal: sp[3], paddingVertical: sp[1] + 1, borderRadius: radius.full, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', flexDirection: 'row', alignItems: 'center' },
+  subcatBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.dim },
+  subcatBtnCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim },
 
-  activeTagRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 8, gap: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
-  activeTagLabel: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 1 },
-  activeTagPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
-  activeTagText: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2, letterSpacing: 0.5 },
-  activeTagClose: { fontSize: 9, color: colors.gold2 },
+  activeTagRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: sp[5], paddingVertical: sp[2], gap: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border },
+  activeTagLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 1 },
+  activeTagPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
+  activeTagText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight, letterSpacing: 0.5 },
+  activeTagClose: { fontSize: fontSize.micro, color: palette.brandLight },
 
-  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 6 },
-  tagPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 100, borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', backgroundColor: 'rgba(255,255,255,0.03)' },
-  tagPillActive: { borderColor: 'rgba(196,150,58,0.4)', backgroundColor: 'rgba(196,150,58,0.1)' },
-  tagPillText: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim, letterSpacing: 0.3 },
-  tagPillTextActive: { color: colors.gold2 },
+  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: sp[1] + 2 },
+  tagPill: { paddingHorizontal: sp[2], paddingVertical: 3, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border, backgroundColor: 'rgba(255,255,255,0.03)' },
+  tagPillActive: { borderColor: palette.brand + '40', backgroundColor: palette.brandFaint },
+  tagPillText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim, letterSpacing: 0.3 },
+  tagPillTextActive: { color: palette.brandLight },
 
-  levelChips: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border, borderBottomWidth: 1, borderBottomColor: colors.border },
-  levelChip: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 100, borderWidth: 1, borderColor: colors.border },
-  levelChipText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
-  clearFilters: { marginHorizontal: 20, marginTop: 10, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(59,130,246,0.3)', borderRadius: 100, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: 'rgba(59,130,246,0.06)' },
-  clearFiltersText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 0.5, color: '#60A5FA' },
+  levelChips: { flexDirection: 'row', gap: sp[2], paddingHorizontal: sp[5], paddingVertical: sp[2] + 2, borderTopWidth: 1, borderTopColor: palette.border, borderBottomWidth: 1, borderBottomColor: palette.border },
+  levelChip: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 2, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
+  levelChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted },
+  clearFilters: { marginHorizontal: sp[5], marginTop: sp[2] + 2, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(59,130,246,0.3)', borderRadius: radius.full, paddingHorizontal: sp[3], paddingVertical: sp[1] + 1, backgroundColor: 'rgba(59,130,246,0.06)' },
+  clearFiltersText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.info },
 
   emptyContainer: { flex: 1 },
 
-  card: { marginHorizontal: 20, marginBottom: 16, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg1, overflow: 'hidden' },
+  card: { marginHorizontal: sp[5], marginBottom: sp[4], borderRadius: radius.xl, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface1, overflow: 'hidden' },
   cardLocked: { opacity: 0.88 },
 
   cardThumb: { width: '100%', height: 110, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' },
   thumbImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   thumbFallback: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   thumbRing: { position: 'absolute', width: 80, height: 80, borderRadius: 40, borderWidth: 1 },
-  thumbIcon: { fontSize: 38, fontWeight: '900' },
-  levelBadge: { position: 'absolute', top: 10, left: 12, borderRadius: 100, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
-  levelBadgeText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, fontWeight: '700' },
-  lockOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,10,10,0.55)', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  thumbIcon: { fontSize: 38, fontFamily: fontFamily.sansBlack },
+  levelBadge: { position: 'absolute', top: 10, left: 12, borderRadius: radius.full, borderWidth: 1, paddingHorizontal: sp[2], paddingVertical: 3 },
+  levelBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 1, fontFamily_bold: fontFamily.sansBold },
+  lockOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,10,10,0.55)', alignItems: 'center', justifyContent: 'center', gap: sp[1] },
   lockEmoji: { fontSize: 22 },
-  lockCost: { fontFamily: 'Courier New', fontSize: 11, fontWeight: '700' },
+  lockCost: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, fontWeight: '700' },
 
-  cardBody: { padding: 16, gap: 8 },
+  cardBody: { padding: sp[4], gap: sp[2] },
   cardBodyTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  catPill: { borderRadius: 100, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1 },
-  catPillText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2 },
-  metaText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 0.5, color: colors.dim },
-  cardTitle: { fontSize: 18, fontWeight: '900', color: colors.fg, letterSpacing: -0.5, lineHeight: 24 },
-  cardExcerpt: { fontSize: 13, color: colors.muted, lineHeight: 19 },
+  catPill: { borderRadius: radius.full, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1 },
+  catPillText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 2 },
+  metaText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 0.5, color: palette.dim },
+  cardTitle: { fontSize: fontSize.h4, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -0.5, lineHeight: 24 },
+  cardExcerpt: { fontSize: fontSize.xs, color: palette.muted, lineHeight: 19, fontFamily: fontFamily.sans },
 
-  progressWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  progressTrack: { flex: 1, height: 3, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
+  progressWrap: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
+  progressTrack: { flex: 1, height: 3, backgroundColor: palette.border, borderRadius: 2, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 2 },
-  progressLabel: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim },
+  progressLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim },
 
-  studentCount: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim, letterSpacing: 0.5 },
+  studentCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim, letterSpacing: 0.5 },
   cardFooter: {},
-  ctaPill: { alignSelf: 'flex-start', paddingHorizontal: 14, paddingVertical: 7, borderRadius: 100, borderWidth: 1 },
-  ctaPillText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 0.5, fontWeight: '700' },
+  ctaPill: { alignSelf: 'flex-start', paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 3, borderRadius: radius.full, borderWidth: 1 },
+  ctaPillText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, fontWeight: '700' },
 
   favBtn: { position: 'absolute', top: 10, right: 12, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.35)' },
   favIcon: { fontSize: 17, color: 'rgba(255,255,255,0.5)' },
-  favIconActive: { color: '#EF4444' },
+  favIconActive: { color: palette.negative },
 
-  favSection: { marginBottom: 4 },
-  favSectionTitle: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: '#EF4444', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 10, opacity: 0.85 },
-  favDivider: { height: 1, backgroundColor: colors.border, marginHorizontal: 20, marginTop: 4, marginBottom: 16 },
+  favSection: { marginBottom: sp[1] },
+  favSectionTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.negative, paddingHorizontal: sp[5], paddingTop: sp[3] + 2, paddingBottom: sp[2] + 2, opacity: 0.85 },
+  favDivider: { height: 1, backgroundColor: palette.border, marginHorizontal: sp[5], marginTop: sp[1], marginBottom: sp[4] },
 
-  loadMoreWrap: { paddingVertical: 20, alignItems: 'center' },
-  loadMoreBtn: { marginHorizontal: 20, marginBottom: 20, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
-  loadMoreText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
+  loadMoreWrap: { paddingVertical: sp[5], alignItems: 'center' },
+  loadMoreBtn: { marginHorizontal: sp[5], marginBottom: sp[5], borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm + 2, paddingVertical: sp[3] + 2, alignItems: 'center' },
+  loadMoreText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 1, color: palette.muted },
 
   // Sort sheet
   sortSheet: {
-    position: 'absolute', top: 80, right: 20,
-    backgroundColor: colors.bg2,
-    borderRadius: 14, borderWidth: 1, borderColor: colors.border,
-    paddingVertical: 8, minWidth: 160,
+    position: 'absolute', top: 80, right: sp[5],
+    backgroundColor: palette.surface2,
+    borderRadius: radius.md, borderWidth: 1, borderColor: palette.border,
+    paddingVertical: sp[2], minWidth: 160,
     shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 16,
     elevation: 10,
   },
-  sortSheetTitle: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted, paddingHorizontal: 16, paddingVertical: 8 },
-  sortOption: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
+  sortSheetTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2, color: palette.muted, paddingHorizontal: sp[4], paddingVertical: sp[2] },
+  sortOption: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: sp[4], paddingVertical: sp[3] },
   sortOptionActive: { backgroundColor: 'rgba(255,255,255,0.04)' },
-  sortOptionText: { fontSize: 14, color: colors.muted },
-  sortOptionTextActive: { color: colors.fg, fontWeight: '700' },
-  sortCheckmark: { fontSize: 13, color: colors.gold2 },
+  sortOptionText: { fontSize: fontSize.md, color: palette.muted, fontFamily: fontFamily.sans },
+  sortOptionTextActive: { color: palette.fg, fontFamily: fontFamily.sansBold },
+  sortCheckmark: { fontSize: fontSize.xs, color: palette.brandLight },
 
   // Modal
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
   modalSheet: {
-    backgroundColor: colors.bg1,
-    borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    borderTopWidth: 1, borderColor: colors.border,
-    padding: 28, paddingBottom: 44,
-    alignItems: 'center', gap: 14,
+    backgroundColor: palette.surface1,
+    borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
+    borderTopWidth: 1, borderColor: palette.border,
+    padding: sp[7], paddingBottom: 44,
+    alignItems: 'center', gap: sp[3] + 2,
   },
-  modalThumb: { width: 76, height: 76, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  modalThumb: { width: 76, height: 76, borderRadius: radius.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   modalIcon: { fontSize: 34 },
-  modalMeta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  modalMeta2: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
-  modalTitle: { fontSize: 17, fontWeight: '800', color: colors.fg, textAlign: 'center', letterSpacing: -0.3 },
-  modalCostRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6, width: '100%' },
-  modalCostBox: { flex: 1, borderWidth: 1, borderRadius: 12, padding: 12, alignItems: 'center', gap: 3 },
-  modalCostNum: { fontFamily: 'Courier New', fontSize: 18, fontWeight: '900' },
-  modalCostLabel: { fontSize: 10, color: colors.muted },
-  modalArrow: { fontSize: 20, color: colors.dim },
-  errorBox: { backgroundColor: 'rgba(239,68,68,0.1)', borderRadius: 10, padding: 10, width: '100%' },
-  errorText: { color: '#F87171', fontSize: 13, textAlign: 'center' },
-  modalBtn: { width: '100%', borderRadius: 100, paddingVertical: 16, alignItems: 'center', marginTop: 4 },
-  modalBtnText: { fontWeight: '800', fontSize: 15, color: '#0A0A0A' },
-  insufficientBox: { width: '100%', backgroundColor: 'rgba(196,150,58,0.08)', borderRadius: 12, padding: 14, alignItems: 'center', gap: 4 },
-  insufficientText: { fontSize: 13, color: colors.muted, textAlign: 'center', lineHeight: 19 },
-  missingText: { fontFamily: 'Courier New', fontSize: 11, color: '#F59E0B' },
-  modalBtnSecondary: { paddingVertical: 14, alignItems: 'center', width: '100%' },
-  modalBtnSecondaryText: { color: colors.muted, fontSize: 14 },
+  modalMeta: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
+  modalMeta2: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted },
+  modalTitle: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBold, color: palette.fg, textAlign: 'center', letterSpacing: -0.3 },
+  modalCostRow: { flexDirection: 'row', alignItems: 'center', gap: sp[3], marginTop: sp[1] + 2, width: '100%' },
+  modalCostBox: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: sp[3], alignItems: 'center', gap: 3 },
+  modalCostNum: { fontFamily: fontFamily.mono, fontSize: fontSize.h4, fontWeight: '900' },
+  modalCostLabel: { fontSize: fontSize.caption, color: palette.muted, fontFamily: fontFamily.sans },
+  modalArrow: { fontSize: fontSize.h3, color: palette.dim },
+  errorBox: { backgroundColor: palette.negativeFaint, borderRadius: radius.sm + 2, padding: sp[2] + 2, width: '100%' },
+  errorText: { color: '#F87171', fontSize: fontSize.xs, textAlign: 'center', fontFamily: fontFamily.sans },
+  modalBtn: { width: '100%', borderRadius: radius.full, paddingVertical: sp[4], alignItems: 'center', marginTop: sp[1] },
+  modalBtnText: { fontFamily: fontFamily.sansBold, fontSize: fontSize.md, color: palette.onBrand },
+  insufficientBox: { width: '100%', backgroundColor: palette.brandFaint, borderRadius: radius.md, padding: sp[3] + 2, alignItems: 'center', gap: sp[1] },
+  insufficientText: { fontSize: fontSize.xs, color: palette.muted, textAlign: 'center', lineHeight: 19, fontFamily: fontFamily.sans },
+  missingText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.warning },
+  modalBtnSecondary: { paddingVertical: sp[3] + 2, alignItems: 'center', width: '100%' },
+  modalBtnSecondaryText: { color: palette.muted, fontSize: fontSize.md, fontFamily: fontFamily.sans },
 })

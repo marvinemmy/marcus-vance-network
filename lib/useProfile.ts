@@ -22,8 +22,9 @@ export function useProfile() {
   const [loading, setLoading] = useState(true)
 
   const refresh = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { setLoading(false); return }
+    const { data: authData, error: authErr } = await supabase.auth.getUser()
+    if (authErr || !authData?.user) { setLoading(false); return }
+    const user = authData.user
     setEmail(user.email ?? '')
     setUserId(user.id)
     const { data } = await supabase

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+﻿import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity,
   FlatList, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert,
@@ -6,12 +6,22 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+import { useLang } from '../../lib/i18n'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 
 const GROQ_API = 'https://api.groq.com/openai/v1'
 const GROQ_KEY = process.env.EXPO_PUBLIC_GROQ_KEY ?? ''
 
-async function getGroqReply(history: Array<{ role: string; content: string }>): Promise<string> {
+async function getGroqReply(
+  history: Array<{ role: string; content: string }>,
+  systemPrompt: string,
+): Promise<string> {
   const res = await fetch(`${GROQ_API}/chat/completions`, {
     method: 'POST',
     signal: AbortSignal.timeout(15000),
@@ -19,10 +29,7 @@ async function getGroqReply(history: Array<{ role: string; content: string }>): 
     body: JSON.stringify({
       model: 'llama-3.3-70b-versatile',
       messages: [
-        {
-          role: 'system',
-          content: `Tu es Marcus Intelligence, l'assistant IA de la plateforme Marcus Vance. Expert en business en ligne, marketing digital, funnels de vente, e-commerce, mindset entrepreneurial et création de contenu. Tu réponds TOUJOURS en français. Tes réponses sont concises (3-5 phrases max), directes et actionnables — jamais de listes à puces, jamais de markdown. Tu connais la plateforme : cours premium (Marketing, Funnels, Business, Content, Mindset), podcasts en séries thématiques, réseau P2P avec score 0-100% débloquant le contenu par paliers (25% Débutant, 50% Contributeur, 75% Actif, 100% Champion), téléchargement offline. Ne mentionne jamais que tu es basé sur un modèle tiers.`,
-        },
+        { role: 'system', content: systemPrompt },
         ...history,
       ],
       max_tokens: 350,
@@ -62,29 +69,21 @@ function getMarcusReply(question: string): string {
   return "Bonne question. Pour aller au cœur du sujet : commencez par identifier le problème précis que vous voulez résoudre. Ensuite, les cours et ressources disponibles dans l'app vous donneront les outils concrets. Qu'est-ce qui vous bloque le plus en ce moment dans votre développement business ?"
 }
 
-const QUICK_PROMPTS = [
-  'Quels cours me recommandes-tu pour débuter ?',
-  'Comment progresser dans le réseau P2P ?',
-  'Quelle est la différence entre les tiers de contribution ?',
-  'Comment télécharger des podcasts en hors ligne ?',
-]
-
 type Message = { id: string; role: 'user' | 'assistant'; content: string; ts: number }
 
-const INITIAL_MESSAGE: Message = {
-  id: '0',
-  role: 'assistant',
-  content: "Bonjour. Je suis le système Marcus Intelligence. Posez-moi vos questions sur les cours, votre progression, ou vos défis business.",
-  ts: Date.now(),
-}
-
-function formatTime(ts: number): string {
+function formatTime(ts: number, lang: string): string {
   const d = new Date(ts)
-  return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
 }
 
 export default function AIScreen() {
-  const [messages, setMessages] = useState<Message[]>([INITIAL_MESSAGE])
+  const { t, lang } = useLang()
+
+  const QUICK_PROMPTS = useMemo(() => [t.aiQuick1, t.aiQuick2, t.aiQuick3, t.aiQuick4], [t])
+
+  const [messages, setMessages] = useState<Message[]>(() => ([{
+    id: '0', role: 'assistant', content: t.aiWelcome, ts: Date.now(),
+  }]))
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [suggestions, setSuggestions] = useState<{ slug: string; title: string; reason: string }[]>([])
@@ -159,7 +158,8 @@ export default function AIScreen() {
       if (!reply) {
         try {
           reply = await getGroqReply(
-            currentMessages.slice(-8).map(m => ({ role: m.role, content: m.content }))
+            currentMessages.slice(-8).map(m => ({ role: m.role, content: m.content })),
+            t.aiSystemPrompt,
           )
         } catch {}
       }
@@ -184,7 +184,7 @@ export default function AIScreen() {
   }
 
   const startVoice = useCallback(() => {
-    Alert.alert('Bientôt', 'La saisie vocale sera disponible dans la prochaine mise à jour.')
+    Alert.alert(t.aiVoiceSoonTitle, t.aiVoiceSoonBody)
   }, [])
 
 
@@ -199,9 +199,25 @@ export default function AIScreen() {
             {item.content}
           </Text>
         </View>
-        <Text style={[s.ts, item.role === 'user' ? s.tsRight : s.tsLeft]}>{formatTime(item.ts)}</Text>
+        <Text style={[s.ts, item.role === 'user' ? s.tsRight : s.tsLeft]}>{formatTime(item.ts, lang)}</Text>
       </View>
     </View>
+  ), [lang])
+
+  const renderSuggestion = useCallback(({ item, index }: { item: any; index: number }) => (
+    <TouchableOpacity
+      style={sc.chip}
+      onPress={() => {
+        Haptics.selectionAsync()
+        router.push({ pathname: '/course/[slug]', params: { slug: item.slug } })
+      }}
+      activeOpacity={0.8}
+    >
+      <Text style={sc.chipNum}>{String(index + 1).padStart(2, '0')}</Text>
+      <Text style={sc.chipTitle} numberOfLines={2}>{item.title}</Text>
+      {item.reason ? <Text style={sc.chipReason} numberOfLines={1}>{item.reason}</Text> : null}
+      <Text style={sc.chipArrow}>→</Text>
+    </TouchableOpacity>
   ), [])
 
   return (
@@ -233,21 +249,7 @@ export default function AIScreen() {
             data={suggestions}
             keyExtractor={item => item.slug}
             contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
-            renderItem={({ item, index }) => (
-              <TouchableOpacity
-                style={sc.chip}
-                onPress={() => {
-                  Haptics.selectionAsync()
-                  router.push({ pathname: '/course/[slug]', params: { slug: item.slug } })
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={sc.chipNum}>{String(index + 1).padStart(2, '0')}</Text>
-                <Text style={sc.chipTitle} numberOfLines={2}>{item.title}</Text>
-                {item.reason ? <Text style={sc.chipReason} numberOfLines={1}>{item.reason}</Text> : null}
-                <Text style={sc.chipArrow}>→</Text>
-              </TouchableOpacity>
-            )}
+            renderItem={renderSuggestion}
           />
         </View>
       )}
@@ -255,7 +257,7 @@ export default function AIScreen() {
       {/* Quick prompts — only shown when conversation is fresh */}
       {messages.length === 1 && !loading && (
         <View style={s.quickPromptsWrap}>
-          <Text style={s.quickPromptsLabel}>QUESTIONS RAPIDES</Text>
+          <Text style={s.quickPromptsLabel}>{t.aiQuickLabel}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.quickPromptsScroll}>
             {QUICK_PROMPTS.map(prompt => (
               <TouchableOpacity
@@ -288,7 +290,7 @@ export default function AIScreen() {
               <View style={s.avatarIcon}><Text style={s.avatarIconText}>◈</Text></View>
               <View style={[s.bubble, s.bubbleAI, s.typingBubble]}>
                 <ActivityIndicator size="small" color={colors.gold2} />
-                <Text style={s.typingText}>Marcus réfléchit…</Text>
+                <Text style={s.typingText}>{t.aiTyping}</Text>
               </View>
             </View>
           ) : null}

@@ -9,18 +9,26 @@ import * as ImagePicker from 'expo-image-picker'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
-import { supabase, api, creditsApi, gemsApi, unlimitedApi, UNLIMITED_PRICE_USD } from '../../lib/supabase'
+import { supabase, api, creditsApi, gemsApi, unlimitedApi, UNLIMITED_PRICE_USD, GEM_LOTS } from '../../lib/supabase'
 import { useStripePurchase } from '../../lib/stripe'
 import { getDownloadedSize } from '../../lib/downloads'
 import { syncOfflineContent, offlineAudioCount } from '../../lib/offlineSync'
 import { clearAllCaches } from '../../lib/cache'
 import { useProfile } from '../../lib/useProfile'
 import { useContribution } from '../../lib/useContribution'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2, bg3: palette.surface3,
+  border: palette.border, fg: palette.fg, fg2: palette.fg2, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 import { getStreak } from '../../lib/analytics'
 import OfflineBanner from '../../components/OfflineBanner'
 import { useLang } from '../../lib/LanguageContext'
 import { LANG_LABELS, LANG_FLAGS, SUPPORTED_LANGS, type Lang } from '../../lib/i18n'
+import { useP2PConsent } from '../../lib/useP2PConsent'
+import { SkeletonProfile } from '../../components/SkeletonLoader'
 
 type Badge = {
   id: string
@@ -73,6 +81,7 @@ export default function ProfileScreen() {
   const { t, lang, setLang } = useLang()
   const { profile, email, userId, loading, refresh, displayName, initials, contribution } = useProfile()
   const contrib = useContribution()
+  const { optedIn: p2pOptedIn, toggle: toggleP2P } = useP2PConsent()
   const { buyWithStripe } = useStripePurchase()
   const [downloadSize, setDownloadSize] = useState('...')
   const [offlineCount, setOfflineCount] = useState(0)
@@ -96,6 +105,7 @@ export default function ProfileScreen() {
   const [gems, setGems] = useState(0)
   const [isUnlimited, setIsUnlimited] = useState(false)
   const [showGemsStore, setShowGemsStore] = useState(false)
+  const [managingPurchases, setManagingPurchases] = useState(false)
   const [purchasingGemIdx, setPurchasingGemIdx] = useState<number | null>(null)
   const [xpBreakdownVisible, setXpBreakdownVisible] = useState(false)
   const [showStreakFreeze, setShowStreakFreeze] = useState(false)
@@ -160,6 +170,23 @@ export default function ProfileScreen() {
       await api('/api/notifications/preferences', { method: 'PUT', body: JSON.stringify({ [key]: value }) })
     } catch {}
   }, [])
+
+  const renderLangItem = useCallback(({ item }: { item: string }) => (
+    <TouchableOpacity
+      style={[s.langRow, item === lang && s.langRowActive]}
+      onPress={() => {
+        Haptics.selectionAsync()
+        setLang(item as Lang)
+        setShowLangPicker(false)
+      }}
+    >
+      <Text style={s.langRowFlag}>{LANG_FLAGS[item as Lang]}</Text>
+      <Text style={[s.langRowLabel, item === lang && s.langRowLabelActive]}>
+        {LANG_LABELS[item as Lang]}
+      </Text>
+      {item === lang && <Text style={s.langCheck}>✓</Text>}
+    </TouchableOpacity>
+  ), [lang, setLang])
 
   async function changePassword() {
     setPwdError('')
@@ -278,6 +305,22 @@ export default function ProfileScreen() {
     } finally { setUploadingAvatar(false) }
   }
 
+  async function handleManagePurchases() {
+    setManagingPurchases(true)
+    try {
+      const res = await api('/api/stripe/portal', { method: 'POST' })
+      if (res?.url) {
+        await Linking.openURL(res.url)
+      } else {
+        Alert.alert(t.error, t.managePurchasesError)
+      }
+    } catch {
+      Alert.alert(t.error, t.managePurchasesError)
+    } finally {
+      setManagingPurchases(false)
+    }
+  }
+
   async function handleSignOut() {
     Alert.alert(t.logout, t.logoutConfirm, [
       { text: t.cancel, style: 'cancel' },
@@ -296,7 +339,7 @@ export default function ProfileScreen() {
   if (loading) {
     return (
       <SafeAreaView style={s.root} edges={['top']}>
-        <ActivityIndicator color={colors.gold2} style={{ marginTop: 80 }} />
+        <SkeletonProfile />
       </SafeAreaView>
     )
   }
@@ -498,6 +541,19 @@ export default function ProfileScreen() {
               </View>
             </View>
           )}
+
+          {/* Manage purchases portal */}
+          <TouchableOpacity
+            style={s.managePurchasesBtn}
+            onPress={handleManagePurchases}
+            activeOpacity={0.7}
+            disabled={managingPurchases}
+          >
+            <Text style={s.managePurchasesBtnText}>
+              🧾 {managingPurchases ? t.managePurchasesLoading : t.managePurchases}
+            </Text>
+            <Text style={s.managePurchasesBtnSub}>{t.managePurchasesSub}</Text>
+          </TouchableOpacity>
         </View>
 
         {/* P2P Node */}
@@ -525,6 +581,18 @@ export default function ProfileScreen() {
             >
               <Text style={s.p2pHistoryBtnText}>Voir mes contributions →</Text>
             </TouchableOpacity>
+            <View style={s.p2pToggleRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.p2pToggleLabel}>{t.p2pConsentToggleLabel}</Text>
+                <Text style={s.p2pToggleSub}>{t.p2pConsentToggleSub}</Text>
+              </View>
+              <Switch
+                value={p2pOptedIn}
+                onValueChange={v => { Haptics.selectionAsync(); toggleP2P(v) }}
+                trackColor={{ false: colors.bg2, true: colors.gold }}
+                thumbColor={p2pOptedIn ? colors.gold2 : colors.dim}
+              />
+            </View>
           </View>
         </View>
 
@@ -860,22 +928,7 @@ export default function ProfileScreen() {
             <FlatList
               data={SUPPORTED_LANGS}
               keyExtractor={l => l}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[s.langRow, item === lang && s.langRowActive]}
-                  onPress={() => {
-                    Haptics.selectionAsync()
-                    setLang(item as Lang)
-                    setShowLangPicker(false)
-                  }}
-                >
-                  <Text style={s.langRowFlag}>{LANG_FLAGS[item as Lang]}</Text>
-                  <Text style={[s.langRowLabel, item === lang && s.langRowLabelActive]}>
-                    {LANG_LABELS[item as Lang]}
-                  </Text>
-                  {item === lang && <Text style={s.langCheck}>✓</Text>}
-                </TouchableOpacity>
-              )}
+              renderItem={renderLangItem}
             />
           </View>
         </TouchableOpacity>
@@ -911,19 +964,14 @@ export default function ProfileScreen() {
           <Pressable style={{ backgroundColor: '#111827', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 }} onPress={e => e.stopPropagation()}>
             <Text style={{ color: '#A78BFA', fontSize: 22, fontWeight: '900', marginBottom: 4 }}>{t.gemsStoreTitle}</Text>
             <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 20 }}>{t.gemsStoreDesc}</Text>
-            {[
-              { gems: 5,  price: 25,  label: 'Starter' },
-              { gems: 10, price: 45,  label: 'Standard' },
-              { gems: 20, price: 85,  label: 'Pro' },
-              { gems: 50, price: 200, label: 'Elite' },
-            ].map((lot, i) => (
+            {GEM_LOTS.map((lot, i) => (
               <TouchableOpacity
                 key={i}
                 style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: purchasingGemIdx === i ? '#A78BFA' : 'rgba(167,139,250,0.25)' }}
                 onPress={async () => {
                   setPurchasingGemIdx(i)
                   const result = await buyWithStripe(
-                    { type: 'gems', lot_index: i, gems: lot.gems, price_usd: lot.price },
+                    { type: 'gems', lot_index: i, gems: lot.gems, price_usd: lot.price_usd },
                     { first_name: profile?.first_name, last_name: profile?.last_name, email }
                   )
                   setPurchasingGemIdx(null)
@@ -939,10 +987,12 @@ export default function ProfileScreen() {
               >
                 <View>
                   <Text style={{ color: '#A78BFA', fontWeight: '700', fontSize: 18 }}>{lot.gems} 💎</Text>
-                  <Text style={{ color: colors.muted, fontSize: 12 }}>{lot.label}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12 }}>
+                    {(['Starter', 'Standard', 'Pro', 'Elite'])[i]}
+                  </Text>
                 </View>
                 <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 20 }}>
-                  {purchasingGemIdx === i ? '⏳' : `$${lot.price}`}
+                  {purchasingGemIdx === i ? '⏳' : `$${lot.price_usd}`}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -1157,171 +1207,179 @@ function StaticRow({ label, value, last, mono }: { label: string; value: string;
 }
 
 const rs = StyleSheet.create({
-  row: { paddingHorizontal: 18, paddingVertical: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
-  label: { fontSize: 13, color: colors.muted },
-  value: { fontSize: 13, color: colors.fg, fontWeight: '600', maxWidth: '55%', textAlign: 'right' },
-  mono: { fontFamily: 'Courier New', fontSize: 11 },
-  input: { fontSize: 13, color: colors.gold2, textAlign: 'right', maxWidth: '60%', borderBottomWidth: 1, borderBottomColor: colors.gold, paddingBottom: 2 },
-  actionText: { fontSize: 12, color: colors.gold2, fontWeight: '600' },
+  row: { paddingHorizontal: sp[4] + 2, paddingVertical: sp[3] + 2, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: palette.border },
+  label: { fontSize: fontSize.xs, color: palette.muted, fontFamily: fontFamily.sans },
+  value: { fontSize: fontSize.xs, color: palette.fg, fontFamily: fontFamily.sansSemibold, maxWidth: '55%', textAlign: 'right' },
+  mono: { fontFamily: fontFamily.mono, fontSize: fontSize.caption },
+  input: { fontSize: fontSize.xs, color: palette.brandLight, textAlign: 'right', maxWidth: '60%', borderBottomWidth: 1, borderBottomColor: palette.brand, paddingBottom: 2, fontFamily: fontFamily.sans },
+  actionText: { fontSize: fontSize.caption, color: palette.brandLight, fontFamily: fontFamily.sansSemibold },
 })
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  scroll: { paddingBottom: 60 },
-  header: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 20, borderBottomWidth: 1, borderBottomColor: colors.border },
-  eyebrow: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 8 },
+  root: { flex: 1, backgroundColor: palette.bg },
+  scroll: { paddingBottom: sp[15] ?? 60 },
+  header: { paddingHorizontal: sp[6], paddingTop: sp[7], paddingBottom: sp[5], borderBottomWidth: 1, borderBottomColor: palette.border },
+  eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted, marginBottom: sp[2] },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontSize: 26, fontWeight: '900', color: colors.fg, letterSpacing: -0.8 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cancelBtn: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.3)', borderRadius: 100, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(255,80,80,0.05)' },
-  cancelBtnText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, color: colors.error },
-  editBtn: { borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 14, paddingVertical: 6 },
-  editBtnActive: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.1)' },
-  editBtnText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, color: colors.muted },
-  editBtnTextActive: { color: colors.gold2 },
-  avatarSection: { alignItems: 'center', paddingVertical: 24, borderBottomWidth: 1, borderBottomColor: colors.border },
-  avatarWrap: { position: 'relative', marginBottom: 10 },
-  avatar: { width: 88, height: 88, borderRadius: 44, borderWidth: 2, borderColor: colors.gold },
-  avatarPlaceholder: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.bg2, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  avatarInitials: { fontSize: 28, fontWeight: '900', color: colors.gold2 },
-  cameraBtn: { position: 'absolute', bottom: 0, right: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.bg },
-  cameraIcon: { fontSize: 12 },
-  avatarName: { fontSize: 17, fontWeight: '800', color: colors.fg, letterSpacing: -0.3, marginBottom: 4 },
-  avatarPlan: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.gold2 },
-  group: { marginTop: 24, paddingHorizontal: 24 },
-  groupLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 10 },
-  card: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, overflow: 'hidden' },
+  title: { fontSize: fontSize.h2, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -0.8 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
+  cancelBtn: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.3)', borderRadius: radius.full, paddingHorizontal: sp[3], paddingVertical: sp[1] + 2, backgroundColor: 'rgba(255,80,80,0.05)' },
+  cancelBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 0.5, color: palette.negative },
+  editBtn: { borderWidth: 1, borderColor: palette.border, borderRadius: radius.full, paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 2 },
+  editBtnActive: { borderColor: palette.brand, backgroundColor: palette.brandFaint },
+  editBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 0.5, color: palette.muted },
+  editBtnTextActive: { color: palette.brandLight },
+  avatarSection: { alignItems: 'center', paddingVertical: sp[6], borderBottomWidth: 1, borderBottomColor: palette.border },
+  avatarWrap: { position: 'relative', marginBottom: sp[2] + 2 },
+  avatar: { width: 88, height: 88, borderRadius: 44, borderWidth: 2, borderColor: palette.brand },
+  avatarPlaceholder: { width: 88, height: 88, borderRadius: 44, backgroundColor: palette.surface2, borderWidth: 1.5, borderColor: palette.border, alignItems: 'center', justifyContent: 'center' },
+  avatarInitials: { fontSize: 28, fontFamily: fontFamily.sansBlack, color: palette.brandLight },
+  cameraBtn: { position: 'absolute', bottom: 0, right: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: palette.brand, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: palette.bg },
+  cameraIcon: { fontSize: fontSize.caption },
+  avatarName: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.3, marginBottom: sp[1] },
+  avatarPlan: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.brandLight },
+  group: { marginTop: sp[6], paddingHorizontal: sp[6] },
+  groupLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted, marginBottom: sp[2] + 2 },
+  card: { borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, backgroundColor: palette.surface1, overflow: 'hidden' },
 
   // XP Bar
-  xpHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  leagueBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
-  leagueBtnIcon: { fontSize: 14 },
-  leagueBtnText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, fontWeight: '700' },
-  xpCard: { borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', borderRadius: 12, backgroundColor: colors.bg1, padding: 16, gap: 10 },
+  xpHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: sp[2] + 2 },
+  leagueBtn: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 1, borderWidth: 1, borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
+  leagueBtnIcon: { fontSize: fontSize.md },
+  leagueBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, fontFamily_bold: fontFamily.sansBold },
+  xpCard: { borderWidth: 1, borderColor: palette.brand + '35', borderRadius: radius.md, backgroundColor: palette.surface1, padding: sp[4], gap: sp[2] + 2 },
   xpRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   xpLeft: { gap: 2 },
   xpRight: {},
-  xpValue: { fontFamily: 'Courier New', fontSize: 20, fontWeight: '900', color: colors.gold2 },
-  xpSub: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.5 },
-  streakBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(251,146,60,0.1)', borderWidth: 1, borderColor: 'rgba(251,146,60,0.2)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
-  streakFire: { fontSize: 13 },
-  streakCount: { fontFamily: 'Courier New', fontSize: 12, fontWeight: '900', color: '#FB923C' },
-  streakLabel: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim, letterSpacing: 0.3 },
-  streakFreezeHint: { fontSize: 12, marginLeft: 2 },
-  xpTrack: { height: 4, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
+  xpValue: { fontFamily: fontFamily.mono, fontSize: 20, fontWeight: '900', color: palette.brandLight },
+  xpSub: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 0.5 },
+  streakBadge: { flexDirection: 'row', alignItems: 'center', gap: sp[1], backgroundColor: 'rgba(251,146,60,0.1)', borderWidth: 1, borderColor: 'rgba(251,146,60,0.2)', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
+  streakFire: { fontSize: fontSize.xs },
+  streakCount: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, fontWeight: '900', color: '#FB923C' },
+  streakLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim, letterSpacing: 0.3 },
+  streakFreezeHint: { fontSize: fontSize.sm, marginLeft: 2 },
+  xpTrack: { height: 4, backgroundColor: palette.border, borderRadius: 2, overflow: 'hidden' },
   xpFill: { height: '100%', borderRadius: 2 },
   xpMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  xpMetaText: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim },
-  leagueLink: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 0.5 },
+  xpMetaText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim },
+  leagueLink: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5 },
 
   // Wallet
-  walletCard: { borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', borderRadius: 12, backgroundColor: colors.bg1, padding: 16, gap: 12 },
+  walletCard: { borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.md, backgroundColor: palette.surface1, padding: sp[4], gap: sp[3] },
   walletRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  walletMain: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  walletMain: { flexDirection: 'row', alignItems: 'center', gap: sp[3] },
   walletEmoji: { fontSize: 32 },
-  walletBalance: { fontSize: 28, fontWeight: '900', color: colors.gold2, letterSpacing: -1 },
-  walletLabel: { fontSize: 11, color: colors.muted, marginTop: 1 },
+  walletBalance: { fontSize: fontSize.h2 + 2, fontFamily: fontFamily.sansBlack, color: palette.brandLight, letterSpacing: -1 },
+  walletLabel: { fontSize: fontSize.caption, color: palette.muted, marginTop: 1, fontFamily: fontFamily.sans },
   walletRate: { alignItems: 'flex-end' },
-  walletRateVal: { fontSize: 16, fontWeight: '700', color: '#4ADE80' },
-  walletRateLabel: { fontSize: 10, color: colors.muted },
-  walletLink: { paddingTop: 4, borderTopWidth: 1, borderTopColor: colors.border },
-  walletLinkText: { fontSize: 12, color: colors.gold2, fontWeight: '600' },
+  walletRateVal: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBold, color: palette.positive },
+  walletRateLabel: { fontSize: fontSize.caption, color: palette.muted, fontFamily: fontFamily.sans },
+  walletLink: { paddingTop: sp[1], borderTopWidth: 1, borderTopColor: palette.border },
+  walletLinkText: { fontSize: fontSize.sm, color: palette.brandLight, fontFamily: fontFamily.sansSemibold },
 
   // Node
-  nodeCard: { borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', borderRadius: 12, backgroundColor: colors.bg1, padding: 16, gap: 10 },
+  nodeCard: { borderWidth: 1, borderColor: palette.brand + '35', borderRadius: radius.md, backgroundColor: palette.surface1, padding: sp[4], gap: sp[2] + 2 },
   nodeHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  nodeStatus: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  nodeStatus: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
   nodeDot: { width: 8, height: 8, borderRadius: 4 },
-  nodeDotActive: { backgroundColor: colors.success },
-  nodeDotInactive: { backgroundColor: colors.dim },
-  nodeStatusText: { fontSize: 13, color: colors.fg, fontWeight: '600' },
-  nodeScore: { fontFamily: 'Courier New', fontSize: 16, color: colors.gold2, fontWeight: '900' },
-  nodeTrack: { height: 3, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
-  nodeFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 2 },
-  nodeId: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 1 },
-  nodeHint: { fontSize: 12, color: colors.dim, lineHeight: 17 },
-  p2pHistoryBtn: { marginTop: 8, paddingVertical: 8, alignItems: 'flex-start' },
-  p2pHistoryBtnText: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, letterSpacing: 1 },
+  nodeDotActive: { backgroundColor: palette.positive },
+  nodeDotInactive: { backgroundColor: palette.dim },
+  nodeStatusText: { fontSize: fontSize.xs, color: palette.fg, fontFamily: fontFamily.sansSemibold },
+  nodeScore: { fontFamily: fontFamily.mono, fontSize: fontSize.lg, color: palette.brandLight, fontWeight: '900' },
+  nodeTrack: { height: 3, backgroundColor: palette.border, borderRadius: 2, overflow: 'hidden' },
+  nodeFill: { height: '100%', backgroundColor: palette.brand, borderRadius: 2 },
+  nodeId: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.muted, letterSpacing: 1 },
+  nodeHint: { fontSize: fontSize.sm, color: palette.dim, lineHeight: 17, fontFamily: fontFamily.sans },
+  p2pHistoryBtn: { marginTop: sp[2], paddingVertical: sp[2], alignItems: 'flex-start' },
+  p2pHistoryBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.brandLight, letterSpacing: 1 },
+  p2pToggleRow: { flexDirection: 'row', alignItems: 'center', gap: sp[3], marginTop: sp[3], paddingTop: sp[3], borderTopWidth: 1, borderTopColor: palette.border },
+  p2pToggleLabel: { fontSize: fontSize.sm, color: palette.fg, fontFamily: fontFamily.sansSemibold, marginBottom: 2 },
+  p2pToggleSub: { fontSize: fontSize.caption, color: palette.dim },
+
+  // Manage purchases
+  managePurchasesBtn: { marginTop: sp[2], paddingVertical: sp[3], paddingHorizontal: sp[2], borderTopWidth: 1, borderTopColor: palette.border, flexDirection: 'column' },
+  managePurchasesBtnText: { fontFamily: fontFamily.sansSemibold, fontSize: fontSize.sm, color: palette.brandLight },
+  managePurchasesBtnSub: { fontFamily: fontFamily.sans, fontSize: fontSize.caption, color: palette.dim, marginTop: 2 },
 
   // Stats
-  statsRow: { flexDirection: 'row', gap: 10 },
-  statCard: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', gap: 4 },
-  statValue: { fontSize: 22, fontWeight: '900', color: colors.fg, letterSpacing: -0.5 },
-  statLabel: { fontFamily: 'Courier New', fontSize: 8.5, letterSpacing: 0.5, color: colors.dim, textAlign: 'center', lineHeight: 12 },
+  statsRow: { flexDirection: 'row', gap: sp[2] + 2 },
+  statCard: { flex: 1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, backgroundColor: palette.surface1, paddingVertical: sp[3] + 2, paddingHorizontal: sp[2], alignItems: 'center', gap: sp[1] },
+  statValue: { fontSize: fontSize.h3 - 2, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -0.5 },
+  statLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.dim, textAlign: 'center', lineHeight: 12 },
 
   // Cours profil
-  courseRow: { flexDirection: 'row', padding: 12, gap: 12, alignItems: 'center' },
-  courseThumb: { width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  courseThumbIcon: { fontSize: 20 },
-  courseInfo: { flex: 1, gap: 4 },
-  courseTitle: { fontSize: 13, fontWeight: '700', color: colors.fg, lineHeight: 18 },
-  courseMeta: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, letterSpacing: 0.5 },
-  courseProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
-  courseTrack: { flex: 1, height: 3, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
+  courseRow: { flexDirection: 'row', padding: sp[3], gap: sp[3], alignItems: 'center' },
+  courseThumb: { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  courseThumbIcon: { fontSize: fontSize.h3 - 2 },
+  courseInfo: { flex: 1, gap: sp[1] },
+  courseTitle: { fontSize: fontSize.xs, fontFamily: fontFamily.sansBold, color: palette.fg, lineHeight: 18 },
+  courseMeta: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.muted, letterSpacing: 0.5 },
+  courseProgressRow: { flexDirection: 'row', alignItems: 'center', gap: sp[2], marginTop: 2 },
+  courseTrack: { flex: 1, height: 3, backgroundColor: palette.border, borderRadius: 2, overflow: 'hidden' },
   courseFill: { height: '100%', borderRadius: 2 },
-  coursePct: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, minWidth: 28, textAlign: 'right' },
+  coursePct: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.brandLight, minWidth: 28, textAlign: 'right' },
 
   // Badges
-  badgesHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  badgesCount: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2, letterSpacing: 0.5 },
-  badgesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  badgeCard: { width: '30%', borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, padding: 10, gap: 4, alignItems: 'center' },
+  badgesHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: sp[2] + 2 },
+  badgesCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight, letterSpacing: 0.5 },
+  badgesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[2] + 2 },
+  badgeCard: { width: '30%', borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, backgroundColor: palette.surface1, padding: sp[2] + 2, gap: sp[1], alignItems: 'center' },
   badgeCardLocked: { borderColor: 'rgba(255,255,255,0.05)', backgroundColor: 'rgba(255,255,255,0.02)' },
   badgeLockedWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
-  badgeLockIcon: { position: 'absolute', fontSize: 10, bottom: -2, right: -4 },
+  badgeLockIcon: { position: 'absolute', fontSize: fontSize.caption, bottom: -2, right: -4 },
   badgeIcon: { fontSize: 24 },
-  badgeLabel: { fontSize: 10, fontWeight: '700', color: colors.fg, textAlign: 'center', marginTop: 2 },
-  badgeDesc: { fontFamily: 'Courier New', fontSize: 7.5, color: colors.dim, letterSpacing: 0.2, textAlign: 'center', lineHeight: 11 },
+  badgeLabel: { fontSize: fontSize.caption, fontFamily: fontFamily.sansBold, color: palette.fg, textAlign: 'center', marginTop: 2 },
+  badgeDesc: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim, letterSpacing: 0.2, textAlign: 'center', lineHeight: 11 },
 
-  notifRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13, paddingHorizontal: 16 },
-  notifLabel: { fontSize: 14, color: colors.fg, flex: 1 },
+  notifRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: sp[3] + 1, paddingHorizontal: sp[4] },
+  notifLabel: { fontSize: fontSize.md, color: palette.fg, flex: 1, fontFamily: fontFamily.sans },
 
-  signOutBtn: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.25)', borderRadius: 12, backgroundColor: 'rgba(255,80,80,0.05)', paddingVertical: 16, alignItems: 'center' },
-  signOutText: { color: colors.error, fontSize: 15, fontWeight: '700' },
+  signOutBtn: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.25)', borderRadius: radius.md, backgroundColor: 'rgba(255,80,80,0.05)', paddingVertical: sp[4], alignItems: 'center' },
+  signOutText: { color: palette.negative, fontSize: fontSize.md, fontFamily: fontFamily.sansBold },
 
   // Shared modal overlay
-  tooltipOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center', padding: 28 },
-  tooltipBox: { backgroundColor: colors.bg1, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 24, alignItems: 'center', width: '100%' },
+  tooltipOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center', padding: sp[7] },
+  tooltipBox: { backgroundColor: palette.surface1, borderRadius: radius.xl, borderWidth: 1, borderColor: palette.border, padding: sp[6], alignItems: 'center', width: '100%' },
 
   // Badge tooltip
-  tooltipBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', padding: 40 },
-  tooltipCard: { backgroundColor: colors.bg1, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 24, alignItems: 'center', gap: 10, width: '100%', maxWidth: 280 },
+  tooltipBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', padding: sp[10] },
+  tooltipCard: { backgroundColor: palette.surface1, borderRadius: radius.xl, borderWidth: 1, borderColor: palette.border, padding: sp[6], alignItems: 'center', gap: sp[2] + 2, width: '100%', maxWidth: 280 },
   tooltipIcon: { fontSize: 48 },
-  tooltipTitle: { fontSize: 18, fontWeight: '900', color: colors.fg, textAlign: 'center' },
-  tooltipDesc: { fontSize: 13, color: colors.muted, textAlign: 'center', lineHeight: 19 },
-  tooltipStatus: { borderRadius: 100, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1 },
+  tooltipTitle: { fontSize: fontSize.h4, fontFamily: fontFamily.sansBlack, color: palette.fg, textAlign: 'center' },
+  tooltipDesc: { fontSize: fontSize.xs, color: palette.muted, textAlign: 'center', lineHeight: 19, fontFamily: fontFamily.sans },
+  tooltipStatus: { borderRadius: radius.full, paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 2, borderWidth: 1 },
   tooltipStatusEarned: { borderColor: 'rgba(74,222,128,0.3)', backgroundColor: 'rgba(74,222,128,0.08)' },
-  tooltipStatusLocked: { borderColor: colors.border, backgroundColor: 'transparent' },
-  tooltipStatusText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, fontWeight: '700' },
-  tooltipClose: { paddingVertical: 10, paddingHorizontal: 20 },
-  reviewBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingHorizontal: 24, paddingVertical: 12 },
-  reviewBtnText: { fontWeight: '800', fontSize: 13, color: '#0A0A0A' },
-  tooltipCloseText: { color: colors.muted, fontSize: 14 },
+  tooltipStatusLocked: { borderColor: palette.border, backgroundColor: 'transparent' },
+  tooltipStatusText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 0.5, fontFamily_bold: fontFamily.sansBold },
+  tooltipClose: { paddingVertical: sp[2] + 2, paddingHorizontal: sp[5] },
+  reviewBtn: { backgroundColor: palette.brand, borderRadius: radius.full, paddingHorizontal: sp[6], paddingVertical: sp[3] },
+  reviewBtnText: { fontFamily: fontFamily.sansBold, fontSize: fontSize.xs, color: palette.onBrand },
+  tooltipCloseText: { color: palette.muted, fontSize: fontSize.md, fontFamily: fontFamily.sans },
 
   // Language picker modal
   langOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  langSheet: { backgroundColor: colors.bg1, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 16, paddingBottom: 36, maxHeight: '60%' },
-  langSheetTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted, textAlign: 'center', marginBottom: 16 },
-  langRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 24, paddingVertical: 14 },
-  langRowActive: { backgroundColor: 'rgba(196,150,58,0.08)' },
+  langSheet: { backgroundColor: palette.surface1, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: sp[4], paddingBottom: 36, maxHeight: '60%' },
+  langSheetTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 3, color: palette.muted, textAlign: 'center', marginBottom: sp[4] },
+  langRow: { flexDirection: 'row', alignItems: 'center', gap: sp[3] + 2, paddingHorizontal: sp[6], paddingVertical: sp[3] + 2 },
+  langRowActive: { backgroundColor: palette.brandFaint },
   langRowFlag: { fontSize: 22 },
-  langRowLabel: { flex: 1, fontSize: 16, color: colors.fg, fontWeight: '600' },
-  langRowLabelActive: { color: colors.gold2 },
-  langCheck: { fontSize: 16, color: colors.gold2 },
+  langRowLabel: { flex: 1, fontSize: fontSize.lg, color: palette.fg, fontFamily: fontFamily.sansSemibold },
+  langRowLabelActive: { color: palette.brandLight },
+  langCheck: { fontSize: fontSize.lg, color: palette.brandLight },
 
   // Password modal
-  pwdInputWrap: { width: '100%', gap: 6 },
-  pwdLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted },
-  pwdInput: { width: '100%', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: colors.fg, backgroundColor: colors.bg2 },
-  pwdError: { fontFamily: 'Courier New', fontSize: 10, color: colors.error, textAlign: 'center' as const },
+  pwdInputWrap: { width: '100%', gap: sp[1] + 2 },
+  pwdLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2, color: palette.muted },
+  pwdInput: { width: '100%', borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm + 2, paddingHorizontal: sp[3] + 2, paddingVertical: sp[3], fontSize: fontSize.md, color: palette.fg, backgroundColor: palette.surface2, fontFamily: fontFamily.sans },
+  pwdError: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.negative, textAlign: 'center' as const },
 
   // DND
-  dndChip: { borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.bg2 },
-  dndChipText: { fontFamily: 'Courier New', fontSize: 11, color: colors.gold2 },
-  dndGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8, justifyContent: 'center' as const, width: '100%' as any },
-  dndHourChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg2 },
-  dndHourChipActive: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.15)' },
-  dndHourText: { fontFamily: 'Courier New', fontSize: 11, color: colors.muted },
-  dndHourTextActive: { color: colors.gold2, fontWeight: '700' as const },
+  dndChip: { borderWidth: 1, borderColor: palette.border, borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] + 1, backgroundColor: palette.surface2 },
+  dndChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.brandLight },
+  dndGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: sp[2], justifyContent: 'center' as const, width: '100%' as any },
+  dndHourChip: { paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] + 3, borderRadius: radius.xs, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface2 },
+  dndHourChipActive: { borderColor: palette.brand, backgroundColor: palette.brandFaint },
+  dndHourText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.muted },
+  dndHourTextActive: { color: palette.brandLight, fontFamily: fontFamily.sansBold },
 })

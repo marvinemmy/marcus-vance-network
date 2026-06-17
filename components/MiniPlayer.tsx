@@ -1,8 +1,14 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+﻿import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { useAudioPlayer, formatTime } from '../lib/audio-player'
-import { colors } from '../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 
 export default function MiniPlayer() {
   const { track, playing, positionSec, durationSec, pause, resume } = useAudioPlayer()

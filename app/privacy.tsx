@@ -7,7 +7,7 @@ export default function PrivacyScreen() {
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Text style={s.back}>← Retour</Text>
         </TouchableOpacity>
         <Text style={s.title}>Politique de confidentialité</Text>
