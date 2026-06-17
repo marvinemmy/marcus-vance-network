@@ -53,34 +53,11 @@ jobs:
           key: gradle-v9-ndk27-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
           restore-keys: gradle-v9-ndk27-
 
-      - name: Purge react-android du cache modules + transforms
-        run: |
-          # Supprimer l'AAR original de Maven Central pour forcer l'utilisation du local Maven patché
-          rm -rf ~/.gradle/caches/modules-2/files-2.1/com.facebook.react/react-android 2>/dev/null || true
-          # Supprimer TOUTES les transforms qui contiennent react-android (UUID dirs)
-          find ~/.gradle/caches -path "*/transforms/*/workspace/transformed/react-android*" -type d 2>/dev/null | \
-            while read d; do
-              uuid_dir=$(echo "$d" | sed 's|/workspace/.*||')
-              echo "Suppression transform UUID: $uuid_dir"
-              rm -rf "$uuid_dir"
-            done
-          # Patch de sécurité sur tout graphicsConversions.h résiduel
-          find ~/.gradle/caches -name "graphicsConversions.h" 2>/dev/null | while read f; do
-            if grep -q 'std::format' "$f"; then
-              echo "Patch résidu: $f"
-              sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$f"
-            fi
-          done
-          echo "Cache react-android nettoyé"
-
-      - name: Configure Gradle init script
+      - name: Configure Gradle init script (Stripe version lock)
         run: |
           mkdir -p ~/.gradle/init.d
-          cat > ~/.gradle/init.d/mvn-setup.gradle << 'GRADLEOF'
+          cat > ~/.gradle/init.d/stripe-lock.gradle << 'GRADLEOF'
           allprojects {
-            repositories {
-              mavenLocal()
-            }
             configurations.all {
               resolutionStrategy.force "com.stripe:stripe-android:23.10.0"
               resolutionStrategy.force "com.stripe:financial-connections:23.10.0"
@@ -88,56 +65,7 @@ jobs:
             }
           }
           GRADLEOF
-          echo "Init script créé:"
-          cat ~/.gradle/init.d/mvn-setup.gradle
-
-      - name: Patch react-android AAR (fix std::format NDK 27 C++20)
-        run: |
-          set -e
-          REACT_VER="0.85.3"
-          AAR_URL="https://repo1.maven.org/maven2/com/facebook/react/react-android/${REACT_VER}/react-android-${REACT_VER}-release.aar"
-          POM_URL="https://repo1.maven.org/maven2/com/facebook/react/react-android/${REACT_VER}/react-android-${REACT_VER}.pom"
-
-          echo "Downloading react-android ${REACT_VER}..."
-          curl -sL "$AAR_URL" -o /tmp/react-android-orig.aar
-          curl -sL "$POM_URL" -o /tmp/react-android.pom
-          echo "Downloaded: $(du -sh /tmp/react-android-orig.aar | cut -f1)"
-
-          WORK="/tmp/react-android-work"
-          mkdir -p "$WORK"
-          cd "$WORK"
-          unzip -q /tmp/react-android-orig.aar
-
-          # Patch graphicsConversions.h : std::format → folly::sformat
-          # Ajouter l'include de folly/Format.h si absent
-          HEADER="prefab/modules/reactnative/include/react/renderer/core/graphicsConversions.h"
-          if [ -f "$HEADER" ] && grep -q 'std::format' "$HEADER"; then
-            echo "Patching $HEADER..."
-            # Ajouter #include <folly/Format.h> après #pragma once pour que folly::sformat soit dispo
-            if ! grep -q 'folly/Format.h' "$HEADER"; then
-              sed -i '/^#pragma once/a #include <folly\/Format.h>' "$HEADER"
-            fi
-            # Remplacer std::format par folly::sformat
-            sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$HEADER"
-            echo "After patch:"
-            grep -n "format\|sformat\|#include" "$HEADER" | head -10
-          else
-            echo "graphicsConversions.h: aucun std::format trouvé (OK)"
-          fi
-
-          # Repack
-          zip -qr /tmp/react-android-patched.aar .
-          echo "Patched AAR: $(du -sh /tmp/react-android-patched.aar | cut -f1)"
-
-          # Installer dans local Maven (~/.m2)
-          M2="$HOME/.m2/repository/com/facebook/react/react-android/${REACT_VER}"
-          mkdir -p "$M2"
-          cp /tmp/react-android-patched.aar "$M2/react-android-${REACT_VER}-release.aar"
-          cp /tmp/react-android.pom         "$M2/react-android-${REACT_VER}.pom"
-          sha1sum "$M2/react-android-${REACT_VER}-release.aar" | cut -d' ' -f1 > "$M2/react-android-${REACT_VER}-release.aar.sha1"
-          sha1sum "$M2/react-android-${REACT_VER}.pom"          | cut -d' ' -f1 > "$M2/react-android-${REACT_VER}.pom.sha1"
-          echo "Installed to local Maven: $M2"
-          ls -la "$M2"
+          echo "Init script créé (Stripe lock only)"
 
       - name: Decode release keystore
         env:
@@ -163,80 +91,24 @@ jobs:
           cd android
           chmod +x gradlew
 
-          # ── PATCH node_modules graphicsConversions.h ──────────────────────────
-          GC_NODE="../node_modules/react-native/ReactCommon/react/renderer/core/graphicsConversions.h"
-          if [ -f "$GC_NODE" ] && grep -q 'std::format' "$GC_NODE"; then
-            echo "Patching node_modules graphicsConversions.h..."
-            grep -q 'folly/Format.h' "$GC_NODE" || \
-              sed -i '/^#pragma once/a #include <folly\/Format.h>' "$GC_NODE"
-            sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$GC_NODE"
-            grep -n "format\|sformat" "$GC_NODE"
-          else
-            echo "graphicsConversions.h: pas de std::format (OK)"
-          fi
-
-          # ── Maven local status ────────────────────────────────────────────────
-          echo "=== Maven local react-android ==="
-          ls -la ~/.m2/repository/com/facebook/react/react-android/0.85.3/ 2>/dev/null || echo "Pas dans maven-local"
-
-          # ── PASS 1 — créer les fichiers cmake + capturer les erreurs ─────────
-          echo "=== Pass 1: assembleRelease (NDK 27, capture complète) ==="
-          ./gradlew assembleRelease --no-daemon -x lint \
-            -Pandroid.injected.cmake.build.parallel.jobs=2 \
-            --max-workers 2 2>&1 | tee /tmp/pass1.log || true
-          PASS1_EXIT=$?
-
-          echo "=== Pass 1 : tâches FAILED ==="
-          grep -E "^> Task .* FAILED|^FAILURE:|Caused by:" /tmp/pass1.log | head -20 || true
-
-          echo "=== Pass 1 : erreurs cmake (CMakeError.log) ==="
-          find . -name "CMakeError.log" 2>/dev/null | head -5 | while read f; do
-            echo "--- $f ---"; cat "$f" | head -50
-          done
-
-          echo "=== Pass 1 : erreurs C++ ==="
-          grep -E 'error: |error:$' /tmp/pass1.log | grep -v '^[[:space:]]*#' | head -60 || true
-
-          echo "=== Pass 1 : prefab directory ==="
-          ls -la app/.cxx/ 2>/dev/null || echo ".cxx/ not created"
-          find app/.cxx -name "*.cmake" 2>/dev/null | head -10 || true
-
-          # ── PATCH graphicsConversions.h dans .cxx/prefab si présent ──────────
-          echo "=== Patch graphicsConversions.h dans .cxx/prefab ==="
-          PATCHED=0
-          while IFS= read -r -d '' f; do
-            grep -q 'folly/Format.h' "$f" || \
-              sed -i '/^#pragma once/a #include <folly\/Format.h>' "$f"
-            if grep -q 'std::format' "$f"; then
-              sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$f"
-              PATCHED=$((PATCHED + 1))
-              echo "Patched cxx: $f"
-            fi
-          done < <(find app/.cxx -name "graphicsConversions.h" -print0 2>/dev/null)
-          # Aussi dans gradle caches (chemin alternatif)
-          while IFS= read -r -d '' f; do
-            grep -q 'folly/Format.h' "$f" || \
-              sed -i '/^#pragma once/a #include <folly\/Format.h>' "$f"
-            if grep -q 'std::format' "$f"; then
-              sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$f"
-              PATCHED=$((PATCHED + 1))
-              echo "Patched caches: $f"
-            fi
-          done < <(find ~/.gradle/caches -name "graphicsConversions.h" -print0 2>/dev/null)
-          echo "Total patchés: $PATCHED"
-
-          # ── PASS 2 — build final ──────────────────────────────────────────────
-          echo "=== Pass 2: build final ==="
+          # ── Build (NDK 27 supporte std::format via libc++ 18) ─────────────────
+          echo "=== assembleRelease (NDK 27.2.12479018) ==="
           set -o pipefail
           ./gradlew assembleRelease --no-daemon -x lint \
-            -Pandroid.injected.cmake.build.parallel.jobs=4 2>&1 | tee /tmp/pass2.log | tail -200
-          echo "=== Pass 2 erreurs C++ ==="
-          grep -E 'error: |error:$' /tmp/pass2.log | grep -v '^[[:space:]]*#' | head -40 || true
+            -Pandroid.injected.cmake.build.parallel.jobs=2 \
+            --max-workers 2 2>&1 | tee /tmp/build.log | tail -50
+
+          echo "=== Erreurs (si échec) ==="
+          grep -E '^> Task .* FAILED|error:|Error' /tmp/build.log | grep -v '^[[:space:]]*#' | head -40 || true
 
           APK="app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK" ]; then
             echo "APK non trouvé — cherche ailleurs:"
             find app/build/outputs -name "*.apk" 2>/dev/null || echo "Aucun APK"
+            echo "=== CMakeError.log ==="
+            find . -name "CMakeError.log" 2>/dev/null | head -3 | while read f; do
+              echo "--- $f ---"; head -30 "$f"
+            done
             exit 1
           fi
           echo "APK built: $(du -sh $APK | cut -f1)"
