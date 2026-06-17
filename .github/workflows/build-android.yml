@@ -28,7 +28,7 @@ jobs:
 
       - name: Expo prebuild (Android)
         env:
-          EXPO_PUBLIC_API_URL: https://lnsgroup.dev
+          EXPO_PUBLIC_API_URL: https://marcus-vance-api.onrender.com
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5bXFpbHdlZGR3ZHNxcW95cWFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwODg0OTAsImV4cCI6MjA5MzY2NDQ5MH0.3ksk68jBcs-ysvehVrxV0NwX__770xPKCQyjSrrLMZI
@@ -124,7 +124,7 @@ jobs:
       - name: Build release APK
         working-directory: android
         env:
-          EXPO_PUBLIC_API_URL: https://lnsgroup.dev
+          EXPO_PUBLIC_API_URL: https://marcus-vance-api.onrender.com
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5bXFpbHdlZGR3ZHNxcW95cWFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwODg0OTAsImV4cCI6MjA5MzY2NDQ5MH0.3ksk68jBcs-ysvehVrxV0NwX__770xPKCQyjSrrLMZI
@@ -134,27 +134,31 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: marcus-vance-v1.5.0
+          name: marcus-vance-v1.7.0
           path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
 
-      - name: Deploy APK to lnsgroup.dev/download
+      - name: Upload APK to Render server
+        if: success()
         env:
-          GCP_ADMIN_TOKEN: ${{ secrets.GCP_ADMIN_TOKEN }}
+          ELISE_ADMIN_TOKEN: ${{ secrets.ELISE_ADMIN_TOKEN }}
+          RENDER_API_URL: ${{ secrets.RENDER_API_URL }}
         run: |
-          if [ -z "$GCP_ADMIN_TOKEN" ]; then
-            echo "GCP_ADMIN_TOKEN absent — ajoutez-le dans Settings > Secrets pour activer le déploiement auto"
+          SERVER="${RENDER_API_URL:-https://marcus-vance-api.onrender.com}"
+          if [ -z "$ELISE_ADMIN_TOKEN" ]; then
+            echo "ELISE_ADMIN_TOKEN absent — skip upload"
             exit 0
           fi
           APK=android/app/build/outputs/apk/release/app-release.apk
-          echo "Uploading APK ($(du -sh $APK | cut -f1)) to lnsgroup.dev..."
           HTTP=$(curl -s -o /tmp/upload_response.txt -w "%{http_code}" \
-            -X POST "https://lnsgroup.dev/admin/apk/upload" \
-            -H "X-Elise-Admin: $GCP_ADMIN_TOKEN" \
-            -F "file=@$APK;type=application/vnd.android.package-archive")
+            -X POST "$SERVER/admin/apk/upload" \
+            -H "X-Elise-Admin: $ELISE_ADMIN_TOKEN" \
+            -F "file=@$APK;type=application/vnd.android.package-archive" \
+            -F "version=1.7.0")
           cat /tmp/upload_response.txt
-          if [ "$HTTP" != "200" ]; then
-            echo "Upload failed with HTTP $HTTP"
-            exit 1
+          if [ "$HTTP" -eq 200 ] || [ "$HTTP" -eq 201 ]; then
+            echo "APK disponible sur $SERVER/download/marcus-vance-latest.apk"
+          else
+            echo "Upload failed HTTP $HTTP — APK artifact disponible sur GitHub"
+            exit 0
           fi
-          echo "APK disponible sur https://lnsgroup.dev/download/marcus-vance-latest.apk"

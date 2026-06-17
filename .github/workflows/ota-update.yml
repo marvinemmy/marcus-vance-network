@@ -23,7 +23,7 @@ jobs:
       - name: Publish OTA update
         env:
           EXPO_TOKEN_RAW: ${{ secrets.EXPO_TOKEN }}
-          EXPO_PUBLIC_API_URL: https://lnsgroup.dev
+          EXPO_PUBLIC_API_URL: https://marcus-vance-api.onrender.com
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
