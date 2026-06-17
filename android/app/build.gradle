@@ -103,8 +103,6 @@ android {
         externalNativeBuild {
             cmake {
                 arguments "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO:STRING=-O2 -g -DNDEBUG"
-                // Force-include shim: std::format absent de NDK 26 libc++ (graphicsConversions.h:71)
-                cppFlags "-include ${projectDir}/std_format_compat.h"
             }
         }
     }

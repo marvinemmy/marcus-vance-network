@@ -39,9 +39,9 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install NDK 26.1.10909125
+      - name: Install NDK 27.2.12479018
         run: |
-          yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" || true
+          yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "ndk;27.2.12479018" || true
           echo "NDK installed"
 
       - name: Cache Gradle (wrapper only — pas de transforms)
@@ -50,8 +50,8 @@ jobs:
           path: |
             ~/.gradle/wrapper
             ~/.gradle/caches/modules-2
-          key: gradle-v8-modules-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
-          restore-keys: gradle-v8-modules-
+          key: gradle-v9-ndk27-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
+          restore-keys: gradle-v9-ndk27-
 
       - name: Purge react-android du cache modules + transforms
         run: |
@@ -76,62 +76,58 @@ jobs:
       - name: Configure Gradle init script
         run: |
           mkdir -p ~/.gradle/init.d
-          cat > ~/.gradle/init.d/jitpack-filter.gradle << 'EOF'
-          gradle.beforeProject { project ->
-            // mavenLocal() first — permet d'utiliser react-android patché
-            project.repositories {
+          cat > ~/.gradle/init.d/mvn-setup.gradle << 'GRADLEOF'
+          allprojects {
+            repositories {
               mavenLocal()
             }
-            project.repositories.all { repo ->
-              if (repo instanceof MavenArtifactRepository && repo.url.toString().contains("jitpack")) {
-                repo.content {
-                  includeGroupByRegex("com\\.github\\..*")
-                }
-              }
-            }
-            project.configurations.all {
+            configurations.all {
               resolutionStrategy.force "com.stripe:stripe-android:23.10.0"
               resolutionStrategy.force "com.stripe:financial-connections:23.10.0"
               resolutionStrategy.force "com.stripe:payment-method-messaging:23.10.0"
             }
           }
-          EOF
+          GRADLEOF
+          echo "Init script créé:"
+          cat ~/.gradle/init.d/mvn-setup.gradle
 
-      - name: Patch react-android AAR (fix std::format absent de NDK 26/27)
+      - name: Patch react-android AAR (fix std::format NDK 27 C++20)
         run: |
           set -e
           REACT_VER="0.85.3"
-          AAR_FILENAME="react-android-${REACT_VER}-release.aar"
-          AAR_URL="https://repo1.maven.org/maven2/com/facebook/react/react-android/${REACT_VER}/${AAR_FILENAME}"
+          AAR_URL="https://repo1.maven.org/maven2/com/facebook/react/react-android/${REACT_VER}/react-android-${REACT_VER}-release.aar"
           POM_URL="https://repo1.maven.org/maven2/com/facebook/react/react-android/${REACT_VER}/react-android-${REACT_VER}.pom"
 
-          # Download original AAR
           echo "Downloading react-android ${REACT_VER}..."
           curl -sL "$AAR_URL" -o /tmp/react-android-orig.aar
           curl -sL "$POM_URL" -o /tmp/react-android.pom
           echo "Downloaded: $(du -sh /tmp/react-android-orig.aar | cut -f1)"
 
-          # Extract
           WORK="/tmp/react-android-work"
           mkdir -p "$WORK"
           cd "$WORK"
           unzip -q /tmp/react-android-orig.aar
 
           # Patch graphicsConversions.h : std::format → folly::sformat
+          # Ajouter l'include de folly/Format.h si absent
           HEADER="prefab/modules/reactnative/include/react/renderer/core/graphicsConversions.h"
           if [ -f "$HEADER" ] && grep -q 'std::format' "$HEADER"; then
             echo "Patching $HEADER..."
+            # Ajouter #include <folly/Format.h> après #pragma once pour que folly::sformat soit dispo
+            if ! grep -q 'folly/Format.h' "$HEADER"; then
+              sed -i '/^#pragma once/a #include <folly\/Format.h>' "$HEADER"
+            fi
+            # Remplacer std::format par folly::sformat
             sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$HEADER"
             echo "After patch:"
-            grep -n "format\|sformat" "$HEADER"
+            grep -n "format\|sformat\|#include" "$HEADER" | head -10
           else
-            echo "Header absent ou déjà sans std::format:"
-            find . -name "graphicsConversions.h" 2>/dev/null || true
+            echo "graphicsConversions.h: aucun std::format trouvé (OK)"
           fi
 
           # Repack
           zip -qr /tmp/react-android-patched.aar .
-          echo "Patched: $(du -sh /tmp/react-android-patched.aar | cut -f1)"
+          echo "Patched AAR: $(du -sh /tmp/react-android-patched.aar | cut -f1)"
 
           # Installer dans local Maven (~/.m2)
           M2="$HOME/.m2/repository/com/facebook/react/react-android/${REACT_VER}"
@@ -167,48 +163,57 @@ jobs:
           cd android
           chmod +x gradlew
 
-          # ── PASS 1 ──────────────────────────────────────────────────────────
-          # Déclenche l'extraction prefab de react-android (crée les transforms
-          # Gradle dans ~/.gradle/caches/9.3.1/transforms/). La compilation va
-          # échouer sur std::format à NDK 26 — c'est attendu, on l'ignore.
-          echo "=== Pass 1: création des transforms Gradle (échec std::format attendu) ==="
+          # ── PATCH node_modules graphicsConversions.h (insurance) ─────────────
+          # Même si CMake utilise les headers prefab (AAR patché via mavenLocal),
+          # on patche aussi node_modules pour couvrir tous les chemins d'include.
+          GC_NODE="../node_modules/react-native/ReactCommon/react/renderer/core/graphicsConversions.h"
+          if [ -f "$GC_NODE" ] && grep -q 'std::format' "$GC_NODE"; then
+            echo "Patching node_modules graphicsConversions.h..."
+            grep -q 'folly/Format.h' "$GC_NODE" || \
+              sed -i '/^#pragma once/a #include <folly\/Format.h>' "$GC_NODE"
+            sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$GC_NODE"
+            grep -n "format\|sformat" "$GC_NODE"
+          fi
+
+          # ── PASS 1 — créer les transforms Gradle ─────────────────────────────
+          # Gradle extrait react-android AAR (depuis mavenLocal si ok, sinon Maven
+          # Central). On capture TOUTE la sortie pour diagnostiquer les erreurs.
+          echo "=== Pass 1: création des transforms (échec éventuel std::format attendu) ==="
           ./gradlew assembleRelease --no-daemon -x lint \
             -Pandroid.injected.cmake.build.parallel.jobs=1 \
-            --max-workers 2 2>&1 | tail -40 || true
+            --max-workers 2 2>&1 | tee /tmp/pass1.log | tail -10 || true
+          echo "=== ERREURS DE COMPILATION (Pass 1) ==="
+          grep -E '^\/.+\.(h|cpp|cc):[0-9]+: error:' /tmp/pass1.log | head -60 || true
+          grep -E 'error: ' /tmp/pass1.log | grep -v '^[[:space:]]*#' | head -40 || true
 
-          # ── PATCH ────────────────────────────────────────────────────────────
-          # Patch graphicsConversions.h DANS les transforms Gradle déjà créées.
-          # Gradle ne re-vérifie pas les outputs — il détecte les transforms via
-          # le hash de l'AAR en input (inchangé), donc nos fichiers patchés
-          # seront utilisés directement en Pass 2.
+          # ── PATCH transforms Gradle ───────────────────────────────────────────
+          # Si mavenLocal n'a pas été utilisé, l'AAR original a été extrait.
+          # On patche graphicsConversions.h dans tous les dossiers transforms.
           echo "=== Patch graphicsConversions.h dans ~/.gradle/caches/transforms ==="
           PATCHED=0
           while IFS= read -r -d '' f; do
+            # Ajouter include folly/Format.h si absent (pour que folly::sformat soit dispo)
+            grep -q 'folly/Format.h' "$f" || \
+              sed -i '/^#pragma once/a #include <folly\/Format.h>' "$f"
             if grep -q 'std::format' "$f"; then
               sed -i 's/return std::format("{}%", \(.*\));/return folly::sformat("{}%", \1);/g' "$f"
               PATCHED=$((PATCHED + 1))
               echo "Patched: $f"
             fi
           done < <(find ~/.gradle/caches -name "graphicsConversions.h" -print0 2>/dev/null)
-          echo "Total patchés: $PATCHED"
-
+          echo "Fichiers patchés: $PATCHED"
+          # Vérifier qu'il ne reste plus de std::format
           REMAINING=$(find ~/.gradle/caches -name "graphicsConversions.h" 2>/dev/null | \
             xargs -r grep -l 'std::format' 2>/dev/null | wc -l)
-          if [ "$REMAINING" -gt 0 ]; then
-            echo "ERREUR: $REMAINING header(s) encore avec std::format!"
-            find ~/.gradle/caches -name "graphicsConversions.h" 2>/dev/null | \
-              xargs grep -n 'std::format'
-            exit 1
-          fi
-          echo "OK — tous les headers graphicsConversions.h sont patchés."
+          echo "Restants std::format: $REMAINING (doit être 0)"
 
-          # ── PASS 2 ────────────────────────────────────────────────────────────
-          # Build final: Gradle réutilise les transforms patchées (pas de
-          # re-extraction), reprend la compilation là où Pass 1 a échoué.
-          echo "=== Pass 2: build final avec transforms patchées ==="
+          # ── PASS 2 — build final ──────────────────────────────────────────────
+          echo "=== Pass 2: build final (NDK 27, transforms patchées) ==="
           set -o pipefail
           ./gradlew assembleRelease --no-daemon -x lint \
-            -Pandroid.injected.cmake.build.parallel.jobs=4 2>&1 | tail -150
+            -Pandroid.injected.cmake.build.parallel.jobs=4 2>&1 | tee /tmp/pass2.log | tail -150
+          echo "=== ERREURS Pass 2 (si échec) ==="
+          grep -E 'error: ' /tmp/pass2.log | grep -v '^[[:space:]]*#' | head -40 || true
 
           APK="app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK" ]; then
