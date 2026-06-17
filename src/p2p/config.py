@@ -16,6 +16,11 @@ CREDITS_FILE   = DATA_DIR / "credits.json"
 STATUS_FILE    = DATA_DIR / "network_status.json"
 LOG_FILE       = DATA_DIR / "node.log"
 
+# ── CDN P2P Cycle 4 ────────────────────────────────────────────────────────
+CHUNKS_DIR  = DATA_DIR / "chunks"
+CHUNKS_DIR.mkdir(parents=True, exist_ok=True)
+MAX_CHUNK_STORAGE_MB = int(os.environ.get("MVN_MAX_CHUNK_MB", 512))  # quota disque CDN
+
 # ── Identité du nœud ──────────────────────────────────────────────────────
 NODE_ID_FILE = DATA_DIR / "node_id.txt"
 

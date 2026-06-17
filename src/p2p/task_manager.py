@@ -233,8 +233,8 @@ class TaskManager:
 
     def _execute(self, task: Task) -> tuple[dict, float]:
         """
-        Exécution de la tâche (simulation).
-        En production, appelle le moteur ML/transcription/bande-passante réel.
+        Exécution de la tâche.
+        Gère les tâches standard + CDN (chunk_store / chunk_retrieve / chunk_delete).
         """
         ttype   = task.type
         payload = task.payload
@@ -256,8 +256,78 @@ class TaskManager:
             credits = (duration_sec / 60) * 2.5
             return {"status": "ok", "text": "[transcription simulée]"}, credits
 
+        # ── CDN Cycle 4 ──────────────────────────────────────────────────────
+
+        if ttype == "chunk_store":
+            return self._execute_chunk_store(payload)
+
+        if ttype == "chunk_retrieve":
+            return self._execute_chunk_retrieve(payload)
+
+        if ttype == "chunk_delete":
+            return self._execute_chunk_delete(payload)
+
         time.sleep(0.2)
         return {"status": "ok", "type": ttype}, 10.0
+
+    def _execute_chunk_store(self, payload: dict) -> tuple[dict, float]:
+        """Stocke un chunk sur le disque local du nœud."""
+        import hashlib
+        from config import CHUNKS_DIR, MAX_CHUNK_STORAGE_MB
+
+        cid      = payload.get("cid", "")
+        hex_data = payload.get("data", "")
+        if not cid or len(cid) != 64 or not hex_data:
+            raise ValueError("chunk_store: cid ou data manquant")
+
+        # Vérifier le quota disque
+        used_mb = sum(f.stat().st_size for f in CHUNKS_DIR.iterdir() if f.is_file()) / 1_048_576
+        if used_mb > MAX_CHUNK_STORAGE_MB:
+            raise ValueError(f"Quota CDN dépassé ({used_mb:.0f}/{MAX_CHUNK_STORAGE_MB} MB)")
+
+        data = bytes.fromhex(hex_data)
+
+        # Vérifier l'intégrité du chunk
+        actual_cid = hashlib.sha256(data).hexdigest()
+        if actual_cid != cid:
+            raise ValueError(f"chunk_store: CID mismatch ({actual_cid[:8]} != {cid[:8]})")
+
+        chunk_path = CHUNKS_DIR / f"{cid}.bin"
+        chunk_path.write_bytes(data)
+        credits = len(data) / 1_048_576 * 0.5  # 0.5 crédit / MB stocké
+        log.info("CDN chunk stocké : %s (%d bytes)", cid[:12], len(data))
+        return {"status": "ok", "cid": cid, "size": len(data)}, credits
+
+    def _execute_chunk_retrieve(self, payload: dict) -> tuple[dict, float]:
+        """Lit un chunk depuis le disque et retourne ses données (hex)."""
+        from config import CHUNKS_DIR
+
+        cid = payload.get("cid", "")
+        if not cid or len(cid) != 64:
+            raise ValueError("chunk_retrieve: cid invalide")
+
+        chunk_path = CHUNKS_DIR / f"{cid}.bin"
+        if not chunk_path.exists():
+            raise FileNotFoundError(f"Chunk {cid[:12]}... introuvable sur ce nœud")
+
+        data = chunk_path.read_bytes()
+        credits = len(data) / 1_048_576 * 1.0  # 1 crédit / MB servi
+        log.info("CDN chunk récupéré : %s (%d bytes)", cid[:12], len(data))
+        return {"status": "ok", "cid": cid, "data": data.hex(), "size": len(data)}, credits
+
+    def _execute_chunk_delete(self, payload: dict) -> tuple[dict, float]:
+        """Supprime un chunk du disque local."""
+        from config import CHUNKS_DIR
+
+        cid = payload.get("cid", "")
+        if not cid or len(cid) != 64:
+            raise ValueError("chunk_delete: cid invalide")
+
+        chunk_path = CHUNKS_DIR / f"{cid}.bin"
+        if chunk_path.exists():
+            chunk_path.unlink()
+            log.info("CDN chunk supprimé : %s", cid[:12])
+        return {"status": "ok", "cid": cid}, 0.0
 
     # ── Nettoyage de l'historique ─────────────────────────────────────────
 

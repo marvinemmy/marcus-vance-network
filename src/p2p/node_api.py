@@ -172,7 +172,18 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
             "/api/credits":      self._credits,
             "/api/health":       self._health,
             "/api/capabilities": self._capabilities,
+            "/api/chunks":       self._chunk_list,
         }
+
+        # Route dynamique : /api/chunk/{cid}
+        if path.startswith("/api/chunk/"):
+            cid = path[len("/api/chunk/"):]
+            try:
+                self._chunk_get(cid)
+            except Exception as exc:
+                log.error("Erreur GET /api/chunk/%s : %s", cid[:12], exc)
+                _json_response(self, {"error": str(exc)}, 500)
+            return
 
         fn = routes.get(path)
         if fn:
@@ -189,8 +200,9 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
         path   = parsed.path.rstrip("/")
 
         post_routes = {
-            "/api/task":  self._submit_task,
-            "/api/infer": self._infer,
+            "/api/task":         self._submit_task,
+            "/api/infer":        self._infer,
+            "/api/chunk/store":  self._chunk_store,
         }
         fn = post_routes.get(path)
         if fn:
@@ -302,6 +314,88 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
             "type":    task.type,
             "ts":      task.submitted_at,
         }, 202)
+
+    # ── CDN Cycle 4 ────────────────────────────────────────────────────────
+
+    def _chunk_list(self, params: dict) -> None:
+        """GET /api/chunks — Liste les chunks stockés sur ce nœud."""
+        from config import CHUNKS_DIR
+        chunks = []
+        total_size = 0
+        for f in CHUNKS_DIR.glob("*.bin"):
+            size = f.stat().st_size
+            chunks.append({"cid": f.stem, "size": size})
+            total_size += size
+        _json_response(self, {
+            "node_id":     NODE_ID,
+            "chunk_count": len(chunks),
+            "total_mb":    round(total_size / 1_048_576, 2),
+            "chunks":      chunks,
+        })
+
+    def _chunk_get(self, cid: str) -> None:
+        """GET /api/chunk/{cid} — Retourne les bytes d'un chunk (binaire ou JSON hex)."""
+        import hashlib
+        from config import CHUNKS_DIR
+
+        if not cid or len(cid) != 64:
+            _json_response(self, {"error": "CID invalide"}, 400)
+            return
+
+        chunk_path = CHUNKS_DIR / f"{cid}.bin"
+        if not chunk_path.exists():
+            _json_response(self, {"error": "Chunk introuvable"}, 404)
+            return
+
+        data = chunk_path.read_bytes()
+        # Retourner en binaire si Accept: */* ou application/octet-stream
+        accept = self.headers.get("Accept", "")
+        if "application/octet-stream" in accept or "*/*" in accept:
+            self.send_response(200)
+            self.send_header("Content-Type",   "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("X-CID",          cid)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(data)
+        else:
+            # Fallback JSON avec hex-encoded data
+            _json_response(self, {"cid": cid, "size": len(data), "data": data.hex()})
+
+    def _chunk_store(self) -> None:
+        """POST /api/chunk/store — Stocke un chunk envoyé en JSON {cid, data}."""
+        import hashlib
+        from config import CHUNKS_DIR, MAX_CHUNK_STORAGE_MB
+
+        body = _read_body(self)
+        cid  = body.get("cid", "")
+        hex_data = body.get("data", "")
+
+        if not cid or len(cid) != 64 or not hex_data:
+            _json_response(self, {"error": "cid ou data manquant"}, 400)
+            return
+
+        try:
+            data = bytes.fromhex(hex_data)
+        except ValueError:
+            _json_response(self, {"error": "data hex invalide"}, 400)
+            return
+
+        # Vérifier l'intégrité
+        actual_cid = hashlib.sha256(data).hexdigest()
+        if actual_cid != cid:
+            _json_response(self, {"error": "CID mismatch"}, 400)
+            return
+
+        # Vérifier le quota
+        used_mb = sum(f.stat().st_size for f in CHUNKS_DIR.glob("*.bin")) / 1_048_576
+        if used_mb > MAX_CHUNK_STORAGE_MB:
+            _json_response(self, {"error": f"Quota CDN dépassé ({used_mb:.0f}/{MAX_CHUNK_STORAGE_MB} MB)"}, 507)
+            return
+
+        (CHUNKS_DIR / f"{cid}.bin").write_bytes(data)
+        log.info("CDN chunk stocké via HTTP : %s (%d bytes)", cid[:12], len(data))
+        _json_response(self, {"ok": True, "cid": cid, "size": len(data)}, 201)
 
 
 # ── Démarrage du serveur ───────────────────────────────────────────────────
