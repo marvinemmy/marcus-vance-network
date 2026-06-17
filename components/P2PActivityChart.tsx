@@ -1,9 +1,15 @@
-import { useRef, useEffect, useMemo, useState } from 'react'
+﻿import { useRef, useEffect, useMemo, useState } from 'react'
 import {
   View, Text, TouchableOpacity, ScrollView,
   StyleSheet, Animated, Platform,
 } from 'react-native'
-import { colors } from '../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 
 const DAYS = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'] as const
 type Day = typeof DAYS[number]

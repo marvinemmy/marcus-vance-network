@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator,
 } from 'react-native'
 import { useLocalSearchParams, router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 
 type Article = {
   id: string

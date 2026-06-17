@@ -1,11 +1,19 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Alert } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { supabase } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
+import { useLang } from '../../lib/LanguageContext'
 
 export default function ForgotPasswordScreen() {
+  const { t } = useLang()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
@@ -13,11 +21,11 @@ export default function ForgotPasswordScreen() {
   async function handleReset() {
     if (!email.trim()) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      return Alert.alert('Email requis', 'Entrez votre adresse email.')
+      return Alert.alert(t.forgotPwdEmailRequired, t.email)
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      return Alert.alert('Email invalide', 'Vérifiez votre adresse email.')
+      return Alert.alert(t.forgotPwdInvalidEmail, t.email)
     }
     setLoading(true)
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
@@ -26,7 +34,7 @@ export default function ForgotPasswordScreen() {
     setLoading(false)
     if (error) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      Alert.alert('Erreur', error.message)
+      Alert.alert(t.forgotPwdError, error.message)
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       setSent(true)
@@ -41,17 +49,17 @@ export default function ForgotPasswordScreen() {
             <Text style={s.successIconText}>✉</Text>
           </View>
           <Text style={s.logo}>MARCUS VANCE</Text>
-          <Text style={s.title}>Email envoyé</Text>
+          <Text style={s.title}>{t.forgotPwdSent}</Text>
           <Text style={s.body}>
-            Un lien de réinitialisation a été envoyé à{'\n'}
+            {t.forgotPwdSentBody.split('{{email}}')[0]}
             <Text style={s.emailHighlight}>{email.trim()}</Text>
-            {'\n\n'}Cliquez sur le lien dans l'email pour créer un nouveau mot de passe.
+            {'\n\n'}{t.forgotPwdSentBody.split('\n\n')[1] ?? ''}
           </Text>
           <TouchableOpacity style={s.btn} onPress={() => router.back()}>
-            <Text style={s.btnText}>Retour à la connexion →</Text>
+            <Text style={s.btnText}>{t.forgotPwdBack}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={s.linkBtn} onPress={() => setSent(false)}>
-            <Text style={s.linkText}>Renvoyer l'email</Text>
+            <Text style={s.linkText}>{t.forgotPwdResend}</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -62,12 +70,12 @@ export default function ForgotPasswordScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.root}>
       <View style={s.inner}>
         <Text style={s.logo}>MARCUS VANCE</Text>
-        <Text style={s.title}>Mot de passe oublié</Text>
-        <Text style={s.body}>Entrez votre email et nous vous enverrons un lien pour réinitialiser votre mot de passe.</Text>
+        <Text style={s.title}>{t.forgotPwdTitle}</Text>
+        <Text style={s.body}>{t.forgotPwdBody}</Text>
         <View style={s.fieldWrap}>
           <TextInput
             style={s.input}
-            placeholder="Votre adresse email"
+            placeholder={t.forgotPwdPlaceholder}
             placeholderTextColor={colors.dim}
             value={email}
             onChangeText={setEmail}
@@ -79,10 +87,10 @@ export default function ForgotPasswordScreen() {
           />
         </View>
         <TouchableOpacity style={[s.btn, loading && s.btnOff]} onPress={handleReset} disabled={loading}>
-          <Text style={s.btnText}>{loading ? 'Envoi en cours…' : 'Envoyer le lien →'}</Text>
+          <Text style={s.btnText}>{loading ? t.forgotPwdSending : t.forgotPwdSend}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => router.back()} style={s.linkBtn}>
-          <Text style={s.linkText}>← Retour à la connexion</Text>
+          <Text style={s.linkText}>{t.forgotPwdBack}</Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>

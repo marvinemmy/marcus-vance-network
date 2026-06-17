@@ -4,11 +4,19 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { router, useLocalSearchParams } from 'expo-router'
 import { supabase } from '../lib/supabase'
-import { colors } from '../lib/theme'
+import { useLang } from '../lib/i18n'
+import { palette } from '../lib/design'
+
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, border: palette.border,
+  fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight,
+}
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
 export default function ResetPasswordScreen() {
+  const t = useLang()
   const params = useLocalSearchParams<{ token?: string }>()
   const [token,    setToken]    = useState(params.token ?? '')
   const [password, setPassword] = useState('')
@@ -25,9 +33,9 @@ export default function ResetPasswordScreen() {
 
   const handleReset = async () => {
     if (!valid) {
-      if (!token.trim()) return Alert.alert('Lien invalide', 'Ce lien de réinitialisation est invalide. Demandez-en un nouveau.')
-      if (password.length < 8) return Alert.alert('Mot de passe trop court', '8 caractères minimum.')
-      if (password !== confirm) return Alert.alert('Erreur', 'Les mots de passe ne correspondent pas.')
+      if (!token.trim()) return Alert.alert(t.resetPwdInvalidLinkTitle, t.resetPwdInvalidLinkBody)
+      if (password.length < 8) return Alert.alert(t.resetPwdTooShortTitle, t.resetPwdTooShortBody)
+      if (password !== confirm) return Alert.alert(t.error, t.pwdMismatch)
       return
     }
     setStatus('loading')
@@ -48,8 +56,8 @@ export default function ResetPasswordScreen() {
       <SafeAreaView style={s.root}>
         <View style={s.center}>
           <Text style={s.checkmark}>✓</Text>
-          <Text style={s.title}>Mot de passe mis à jour</Text>
-          <Text style={s.sub}>Vous allez être redirigé(e) vers la connexion…</Text>
+          <Text style={s.title}>{t.resetPwdSuccessTitle}</Text>
+          <Text style={s.sub}>{t.resetPwdSuccessSub}</Text>
         </View>
       </SafeAreaView>
     )
@@ -59,14 +67,14 @@ export default function ResetPasswordScreen() {
     <SafeAreaView style={s.root}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.inner}>
         <Text style={s.logo}>MARCUS VANCE</Text>
-        <Text style={s.title}>Nouveau mot de passe</Text>
-        <Text style={s.sub}>Choisissez un mot de passe d'au moins 8 caractères.</Text>
+        <Text style={s.title}>{t.resetPwdTitle}</Text>
+        <Text style={s.sub}>{t.resetPwdSub}</Text>
 
         {!params.token && (
           <View style={s.field}>
             <TextInput
               style={s.input}
-              placeholder="Code reçu par email"
+              placeholder={t.resetPwdCodePlaceholder}
               placeholderTextColor={colors.dim}
               value={token}
               onChangeText={setToken}
@@ -79,21 +87,21 @@ export default function ResetPasswordScreen() {
         <View style={s.field}>
           <TextInput
             style={s.input}
-            placeholder="Nouveau mot de passe (8+ car.)"
+            placeholder={t.resetPwdPwdPlaceholder}
             placeholderTextColor={colors.dim}
             secureTextEntry={!show}
             value={password}
             onChangeText={setPassword}
             autoCapitalize="none"
           />
-          <TouchableOpacity onPress={() => setShow(v => !v)} style={s.eyeBtn}>
+          <TouchableOpacity onPress={() => setShow(v => !v)} style={s.eyeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Text style={s.eye}>{show ? '🙈' : '👁'}</Text>
           </TouchableOpacity>
         </View>
 
         <TextInput
           style={s.input}
-          placeholder="Confirmer le mot de passe"
+          placeholder={t.resetPwdConfirmPlaceholder}
           placeholderTextColor={colors.dim}
           secureTextEntry={!show}
           value={confirm}
@@ -102,7 +110,7 @@ export default function ResetPasswordScreen() {
         />
 
         {confirm.length > 0 && password !== confirm && (
-          <Text style={s.mismatch}>Les mots de passe ne correspondent pas</Text>
+          <Text style={s.mismatch}>{t.pwdMismatch}</Text>
         )}
 
         {status === 'error' && <Text style={s.errMsg}>{error}</Text>}
@@ -112,11 +120,11 @@ export default function ResetPasswordScreen() {
           onPress={handleReset}
           disabled={!valid || status === 'loading'}
         >
-          <Text style={s.btnText}>{status === 'loading' ? 'Mise à jour…' : 'Confirmer →'}</Text>
+          <Text style={s.btnText}>{status === 'loading' ? t.resetPwdUpdating : t.resetPwdConfirm}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={() => router.back()} style={s.link}>
-          <Text style={s.linkText}>← Retour à la connexion</Text>
+        <TouchableOpacity onPress={() => router.back()} style={s.link} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <Text style={s.linkText}>{t.forgotPwdBack}</Text>
         </TouchableOpacity>
       </KeyboardAvoidingView>
     </SafeAreaView>

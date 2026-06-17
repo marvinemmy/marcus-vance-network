@@ -5,6 +5,10 @@ import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import * as Updates from 'expo-updates'
 import { StripeProvider } from '@stripe/stripe-react-native'
+import { useFonts,
+  Inter_400Regular, Inter_500Medium, Inter_600SemiBold,
+  Inter_700Bold, Inter_800ExtraBold, Inter_900Black,
+} from '@expo-google-fonts/inter'
 
 import { AudioPlayerProvider } from '../lib/audio-player'
 import { supabase, api } from '../lib/supabase'
@@ -16,13 +20,27 @@ import { LanguageProvider } from '../lib/LanguageContext'
 import { startHeartbeat, stopHeartbeat } from '../lib/p2p-heartbeat'
 import { syncOfflineContent } from '../lib/offlineSync'
 import { STRIPE_PUBLISHABLE_KEY } from '../lib/stripe'
+import { NodeServiceProvider } from '../lib/NodeServiceContext'
+import { useP2PConsent } from '../lib/useP2PConsent'
+import { P2PConsentModal } from '../lib/P2PConsentModal'
 
 type AuthState = 'loading' | 'unauthed' | 'no_license' | 'incomplete_profile' | 'authed'
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    Inter_800ExtraBold,
+    Inter_900Black,
+  })
   const [state, setState] = useState<AuthState>('loading')
   const fallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const otaRetryRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const fadeAnim = useRef(new Animated.Value(1)).current
+  const { state: consentState, optedIn, accept: acceptP2P, decline: declineP2P } = useP2PConsent()
+  const [showConsentModal, setShowConsentModal] = useState(false)
 
   useEffect(() => {
     // Configure foreground notification display before anything else
@@ -70,10 +88,18 @@ export default function RootLayout() {
     init()
     return () => {
       if (fallbackRef.current) clearTimeout(fallbackRef.current)
+      if (otaRetryRef.current) clearTimeout(otaRetryRef.current)
       subscription.unsubscribe()
       stopHeartbeat()
     }
   }, [])
+
+  // Show P2P consent modal once after auth, if user hasn't answered yet
+  useEffect(() => {
+    if (state === 'authed' && consentState === 'unknown') {
+      setShowConsentModal(true)
+    }
+  }, [state, consentState])
 
   async function resolveAuthState(_userId: string) {
     try {
@@ -97,7 +123,9 @@ export default function RootLayout() {
         await Updates.reloadAsync()
       }
     } catch {
-      if (retries > 0) setTimeout(() => checkForOtaUpdate(retries - 1), 15_000)
+      if (retries > 0) {
+        otaRetryRef.current = setTimeout(() => checkForOtaUpdate(retries - 1), 15_000)
+      }
     }
   }
 
@@ -121,6 +149,12 @@ export default function RootLayout() {
   }
 
   return (
+    <NodeServiceProvider enabled={state === 'authed' && optedIn}>
+      <P2PConsentModal
+        visible={showConsentModal}
+        onAccept={() => { acceptP2P(); setShowConsentModal(false) }}
+        onDecline={() => { declineP2P(); setShowConsentModal(false) }}
+      />
     <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY} merchantIdentifier="merchant.com.marcusvance.app">
     <SafeAreaProvider>
       <LanguageProvider>
@@ -152,6 +186,7 @@ export default function RootLayout() {
       </LanguageProvider>
     </SafeAreaProvider>
     </StripeProvider>
+    </NodeServiceProvider>
   )
 }
 

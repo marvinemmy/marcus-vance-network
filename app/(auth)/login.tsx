@@ -1,15 +1,17 @@
 import { useState, useRef } from 'react'
 import {
-  View, Text, TextInput, TouchableOpacity, ActivityIndicator,
-  StyleSheet, KeyboardAvoidingView, Platform, Alert, TextInput as TI, Modal, FlatList,
+  View, Text, TouchableOpacity, StyleSheet,
+  KeyboardAvoidingView, Platform, Alert, Modal, FlatList, ScrollView,
 } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 import { supabase } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily, elevation } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
 import { LANG_LABELS, LANG_FLAGS, SUPPORTED_LANGS, type Lang } from '../../lib/i18n'
+import Input from '../../components/ui/Input'
+import Button from '../../components/ui/Button'
 
 const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0'
 const OTA_VERSION = 37
@@ -17,12 +19,8 @@ const OTA_VERSION = 37
 export default function LoginScreen() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [showLangPicker, setShowLangPicker] = useState(false)
-  const [emailFocused, setEmailFocused] = useState(false)
-  const [passwordFocused, setPasswordFocused] = useState(false)
-  const passwordRef = useRef<TI>(null)
   const { lang, setLang, t } = useLang()
 
   async function handleLogin() {
@@ -31,7 +29,10 @@ export default function LoginScreen() {
       return Alert.alert(t.loginFieldsRequired, `${t.email} & ${t.password}`)
     }
     setLoading(true)
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(),
+      password,
+    })
     setLoading(false)
     if (error) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
@@ -43,9 +44,19 @@ export default function LoginScreen() {
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.root}>
-      <View style={s.inner}>
-        {/* Language picker button */}
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={s.root}
+    >
+      <ScrollView
+        contentContainerStyle={s.scroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Glow background */}
+        <View style={s.glow} pointerEvents="none" />
+
+        {/* Lang picker */}
         <TouchableOpacity
           style={s.langBtn}
           onPress={() => { Haptics.selectionAsync(); setShowLangPicker(true) }}
@@ -56,87 +67,91 @@ export default function LoginScreen() {
           <Text style={s.langChevron}>▾</Text>
         </TouchableOpacity>
 
-        <Text style={s.logo}>MARCUS VANCE</Text>
-        <Text style={s.title}>{t.loginTitle}</Text>
+        {/* Brand */}
+        <View style={s.brandWrap}>
+          <Text style={s.brandTag}>M A R C U S  V A N C E</Text>
+          <Text style={s.brandTitle}>{t.loginTitle}</Text>
+          <Text style={s.brandSub}>Votre académie entrepreneuriale</Text>
+        </View>
 
-        <TextInput
-          style={[s.input, emailFocused && s.inputFocused]}
-          placeholder={t.email}
-          placeholderTextColor={colors.dim}
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          returnKeyType="next"
-          onFocus={() => setEmailFocused(true)}
-          onBlur={() => setEmailFocused(false)}
-          onSubmitEditing={() => passwordRef.current?.focus()}
-          blurOnSubmit={false}
-        />
-
-        <View style={s.passwordWrap}>
-          <TextInput
-            ref={passwordRef}
-            style={[s.input, s.passwordInput, passwordFocused && s.inputFocused]}
+        {/* Form */}
+        <View style={s.form}>
+          <Input
+            placeholder={t.email}
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            returnKeyType="next"
+          />
+          <Input
             placeholder={t.password}
-            placeholderTextColor={colors.dim}
             value={password}
             onChangeText={setPassword}
-            secureTextEntry={!showPassword}
-            autoComplete="password"
+            secure
             returnKeyType="done"
-            onFocus={() => setPasswordFocused(true)}
-            onBlur={() => setPasswordFocused(false)}
             onSubmitEditing={handleLogin}
           />
+
           <TouchableOpacity
-            style={s.eyeBtn}
-            onPress={() => { Haptics.selectionAsync(); setShowPassword(v => !v) }}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityLabel={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-            accessibilityRole="button"
+            onPress={() => router.push('/(auth)/forgot-password')}
+            style={s.forgotWrap}
+            hitSlop={{ top: 8, bottom: 8, left: 0, right: 0 }}
           >
-            <Text style={s.eyeIcon}>{showPassword ? '🙈' : '👁'}</Text>
+            <Text style={s.forgotText}>{t.forgotPwd}</Text>
+          </TouchableOpacity>
+
+          <Button
+            label={loading ? '' : t.loginBtn}
+            onPress={handleLogin}
+            loading={loading}
+            size="lg"
+          />
+
+          <View style={s.divider}>
+            <View style={s.dividerLine} />
+            <Text style={s.dividerText}>{t.or}</Text>
+            <View style={s.dividerLine} />
+          </View>
+
+          <Button
+            label={t.registerBtn}
+            onPress={() => router.push('/(auth)/register')}
+            variant="secondary"
+            size="lg"
+          />
+
+          <TouchableOpacity
+            onPress={() => router.push('/(auth)/onboarding')}
+            style={s.discoverBtn}
+          >
+            <Text style={s.discoverText}>{t.discoverPlatform}</Text>
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity onPress={() => router.push('/(auth)/forgot-password')} style={s.forgotWrap}>
-          <Text style={s.forgotText}>{t.forgotPwd}</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={[s.btn, loading && s.btnOff]} onPress={handleLogin} disabled={loading} activeOpacity={0.8}>
-          {loading
-            ? <ActivityIndicator color="#0A0A0A" size="small" />
-            : <Text style={s.btnText}>{t.loginBtn}</Text>
-          }
-        </TouchableOpacity>
-
-        <View style={s.divider}>
-          <View style={s.dividerLine} />
-          <Text style={s.dividerText}>ou</Text>
-          <View style={s.dividerLine} />
-        </View>
-
-        <TouchableOpacity style={s.btnSecondary} onPress={() => router.push('/(auth)/register')}>
-          <Text style={s.btnSecondaryText}>{t.registerBtn}</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity onPress={() => router.push('/(auth)/onboarding')} style={s.linkBtn}>
-          <Text style={s.linkText}>Découvrir la plateforme</Text>
-        </TouchableOpacity>
-
-        <Text style={s.versionText}>v{APP_VERSION} · OTA v{OTA_VERSION}</Text>
-      </View>
+        <Text style={s.version}>v{APP_VERSION} · OTA v{OTA_VERSION}</Text>
+      </ScrollView>
 
       {/* Language picker modal */}
-      <Modal visible={showLangPicker} transparent animationType="fade" onRequestClose={() => setShowLangPicker(false)}>
-        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setShowLangPicker(false)}>
+      <Modal
+        visible={showLangPicker}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowLangPicker(false)}
+      >
+        <TouchableOpacity
+          style={s.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowLangPicker(false)}
+        >
           <View style={s.modalSheet}>
+            <View style={s.modalHandle} />
             <Text style={s.modalTitle}>{t.langTitle}</Text>
             <FlatList
               data={SUPPORTED_LANGS}
               keyExtractor={l => l}
+              scrollEnabled={false}
               renderItem={({ item }) => (
                 <TouchableOpacity
                   style={[s.langRow, item === lang && s.langRowActive]}
@@ -162,41 +177,151 @@ export default function LoginScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  inner: { flex: 1, paddingHorizontal: 28, justifyContent: 'center', gap: 14 },
-  langBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end', paddingVertical: 6, paddingHorizontal: 10, borderWidth: 1, borderColor: colors.border, borderRadius: 20, backgroundColor: colors.bg1 },
+  root: { flex: 1, backgroundColor: palette.bg },
+  scroll: {
+    flexGrow: 1,
+    paddingHorizontal: sp[5],
+    paddingTop: 60,
+    paddingBottom: sp[8],
+    gap: 0,
+  },
+
+  // Background glow
+  glow: {
+    position: 'absolute',
+    top: -60,
+    left: '50%',
+    marginLeft: -200,
+    width: 400,
+    height: 400,
+    borderRadius: 200,
+    backgroundColor: palette.brandGlow,
+  },
+
+  // Lang button
+  langBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: sp[1] + 2,
+    alignSelf: 'flex-end',
+    paddingVertical: sp[1] + 2,
+    paddingHorizontal: sp[3],
+    borderWidth: 1,
+    borderColor: palette.border,
+    borderRadius: radius.full,
+    backgroundColor: palette.surface1,
+  },
   langFlag: { fontSize: 16 },
-  langLabel: { fontSize: 12, color: colors.dim, fontFamily: 'Courier New' },
-  langChevron: { fontSize: 10, color: colors.dim },
-  logo: { fontFamily: 'Courier New', fontSize: 11, letterSpacing: 4, color: colors.gold2, marginBottom: 4 },
-  title: { fontSize: 36, fontWeight: '900', color: colors.fg, letterSpacing: -1, marginBottom: 10 },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 15, color: colors.fg, fontSize: 15, backgroundColor: colors.bg1, minHeight: 52 },
-  inputFocused: { borderColor: colors.gold2, backgroundColor: 'rgba(196,150,58,0.06)' },
-  passwordWrap: { position: 'relative' },
-  passwordInput: { paddingRight: 50 },
-  eyeBtn: { position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' },
-  eyeIcon: { fontSize: 16 },
-  forgotWrap: { alignSelf: 'flex-end', marginTop: -4 },
-  forgotText: { color: colors.gold2, fontSize: 13 },
-  btn: { backgroundColor: colors.gold, borderRadius: 100, paddingVertical: 16, alignItems: 'center', marginTop: 4 },
-  btnOff: { opacity: 0.5 },
-  btnText: { color: '#0A0A0A', fontWeight: '800', fontSize: 15 },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  dividerText: { color: colors.dim, fontSize: 12, fontFamily: 'Courier New' },
-  btnSecondary: { borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingVertical: 15, alignItems: 'center' },
-  btnSecondaryText: { color: colors.fg, fontSize: 15, fontWeight: '700' },
-  linkBtn: { alignItems: 'center' },
-  linkText: { color: colors.dim, fontSize: 13 },
-  versionText: { textAlign: 'center', fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 1, marginTop: 8, opacity: 0.5 },
+  langLabel: { fontSize: fontSize.caption, color: palette.muted, fontFamily: fontFamily.sansMedium },
+  langChevron: { fontSize: 10, color: palette.dim },
+
+  // Brand block
+  brandWrap: { marginTop: sp[10], marginBottom: sp[8], gap: sp[1] },
+  brandTag: {
+    fontFamily: fontFamily.mono,
+    fontSize: fontSize.micro,
+    letterSpacing: 3,
+    color: palette.brandLight,
+  },
+  brandTitle: {
+    fontSize: fontSize.display1,
+    fontFamily: fontFamily.sansBlack,
+    color: palette.fg,
+    letterSpacing: -1.5,
+    lineHeight: fontSize.display1 * 1.1,
+    marginTop: sp[1],
+  },
+  brandSub: {
+    fontSize: fontSize.sm,
+    fontFamily: fontFamily.sans,
+    color: palette.muted,
+    marginTop: sp[1],
+  },
+
+  // Form
+  form: { gap: sp[3] },
+  forgotWrap: { alignSelf: 'flex-end', marginTop: -sp[1] },
+  forgotText: {
+    fontSize: fontSize.sm,
+    fontFamily: fontFamily.sansMedium,
+    color: palette.brandLight,
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: sp[3],
+    marginVertical: sp[1],
+  },
+  dividerLine: { flex: 1, height: 1, backgroundColor: palette.border },
+  dividerText: {
+    fontSize: fontSize.caption,
+    fontFamily: fontFamily.mono,
+    color: palette.dim,
+    letterSpacing: 1,
+  },
+  discoverBtn: { alignItems: 'center', paddingVertical: sp[2] },
+  discoverText: {
+    fontSize: fontSize.sm,
+    fontFamily: fontFamily.sansMedium,
+    color: palette.dim,
+  },
+
+  version: {
+    textAlign: 'center',
+    fontFamily: fontFamily.mono,
+    fontSize: fontSize.micro,
+    color: palette.dim,
+    letterSpacing: 1,
+    marginTop: sp[6],
+    opacity: 0.5,
+  },
+
   // Modal
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  modalSheet: { backgroundColor: colors.bg1, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 16, paddingBottom: 36, maxHeight: '60%' },
-  modalTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted, textAlign: 'center', marginBottom: 16 },
-  langRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 24, paddingVertical: 14 },
-  langRowActive: { backgroundColor: 'rgba(196,150,58,0.08)' },
-  langRowFlag: { fontSize: 22 },
-  langRowLabel: { flex: 1, fontSize: 16, color: colors.fg, fontWeight: '600' },
-  langRowLabelActive: { color: colors.gold2 },
-  checkmark: { fontSize: 16, color: colors.gold2 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: palette.surface1,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+    paddingTop: sp[3],
+    paddingBottom: 44,
+    ...elevation.lg,
+  },
+  modalHandle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: palette.surface4,
+    alignSelf: 'center',
+    marginBottom: sp[3],
+  },
+  modalTitle: {
+    fontFamily: fontFamily.mono,
+    fontSize: fontSize.micro,
+    letterSpacing: 3,
+    color: palette.muted,
+    textAlign: 'center',
+    marginBottom: sp[3],
+    textTransform: 'uppercase',
+  },
+  langRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: sp[4],
+    paddingHorizontal: sp[6],
+    paddingVertical: sp[3] + 2,
+  },
+  langRowActive: { backgroundColor: palette.brandFaint },
+  langRowFlag: { fontSize: 24 },
+  langRowLabel: {
+    flex: 1,
+    fontSize: fontSize.lg,
+    fontFamily: fontFamily.sansMedium,
+    color: palette.fg,
+  },
+  langRowLabelActive: { color: palette.brandLight, fontFamily: fontFamily.sansBold },
+  checkmark: { fontSize: 16, color: palette.brandLight },
 })

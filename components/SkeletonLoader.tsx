@@ -1,6 +1,12 @@
-import { useEffect, useRef } from 'react'
+﻿import { useEffect, useRef } from 'react'
 import { View, Animated, StyleSheet, ViewStyle } from 'react-native'
-import { colors } from '../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 
 type Props = { width?: number | string; height?: number; borderRadius?: number; style?: ViewStyle }
 
@@ -60,6 +66,56 @@ export function SkeletonPodcast() {
         <Skeleton width="85%" height={14} borderRadius={6} style={s.mb6} />
         <Skeleton width={100} height={10} borderRadius={4} />
       </View>
+    </View>
+  )
+}
+
+export function SkeletonProfile() {
+  return (
+    <View style={{ paddingHorizontal: 24, paddingTop: 32, gap: 20 }}>
+      {/* Avatar + name */}
+      <View style={{ alignItems: 'center', gap: 12 }}>
+        <Skeleton width={88} height={88} borderRadius={44} />
+        <Skeleton width={160} height={18} borderRadius={8} />
+        <Skeleton width={100} height={12} borderRadius={6} />
+      </View>
+      {/* Stats row */}
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Skeleton width="32%" height={64} borderRadius={12} />
+        <Skeleton width="32%" height={64} borderRadius={12} />
+        <Skeleton width="32%" height={64} borderRadius={12} />
+      </View>
+      {/* Wallet card */}
+      <Skeleton width="100%" height={100} borderRadius={14} />
+      {/* Section rows */}
+      {[1, 2, 3].map(i => (
+        <View key={i} style={{ gap: 8 }}>
+          <Skeleton width={80} height={10} borderRadius={4} />
+          <Skeleton width="100%" height={52} borderRadius={12} />
+        </View>
+      ))}
+    </View>
+  )
+}
+
+export function SkeletonLeagueRow() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 }}>
+      <Skeleton width={32} height={20} borderRadius={6} />
+      <Skeleton width={36} height={36} borderRadius={18} />
+      <View style={{ flex: 1, gap: 6 }}>
+        <Skeleton width="55%" height={13} borderRadius={5} />
+        <Skeleton width="35%" height={10} borderRadius={4} />
+      </View>
+      <Skeleton width={48} height={18} borderRadius={8} />
+    </View>
+  )
+}
+
+export function SkeletonLeague() {
+  return (
+    <View style={{ paddingTop: 16 }}>
+      {Array.from({ length: 10 }).map((_, i) => <SkeletonLeagueRow key={i} />)}
     </View>
   )
 }

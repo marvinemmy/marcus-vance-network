@@ -2,27 +2,24 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Tabs, router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
-import { colors } from '../../lib/theme'
+import { palette } from '../../lib/design'
 import { NewContentProvider, useNewContent } from '../../lib/NewContentContext'
-import { useLang } from '../../lib/LanguageContext'
 import MiniPlayer from '../../components/MiniPlayer'
 
 const TABS = [
-  { name: 'index',     icon: '⌂',  iconActive: '⌂',  labelKey: 'navHome',      label: 'Accueil' },
-  { name: 'courses',   icon: '▤',  iconActive: '▤',  labelKey: 'navCourses',   label: 'Cours' },
-  { name: 'coaching',  icon: '◆',  iconActive: '◆',  labelKey: 'navCoaching',  label: 'Coaching' },
-  { name: 'resources', icon: '▦',  iconActive: '▦',  labelKey: 'navResources', label: 'Ressources' },
-  { name: 'affiliate', icon: '◈',  iconActive: '◈',  labelKey: 'navAffiliate', label: 'Affiliation' },
-  { name: 'community', icon: '◎',  iconActive: '◎',  labelKey: 'navCommunity', label: 'Communauté' },
-  { name: 'podcasts',  icon: '◉',  iconActive: '◉',  labelKey: 'navPodcasts',  label: 'Podcasts' },
-  { name: 'profile',   icon: '◯',  iconActive: '◉',  labelKey: 'navProfile',   label: 'Profil' },
+  { name: 'index',     icon: '⌂',  labelKey: 'navHome',      label: 'Accueil' },
+  { name: 'courses',   icon: '▤',  labelKey: 'navCourses',   label: 'Cours' },
+  { name: 'podcasts',  icon: '◉',  labelKey: 'navPodcasts',  label: 'Podcasts' },
+  { name: 'blog',      icon: '✦',  labelKey: 'navBlog',      label: 'Blog' },
+  { name: 'coaching',  icon: '◆',  labelKey: 'navCoaching',  label: 'Coaching' },
+  { name: 'resources', icon: '▦',  labelKey: 'navResources', label: 'Ressources' },
+  { name: 'affiliate', icon: '◈',  labelKey: 'navAffiliate', label: 'Affiliation' },
+  { name: 'profile',   icon: '◯',  labelKey: 'navProfile',   label: 'Profil' },
 ]
 
 function TabItem({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) {
-  const { t } = useLang()
   const tab = TABS.find(tb => tb.name === name)
   if (!tab) return null
-  const label = (t as any)[tab.labelKey] ?? tab.label ?? name
   return (
     <View style={ti.item}>
       {focused && <View style={ti.indicator} />}
@@ -34,7 +31,6 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
           </View>
         )}
       </View>
-      {focused && <Text style={[ti.label, ti.labelActive]} numberOfLines={1}>{label}</Text>}
     </View>
   )
 }
@@ -54,6 +50,9 @@ function TabBar({ state, descriptors, navigation }: any) {
             <TouchableOpacity
               key={route.key}
               style={s.tabBtn}
+              accessibilityRole="button"
+              accessibilityLabel={TABS.find(tb => tb.name === route.name)?.label ?? route.name}
+              accessibilityState={{ selected: focused }}
               onPress={() => {
                 Haptics.selectionAsync()
                 if (route.name === 'courses') clearCoursesBadge()
@@ -78,12 +77,13 @@ export default function TabsLayout() {
       <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
         <Tabs.Screen name="index"     options={{ tabBarIcon: ({ focused }: any) => <TabItem name="index"     focused={focused} /> }} />
         <Tabs.Screen name="courses"   options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses"   focused={focused} badge={badge} /> }} />
+        <Tabs.Screen name="podcasts"  options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="podcasts"  focused={focused} badge={badge} /> }} />
+        <Tabs.Screen name="blog"      options={{ tabBarIcon: ({ focused }: any) => <TabItem name="blog"      focused={focused} /> }} />
         <Tabs.Screen name="coaching"  options={{ tabBarIcon: ({ focused }: any) => <TabItem name="coaching"  focused={focused} /> }} />
         <Tabs.Screen name="resources" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="resources" focused={focused} /> }} />
         <Tabs.Screen name="affiliate" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="affiliate" focused={focused} /> }} />
-        <Tabs.Screen name="community" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="community" focused={focused} /> }} />
-        <Tabs.Screen name="podcasts"  options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="podcasts"  focused={focused} badge={badge} /> }} />
         <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile"   focused={focused} /> }} />
+        <Tabs.Screen name="community" options={{ href: null }} />
         <Tabs.Screen name="ai"        options={{ href: null }} />
         <Tabs.Screen name="search"    options={{ href: null }} />
         <Tabs.Screen name="league"    options={{ href: null }} />
@@ -97,26 +97,24 @@ const ti = StyleSheet.create({
   indicator: {
     position: 'absolute', top: 0,
     width: 28, height: 2, borderRadius: 1,
-    backgroundColor: colors.gold,
+    backgroundColor: palette.brand,
   },
   iconWrap: { position: 'relative' },
-  icon: { fontSize: 20, color: colors.dim },
-  iconActive: { color: colors.gold2 },
+  icon: { fontSize: 20, color: palette.dim },
+  iconActive: { color: palette.brandLight },
   badge: {
     position: 'absolute', top: -4, right: -8,
     minWidth: 16, height: 16, borderRadius: 8,
-    backgroundColor: colors.gold2,
+    backgroundColor: palette.brandLight,
     alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: 3,
-    borderWidth: 1.5, borderColor: '#0A0A0A',
+    borderWidth: 1.5, borderColor: palette.bg,
   },
-  badgeText: { fontSize: 8, fontWeight: '900', color: '#0A0A0A' },
-  label: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.3, textAlign: 'center' },
-  labelActive: { color: colors.gold2, fontWeight: '700' },
+  badgeText: { fontSize: 8, fontWeight: '900', color: palette.onBrand },
 })
 
 const s = StyleSheet.create({
-  wrapper: { backgroundColor: colors.bg1, borderTopWidth: 1, borderTopColor: colors.border },
+  wrapper: { backgroundColor: palette.surface1, borderTopWidth: 1, borderTopColor: palette.border },
   bar: { flexDirection: 'row', height: 62, width: '100%', justifyContent: 'space-evenly', alignItems: 'stretch' },
   tabBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
 })

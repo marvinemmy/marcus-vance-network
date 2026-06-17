@@ -8,6 +8,7 @@ import { router } from 'expo-router'
 import { api } from '../lib/supabase'
 import { colors } from '../lib/theme'
 import { useLang } from '../lib/LanguageContext'
+import { SkeletonLeague } from '../components/SkeletonLoader'
 
 type LeagueEntry = {
   rank: number
@@ -28,27 +29,28 @@ type LeagueData = {
   current_xp?: number
 }
 
+// key matches the server-returned league name (French canonical)
 const LEAGUE_TIERS = [
-  { name: 'Recrue',       icon: '⚐', color: '#9CA3AF' },
-  { name: 'Novice',       icon: '◎', color: '#6B7280' },
-  { name: 'Bronze',       icon: '🥉', color: '#CD7F32' },
-  { name: 'Cuivre',       icon: '◈', color: '#B87333' },
-  { name: 'Argent',       icon: '🥈', color: '#A8A9AD' },
-  { name: 'Or',           icon: '🥇', color: '#FFD700' },
-  { name: 'Platine',      icon: '◆', color: '#E5E4E2' },
-  { name: 'Émeraude',     icon: '◉', color: '#50C878' },
-  { name: 'Rubis',        icon: '♦', color: '#E0115F' },
-  { name: 'Saphir',       icon: '◈', color: '#0F52BA' },
-  { name: 'Diamant',      icon: '💎', color: '#B9F2FF' },
-  { name: 'Obsidienne',   icon: '◼', color: '#4A0080' },
-  { name: 'Onyx',         icon: '⬟', color: '#353839' },
-  { name: 'Titane',       icon: '⬡', color: '#878681' },
-  { name: 'Crystalite',   icon: '✦', color: '#7DF9FF' },
-  { name: 'Mythril',      icon: '◇', color: '#78C1F3' },
-  { name: 'Élite',        icon: '★', color: '#FF6B35' },
-  { name: 'Maître',       icon: '⊕', color: '#9B59B6' },
-  { name: 'Grand Maître', icon: '✵', color: '#F39C12' },
-  { name: 'Légende',      icon: '⚜', color: '#C4963A' },
+  { key: 'Recrue',       icon: '⚐', color: '#9CA3AF' },
+  { key: 'Novice',       icon: '◎', color: '#6B7280' },
+  { key: 'Bronze',       icon: '🥉', color: '#CD7F32' },
+  { key: 'Cuivre',       icon: '◈', color: '#B87333' },
+  { key: 'Argent',       icon: '🥈', color: '#A8A9AD' },
+  { key: 'Or',           icon: '🥇', color: '#FFD700' },
+  { key: 'Platine',      icon: '◆', color: '#E5E4E2' },
+  { key: 'Émeraude',     icon: '◉', color: '#50C878' },
+  { key: 'Rubis',        icon: '♦', color: '#E0115F' },
+  { key: 'Saphir',       icon: '◈', color: '#0F52BA' },
+  { key: 'Diamant',      icon: '💎', color: '#B9F2FF' },
+  { key: 'Obsidienne',   icon: '◼', color: '#4A0080' },
+  { key: 'Onyx',         icon: '⬟', color: '#353839' },
+  { key: 'Titane',       icon: '⬡', color: '#878681' },
+  { key: 'Crystalite',   icon: '✦', color: '#7DF9FF' },
+  { key: 'Mythril',      icon: '◇', color: '#78C1F3' },
+  { key: 'Élite',        icon: '★', color: '#FF6B35' },
+  { key: 'Maître',       icon: '⊕', color: '#9B59B6' },
+  { key: 'Grand Maître', icon: '✵', color: '#F39C12' },
+  { key: 'Légende',      icon: '⚜', color: '#C4963A' },
 ]
 
 const MOCK_ENTRIES: LeagueEntry[] = [
@@ -70,7 +72,7 @@ const MOCK_ENTRIES: LeagueEntry[] = [
 ]
 
 const MOCK_DATA: LeagueData = {
-  league: 'Or',
+  league: 'Or', // French canonical key — matched against LEAGUE_TIERS[].key
   league_icon: '🥇',
   league_color: '#FFD700',
   entries: MOCK_ENTRIES,
@@ -144,7 +146,8 @@ export default function LeagueScreen() {
   }, [load])
 
   const leagueColor = data?.league_color ?? MOCK_DATA.league_color
-  const currentTierIdx = LEAGUE_TIERS.findIndex(lt => lt.name === (data?.league ?? MOCK_DATA.league))
+  const currentTierIdx = LEAGUE_TIERS.findIndex(lt => lt.key === (data?.league ?? MOCK_DATA.league))
+  const leagueDisplayName = currentTierIdx >= 0 ? t.leagueTierNames[currentTierIdx] : (data?.league ?? MOCK_DATA.league)
 
   const renderEntry = useCallback(({ item }: { item: LeagueEntry }) => {
     const isTop3 = item.rank <= 3
@@ -204,7 +207,7 @@ export default function LeagueScreen() {
           <Text style={s.leagueIcon}>{data?.league_icon ?? MOCK_DATA.league_icon}</Text>
         </View>
         <Text style={[s.leagueName, { color: leagueColor }]}>
-          {data?.league ?? MOCK_DATA.league}
+          {leagueDisplayName}
         </Text>
         <Text style={s.leagueSubtitle}>{t.leagueTitle}</Text>
 
@@ -251,7 +254,7 @@ export default function LeagueScreen() {
 
   const TiersSection = (
     <View style={s.tiersSection}>
-      <Text style={s.tiersSectionTitle}>TOUTES LES LIGUES</Text>
+      <Text style={s.tiersSectionTitle}>{t.leagueAllLeagues}</Text>
       <View style={s.tiersList}>
         {LEAGUE_TIERS.map((tier, idx) => {
           const isCurrentTier = idx === currentTierIdx
@@ -275,10 +278,10 @@ export default function LeagueScreen() {
 
               <View style={s.tierBody}>
                 <Text style={[s.tierName, { color: isCurrentTier ? tier.color : (isPast ? colors.muted : colors.dim) }]}>
-                  {tier.name}
+                  {t.leagueTierNames[idx]}
                 </Text>
                 {isCurrentTier && (
-                  <Text style={[s.tierCurrentBadge, { color: tier.color }]}>← Votre ligue</Text>
+                  <Text style={[s.tierCurrentBadge, { color: tier.color }]}>{t.leagueYourLeague}</Text>
                 )}
               </View>
 
@@ -309,13 +312,14 @@ export default function LeagueScreen() {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={colors.gold2} style={{ marginTop: 80 }} />
+        <SkeletonLeague />
       ) : (
         <FlatList
           data={data?.entries ?? MOCK_DATA.entries}
           keyExtractor={item => item.user_id}
           contentContainerStyle={{ paddingBottom: 60 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
+          getItemLayout={(_d, index) => ({ length: 64, offset: 64 * index, index })}
           renderItem={renderEntry}
           ListHeaderComponent={ListHeader}
           ListFooterComponent={TiersSection}

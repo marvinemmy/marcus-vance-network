@@ -1,0 +1,395 @@
+/**
+ * useNodeService.ts
+ * Connecte le téléphone au GCP via WebSocket (/node/connect) et traite
+ * les tâches distribuées en arrière-plan.
+ *
+ * Intégrations :
+ *   - detectDevice()  → p2p-heartbeat.ts  (info matériel + multiplicateur)
+ *   - api()           → supabase.ts        (enregistrement HTTP + crédits)
+ *   - SecureStore     → UUID nœud + UUID licence (persistés entre sessions)
+ *
+ * Tâches supportées (sans modèle IA) :
+ *   echo, hash, tokenize, embedding_preprocess, text_analysis, summarize
+ *
+ * Oukitel  12 GB → multiplicateur 2.0×  (flagship)
+ * Samsung   4 GB → multiplicateur 1.0×  (mid-range)
+ */
+
+import { useEffect, useRef, useState } from 'react'
+import * as SecureStore from 'expo-secure-store'
+import NetInfo from '@react-native-community/netinfo'
+import { api } from './supabase'
+import { detectDevice, getConnectivityState } from './p2p-heartbeat'
+
+// ── Config ────────────────────────────────────────────────────────────────────
+
+const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://lnsgroup.dev').trim()
+const WS_URL   = API_BASE
+  .replace(/^https:\/\//, 'wss://')
+  .replace(/^http:\/\//, 'ws://')
+  + '/node/connect'
+
+const NODE_UUID_KEY    = 'mvn_node_uuid'
+const LICENSE_UUID_KEY = 'mvn_license_uuid'
+const HEARTBEAT_MS     = 30_000        // 30 secondes
+const CREDIT_REPORT_MS = 5 * 60_000   // 5 minutes
+const RECONNECT_MS     = 15_000        // 15 secondes avant reconnexion
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+export type NodeStatus = 'disconnected' | 'connecting' | 'connected' | 'error'
+
+export type NodeState = {
+  status:          NodeStatus
+  nodeUuid:        string | null
+  tasksProcessed:  number
+  cpuSecondsTotal: number
+  error:           string | null
+}
+
+// ── Traitement des tâches ─────────────────────────────────────────────────────
+
+function processTask(type: string, payload: Record<string, any>): Record<string, any> {
+  switch (type) {
+
+    case 'echo':
+      return { echo: payload }
+
+    case 'hash': {
+      // Implémentation djb2 — pas de dépendance crypto externe
+      const text = String(payload.text ?? '')
+      let h = 5381
+      for (let i = 0; i < text.length; i++) {
+        h = Math.imul(h, 31) + text.charCodeAt(i)
+      }
+      return { hash: (h >>> 0).toString(16).padStart(8, '0') }
+    }
+
+    case 'tokenize': {
+      const text   = String(payload.text ?? '')
+      const tokens = text.trim().split(/\s+/).filter(Boolean)
+      return { tokens, count: tokens.length }
+    }
+
+    case 'embedding_preprocess': {
+      const cleaned = String(payload.text ?? '')
+        .toLowerCase()
+        .replace(/[^\w\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+      return { text: cleaned }
+    }
+
+    case 'text_analysis': {
+      const text  = String(payload.text ?? '')
+      const words = text.trim().split(/\s+/).filter(Boolean)
+      const sents = text.split(/[.!?]+/).filter(s => s.trim().length > 0)
+      return { word_count: words.length, sentence_count: sents.length, char_count: text.length }
+    }
+
+    case 'summarize': {
+      const text  = String(payload.text ?? '')
+      const sents = text.split(/[.!?]+/).filter(s => s.trim().length > 0)
+      const summary = sents.length <= 2
+        ? text
+        : `${sents[0].trim()}. ${sents[sents.length - 1].trim()}.`
+      return { summary }
+    }
+
+    case 'compute_embedding':
+      return { error: 'modele_absent' }
+
+    case 'chunk_text': {
+      const text       = String(payload.text ?? '')
+      const maxChars   = Number(payload.max_chars ?? 500)
+      const overlap    = Number(payload.overlap_chars ?? 50)
+      const sentences  = text.split(/(?<=[.!?])\s+/)
+      const chunks: string[] = []
+      let current = ''
+      for (const sent of sentences) {
+        if ((current + ' ' + sent).length > maxChars && current) {
+          chunks.push(current.trim())
+          // Keep last <overlap> chars of current for context continuity
+          current = current.slice(-overlap) + ' ' + sent
+        } else {
+          current = current ? current + ' ' + sent : sent
+        }
+      }
+      if (current.trim()) chunks.push(current.trim())
+      return { chunks, count: chunks.length }
+    }
+
+    case 'ngram_index': {
+      const text  = String(payload.text ?? '').toLowerCase()
+      const n     = Number(payload.n ?? 3)
+      const words = text.replace(/[^\w\s]/g, ' ').split(/\s+/).filter(Boolean)
+      const ngrams: Record<string, number> = {}
+      for (let i = 0; i <= words.length - n; i++) {
+        const gram = words.slice(i, i + n).join(' ')
+        ngrams[gram] = (ngrams[gram] ?? 0) + 1
+      }
+      return { ngrams, unique: Object.keys(ngrams).length }
+    }
+
+    default:
+      return { error: `type_inconnu: ${type}` }
+  }
+}
+
+// ── UUID RFC 4122 v4 sans crypto native ───────────────────────────────────────
+
+function uuidv4(): string {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16)
+  })
+}
+
+// ── Hook ──────────────────────────────────────────────────────────────────────
+
+export function useNodeService(enabled: boolean) {
+  const [state, setState] = useState<NodeState>({
+    status: 'disconnected', nodeUuid: null,
+    tasksProcessed: 0, cpuSecondsTotal: 0, error: null,
+  })
+
+  // Refs mutables — pas de re-render sur chaque tick
+  const wsRef          = useRef<WebSocket | null>(null)
+  const heartbeatRef   = useRef<ReturnType<typeof setInterval> | null>(null)
+  const creditRef      = useRef<ReturnType<typeof setInterval> | null>(null)
+  const reconnectRef   = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cpuSecsRef     = useRef(0)
+  const licenseRef     = useRef<string | null>(null)
+  const mountedRef     = useRef(false)
+  const enabledRef     = useRef(enabled)
+
+  useEffect(() => { enabledRef.current = enabled }, [enabled])
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
+
+  useEffect(() => {
+    if (!enabled) {
+      _cleanup()
+      return
+    }
+    _start()
+    return () => _cleanup()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled])
+
+  // ── Démarrage ──────────────────────────────────────────────────────────────
+
+  async function _start() {
+    if (wsRef.current) return
+
+    if (mountedRef.current) {
+      setState(s => ({ ...s, status: 'connecting', error: null }))
+    }
+
+    // 1. UUID nœud stable (généré une fois, persisté)
+    let nodeUuid = await SecureStore.getItemAsync(NODE_UUID_KEY).catch(() => null)
+    if (!nodeUuid) {
+      nodeUuid = uuidv4()
+      await SecureStore.setItemAsync(NODE_UUID_KEY, nodeUuid).catch(() => {})
+    }
+    if (mountedRef.current) setState(s => ({ ...s, nodeUuid }))
+
+    // 2. Enregistrement HTTP → licence UUID (une fois, mis en cache)
+    let licenseUuid = await SecureStore.getItemAsync(LICENSE_UUID_KEY).catch(() => null)
+    if (!licenseUuid) {
+      try {
+        const device = detectDevice()
+        const res = await api('/node/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            uuid:      nodeUuid,
+            cpu_model: `${device.brand} ${device.model}`,
+            ram_gb:    Math.round(device.memoryMb / 1024 * 10) / 10,
+            country:   'FR',
+          }),
+        })
+        if (res?.license_uuid) {
+          licenseUuid = res.license_uuid as string
+          await SecureStore.setItemAsync(LICENSE_UUID_KEY, licenseUuid).catch(() => {})
+        }
+      } catch {
+        // Pas critique — crédits non trackés jusqu'à reconnexion
+      }
+    }
+    licenseRef.current = licenseUuid
+
+    if (!enabledRef.current || !mountedRef.current) return
+
+    // 3. Connexion WebSocket
+    _openWebSocket(nodeUuid)
+  }
+
+  async function _openWebSocket(nodeUuid: string) {
+    // WiFi guard — do not connect on cellular
+    try {
+      const net = await NetInfo.fetch()
+      if (net.type !== 'wifi' || net.isConnected !== true) {
+        if (mountedRef.current) setState(s => ({ ...s, status: 'disconnected', error: 'WiFi requis' }))
+        // Retry when connectivity changes
+        const unsub = NetInfo.addEventListener(state => {
+          if (state.type === 'wifi' && state.isConnected) {
+            unsub()
+            if (enabledRef.current && mountedRef.current) _openWebSocket(nodeUuid)
+          }
+        })
+        return
+      }
+    } catch { /* assume WiFi if NetInfo fails */ }
+
+    // [C1] Append JWT for server-side auth — token stored by supabase.ts / auth flow
+    let wsUrl = WS_URL
+    try {
+      const jwt = await SecureStore.getItemAsync('elise_access_token')
+      if (jwt) wsUrl = `${WS_URL}?token=${encodeURIComponent(jwt)}`
+    } catch { /* proceed without token; server will reject if required */ }
+
+    const ws = new WebSocket(wsUrl)
+    wsRef.current = ws
+
+    ws.onopen = () => {
+      if (!enabledRef.current) { ws.close(); return }
+
+      const device = detectDevice()
+      const { wifiConnected, isCharging } = getConnectivityState()
+      ws.send(JSON.stringify({
+        type:      'handshake',
+        node_uuid: nodeUuid,
+        metadata: {
+          cpu_model:     `${device.brand} ${device.model}`,
+          ram_gb:        Math.round(device.memoryMb / 1024 * 10) / 10,
+          country:       'FR',
+          wifi_connected: wifiConnected,
+          is_charging:    isCharging,
+          capabilities:  ['echo', 'hash', 'tokenize', 'text_analysis', 'chunk_text', 'ngram_index', 'embedding_preprocess', 'summarize'],
+        },
+      }))
+
+      if (mountedRef.current) setState(s => ({ ...s, status: 'connected', error: null }))
+
+      // Disconnect immediately if WiFi drops — no cellular contribution
+      const netUnsub = NetInfo.addEventListener(netState => {
+        if (netState.type !== 'wifi' || !netState.isConnected) {
+          netUnsub()
+          ws.close()
+          if (mountedRef.current) setState(s => ({ ...s, status: 'disconnected', error: 'WiFi requis' }))
+        }
+      })
+
+      // Heartbeat toutes les 30s
+      heartbeatRef.current = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'heartbeat' }))
+        }
+      }, HEARTBEAT_MS)
+
+      // Rapport de crédits toutes les 5 min
+      creditRef.current = setInterval(() => {
+        if (
+          ws.readyState === WebSocket.OPEN
+          && licenseRef.current
+          && cpuSecsRef.current > 0
+        ) {
+          ws.send(JSON.stringify({
+            type:              'credit_report',
+            license_uuid:      licenseRef.current,
+            cpu_seconds:       Math.round(cpuSecsRef.current),
+            gpu_seconds:       0,
+            consecutive_hours: 0,
+          }))
+          cpuSecsRef.current = 0
+        }
+      }, CREDIT_REPORT_MS)
+    }
+
+    ws.onmessage = (evt) => {
+      let msg: any
+      try { msg = JSON.parse(evt.data as string) } catch { return }
+
+      switch (msg.type) {
+
+        case 'task': {
+          const t0 = Date.now()
+          let result: Record<string, any>
+          try {
+            result = processTask(msg.task_type ?? '', msg.payload ?? {})
+          } catch (e: any) {
+            result = { error: e?.message ?? 'erreur_interne' }
+          }
+          const elapsedMs = Date.now() - t0
+          cpuSecsRef.current += elapsedMs / 1000
+
+          ws.send(JSON.stringify({
+            type:       'task_result',
+            task_uuid:  msg.task_uuid,
+            result,
+            elapsed_ms: elapsedMs,
+          }))
+
+          if (mountedRef.current) {
+            setState(s => ({
+              ...s,
+              tasksProcessed:  s.tasksProcessed + 1,
+              cpuSecondsTotal: s.cpuSecondsTotal + elapsedMs / 1000,
+            }))
+          }
+          break
+        }
+
+        case 'heartbeat_ack':
+          break
+
+        case 'credit_ack':
+          // Crédits confirmés par le serveur — rien à faire côté client
+          break
+      }
+    }
+
+    ws.onerror = () => {
+      if (mountedRef.current) setState(s => ({ ...s, status: 'error', error: 'Connexion GCP perdue' }))
+    }
+
+    ws.onclose = () => {
+      _clearTimers()
+      wsRef.current = null
+
+      if (!enabledRef.current || !mountedRef.current) {
+        if (mountedRef.current) setState(s => ({ ...s, status: 'disconnected' }))
+        return
+      }
+
+      // Reconnexion automatique après 15s
+      if (mountedRef.current) setState(s => ({ ...s, status: 'connecting' }))
+      reconnectRef.current = setTimeout(() => {
+        if (enabledRef.current && mountedRef.current) _openWebSocket(nodeUuid)
+      }, RECONNECT_MS)
+    }
+  }
+
+  // ── Nettoyage ──────────────────────────────────────────────────────────────
+
+  function _clearTimers() {
+    if (heartbeatRef.current) { clearInterval(heartbeatRef.current); heartbeatRef.current = null }
+    if (creditRef.current)    { clearInterval(creditRef.current);    creditRef.current    = null }
+    if (reconnectRef.current) { clearTimeout(reconnectRef.current);  reconnectRef.current = null }
+  }
+
+  function _cleanup() {
+    _clearTimers()
+    if (wsRef.current) {
+      wsRef.current.onclose = null  // évite la reconnexion auto
+      wsRef.current.close()
+      wsRef.current = null
+    }
+    if (mountedRef.current) setState(s => ({ ...s, status: 'disconnected' }))
+  }
+
+  return state
+}

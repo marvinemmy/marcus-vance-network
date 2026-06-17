@@ -1,8 +1,14 @@
-import { useState, useRef, useEffect } from 'react'
+﻿import { useState, useRef, useEffect, useMemo } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Dimensions } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
 import LanguageSwitcher from '../../components/LanguageSwitcher'
 import { useLang } from '../../lib/LanguageContext'
 
@@ -19,98 +25,14 @@ type Slide = {
   tag: string
 }
 
-const SLIDES: Slide[] = [
-  {
-    icon: '◈',
-    accent: colors.gold,
-    ring: 'rgba(196,150,58,0.15)',
-    tag: 'PLATEFORME',
-    title: 'Marcus Vance',
-    subtitle: "L'académie des entrepreneurs ambitieux",
-    body: "Accès illimité à un écosystème complet conçu pour transformer votre vision en résultats concrets.",
-    bullets: [
-      '877 formations structurées',
-      'Podcasts exclusifs haute valeur',
-      'Réseau P2P d\'entrepreneurs actifs',
-      'Zéro intermédiaire — vos données vous appartiennent',
-    ],
-  },
-  {
-    icon: '▦',
-    accent: '#A78BFA',
-    ring: 'rgba(167,139,250,0.15)',
-    tag: 'FORMATIONS',
-    title: 'Cours & Formations',
-    subtitle: 'Apprenez des meilleurs, appliquez dès demain',
-    body: "Des formations actionnables sur les domaines qui font la différence pour les entrepreneurs.",
-    bullets: [
-      'Entrepreneuriat & création d\'entreprise',
-      'Finance, investissement & gestion de trésorerie',
-      'Marketing digital & acquisition clients',
-      'Développement personnel & leadership',
-    ],
-  },
-  {
-    icon: '◉',
-    accent: '#38BDF8',
-    ring: 'rgba(56,189,248,0.15)',
-    tag: 'PODCASTS',
-    title: 'Podcasts Exclusifs',
-    subtitle: 'Les coulisses des success stories',
-    body: "Des épisodes premium avec des entrepreneurs qui ont réellement construit et scalé leurs affaires.",
-    bullets: [
-      'Interviews de fondateurs ayant levé +1M€',
-      'Stratégies testées et validées sur le terrain',
-      'Contenus inédits non diffusés ailleurs',
-      'Nouveaux épisodes chaque semaine',
-    ],
-  },
-  {
-    icon: '⬡',
-    accent: '#4ADE80',
-    ring: 'rgba(74,222,128,0.15)',
-    tag: 'RÉSEAU P2P',
-    title: 'Réseau & Communauté',
-    subtitle: 'Votre implication crée votre accès',
-    body: "Le réseau P2P Marcus Vance récompense les membres actifs avec un accès progressif à du contenu exclusif.",
-    bullets: [
-      'Score de contribution accumulé à chaque leçon',
-      'Débloquez du contenu rare en étant actif',
-      'Connectez-vous avec d\'autres membres premium',
-      'Votre nœud P2P renforce la plateforme collective',
-    ],
-  },
-  {
-    icon: '↓',
-    accent: '#FB923C',
-    ring: 'rgba(251,146,60,0.15)',
-    tag: 'OFFLINE',
-    title: 'Mode hors ligne',
-    subtitle: 'Apprenez partout, même sans réseau',
-    body: "Téléchargez vos contenus préférés et continuez d'apprendre en avion, en déplacement, ou en zone sans signal.",
-    bullets: [
-      'Podcasts et cours téléchargeables en un tap',
-      'Progression synchronisée au retour en ligne',
-      'Aucune interruption, aucune excuse',
-      'Stockage optimisé pour ne pas saturer votre téléphone',
-    ],
-  },
-  {
-    icon: '✦',
-    accent: colors.gold2,
-    ring: 'rgba(224,184,106,0.18)',
-    tag: 'DÉMARRER',
-    title: 'Prêt à décoller ?',
-    subtitle: 'Rejoignez les entrepreneurs qui passent à l\'action',
-    body: "Créez votre compte en 2 minutes et commencez immédiatement avec votre clé de licence.",
-    bullets: [
-      'Accès instantané après activation de votre licence',
-      'Profil sécurisé — aucun stockage chez des tiers',
-      'Progression sauvegardée et synchronisée',
-      'Support disponible via marcusvance.com',
-    ],
-  },
-]
+const SLIDE_VISUALS = [
+  { icon: '◈', accent: colors.gold,  ring: 'rgba(196,150,58,0.15)' },
+  { icon: '▦', accent: '#A78BFA',    ring: 'rgba(167,139,250,0.15)' },
+  { icon: '◉', accent: '#38BDF8',    ring: 'rgba(56,189,248,0.15)' },
+  { icon: '⬡', accent: '#4ADE80',    ring: 'rgba(74,222,128,0.15)' },
+  { icon: '↓', accent: '#FB923C',    ring: 'rgba(251,146,60,0.15)' },
+  { icon: '✦', accent: colors.gold2, ring: 'rgba(224,184,106,0.18)' },
+] as const
 
 export default function OnboardingScreen() {
   const { t } = useLang()
@@ -119,6 +41,18 @@ export default function OnboardingScreen() {
   const slideAnim = useRef(new Animated.Value(0)).current
   const scaleAnim = useRef(new Animated.Value(1)).current
   const pulse = useRef(new Animated.Value(1)).current
+
+  const SLIDES = useMemo<Slide[]>(() => SLIDE_VISUALS.map((v, i) => {
+    const n = i + 1
+    return {
+      ...v,
+      tag:      (t as any)[`slide${n}Tag`],
+      title:    (t as any)[`slide${n}Title`],
+      subtitle: (t as any)[`slide${n}Subtitle`],
+      body:     (t as any)[`slide${n}Body`],
+      bullets:  [1, 2, 3, 4].map(b => (t as any)[`slide${n}Bullet${b}`] ?? '').filter(Boolean),
+    }
+  }), [t])
 
   const slide = SLIDES[step]
   const isLast = step === SLIDES.length - 1
@@ -265,7 +199,7 @@ const s = StyleSheet.create({
   bulletBox: { width: '100%', borderWidth: 1, borderRadius: 14, padding: 14, gap: 9 },
   bulletRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   bulletDot: { width: 6, height: 6, borderRadius: 3, flexShrink: 0 },
-  bulletText: { color: colors.fg2, fontSize: 13, flex: 1, lineHeight: 18 },
+  bulletText: { color: colors.fg, fontSize: 13, flex: 1, lineHeight: 18 },
 
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 20 },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.border },

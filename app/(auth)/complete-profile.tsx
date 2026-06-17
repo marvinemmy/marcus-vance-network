@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ScrollView, Alert, KeyboardAvoidingView, Platform, ActivityIndicator,
@@ -6,11 +6,20 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { supabase } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { useLang } from '../../lib/i18n'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 
-const COUNTRIES = ['France', 'Belgique', 'Suisse', 'Canada', 'Maroc', 'Sénégal', 'Côte d\'Ivoire', 'Autre']
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  success: palette.positive, error: palette.negative,
+}
+
+const COUNTRIES = ['France', 'Belgique', 'Suisse', 'Canada', 'Maroc', 'Sénégal', "Côte d'Ivoire", 'Autre']
 
 export default function CompleteProfileScreen() {
+  const t = useLang()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
@@ -21,10 +30,10 @@ export default function CompleteProfileScreen() {
 
   function validate() {
     const e: Record<string, string> = {}
-    if (!firstName.trim()) e.firstName = 'Prénom requis'
-    if (!lastName.trim()) e.lastName = 'Nom requis'
-    if (!phone.trim()) e.phone = 'Téléphone requis'
-    if (!country.trim()) e.country = 'Pays requis'
+    if (!firstName.trim()) e.firstName = t.cpFirstNameRequired
+    if (!lastName.trim()) e.lastName = t.cpLastNameRequired
+    if (!phone.trim()) e.phone = t.cpPhoneRequired
+    if (!country.trim()) e.country = t.cpCountryRequired
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -35,23 +44,29 @@ export default function CompleteProfileScreen() {
       return
     }
     setSaving(true)
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) { setSaving(false); return }
+    try {
+      const { data: authData, error: authErr } = await supabase.auth.getUser()
+      if (authErr || !authData?.user) { setSaving(false); return }
+      const user = authData.user
 
-    const { error } = await supabase.from('profiles').upsert({
-      id: user.id,
-      first_name: firstName.trim(),
-      last_name: lastName.trim(),
-      phone: phone.trim(),
-      country: country.trim(),
-      address: address.trim() || null,
-    })
-    setSaving(false)
-    if (error) {
-      Alert.alert('Erreur', error.message)
-    } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      await supabase.auth.refreshSession()
+      const { error } = await supabase.from('profiles').upsert({
+        id: user.id,
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        phone: phone.trim(),
+        country: country.trim(),
+        address: address.trim() || null,
+      })
+      setSaving(false)
+      if (error) {
+        Alert.alert(t.cpError, error.message)
+      } else {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        await supabase.auth.refreshSession()
+      }
+    } catch (err: any) {
+      setSaving(false)
+      Alert.alert(t.cpError, err?.message ?? '')
     }
   }
 
@@ -60,14 +75,14 @@ export default function CompleteProfileScreen() {
       <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={s.header}>
-            <Text style={s.eyebrow}>BIENVENUE</Text>
-            <Text style={s.title}>Complétez{'\n'}votre profil</Text>
-            <Text style={s.sub}>Ces informations sont nécessaires pour accéder à la plateforme.</Text>
+            <Text style={s.eyebrow}>{t.cpEyebrow}</Text>
+            <Text style={s.title}>{t.cpTitle}</Text>
+            <Text style={s.sub}>{t.cpSub}</Text>
           </View>
 
           <View style={s.form}>
             <Field
-              label="Prénom *"
+              label={`${t.firstName} *`}
               value={firstName}
               onChangeText={v => { setFirstName(v); setErrors(e => ({ ...e, firstName: '' })) }}
               error={errors.firstName}
@@ -75,7 +90,7 @@ export default function CompleteProfileScreen() {
               autoCapitalize="words"
             />
             <Field
-              label="Nom *"
+              label={`${t.lastName} *`}
               value={lastName}
               onChangeText={v => { setLastName(v); setErrors(e => ({ ...e, lastName: '' })) }}
               error={errors.lastName}
@@ -83,7 +98,7 @@ export default function CompleteProfileScreen() {
               autoCapitalize="words"
             />
             <Field
-              label="Téléphone *"
+              label={`${t.phone} *`}
               value={phone}
               onChangeText={v => { setPhone(v); setErrors(e => ({ ...e, phone: '' })) }}
               error={errors.phone}
@@ -92,7 +107,9 @@ export default function CompleteProfileScreen() {
               autoCapitalize="none"
             />
 
-            <Text style={s.label}>Pays * {errors.country ? <Text style={s.errorInline}>{errors.country}</Text> : null}</Text>
+            <Text style={s.label}>
+              {t.country} *{errors.country ? <Text style={s.errorInline}> — {errors.country}</Text> : null}
+            </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.countryScroll}>
               {COUNTRIES.map(c => (
                 <TouchableOpacity
@@ -106,7 +123,7 @@ export default function CompleteProfileScreen() {
             </ScrollView>
 
             <Field
-              label="Adresse (optionnel)"
+              label={t.cpAddressOptional}
               value={address}
               onChangeText={setAddress}
               placeholder="12 rue de la Paix, Paris"
@@ -117,12 +134,12 @@ export default function CompleteProfileScreen() {
           <TouchableOpacity style={[s.btn, saving && s.btnDisabled]} onPress={handleSave} disabled={saving} activeOpacity={0.8}>
             {saving
               ? <ActivityIndicator color="#0A0A0A" size="small" />
-              : <Text style={s.btnText}>Accéder à la plateforme →</Text>
+              : <Text style={s.btnText}>{t.cpBtn}</Text>
             }
           </TouchableOpacity>
 
           <TouchableOpacity onPress={async () => { await supabase.auth.signOut() }} style={s.signOutLink}>
-            <Text style={s.signOutText}>Se déconnecter</Text>
+            <Text style={s.signOutText}>{t.cpSignOut}</Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>

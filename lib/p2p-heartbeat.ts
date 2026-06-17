@@ -16,6 +16,8 @@
 
 import { AppState, AppStateStatus } from 'react-native'
 import * as Device from 'expo-device'
+import * as Battery from 'expo-battery'
+import NetInfo from '@react-native-community/netinfo'
 import { api } from './supabase'
 
 const TICK_MS            = 60_000    // 1-minute tick
@@ -33,6 +35,26 @@ let _tickTimer: ReturnType<typeof setInterval> | null = null
 let _appStateSub: { remove(): void } | null = null
 let _powerMultiplier: number | null = null
 let _deviceInfo: DeviceInfo | null = null
+
+// Connectivity state — updated before each report
+let _wifiConnected: boolean = true
+let _isCharging: boolean = false
+let _freeRamMb: number = 0
+
+async function _updateConnectivity(): Promise<void> {
+  try {
+    const net = await NetInfo.fetch()
+    _wifiConnected = net.type === 'wifi' && net.isConnected === true
+  } catch { _wifiConnected = true }
+  try {
+    const bs = await Battery.getBatteryStateAsync()
+    _isCharging = bs === Battery.BatteryState.CHARGING || bs === Battery.BatteryState.FULL
+  } catch { _isCharging = false }
+}
+
+export function getConnectivityState() {
+  return { wifiConnected: _wifiConnected, isCharging: _isCharging }
+}
 
 export type DeviceInfo = {
   model:      string
@@ -95,6 +117,11 @@ async function _report() {
   const { activeSec, idleSec } = _session
   if (activeSec === 0 && idleSec === 0) return
 
+  await _updateConnectivity()
+
+  // Do not report if not on WiFi — no cellular contribution
+  if (!_wifiConnected) return
+
   const device = detectDevice()
 
   try {
@@ -107,14 +134,14 @@ async function _report() {
         device_brand:     device.brand,
         total_memory_mb:  device.memoryMb,
         power_multiplier: device.multiplier,
+        wifi_connected:   _wifiConnected,
+        is_charging:      _isCharging,
       }),
     })
   } catch {
-    // network failure — will try again on next tick
     return
   }
 
-  // Reset accumulators after successful report
   _session.activeSec = 0
   _session.idleSec   = 0
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import {
   View, Text, TouchableOpacity, StyleSheet,
-  ScrollView, ActivityIndicator, Alert,
+  ScrollView, ActivityIndicator, Alert, Linking,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
@@ -178,6 +178,9 @@ export default function ShopScreen() {
 
         <Text style={s.legal}>Paiement sécurisé via Stripe · Google Pay · Apple Pay</Text>
         <Text style={s.legal2}>Les gems sont non-remboursables après utilisation.</Text>
+        <TouchableOpacity onPress={() => Linking.openURL('https://marcusvance.com/terms')} activeOpacity={0.7} style={s.cgvLink}>
+          <Text style={s.cgvText}>{t.termsTitle ?? 'Conditions générales de vente'} →</Text>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   )
@@ -267,4 +270,6 @@ const s = StyleSheet.create({
 
   legal: { fontSize: 11, color: colors.dim, textAlign: 'center', lineHeight: 18 },
   legal2: { fontSize: 10, color: colors.dim, textAlign: 'center', marginTop: 2, opacity: 0.6 },
+  cgvLink: { alignItems: 'center', marginTop: 12, paddingVertical: 4 },
+  cgvText: { fontSize: 11, color: colors.gold2, textDecorationLine: 'underline' },
 })

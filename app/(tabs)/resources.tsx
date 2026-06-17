@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, TextInput,
   StyleSheet, RefreshControl, ActivityIndicator, Image,
@@ -7,7 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { api } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight,
+}
 import { useLang } from '../../lib/LanguageContext'
 
 type Resource = {
@@ -94,9 +99,12 @@ export default function ResourcesScreen() {
     setLoadingMore(false)
   }, [loadingMore, hasMore, page, load, activeCat, query])
 
-  const allCats = ['all', ...categories.map(c => c.category)]
-  const allTags = [...new Set(items.flatMap(r => r.tags))].slice(0, 24)
-  const filteredItems = activeTag ? items.filter(r => r.tags.includes(activeTag)) : items
+  const allCats = useMemo(() => ['all', ...categories.map(c => c.category)], [categories])
+  const allTags = useMemo(() => [...new Set(items.flatMap(r => r.tags))].slice(0, 24), [items])
+  const filteredItems = useMemo(() =>
+    activeTag ? items.filter(r => r.tags.includes(activeTag)) : items,
+    [items, activeTag]
+  )
 
   function getDifficulty(item: Resource): { label: string; color: string } | null {
     const txt = [...(item.tags ?? []), item.category ?? ''].join(' ').toLowerCase()
@@ -269,55 +277,52 @@ export default function ResourcesScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  header: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 16 },
-  eyebrow: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 4 },
-  title: { fontSize: 26, fontWeight: '900', color: colors.fg, letterSpacing: -0.6, lineHeight: 30 },
-  sub: { fontSize: 12, color: colors.muted, marginTop: 4 },
+  root: { flex: 1, backgroundColor: palette.bg },
+  header: { paddingHorizontal: sp[6], paddingTop: sp[3], paddingBottom: sp[4] },
+  eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted, marginBottom: sp[1] },
+  title: { fontSize: fontSize.h2, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -0.6, lineHeight: 30 },
+  sub: { fontSize: fontSize.sm, color: palette.muted, marginTop: sp[1], fontFamily: fontFamily.sans },
 
-  searchWrap: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 20, marginBottom: 12, paddingHorizontal: 14, height: 42, borderWidth: 1, borderColor: colors.border, borderRadius: 10, backgroundColor: colors.bg1, gap: 8 },
-  searchIcon: { fontSize: 13, color: colors.dim },
-  search: { flex: 1, fontSize: 14, color: colors.fg },
-  searchClear: { fontSize: 12, color: colors.dim, padding: 4 },
+  searchWrap: { flexDirection: 'row', alignItems: 'center', marginHorizontal: sp[5], marginBottom: sp[3], paddingHorizontal: sp[3] + 2, height: 42, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm + 2, backgroundColor: palette.surface1, gap: sp[2] },
+  searchIcon: { fontSize: fontSize.xs, color: palette.dim },
+  search: { flex: 1, fontSize: fontSize.sm, color: palette.fg, fontFamily: fontFamily.sans },
+  searchClear: { fontSize: fontSize.sm, color: palette.dim, padding: sp[1] },
 
-  cats: { marginBottom: 8 },
-  catBtn: { paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderRadius: 100 },
+  cats: { marginBottom: sp[2] },
+  catBtn: { paddingHorizontal: sp[3], paddingVertical: sp[1] + 2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderRadius: radius.full },
   catBtnActive: { borderColor: 'rgba(99,102,241,0.5)', backgroundColor: 'rgba(99,102,241,0.1)' },
-  catBtnText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, color: colors.muted },
+  catBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 1, color: palette.muted },
   catBtnTextActive: { color: '#818CF8' },
 
-  list: { paddingHorizontal: 20, paddingBottom: 20, gap: 10 },
+  list: { paddingHorizontal: sp[5], paddingBottom: sp[5], gap: sp[2] + 2 },
 
-  // Tag filter bar
-  tagFilterRow: { marginBottom: 4 },
-  tagFilterChip: { paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: colors.border, borderRadius: 100, backgroundColor: 'transparent' },
-  tagFilterChipActive: { borderColor: colors.gold2, backgroundColor: 'rgba(196,150,58,0.12)' },
-  tagFilterText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 0.5, color: colors.dim },
-  tagFilterTextActive: { color: colors.gold2 },
-  filterCount: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, paddingHorizontal: 20, marginTop: 4 },
+  tagFilterRow: { marginBottom: sp[1] },
+  tagFilterChip: { paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] + 1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.full, backgroundColor: 'transparent' },
+  tagFilterChipActive: { borderColor: palette.brandLight, backgroundColor: palette.brandFaint },
+  tagFilterText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 0.5, color: palette.dim },
+  tagFilterTextActive: { color: palette.brandLight },
+  filterCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.muted, paddingHorizontal: sp[5], marginTop: sp[1] },
 
-  card: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14, overflow: 'hidden' },
-  cardAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, borderTopLeftRadius: 12, borderBottomLeftRadius: 12 },
-  iconBox: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  card: { flexDirection: 'row', alignItems: 'flex-start', gap: sp[3], backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, padding: sp[3] + 2, overflow: 'hidden' },
+  cardAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, borderTopLeftRadius: radius.md, borderBottomLeftRadius: radius.md },
+  iconBox: { width: 44, height: 44, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   iconText: { fontSize: 22 },
-  cardBody: { flex: 1, gap: 5 },
-  cardTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  cardTitle: { fontSize: 14, fontWeight: '700', color: colors.fg, lineHeight: 19 },
-  cardExcerpt: { fontSize: 12, color: colors.muted, lineHeight: 17 },
+  cardBody: { flex: 1, gap: sp[1] + 1 },
+  cardTitleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: sp[1] + 2 },
+  cardTitle: { fontSize: fontSize.sm, fontFamily: fontFamily.sansBold, color: palette.fg, lineHeight: 19 },
+  cardExcerpt: { fontSize: fontSize.caption, color: palette.muted, lineHeight: 17, fontFamily: fontFamily.sans },
   catRow: { flexDirection: 'row', marginTop: 2 },
-  catText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1 },
-  arrow: { fontSize: 14, color: colors.dim, flexShrink: 0, paddingTop: 2 },
-  // Difficulty
-  diffBadge: { borderWidth: 1, borderRadius: 100, paddingHorizontal: 6, paddingVertical: 2, flexShrink: 0 },
-  diffText: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 0.5 },
-  // Tags on cards
-  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2 },
-  tagChip: { paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: colors.border, borderRadius: 100, backgroundColor: 'transparent' },
-  tagChipActive: { borderColor: colors.gold2, backgroundColor: 'rgba(196,150,58,0.12)' },
-  tagChipText: { fontFamily: 'Courier New', fontSize: 7.5, letterSpacing: 0.3, color: colors.dim },
-  tagChipTextActive: { color: colors.gold2 },
+  catText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 1 },
+  arrow: { fontSize: fontSize.sm, color: palette.dim, flexShrink: 0, paddingTop: 2 },
+  diffBadge: { borderWidth: 1, borderRadius: radius.full, paddingHorizontal: sp[1] + 2, paddingVertical: 2, flexShrink: 0 },
+  diffText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 2, letterSpacing: 0.5 },
+  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[1], marginTop: 2 },
+  tagChip: { paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: palette.border, borderRadius: radius.full, backgroundColor: 'transparent' },
+  tagChipActive: { borderColor: palette.brandLight, backgroundColor: palette.brandFaint },
+  tagChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 0.3, color: palette.dim },
+  tagChipTextActive: { color: palette.brandLight },
 
-  empty: { alignItems: 'center', paddingTop: 60, gap: 12 },
+  empty: { alignItems: 'center', paddingTop: sp[15] ?? 60, gap: sp[3] },
   emptyIcon: { fontSize: 36 },
-  emptyText: { fontSize: 14, color: colors.muted },
+  emptyText: { fontSize: fontSize.sm, color: palette.muted, fontFamily: fontFamily.sans },
 })

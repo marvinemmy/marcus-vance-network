@@ -27,8 +27,9 @@ export function useContribution() {
   })
 
   const refresh = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
+    const { data: authData, error: authErr } = await supabase.auth.getUser()
+    if (authErr || !authData?.user) return
+    const user = authData.user
     const { data: profile } = await supabase
       .from('profiles')
       .select('contribution_score, node_id, license_key')

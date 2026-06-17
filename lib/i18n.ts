@@ -81,6 +81,28 @@ export type T = {
   licenseKey: string
   licenseKeyPlaceholder: string
   activateLicense: string
+  // P2P consent
+  p2pConsentTitle: string
+  p2pConsentBody: string
+  p2pConsentBullet1: string
+  p2pConsentBullet2: string
+  p2pConsentBullet3: string
+  p2pConsentAccept: string
+  p2pConsentDecline: string
+  p2pConsentToggleLabel: string
+  p2pConsentToggleSub: string
+  // Complete profile screen
+  cpEyebrow: string
+  cpTitle: string
+  cpSub: string
+  cpBtn: string
+  cpSignOut: string
+  cpFirstNameRequired: string
+  cpLastNameRequired: string
+  cpPhoneRequired: string
+  cpCountryRequired: string
+  cpAddressOptional: string
+  cpError: string
   // Nav
   navHome: string
   navPodcasts: string
@@ -369,6 +391,43 @@ export type T = {
   salonVictoires: string; salonVictoiresDesc: string
   salonOutils: string; salonOutilsDesc: string
   salonAnnonces: string; salonAnnoncesDesc: string
+  navResources: string; navAffiliate: string; navBlog: string
+  or: string; discoverPlatform: string
+  forgotPwdTitle: string; forgotPwdBody: string; forgotPwdPlaceholder: string
+  forgotPwdSend: string; forgotPwdSending: string
+  forgotPwdSent: string; forgotPwdSentBody: string; forgotPwdResend: string
+  forgotPwdEmailRequired: string; forgotPwdInvalidEmail: string
+  forgotPwdError: string; forgotPwdBack: string
+  // Reset password screen
+  resetPwdTitle: string
+  resetPwdSub: string
+  resetPwdCodePlaceholder: string
+  resetPwdPwdPlaceholder: string
+  resetPwdConfirmPlaceholder: string
+  resetPwdUpdating: string
+  resetPwdConfirm: string
+  resetPwdSuccessTitle: string
+  resetPwdSuccessSub: string
+  resetPwdInvalidLinkTitle: string
+  resetPwdInvalidLinkBody: string
+  resetPwdTooShortTitle: string
+  resetPwdTooShortBody: string
+  // AI screen
+  aiWelcome: string
+  aiTyping: string
+  aiVoiceSoonTitle: string; aiVoiceSoonBody: string
+  aiQuickLabel: string
+  aiQuick1: string; aiQuick2: string; aiQuick3: string; aiQuick4: string
+  aiSystemPrompt: string
+  // League tiers
+  leagueTierNames: string[]
+  leagueAllLeagues: string
+  leagueYourLeague: string
+  // Stripe / purchases management
+  managePurchases: string
+  managePurchasesSub: string
+  managePurchasesLoading: string
+  managePurchasesError: string
 }
 
 const fr: T = {
@@ -422,6 +481,26 @@ const fr: T = {
   licenseKey: 'Clé de licence',
   licenseKeyPlaceholder: 'MV-XXXX-XXXX-XXXX',
   activateLicense: 'Activer ma licence',
+  p2pConsentTitle: 'Rejoindre le réseau P2P ?',
+  p2pConsentBody: "Contribuez à la flotte distribuée Marcus Vance et gagnez des crédits. Votre téléphone traite des tâches légères uniquement en Wi-Fi et sur secteur.",
+  p2pConsentBullet1: 'Wi-Fi uniquement — jamais de données mobiles',
+  p2pConsentBullet2: 'Priorité à vos usages — invisible et non intrusif',
+  p2pConsentBullet3: 'Désactivable à tout moment dans votre Profil',
+  p2pConsentAccept: 'Activer la contribution',
+  p2pConsentDecline: 'Non merci',
+  p2pConsentToggleLabel: 'Contribution P2P',
+  p2pConsentToggleSub: 'Participer au réseau (Wi-Fi uniquement)',
+  cpEyebrow: 'BIENVENUE',
+  cpTitle: 'Complétez\nvotre profil',
+  cpSub: 'Ces informations sont nécessaires pour accéder à la plateforme.',
+  cpBtn: 'Accéder à la plateforme →',
+  cpSignOut: 'Se déconnecter',
+  cpFirstNameRequired: 'Prénom requis',
+  cpLastNameRequired: 'Nom requis',
+  cpPhoneRequired: 'Téléphone requis',
+  cpCountryRequired: 'Pays requis',
+  cpAddressOptional: 'Adresse (optionnel)',
+  cpError: 'Erreur',
   navHome: 'Accueil',
   navPodcasts: 'Podcasts',
   navCourses: 'Cours',
@@ -688,6 +767,41 @@ const fr: T = {
   salonVictoires: '#victoires', salonVictoiresDesc: 'Partagez vos réussites et célébrez ensemble',
   salonOutils: '#outils', salonOutilsDesc: 'Applications et ressources recommandées',
   salonAnnonces: '#annonces', salonAnnoncesDesc: 'Actualités et annonces de la communauté',
+  navResources: 'Ressources', navAffiliate: 'Affiliation', navBlog: 'Blog',
+  or: 'ou', discoverPlatform: 'Découvrir la plateforme',
+  forgotPwdTitle: 'Mot de passe oublié', forgotPwdBody: 'Entrez votre email et nous vous enverrons un lien pour réinitialiser votre mot de passe.', forgotPwdPlaceholder: 'Votre adresse email',
+  forgotPwdSend: 'Envoyer le lien →', forgotPwdSending: 'Envoi en cours…',
+  forgotPwdSent: 'Email envoyé', forgotPwdSentBody: 'Un lien de réinitialisation a été envoyé à votre adresse.\n\nCliquez sur le lien pour créer un nouveau mot de passe.', forgotPwdResend: 'Renvoyer l\'email',
+  forgotPwdEmailRequired: 'Email requis', forgotPwdInvalidEmail: 'Email invalide', forgotPwdError: 'Erreur', forgotPwdBack: '← Retour à la connexion',
+  resetPwdTitle: 'Nouveau mot de passe',
+  resetPwdSub: "Choisissez un mot de passe d'au moins 8 caractères.",
+  resetPwdCodePlaceholder: 'Code reçu par email',
+  resetPwdPwdPlaceholder: 'Nouveau mot de passe (8+ car.)',
+  resetPwdConfirmPlaceholder: 'Confirmer le mot de passe',
+  resetPwdUpdating: 'Mise à jour…',
+  resetPwdConfirm: 'Confirmer →',
+  resetPwdSuccessTitle: 'Mot de passe mis à jour',
+  resetPwdSuccessSub: 'Vous allez être redirigé(e) vers la connexion…',
+  resetPwdInvalidLinkTitle: 'Lien invalide',
+  resetPwdInvalidLinkBody: 'Ce lien de réinitialisation est invalide. Demandez-en un nouveau.',
+  resetPwdTooShortTitle: 'Mot de passe trop court',
+  resetPwdTooShortBody: '8 caractères minimum.',
+  aiWelcome: "Bonjour. Je suis le système Marcus Intelligence. Posez-moi vos questions sur les cours, votre progression, ou vos défis business.",
+  aiTyping: 'Marcus réfléchit…',
+  aiVoiceSoonTitle: 'Bientôt', aiVoiceSoonBody: 'La saisie vocale sera disponible dans la prochaine mise à jour.',
+  aiQuickLabel: 'QUESTIONS RAPIDES',
+  aiQuick1: 'Quels cours me recommandes-tu pour débuter ?',
+  aiQuick2: 'Comment progresser dans le réseau P2P ?',
+  aiQuick3: 'Quelle est la différence entre les tiers de contribution ?',
+  aiQuick4: 'Comment télécharger des podcasts en hors ligne ?',
+  aiSystemPrompt: "Tu es Marcus Intelligence, l'assistant IA de la plateforme Marcus Vance. Expert en business en ligne, marketing digital, funnels de vente, e-commerce, mindset entrepreneurial et création de contenu. Tu réponds TOUJOURS en français. Tes réponses sont concises (3-5 phrases max), directes et actionnables — jamais de listes à puces, jamais de markdown. Tu connais la plateforme : cours premium (Marketing, Funnels, Business, Content, Mindset), podcasts en séries thématiques, réseau P2P avec score 0-100% débloquant le contenu par paliers (25% Débutant, 50% Contributeur, 75% Actif, 100% Champion), téléchargement offline. Ne mentionne jamais que tu es basé sur un modèle tiers.",
+  leagueTierNames: ['Recrue', 'Novice', 'Bronze', 'Cuivre', 'Argent', 'Or', 'Platine', 'Émeraude', 'Rubis', 'Saphir', 'Diamant', 'Obsidienne', 'Onyx', 'Titane', 'Crystalite', 'Mythril', 'Élite', 'Maître', 'Grand Maître', 'Légende'],
+  leagueAllLeagues: 'TOUTES LES LIGUES',
+  leagueYourLeague: '← Votre ligue',
+  managePurchases: 'Gérer mes achats',
+  managePurchasesSub: 'Méthodes de paiement, historique',
+  managePurchasesLoading: 'Ouverture du portail…',
+  managePurchasesError: 'Aucun achat trouvé sur ce compte.',
 }
 
 const en: T = {
@@ -741,6 +855,26 @@ const en: T = {
   licenseKey: 'License key',
   licenseKeyPlaceholder: 'MV-XXXX-XXXX-XXXX',
   activateLicense: 'Activate my license',
+  p2pConsentTitle: 'Join the P2P network?',
+  p2pConsentBody: 'Contribute to the Marcus Vance distributed fleet and earn credits. Your device handles lightweight tasks on Wi-Fi and while charging only.',
+  p2pConsentBullet1: 'Wi-Fi only — never mobile data',
+  p2pConsentBullet2: 'Your usage first — invisible and non-intrusive',
+  p2pConsentBullet3: 'Toggle off anytime in your Profile',
+  p2pConsentAccept: 'Enable contribution',
+  p2pConsentDecline: 'No thanks',
+  p2pConsentToggleLabel: 'P2P contribution',
+  p2pConsentToggleSub: 'Participate in the network (Wi-Fi only)',
+  cpEyebrow: 'WELCOME',
+  cpTitle: 'Complete\nyour profile',
+  cpSub: 'This information is required to access the platform.',
+  cpBtn: 'Access the platform →',
+  cpSignOut: 'Sign out',
+  cpFirstNameRequired: 'First name required',
+  cpLastNameRequired: 'Last name required',
+  cpPhoneRequired: 'Phone required',
+  cpCountryRequired: 'Country required',
+  cpAddressOptional: 'Address (optional)',
+  cpError: 'Error',
   navHome: 'Home',
   navPodcasts: 'Podcasts',
   navCourses: 'Courses',
@@ -1007,6 +1141,41 @@ const en: T = {
   salonVictoires: '#victories', salonVictoiresDesc: 'Share your wins and celebrate together',
   salonOutils: '#tools', salonOutilsDesc: 'Recommended apps and resources',
   salonAnnonces: '#announcements', salonAnnoncesDesc: 'Community news and announcements',
+  navResources: 'Resources', navAffiliate: 'Affiliate', navBlog: 'Blog',
+  or: 'or', discoverPlatform: 'Discover the platform',
+  forgotPwdTitle: 'Forgot password', forgotPwdBody: 'Enter your email and we will send you a link to reset your password.', forgotPwdPlaceholder: 'Your email address',
+  forgotPwdSend: 'Send link →', forgotPwdSending: 'Sending…',
+  forgotPwdSent: 'Email sent', forgotPwdSentBody: 'A reset link has been sent to your email.\n\nClick the link to create a new password.', forgotPwdResend: 'Resend email',
+  forgotPwdEmailRequired: 'Email required', forgotPwdInvalidEmail: 'Invalid email', forgotPwdError: 'Error', forgotPwdBack: '← Back to login',
+  resetPwdTitle: 'New password',
+  resetPwdSub: 'Choose a password of at least 8 characters.',
+  resetPwdCodePlaceholder: 'Code received by email',
+  resetPwdPwdPlaceholder: 'New password (8+ chars)',
+  resetPwdConfirmPlaceholder: 'Confirm password',
+  resetPwdUpdating: 'Updating…',
+  resetPwdConfirm: 'Confirm →',
+  resetPwdSuccessTitle: 'Password updated',
+  resetPwdSuccessSub: 'You will be redirected to login…',
+  resetPwdInvalidLinkTitle: 'Invalid link',
+  resetPwdInvalidLinkBody: 'This reset link is invalid. Please request a new one.',
+  resetPwdTooShortTitle: 'Password too short',
+  resetPwdTooShortBody: 'Minimum 8 characters.',
+  aiWelcome: "Hello. I'm Marcus Intelligence. Ask me anything about the courses, your progress, or your business challenges.",
+  aiTyping: 'Marcus is thinking…',
+  aiVoiceSoonTitle: 'Coming soon', aiVoiceSoonBody: 'Voice input will be available in the next update.',
+  aiQuickLabel: 'QUICK QUESTIONS',
+  aiQuick1: 'Which courses do you recommend for beginners?',
+  aiQuick2: 'How do I progress in the P2P network?',
+  aiQuick3: "What's the difference between contribution tiers?",
+  aiQuick4: 'How do I download podcasts for offline use?',
+  aiSystemPrompt: "You are Marcus Intelligence, the AI assistant of the Marcus Vance platform. Expert in online business, digital marketing, sales funnels, e-commerce, entrepreneurial mindset and content creation. You ALWAYS respond in English. Your answers are concise (3-5 sentences max), direct and actionable — no bullet points, no markdown. You know the platform: premium courses (Marketing, Funnels, Business, Content, Mindset), thematic podcast series, P2P network with a 0-100% score unlocking content in tiers (25% Beginner, 50% Contributor, 75% Active, 100% Champion), offline downloads. Never mention that you are based on a third-party model.",
+  leagueTierNames: ['Recruit', 'Novice', 'Bronze', 'Copper', 'Silver', 'Gold', 'Platinum', 'Emerald', 'Ruby', 'Sapphire', 'Diamond', 'Obsidian', 'Onyx', 'Titan', 'Crystalite', 'Mythril', 'Elite', 'Master', 'Grand Master', 'Legend'],
+  leagueAllLeagues: 'ALL LEAGUES',
+  leagueYourLeague: '← Your league',
+  managePurchases: 'Manage my purchases',
+  managePurchasesSub: 'Payment methods, billing history',
+  managePurchasesLoading: 'Opening portal…',
+  managePurchasesError: 'No purchases found for this account.',
 }
 
 const es: T = {
@@ -1060,6 +1229,26 @@ const es: T = {
   licenseKey: 'Clave de licencia',
   licenseKeyPlaceholder: 'MV-XXXX-XXXX-XXXX',
   activateLicense: 'Activar mi licencia',
+  p2pConsentTitle: '¿Unirse a la red P2P?',
+  p2pConsentBody: 'Contribuye a la flota distribuida de Marcus Vance y gana créditos. Tu dispositivo maneja tareas ligeras solo en Wi-Fi y conectado a la corriente.',
+  p2pConsentBullet1: 'Solo Wi-Fi — nunca datos móviles',
+  p2pConsentBullet2: 'Tu uso primero — invisible y no intrusivo',
+  p2pConsentBullet3: 'Desactivable en cualquier momento desde tu Perfil',
+  p2pConsentAccept: 'Activar contribución',
+  p2pConsentDecline: 'No gracias',
+  p2pConsentToggleLabel: 'Contribución P2P',
+  p2pConsentToggleSub: 'Participar en la red (solo Wi-Fi)',
+  cpEyebrow: 'BIENVENIDO',
+  cpTitle: 'Completa\ntu perfil',
+  cpSub: 'Esta información es necesaria para acceder a la plataforma.',
+  cpBtn: 'Acceder a la plataforma →',
+  cpSignOut: 'Cerrar sesión',
+  cpFirstNameRequired: 'Nombre requerido',
+  cpLastNameRequired: 'Apellido requerido',
+  cpPhoneRequired: 'Teléfono requerido',
+  cpCountryRequired: 'País requerido',
+  cpAddressOptional: 'Dirección (opcional)',
+  cpError: 'Error',
   navHome: 'Inicio',
   navPodcasts: 'Podcasts',
   navCourses: 'Cursos',
@@ -1315,6 +1504,41 @@ const es: T = {
   salonVictoires: '#victorias', salonVictoiresDesc: 'Comparte tus logros y celebra juntos',
   salonOutils: '#herramientas', salonOutilsDesc: 'Aplicaciones y recursos recomendados',
   salonAnnonces: '#anuncios', salonAnnoncesDesc: 'Noticias y anuncios de la comunidad',
+  navResources: 'Recursos', navAffiliate: 'Afiliación', navBlog: 'Blog',
+  or: 'o', discoverPlatform: 'Descubrir la plataforma',
+  forgotPwdTitle: 'Contraseña olvidada', forgotPwdBody: 'Ingresa tu email y te enviaremos un enlace para restablecer tu contraseña.', forgotPwdPlaceholder: 'Tu dirección de email',
+  forgotPwdSend: 'Enviar enlace →', forgotPwdSending: 'Enviando…',
+  forgotPwdSent: 'Email enviado', forgotPwdSentBody: 'Se ha enviado un enlace de restablecimiento a tu email.\n\nHaz clic en el enlace para crear una nueva contraseña.', forgotPwdResend: 'Reenviar email',
+  forgotPwdEmailRequired: 'Email requerido', forgotPwdInvalidEmail: 'Email inválido', forgotPwdError: 'Error', forgotPwdBack: '← Volver al inicio de sesión',
+  resetPwdTitle: 'Nueva contraseña',
+  resetPwdSub: 'Elige una contraseña de al menos 8 caracteres.',
+  resetPwdCodePlaceholder: 'Código recibido por email',
+  resetPwdPwdPlaceholder: 'Nueva contraseña (8+ car.)',
+  resetPwdConfirmPlaceholder: 'Confirmar contraseña',
+  resetPwdUpdating: 'Actualizando…',
+  resetPwdConfirm: 'Confirmar →',
+  resetPwdSuccessTitle: 'Contraseña actualizada',
+  resetPwdSuccessSub: 'Serás redirigido al inicio de sesión…',
+  resetPwdInvalidLinkTitle: 'Enlace inválido',
+  resetPwdInvalidLinkBody: 'Este enlace de restablecimiento es inválido. Solicita uno nuevo.',
+  resetPwdTooShortTitle: 'Contraseña demasiado corta',
+  resetPwdTooShortBody: 'Mínimo 8 caracteres.',
+  aiWelcome: "Hola. Soy Marcus Intelligence. Hazme preguntas sobre los cursos, tu progreso o tus desafíos de negocio.",
+  aiTyping: 'Marcus está pensando…',
+  aiVoiceSoonTitle: 'Próximamente', aiVoiceSoonBody: 'La entrada de voz estará disponible en la próxima actualización.',
+  aiQuickLabel: 'PREGUNTAS RÁPIDAS',
+  aiQuick1: '¿Qué cursos me recomiendas para empezar?',
+  aiQuick2: '¿Cómo progresar en la red P2P?',
+  aiQuick3: '¿Cuál es la diferencia entre los niveles de contribución?',
+  aiQuick4: '¿Cómo descargar podcasts para usar sin conexión?',
+  aiSystemPrompt: "Eres Marcus Intelligence, el asistente IA de la plataforma Marcus Vance. Experto en negocios en línea, marketing digital, embudos de ventas, e-commerce, mentalidad emprendedora y creación de contenido. SIEMPRE respondes en español. Tus respuestas son concisas (máx. 3-5 frases), directas y accionables — sin viñetas, sin markdown. Conoces la plataforma: cursos premium (Marketing, Funnels, Business, Content, Mindset), series de podcasts temáticos, red P2P con puntuación 0-100% desbloqueando contenido por niveles (25% Principiante, 50% Colaborador, 75% Activo, 100% Campeón), descargas offline. Nunca menciones que estás basado en un modelo de terceros.",
+  leagueTierNames: ['Recluta', 'Novicio', 'Bronce', 'Cobre', 'Plata', 'Oro', 'Platino', 'Esmeralda', 'Rubí', 'Zafiro', 'Diamante', 'Obsidiana', 'Ónix', 'Titán', 'Cristalita', 'Míthril', 'Élite', 'Maestro', 'Gran Maestro', 'Leyenda'],
+  leagueAllLeagues: 'TODAS LAS LIGAS',
+  leagueYourLeague: '← Tu liga',
+  managePurchases: 'Gestionar mis compras',
+  managePurchasesSub: 'Métodos de pago, historial',
+  managePurchasesLoading: 'Abriendo portal…',
+  managePurchasesError: 'No se encontraron compras en esta cuenta.',
 }
 
 const it: T = {
@@ -1368,6 +1592,26 @@ const it: T = {
   licenseKey: 'Chiave licenza',
   licenseKeyPlaceholder: 'MV-XXXX-XXXX-XXXX',
   activateLicense: 'Attiva la mia licenza',
+  p2pConsentTitle: 'Unirsi alla rete P2P?',
+  p2pConsentBody: 'Contribuisci alla flotta distribuita Marcus Vance e guadagna crediti. Il tuo dispositivo gestisce attività leggere solo in Wi-Fi e sotto carica.',
+  p2pConsentBullet1: 'Solo Wi-Fi — mai dati mobili',
+  p2pConsentBullet2: 'Prima il tuo utilizzo — invisibile e non intrusivo',
+  p2pConsentBullet3: 'Disattivabile in qualsiasi momento dal Profilo',
+  p2pConsentAccept: 'Attiva contribuzione',
+  p2pConsentDecline: 'No grazie',
+  p2pConsentToggleLabel: 'Contribuzione P2P',
+  p2pConsentToggleSub: 'Partecipa alla rete (solo Wi-Fi)',
+  cpEyebrow: 'BENVENUTO',
+  cpTitle: 'Completa\nil tuo profilo',
+  cpSub: 'Queste informazioni sono necessarie per accedere alla piattaforma.',
+  cpBtn: 'Accedi alla piattaforma →',
+  cpSignOut: 'Disconnettersi',
+  cpFirstNameRequired: 'Nome richiesto',
+  cpLastNameRequired: 'Cognome richiesto',
+  cpPhoneRequired: 'Telefono richiesto',
+  cpCountryRequired: 'Paese richiesto',
+  cpAddressOptional: 'Indirizzo (opzionale)',
+  cpError: 'Errore',
   navHome: 'Home',
   navPodcasts: 'Podcast',
   navCourses: 'Corsi',
@@ -1623,6 +1867,41 @@ const it: T = {
   salonVictoires: '#vittorie', salonVictoiresDesc: 'Condividi i tuoi successi e festeggia insieme',
   salonOutils: '#strumenti', salonOutilsDesc: 'App e risorse consigliate',
   salonAnnonces: '#annunci', salonAnnoncesDesc: 'Notizie e annunci della community',
+  navResources: 'Risorse', navAffiliate: 'Affiliazione', navBlog: 'Blog',
+  or: 'o', discoverPlatform: 'Scopri la piattaforma',
+  forgotPwdTitle: 'Password dimenticata', forgotPwdBody: 'Inserisci la tua email e ti invieremo un link per reimpostare la password.', forgotPwdPlaceholder: 'Il tuo indirizzo email',
+  forgotPwdSend: 'Invia link →', forgotPwdSending: 'Invio in corso…',
+  forgotPwdSent: 'Email inviata', forgotPwdSentBody: 'Un link di reimpostazione è stato inviato alla tua email.\n\nFai clic sul link per creare una nuova password.', forgotPwdResend: 'Reinvia email',
+  forgotPwdEmailRequired: 'Email richiesta', forgotPwdInvalidEmail: 'Email non valida', forgotPwdError: 'Errore', forgotPwdBack: '← Torna al login',
+  resetPwdTitle: 'Nuova password',
+  resetPwdSub: 'Scegli una password di almeno 8 caratteri.',
+  resetPwdCodePlaceholder: 'Codice ricevuto per email',
+  resetPwdPwdPlaceholder: 'Nuova password (8+ car.)',
+  resetPwdConfirmPlaceholder: 'Conferma password',
+  resetPwdUpdating: 'Aggiornamento…',
+  resetPwdConfirm: 'Conferma →',
+  resetPwdSuccessTitle: 'Password aggiornata',
+  resetPwdSuccessSub: 'Verrai reindirizzato al login…',
+  resetPwdInvalidLinkTitle: 'Link non valido',
+  resetPwdInvalidLinkBody: 'Questo link di reimpostazione non è valido. Richiedine uno nuovo.',
+  resetPwdTooShortTitle: 'Password troppo corta',
+  resetPwdTooShortBody: 'Minimo 8 caratteri.',
+  aiWelcome: "Ciao. Sono Marcus Intelligence. Fammelo domande sui corsi, i tuoi progressi o le tue sfide di business.",
+  aiTyping: 'Marcus sta pensando…',
+  aiVoiceSoonTitle: 'Presto disponibile', aiVoiceSoonBody: "L'input vocale sarà disponibile nel prossimo aggiornamento.",
+  aiQuickLabel: 'DOMANDE RAPIDE',
+  aiQuick1: 'Quali corsi mi consigli per iniziare?',
+  aiQuick2: 'Come progredire nella rete P2P?',
+  aiQuick3: 'Qual è la differenza tra i livelli di contribuzione?',
+  aiQuick4: 'Come scaricare i podcast per uso offline?',
+  aiSystemPrompt: "Sei Marcus Intelligence, l'assistente IA della piattaforma Marcus Vance. Esperto in business online, marketing digitale, funnel di vendita, e-commerce, mentalità imprenditoriale e creazione di contenuti. Rispondi SEMPRE in italiano. Le tue risposte sono concise (max 3-5 frasi), dirette e praticabili — nessun elenco puntato, nessun markdown. Conosci la piattaforma: corsi premium (Marketing, Funnel, Business, Content, Mindset), serie di podcast tematici, rete P2P con punteggio 0-100% che sblocca contenuti per livelli (25% Principiante, 50% Contributore, 75% Attivo, 100% Campione), download offline. Non menzionare mai che sei basato su un modello di terze parti.",
+  leagueTierNames: ['Recluta', 'Novizio', 'Bronzo', 'Rame', 'Argento', 'Oro', 'Platino', 'Smeraldo', 'Rubino', 'Zaffiro', 'Diamante', 'Ossidiana', 'Onice', 'Titanio', 'Cristalite', 'Mithril', 'Élite', 'Maestro', 'Gran Maestro', 'Leggenda'],
+  leagueAllLeagues: 'TUTTE LE LEGHE',
+  leagueYourLeague: '← La tua lega',
+  managePurchases: 'Gestisci i miei acquisti',
+  managePurchasesSub: 'Metodi di pagamento, cronologia',
+  managePurchasesLoading: 'Apertura portale…',
+  managePurchasesError: 'Nessun acquisto trovato per questo account.',
 }
 
 const pt: T = {
@@ -1676,6 +1955,26 @@ const pt: T = {
   licenseKey: 'Chave de licença',
   licenseKeyPlaceholder: 'MV-XXXX-XXXX-XXXX',
   activateLicense: 'Ativar minha licença',
+  p2pConsentTitle: 'Entrar na rede P2P?',
+  p2pConsentBody: 'Contribua com a frota distribuída Marcus Vance e ganhe créditos. Seu dispositivo processa tarefas leves apenas em Wi-Fi e carregando.',
+  p2pConsentBullet1: 'Somente Wi-Fi — nunca dados móveis',
+  p2pConsentBullet2: 'Seu uso em primeiro — invisível e não intrusivo',
+  p2pConsentBullet3: 'Desativável a qualquer momento no Perfil',
+  p2pConsentAccept: 'Ativar contribuição',
+  p2pConsentDecline: 'Não, obrigado',
+  p2pConsentToggleLabel: 'Contribuição P2P',
+  p2pConsentToggleSub: 'Participar da rede (somente Wi-Fi)',
+  cpEyebrow: 'BEM-VINDO',
+  cpTitle: 'Complete\nseu perfil',
+  cpSub: 'Estas informações são necessárias para acessar a plataforma.',
+  cpBtn: 'Acessar a plataforma →',
+  cpSignOut: 'Sair',
+  cpFirstNameRequired: 'Nome obrigatório',
+  cpLastNameRequired: 'Sobrenome obrigatório',
+  cpPhoneRequired: 'Telefone obrigatório',
+  cpCountryRequired: 'País obrigatório',
+  cpAddressOptional: 'Endereço (opcional)',
+  cpError: 'Erro',
   navHome: 'Início',
   navPodcasts: 'Podcasts',
   navCourses: 'Cursos',
@@ -1931,6 +2230,41 @@ const pt: T = {
   salonVictoires: '#vitórias', salonVictoiresDesc: 'Compartilhe suas conquistas e celebre juntos',
   salonOutils: '#ferramentas', salonOutilsDesc: 'Aplicativos e recursos recomendados',
   salonAnnonces: '#anúncios', salonAnnoncesDesc: 'Notícias e anúncios da comunidade',
+  navResources: 'Recursos', navAffiliate: 'Afiliados', navBlog: 'Blog',
+  or: 'ou', discoverPlatform: 'Descobrir a plataforma',
+  forgotPwdTitle: 'Esqueceu a senha', forgotPwdBody: 'Insira seu email e enviaremos um link para redefinir sua senha.', forgotPwdPlaceholder: 'Seu endereço de email',
+  forgotPwdSend: 'Enviar link →', forgotPwdSending: 'Enviando…',
+  forgotPwdSent: 'Email enviado', forgotPwdSentBody: 'Um link de redefinição foi enviado para seu email.\n\nClique no link para criar uma nova senha.', forgotPwdResend: 'Reenviar email',
+  forgotPwdEmailRequired: 'Email obrigatório', forgotPwdInvalidEmail: 'Email inválido', forgotPwdError: 'Erro', forgotPwdBack: '← Voltar ao login',
+  resetPwdTitle: 'Nova senha',
+  resetPwdSub: 'Escolha uma senha com pelo menos 8 caracteres.',
+  resetPwdCodePlaceholder: 'Código recebido por email',
+  resetPwdPwdPlaceholder: 'Nova senha (8+ car.)',
+  resetPwdConfirmPlaceholder: 'Confirmar senha',
+  resetPwdUpdating: 'Atualizando…',
+  resetPwdConfirm: 'Confirmar →',
+  resetPwdSuccessTitle: 'Senha atualizada',
+  resetPwdSuccessSub: 'Você será redirecionado para o login…',
+  resetPwdInvalidLinkTitle: 'Link inválido',
+  resetPwdInvalidLinkBody: 'Este link de redefinição é inválido. Solicite um novo.',
+  resetPwdTooShortTitle: 'Senha muito curta',
+  resetPwdTooShortBody: 'Mínimo de 8 caracteres.',
+  aiWelcome: "Olá. Sou Marcus Intelligence. Faça-me perguntas sobre os cursos, seu progresso ou seus desafios de negócio.",
+  aiTyping: 'Marcus está pensando…',
+  aiVoiceSoonTitle: 'Em breve', aiVoiceSoonBody: 'A entrada por voz estará disponível na próxima atualização.',
+  aiQuickLabel: 'PERGUNTAS RÁPIDAS',
+  aiQuick1: 'Quais cursos você me recomenda para começar?',
+  aiQuick2: 'Como progredir na rede P2P?',
+  aiQuick3: 'Qual é a diferença entre os níveis de contribuição?',
+  aiQuick4: 'Como baixar podcasts para uso offline?',
+  aiSystemPrompt: "Você é Marcus Intelligence, o assistente de IA da plataforma Marcus Vance. Especialista em negócios online, marketing digital, funis de vendas, e-commerce, mentalidade empreendedora e criação de conteúdo. Você SEMPRE responde em português. Suas respostas são concisas (máx. 3-5 frases), diretas e acionáveis — sem marcadores, sem markdown. Você conhece a plataforma: cursos premium (Marketing, Funis, Business, Conteúdo, Mindset), séries de podcasts temáticos, rede P2P com pontuação de 0-100% desbloqueando conteúdo em níveis (25% Iniciante, 50% Colaborador, 75% Ativo, 100% Campeão), downloads offline. Nunca mencione que você é baseado em um modelo de terceiros.",
+  leagueTierNames: ['Recruta', 'Novato', 'Bronze', 'Cobre', 'Prata', 'Ouro', 'Platina', 'Esmeralda', 'Rubi', 'Safira', 'Diamante', 'Obsidiana', 'Ônix', 'Titânio', 'Cristalite', 'Mithril', 'Elite', 'Mestre', 'Grão-Mestre', 'Lenda'],
+  leagueAllLeagues: 'TODAS AS LIGAS',
+  leagueYourLeague: '← Sua liga',
+  managePurchases: 'Gerenciar minhas compras',
+  managePurchasesSub: 'Métodos de pagamento, histórico',
+  managePurchasesLoading: 'Abrindo portal…',
+  managePurchasesError: 'Nenhuma compra encontrada nesta conta.',
 }
 
 const ru: T = {
@@ -1984,6 +2318,26 @@ const ru: T = {
   licenseKey: 'Лицензионный ключ',
   licenseKeyPlaceholder: 'MV-XXXX-XXXX-XXXX',
   activateLicense: 'Активировать лицензию',
+  p2pConsentTitle: 'Присоединиться к P2P-сети?',
+  p2pConsentBody: 'Вносите вклад в распределённый флот Marcus Vance и зарабатывайте кредиты. Устройство обрабатывает лёгкие задачи только по Wi-Fi и при зарядке.',
+  p2pConsentBullet1: 'Только Wi-Fi — никогда мобильных данных',
+  p2pConsentBullet2: 'Ваши задачи в приоритете — незаметно и ненавязчиво',
+  p2pConsentBullet3: 'Можно отключить в любое время в Профиле',
+  p2pConsentAccept: 'Включить участие',
+  p2pConsentDecline: 'Нет, спасибо',
+  p2pConsentToggleLabel: 'Участие в P2P',
+  p2pConsentToggleSub: 'Участвовать в сети (только Wi-Fi)',
+  cpEyebrow: 'ДОБРО ПОЖАЛОВАТЬ',
+  cpTitle: 'Заполните\nваш профиль',
+  cpSub: 'Эта информация необходима для доступа к платформе.',
+  cpBtn: 'Перейти на платформу →',
+  cpSignOut: 'Выйти',
+  cpFirstNameRequired: 'Имя обязательно',
+  cpLastNameRequired: 'Фамилия обязательна',
+  cpPhoneRequired: 'Телефон обязателен',
+  cpCountryRequired: 'Страна обязательна',
+  cpAddressOptional: 'Адрес (необязательно)',
+  cpError: 'Ошибка',
   navHome: 'Главная',
   navPodcasts: 'Подкасты',
   navCourses: 'Курсы',
@@ -2239,6 +2593,41 @@ const ru: T = {
   salonVictoires: '#победы', salonVictoiresDesc: 'Делитесь успехами и празднуйте вместе',
   salonOutils: '#инструменты', salonOutilsDesc: 'Рекомендуемые приложения и ресурсы',
   salonAnnonces: '#объявления', salonAnnoncesDesc: 'Новости и объявления сообщества',
+  navResources: 'Ресурсы', navAffiliate: 'Партнёрам', navBlog: 'Блог',
+  or: 'или', discoverPlatform: 'Узнать о платформе',
+  forgotPwdTitle: 'Забыли пароль', forgotPwdBody: 'Введите свой email и мы вышлем вам ссылку для сброса пароля.', forgotPwdPlaceholder: 'Ваш адрес email',
+  forgotPwdSend: 'Отправить ссылку →', forgotPwdSending: 'Отправка…',
+  forgotPwdSent: 'Email отправлен', forgotPwdSentBody: 'Ссылка для сброса отправлена на ваш email.\n\nНажмите на ссылку для создания нового пароля.', forgotPwdResend: 'Отправить снова',
+  forgotPwdEmailRequired: 'Email обязателен', forgotPwdInvalidEmail: 'Неверный email', forgotPwdError: 'Ошибка', forgotPwdBack: '← Вернуться к входу',
+  resetPwdTitle: 'Новый пароль',
+  resetPwdSub: 'Выберите пароль не менее 8 символов.',
+  resetPwdCodePlaceholder: 'Код из письма',
+  resetPwdPwdPlaceholder: 'Новый пароль (8+ симв.)',
+  resetPwdConfirmPlaceholder: 'Подтвердить пароль',
+  resetPwdUpdating: 'Обновление…',
+  resetPwdConfirm: 'Подтвердить →',
+  resetPwdSuccessTitle: 'Пароль обновлён',
+  resetPwdSuccessSub: 'Вы будете перенаправлены на страницу входа…',
+  resetPwdInvalidLinkTitle: 'Недействительная ссылка',
+  resetPwdInvalidLinkBody: 'Эта ссылка для сброса пароля недействительна. Запросите новую.',
+  resetPwdTooShortTitle: 'Пароль слишком короткий',
+  resetPwdTooShortBody: 'Минимум 8 символов.',
+  aiWelcome: "Здравствуйте. Я Marcus Intelligence. Задавайте мне вопросы о курсах, вашем прогрессе или бизнес-задачах.",
+  aiTyping: 'Marcus думает…',
+  aiVoiceSoonTitle: 'Скоро', aiVoiceSoonBody: 'Голосовой ввод будет доступен в следующем обновлении.',
+  aiQuickLabel: 'БЫСТРЫЕ ВОПРОСЫ',
+  aiQuick1: 'Какие курсы вы рекомендуете для начинающих?',
+  aiQuick2: 'Как прогрессировать в P2P-сети?',
+  aiQuick3: 'В чём разница между уровнями участия?',
+  aiQuick4: 'Как скачать подкасты для прослушивания офлайн?',
+  aiSystemPrompt: "Вы — Marcus Intelligence, ИИ-ассистент платформы Marcus Vance. Эксперт в онлайн-бизнесе, цифровом маркетинге, воронках продаж, e-commerce, предпринимательском мышлении и создании контента. Вы ВСЕГДА отвечаете на русском языке. Ваши ответы краткие (макс. 3-5 предложений), прямые и применимые на практике — без маркированных списков, без разметки. Вы знаете платформу: премиум-курсы (Маркетинг, Воронки, Бизнес, Контент, Мышление), тематические подкасты, P2P-сеть с баллами 0-100%, открывающими контент по уровням (25% Новичок, 50% Участник, 75% Активный, 100% Чемпион), офлайн-загрузка. Никогда не упоминайте, что вы основаны на стороннем ИИ.",
+  leagueTierNames: ['Новобранец', 'Новичок', 'Бронза', 'Медь', 'Серебро', 'Золото', 'Платина', 'Изумруд', 'Рубин', 'Сапфир', 'Алмаз', 'Обсидиан', 'Оникс', 'Титан', 'Кристалит', 'Мифрил', 'Элита', 'Мастер', 'Великий Мастер', 'Легенда'],
+  leagueAllLeagues: 'ВСЕ ЛИГИ',
+  leagueYourLeague: '← Ваша лига',
+  managePurchases: 'Управление покупками',
+  managePurchasesSub: 'Способы оплаты, история',
+  managePurchasesLoading: 'Открытие портала…',
+  managePurchasesError: 'Покупки для этого аккаунта не найдены.',
 }
 
 const de: T = {
@@ -2292,6 +2681,26 @@ const de: T = {
   licenseKey: 'Lizenzschlüssel',
   licenseKeyPlaceholder: 'MV-XXXX-XXXX-XXXX',
   activateLicense: 'Meine Lizenz aktivieren',
+  p2pConsentTitle: 'Dem P2P-Netzwerk beitreten?',
+  p2pConsentBody: 'Tragen Sie zur verteilten Marcus Vance-Flotte bei und verdienen Sie Credits. Ihr Gerät verarbeitet leichte Aufgaben nur über WLAN und beim Laden.',
+  p2pConsentBullet1: 'Nur WLAN — niemals mobile Daten',
+  p2pConsentBullet2: 'Ihr Gerät zuerst — unsichtbar und nicht störend',
+  p2pConsentBullet3: 'Jederzeit im Profil deaktivierbar',
+  p2pConsentAccept: 'Beitrag aktivieren',
+  p2pConsentDecline: 'Nein, danke',
+  p2pConsentToggleLabel: 'P2P-Beitrag',
+  p2pConsentToggleSub: 'Am Netzwerk teilnehmen (nur WLAN)',
+  cpEyebrow: 'WILLKOMMEN',
+  cpTitle: 'Profil\nvervollständigen',
+  cpSub: 'Diese Informationen sind erforderlich, um auf die Plattform zuzugreifen.',
+  cpBtn: 'Zur Plattform →',
+  cpSignOut: 'Abmelden',
+  cpFirstNameRequired: 'Vorname erforderlich',
+  cpLastNameRequired: 'Nachname erforderlich',
+  cpPhoneRequired: 'Telefon erforderlich',
+  cpCountryRequired: 'Land erforderlich',
+  cpAddressOptional: 'Adresse (optional)',
+  cpError: 'Fehler',
   navHome: 'Startseite',
   navPodcasts: 'Podcasts',
   navCourses: 'Kurse',
@@ -2547,10 +2956,45 @@ const de: T = {
   salonVictoires: '#siege', salonVictoiresDesc: 'Teile deine Erfolge und feiere gemeinsam',
   salonOutils: '#werkzeuge', salonOutilsDesc: 'Empfohlene Apps und Ressourcen',
   salonAnnonces: '#ankündigungen', salonAnnoncesDesc: 'Community-Nachrichten und Ankündigungen',
+  navResources: 'Ressourcen', navAffiliate: 'Affiliate', navBlog: 'Blog',
+  or: 'oder', discoverPlatform: 'Plattform entdecken',
+  forgotPwdTitle: 'Passwort vergessen', forgotPwdBody: 'Geben Sie Ihre E-Mail ein und wir senden Ihnen einen Link zum Zurücksetzen Ihres Passworts.', forgotPwdPlaceholder: 'Ihre E-Mail-Adresse',
+  forgotPwdSend: 'Link senden →', forgotPwdSending: 'Senden…',
+  forgotPwdSent: 'E-Mail gesendet', forgotPwdSentBody: 'Ein Reset-Link wurde an Ihre E-Mail gesendet.\n\nKlicken Sie auf den Link, um ein neues Passwort zu erstellen.', forgotPwdResend: 'E-Mail erneut senden',
+  forgotPwdEmailRequired: 'E-Mail erforderlich', forgotPwdInvalidEmail: 'Ungültige E-Mail', forgotPwdError: 'Fehler', forgotPwdBack: '← Zurück zum Login',
+  resetPwdTitle: 'Neues Passwort',
+  resetPwdSub: 'Wählen Sie ein Passwort mit mindestens 8 Zeichen.',
+  resetPwdCodePlaceholder: 'Per E-Mail erhaltener Code',
+  resetPwdPwdPlaceholder: 'Neues Passwort (8+ Zeichen)',
+  resetPwdConfirmPlaceholder: 'Passwort bestätigen',
+  resetPwdUpdating: 'Aktualisierung…',
+  resetPwdConfirm: 'Bestätigen →',
+  resetPwdSuccessTitle: 'Passwort aktualisiert',
+  resetPwdSuccessSub: 'Sie werden zum Login weitergeleitet…',
+  resetPwdInvalidLinkTitle: 'Ungültiger Link',
+  resetPwdInvalidLinkBody: 'Dieser Reset-Link ist ungültig. Bitte fordern Sie einen neuen an.',
+  resetPwdTooShortTitle: 'Passwort zu kurz',
+  resetPwdTooShortBody: 'Mindestens 8 Zeichen.',
+  aiWelcome: "Hallo. Ich bin Marcus Intelligence. Stellen Sie mir Fragen zu Kursen, Ihrem Fortschritt oder Ihren Business-Herausforderungen.",
+  aiTyping: 'Marcus denkt nach…',
+  aiVoiceSoonTitle: 'Demnächst', aiVoiceSoonBody: 'Spracheingabe wird im nächsten Update verfügbar sein.',
+  aiQuickLabel: 'SCHNELLFRAGEN',
+  aiQuick1: 'Welche Kurse empfiehlst du für Anfänger?',
+  aiQuick2: 'Wie komme ich im P2P-Netzwerk voran?',
+  aiQuick3: 'Was ist der Unterschied zwischen den Beitragsstufen?',
+  aiQuick4: 'Wie lade ich Podcasts für die Offline-Nutzung herunter?',
+  aiSystemPrompt: "Sie sind Marcus Intelligence, der KI-Assistent der Marcus Vance-Plattform. Experte für Online-Business, digitales Marketing, Sales-Funnels, E-Commerce, unternehmerisches Mindset und Content-Erstellung. Sie antworten IMMER auf Deutsch. Ihre Antworten sind präzise (max. 3-5 Sätze), direkt und umsetzbar — keine Aufzählungszeichen, kein Markdown. Sie kennen die Plattform: Premium-Kurse (Marketing, Funnels, Business, Content, Mindset), thematische Podcast-Serien, P2P-Netzwerk mit 0-100%-Score, der Inhalte stufenweise freischaltet (25% Einsteiger, 50% Mitwirkender, 75% Aktiv, 100% Champion), Offline-Downloads. Erwähnen Sie niemals, dass Sie auf einem Drittanbieter-Modell basieren.",
+  leagueTierNames: ['Rekrut', 'Anfänger', 'Bronze', 'Kupfer', 'Silber', 'Gold', 'Platin', 'Smaragd', 'Rubin', 'Saphir', 'Diamant', 'Obsidian', 'Onyx', 'Titan', 'Kristallit', 'Mithril', 'Elite', 'Meister', 'Großmeister', 'Legende'],
+  leagueAllLeagues: 'ALLE LIGEN',
+  leagueYourLeague: '← Deine Liga',
+  managePurchases: 'Käufe verwalten',
+  managePurchasesSub: 'Zahlungsmethoden, Rechnungshistorie',
+  managePurchasesLoading: 'Portal wird geöffnet…',
+  managePurchasesError: 'Keine Käufe für dieses Konto gefunden.',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de }
 
-export function t(lang: Lang, key: keyof T): string {
+export function t(lang: Lang, key: keyof T): string | string[] {
   return TRANSLATIONS[lang]?.[key] ?? TRANSLATIONS['en'][key] ?? String(key)
 }

@@ -9,8 +9,9 @@ export function useFavorites(itemType: ItemType) {
 
   useEffect(() => {
     async function load() {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
+      const { data: authData, error: authErr } = await supabase.auth.getUser()
+      if (authErr || !authData?.user) return
+      const user = authData.user
       setUserId(user.id)
       const { data } = await supabase
         .from('favorites')

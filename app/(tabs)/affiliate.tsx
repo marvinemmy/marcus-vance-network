@@ -7,7 +7,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { api } from '../../lib/supabase'
-import { colors } from '../../lib/theme'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  gold: palette.brand, gold2: palette.brandLight,
+}
 
 type AffiliateData = {
   code: string
@@ -108,10 +113,12 @@ export default function AffiliateScreen() {
   const shareLink = async () => {
     if (!data) return
     Haptics.selectionAsync()
-    await Share.share({
-      message: `Développez vos compétences business avec Marcus Vance Network — cours, podcasts et communauté. ${data.referral_url}`,
-      url: data.referral_url,
-    })
+    try {
+      await Share.share({
+        message: `Développez vos compétences business avec Marcus Vance Network — cours, podcasts et communauté. ${data.referral_url}`,
+        url: data.referral_url,
+      })
+    } catch {}
   }
 
   const savePaymentInfo = async () => {
@@ -407,90 +414,90 @@ export default function AffiliateScreen() {
 
 const pm = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#111827', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40, gap: 16 },
-  title: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.gold2 },
-  sub: { fontSize: 13, color: colors.muted, lineHeight: 19 },
-  methodRow: { flexDirection: 'row', gap: 12 },
-  methodBtn: { flex: 1, borderWidth: 1.5, borderColor: colors.border, borderRadius: 14, padding: 16, alignItems: 'center', gap: 6 },
-  methodBtnActive: { borderColor: 'rgba(196,150,58,0.6)', backgroundColor: 'rgba(196,150,58,0.08)' },
+  sheet: { backgroundColor: palette.surface2, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: sp[6], paddingBottom: sp[10], gap: sp[4] },
+  title: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 3, color: palette.brandLight },
+  sub: { fontSize: fontSize.xs, color: palette.muted, lineHeight: 19, fontFamily: fontFamily.sans },
+  methodRow: { flexDirection: 'row', gap: sp[3] },
+  methodBtn: { flex: 1, borderWidth: 1.5, borderColor: palette.border, borderRadius: radius.md, padding: sp[4], alignItems: 'center', gap: sp[1] + 2 },
+  methodBtnActive: { borderColor: palette.brand + '90', backgroundColor: palette.brandFaint },
   methodIcon: { fontSize: 28 },
-  methodLabel: { fontFamily: 'Courier New', fontSize: 11, color: colors.muted, textAlign: 'center', letterSpacing: 0.5 },
-  methodLabelActive: { color: colors.gold2 },
-  inputWrap: { gap: 8 },
-  inputLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted },
-  input: { borderWidth: 1, borderColor: 'rgba(196,150,58,0.4)', borderRadius: 10, padding: 14, color: colors.fg, fontSize: 13, backgroundColor: 'rgba(0,0,0,0.3)' },
-  confirmBtn: { backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1.5, borderColor: 'rgba(196,150,58,0.5)', borderRadius: 14, padding: 16, alignItems: 'center', marginTop: 4 },
-  confirmBtnText: { fontSize: 14, fontWeight: '700', color: colors.gold2 },
+  methodLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.muted, textAlign: 'center', letterSpacing: 0.5 },
+  methodLabelActive: { color: palette.brandLight },
+  inputWrap: { gap: sp[2] },
+  inputLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2, color: palette.muted },
+  input: { borderWidth: 1, borderColor: palette.brand + '65', borderRadius: radius.sm + 2, padding: sp[3] + 2, color: palette.fg, fontSize: fontSize.xs, backgroundColor: 'rgba(0,0,0,0.3)', fontFamily: fontFamily.sans },
+  confirmBtn: { backgroundColor: palette.brandFaint, borderWidth: 1.5, borderColor: palette.brand + '80', borderRadius: radius.md, padding: sp[4], alignItems: 'center', marginTop: sp[1] },
+  confirmBtnText: { fontSize: fontSize.sm, fontFamily: fontFamily.sansBold, color: palette.brandLight },
 })
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border },
-  topBarTitle: { fontFamily: 'Courier New', fontSize: 11, letterSpacing: 3, color: colors.fg, fontWeight: '700' },
-  activeBadge: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
-  activeBadgeText: { fontFamily: 'Courier New', fontSize: 8, color: '#4ADE80', letterSpacing: 0.5 },
+  root: { flex: 1, backgroundColor: palette.bg },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: sp[5], paddingVertical: sp[3] + 2, borderBottomWidth: 1, borderBottomColor: palette.border },
+  topBarTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 3, color: palette.fg, fontFamily_bold: fontFamily.sansBold },
+  activeBadge: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
+  activeBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: '#4ADE80', letterSpacing: 0.5 },
 
-  scroll: { padding: 20, gap: 16, paddingBottom: 60 },
-  joinScroll: { padding: 24, gap: 24, paddingBottom: 60 },
+  scroll: { padding: sp[5], gap: sp[4], paddingBottom: sp[15] ?? 60 },
+  joinScroll: { padding: sp[6], gap: sp[6], paddingBottom: sp[15] ?? 60 },
 
-  joinHero: { alignItems: 'center', gap: 12 },
+  joinHero: { alignItems: 'center', gap: sp[3] },
   joinIcon: { fontSize: 52 },
-  joinTitle: { fontSize: 22, fontWeight: '900', color: colors.fg, textAlign: 'center' },
-  joinSub: { fontSize: 14, color: colors.muted, textAlign: 'center', lineHeight: 21 },
+  joinTitle: { fontSize: fontSize.h3, fontFamily: fontFamily.sansBlack, color: palette.fg, textAlign: 'center' },
+  joinSub: { fontSize: fontSize.sm, color: palette.muted, textAlign: 'center', lineHeight: 21, fontFamily: fontFamily.sans },
 
-  commGrid: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 14, overflow: 'hidden' },
-  commRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border },
+  commGrid: { backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, overflow: 'hidden' },
+  commRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: sp[4], paddingVertical: sp[3] + 2, borderBottomWidth: 1, borderBottomColor: palette.border },
   commLeft: { gap: 2 },
-  commProduct: { fontSize: 13, fontWeight: '700', color: colors.fg },
-  commPrice: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted },
+  commProduct: { fontSize: fontSize.xs, fontFamily: fontFamily.sansBold, color: palette.fg },
+  commPrice: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.muted },
   commRight: { alignItems: 'flex-end', gap: 2 },
-  commLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, color: colors.muted },
-  commAmount: { fontSize: 16, fontWeight: '900', color: '#4ADE80' },
+  commLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 1, color: palette.muted },
+  commAmount: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBlack, color: '#4ADE80' },
 
-  howItWorks: { gap: 14 },
-  howTitle: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted },
-  howRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  howStep: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', alignItems: 'center', justifyContent: 'center' },
-  howStepText: { fontFamily: 'Courier New', fontSize: 10, fontWeight: '900', color: colors.gold2 },
-  howText: { flex: 1, fontSize: 13, color: colors.fg, lineHeight: 18 },
+  howItWorks: { gap: sp[3] + 2 },
+  howTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted },
+  howRow: { flexDirection: 'row', alignItems: 'center', gap: sp[3] + 2 },
+  howStep: { width: 32, height: 32, borderRadius: 16, backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '50', alignItems: 'center', justifyContent: 'center' },
+  howStepText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, fontWeight: '900', color: palette.brandLight },
+  howText: { flex: 1, fontSize: fontSize.xs, color: palette.fg, lineHeight: 18, fontFamily: fontFamily.sans },
 
-  payoutNote: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.2)', borderRadius: 12, padding: 16, gap: 8 },
-  payoutNoteTitle: { fontSize: 13, fontWeight: '700', color: colors.fg },
-  payoutNoteText: { fontSize: 12, color: colors.muted, lineHeight: 18 },
+  payoutNote: { backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.brand + '35', borderRadius: radius.md, padding: sp[4], gap: sp[2] },
+  payoutNoteTitle: { fontSize: fontSize.xs, fontFamily: fontFamily.sansBold, color: palette.fg },
+  payoutNoteText: { fontSize: fontSize.caption, color: palette.muted, lineHeight: 18, fontFamily: fontFamily.sans },
 
-  joinBtn: { backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1.5, borderColor: 'rgba(196,150,58,0.5)', borderRadius: 14, padding: 18, alignItems: 'center' },
-  joinBtnText: { fontSize: 15, fontWeight: '800', color: colors.gold2 },
-  terms: { fontSize: 10, color: colors.dim, textAlign: 'center', lineHeight: 15 },
+  joinBtn: { backgroundColor: palette.brandFaint, borderWidth: 1.5, borderColor: palette.brand + '80', borderRadius: radius.md, padding: sp[4] + 2, alignItems: 'center' },
+  joinBtnText: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.brandLight },
+  terms: { fontSize: fontSize.caption, color: palette.dim, textAlign: 'center', lineHeight: 15, fontFamily: fontFamily.sans },
 
-  linkCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 16, padding: 18, gap: 12 },
-  linkLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 3, color: colors.muted },
-  codeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  codeBadge: { backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.4)', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
-  codeText: { fontFamily: 'Courier New', fontSize: 16, fontWeight: '900', color: colors.gold2, letterSpacing: 2 },
-  commissionBadge: { fontFamily: 'Courier New', fontSize: 10, color: '#4ADE80', letterSpacing: 0.5 },
-  linkUrl: { fontSize: 11, color: colors.dim, fontFamily: 'Courier New' },
-  linkBtns: { flexDirection: 'row', gap: 10 },
-  linkBtn: { flex: 1, backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, alignItems: 'center' },
-  linkBtnShare: { borderColor: 'rgba(196,150,58,0.4)', backgroundColor: 'rgba(196,150,58,0.08)' },
-  linkBtnText: { fontSize: 13, fontWeight: '700', color: colors.muted },
+  linkCard: { backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.brand + '50', borderRadius: radius.lg, padding: sp[4] + 2, gap: sp[3] },
+  linkLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 3, color: palette.muted },
+  codeRow: { flexDirection: 'row', alignItems: 'center', gap: sp[2] + 2 },
+  codeBadge: { backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '65', borderRadius: radius.sm, paddingHorizontal: sp[3], paddingVertical: sp[1] + 2 },
+  codeText: { fontFamily: fontFamily.mono, fontSize: fontSize.lg, fontWeight: '900', color: palette.brandLight, letterSpacing: 2 },
+  commissionBadge: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: '#4ADE80', letterSpacing: 0.5 },
+  linkUrl: { fontSize: fontSize.caption, color: palette.dim, fontFamily: fontFamily.mono },
+  linkBtns: { flexDirection: 'row', gap: sp[2] + 2 },
+  linkBtn: { flex: 1, backgroundColor: palette.bg, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm + 2, padding: sp[3], alignItems: 'center' },
+  linkBtnShare: { borderColor: palette.brand + '65', backgroundColor: palette.brandFaint },
+  linkBtnText: { fontSize: fontSize.xs, fontFamily: fontFamily.sansBold, color: palette.muted },
 
-  statsGrid: { flexDirection: 'row', gap: 10 },
-  statCard: { flex: 1, backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14, gap: 4, alignItems: 'center' },
-  statVal: { fontSize: 26, fontWeight: '900', color: colors.fg, letterSpacing: -1 },
-  statLbl: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 2, color: colors.muted },
+  statsGrid: { flexDirection: 'row', gap: sp[2] + 2 },
+  statCard: { flex: 1, backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, padding: sp[3] + 2, gap: sp[1], alignItems: 'center' },
+  statVal: { fontSize: fontSize.h2 - 2, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -1 },
+  statLbl: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 2, letterSpacing: 2, color: palette.muted },
 
-  earningsCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 18, gap: 16 },
-  earningsRow: { flexDirection: 'row', gap: 20 },
-  earningsLeft: { flex: 1, gap: 4 },
-  earningsDivider: { width: 1, backgroundColor: colors.border },
-  earningsLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted },
-  earningsAmount: { fontSize: 26, fontWeight: '900', color: colors.gold2, letterSpacing: -1 },
-  payoutBtn: { backgroundColor: 'rgba(74,222,128,0.12)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.3)', borderRadius: 10, padding: 14, alignItems: 'center' },
-  payoutBtnText: { fontSize: 13, fontWeight: '700', color: '#4ADE80' },
+  earningsCard: { backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, padding: sp[4] + 2, gap: sp[4] },
+  earningsRow: { flexDirection: 'row', gap: sp[5] },
+  earningsLeft: { flex: 1, gap: sp[1] },
+  earningsDivider: { width: 1, backgroundColor: palette.border },
+  earningsLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 2, color: palette.muted },
+  earningsAmount: { fontSize: fontSize.h2 - 2, fontFamily: fontFamily.sansBlack, color: palette.brandLight, letterSpacing: -1 },
+  payoutBtn: { backgroundColor: 'rgba(74,222,128,0.12)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.3)', borderRadius: radius.sm + 2, padding: sp[3] + 2, alignItems: 'center' },
+  payoutBtnText: { fontSize: fontSize.xs, fontFamily: fontFamily.sansBold, color: '#4ADE80' },
 
-  tipsSection: { gap: 12 },
-  tipsTitle: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted },
-  tipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  tipsSection: { gap: sp[3] },
+  tipsTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted },
+  tipRow: { flexDirection: 'row', alignItems: 'flex-start', gap: sp[3] },
   tipIcon: { fontSize: 18, width: 24, textAlign: 'center' },
-  tipText: { flex: 1, fontSize: 13, color: colors.fg, lineHeight: 19 },
+  tipText: { flex: 1, fontSize: fontSize.xs, color: palette.fg, lineHeight: 19, fontFamily: fontFamily.sans },
 })
