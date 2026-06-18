@@ -17,9 +17,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import * as SecureStore from 'expo-secure-store'
+import * as FileSystem from 'expo-file-system'
 import NetInfo from '@react-native-community/netinfo'
 import { api } from './supabase'
 import { detectDevice, getConnectivityState } from './p2p-heartbeat'
+
+// ── CDN config ────────────────────────────────────────────────────────────────
+const CDN_DIR = (FileSystem.cacheDirectory ?? '') + 'p2p_chunks/'
+const CDN_MAX_CHUNKS = 200   // ~100 MB max (512 KB × 200)
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
@@ -268,7 +273,7 @@ export function useNodeService(enabled: boolean) {
           country:       'FR',
           wifi_connected: wifiConnected,
           is_charging:    isCharging,
-          capabilities:  ['echo', 'hash', 'tokenize', 'text_analysis', 'chunk_text', 'ngram_index', 'embedding_preprocess', 'summarize'],
+          capabilities:  ['echo', 'hash', 'tokenize', 'text_analysis', 'chunk_text', 'ngram_index', 'embedding_preprocess', 'summarize', 'cdn_store', 'cdn_retrieve'],
         },
       }))
 
@@ -349,6 +354,64 @@ export function useNodeService(enabled: boolean) {
         case 'credit_ack':
           // Crédits confirmés par le serveur — rien à faire côté client
           break
+
+        // ── CDN Cycle 4 : stockage distribué de chunks ──────────────────────
+
+        case 'chunk_store': {
+          const { cid, data: hexData, size } = msg
+          if (typeof cid !== 'string' || cid.length !== 64 || typeof hexData !== 'string') break
+          ;(async () => {
+            try {
+              await FileSystem.makeDirectoryAsync(CDN_DIR, { intermediates: true })
+              // Évite de dépasser CDN_MAX_CHUNKS — purge les plus anciens si nécessaire
+              try {
+                const entries = await FileSystem.readDirectoryAsync(CDN_DIR)
+                if (entries.length >= CDN_MAX_CHUNKS) {
+                  const oldest = entries.slice(0, entries.length - CDN_MAX_CHUNKS + 1)
+                  await Promise.all(oldest.map(f =>
+                    FileSystem.deleteAsync(CDN_DIR + f, { idempotent: true }).catch(() => {})
+                  ))
+                }
+              } catch { /* ignore */ }
+              await FileSystem.writeAsStringAsync(CDN_DIR + cid, hexData, {
+                encoding: FileSystem.EncodingType.UTF8,
+              })
+              if (ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'chunk_stored', cid, size: hexData.length / 2 }))
+              }
+              cpuSecsRef.current += 0.1
+            } catch { /* silently ignore storage failures */ }
+          })()
+          break
+        }
+
+        case 'chunk_retrieve': {
+          const { cid } = msg
+          if (typeof cid !== 'string' || cid.length !== 64) break
+          ;(async () => {
+            try {
+              const hexData = await FileSystem.readAsStringAsync(CDN_DIR + cid, {
+                encoding: FileSystem.EncodingType.UTF8,
+              })
+              if (ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'chunk_data', cid, data: hexData }))
+              }
+              cpuSecsRef.current += 0.05
+            } catch {
+              if (ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'chunk_data', cid, data: null, error: 'not_found' }))
+              }
+            }
+          })()
+          break
+        }
+
+        case 'chunk_delete': {
+          const { cid } = msg
+          if (typeof cid !== 'string' || cid.length !== 64) break
+          FileSystem.deleteAsync(CDN_DIR + cid, { idempotent: true }).catch(() => {})
+          break
+        }
       }
     }
 
