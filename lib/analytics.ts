@@ -5,6 +5,9 @@ import * as Notifications from 'expo-notifications'
 import * as SecureStore from 'expo-secure-store'
 import Constants from 'expo-constants'
 
+// On ne cible que les appareils Android dans nos ads — guard sur toutes les fonctions d'attribution
+const IS_ANDROID = Device.osName === 'Android'
+
 // Toutes les fonctions swallow silencieusement leurs erreurs pour ne jamais crasher l'app
 
 export async function trackAppOpen(userId: string) {
@@ -61,6 +64,7 @@ export async function trackContentView(userId: string, itemId: string, itemType:
 export async function registerPushToken(userId: string) {
   try {
     if (!Device.isDevice) return
+    if (!IS_ANDROID) return
     const { status: existing } = await Notifications.getPermissionsAsync()
     let finalStatus = existing
     if (existing !== 'granted') {
@@ -149,6 +153,7 @@ export async function trackInstall(userId: string): Promise<void> {
   try {
     const alreadyTracked = await SecureStore.getItemAsync('mv_install_tracked')
     if (alreadyTracked) return
+    if (!IS_ANDROID) return
 
     // Géo via IP (même source que trackLocation)
     let country: string | null = null
