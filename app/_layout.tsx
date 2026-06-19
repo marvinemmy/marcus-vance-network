@@ -150,15 +150,15 @@ export default function RootLayout() {
 
   return (
     <NodeServiceProvider enabled={state === 'authed' && optedIn}>
-      <P2PConsentModal
-        visible={showConsentModal}
-        onAccept={() => { acceptP2P(); setShowConsentModal(false) }}
-        onDecline={() => { declineP2P(); setShowConsentModal(false) }}
-      />
     <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY} merchantIdentifier="merchant.com.marcusvance.app">
     <SafeAreaProvider>
       <LanguageProvider>
       <ErrorBoundary>
+        <P2PConsentModal
+          visible={showConsentModal}
+          onAccept={() => { acceptP2P(); setShowConsentModal(false) }}
+          onDecline={() => { declineP2P(); setShowConsentModal(false) }}
+        />
         <AudioPlayerProvider>
           <StatusBar style="light" />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
