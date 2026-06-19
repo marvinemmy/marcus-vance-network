@@ -13,6 +13,8 @@ import { useAudioPlayer, formatTime } from '../../lib/audio-player'
 import { useFavorites } from '../../lib/useFavorites'
 import { isDownloaded, downloadAudio, deleteDownload, getLocalUri } from '../../lib/downloads'
 import { useContribution } from '../../lib/useContribution'
+import { useFederated } from '../../lib/useFederated'
+import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -101,6 +103,16 @@ const wv = StyleSheet.create({
 })
 // ──────────────────────────────────────────────────────────────────────────────
 
+function guessPodcastCategory(seriesTitle?: string | null): EngagementEvent['category'] {
+  const t = (seriesTitle ?? '').toLowerCase()
+  if (t.includes('market'))                            return 'marketing'
+  if (t.includes('funnel') || t.includes('tunnel'))   return 'funnels'
+  if (t.includes('mindset') || t.includes('mental'))  return 'mindset'
+  if (t.includes('business') || t.includes('intel'))  return 'business'
+  if (t.includes('content') || t.includes('contenu')) return 'content'
+  return 'podcasts'
+}
+
 export default function PodcastDetailScreen() {
   const { id, preview, minContrib } = useLocalSearchParams<{ id: string; preview?: string; minContrib?: string }>()
   const isPreview = preview === '1'
@@ -121,6 +133,15 @@ export default function PodcastDetailScreen() {
   const overlayAnim = useRef(new Animated.Value(0)).current
   const lastSavedRef = useRef(0)
   const posKey = `podcast_pos_${id}`
+
+  // FedAvg : signaler l'écoute quand ≥80% de l'épisode est écouté
+  const [nodeUuid, setNodeUuid] = useState<string | null>(null)
+  const trackedRef = useRef(false)
+  useEffect(() => {
+    SecureStore.getItemAsync('mvn_node_uuid').then(u => setNodeUuid(u)).catch(() => {})
+  }, [])
+  useEffect(() => { trackedRef.current = false }, [id])  // reset entre épisodes
+  const { trackEngagement } = useFederated(nodeUuid)
 
   useEffect(() => {
     gemsApi.getBalance().then(r => setGems(r.balance)).catch(() => {})
@@ -158,6 +179,22 @@ export default function PodcastDetailScreen() {
 
   const isCurrentTrack = player.track?.id === id
   const isPlaying = isCurrentTrack && player.playing
+
+  // Tracking FedAvg quand ≥80% de l'épisode est écouté
+  useEffect(() => {
+    if (isPreview || !isCurrentTrack || trackedRef.current) return
+    const dur = episode?.duration_sec ?? 0
+    if (dur < 30) return
+    if (player.positionSec / dur >= 0.8) {
+      trackedRef.current = true
+      trackEngagement({
+        category: guessPodcastCategory(episode?.series_title),
+        score:    Math.min(1, player.positionSec / dur),
+        input:    episode?.episode_title ?? '',
+        output:   episode?.description?.slice(0, 300) ?? episode?.series_title ?? '',
+      })
+    }
+  }, [player.positionSec, isCurrentTrack, isPreview, episode, trackEngagement])
 
   useEffect(() => {
     async function loadEpisode() {
