@@ -78,3 +78,9 @@ ELISE_MODEL_PATH = os.environ.get(
     "MVN_ELISE_MODEL_PATH",
     str(DATA_DIR / "elise_q4.gguf"),
 )
+
+# ── Sécurité API REST ──────────────────────────────────────────────────────
+# Clé secrète pour protéger les endpoints sensibles de l'API REST (port 9000).
+# Laisser vide = pas d'authentification (comportement actuel, rétrocompatible).
+# Exemple: MVN_API_SECRET=your-secret curl -H "Authorization: Bearer your-secret" http://localhost:9000/api/credits
+API_SECRET = os.environ.get("MVN_API_SECRET", "")

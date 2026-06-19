@@ -6,19 +6,27 @@ Améliorations v2 :
   - Timeout par tâche (TASK_TIMEOUT secondes)
   - Retry automatique sur échec (MAX_RETRIES fois)
   - Nettoyage automatique de l'historique (MAX_HISTORY tâches)
+
+Améliorations v3 :
+  - Persistance SQLite (data/tasks.db) : les tâches "pending" survivent aux crashs
+  - Recharge automatique des tâches pending au démarrage
+  - Mise à jour DB à chaque changement de statut
+  - Méthode cleanup_old_tasks(days=7) pour purger les anciennes tâches terminées
 """
 
 import uuid
 import time
 import hmac
 import hashlib
+import json
+import sqlite3
 import threading
 import concurrent.futures
 from dataclasses import dataclass, field, asdict
 from typing import Optional, Callable
 
 from logger import get_logger
-from config import LOG_FILE, TASK_SIGNING_SECRET, NODE_ID
+from config import LOG_FILE, TASK_SIGNING_SECRET, NODE_ID, DATA_DIR
 
 log = get_logger("p2p.tasks", LOG_FILE)
 
@@ -26,6 +34,32 @@ NUM_WORKERS  = 4     # threads de traitement parallèles
 TASK_TIMEOUT = 60    # secondes max par tâche
 MAX_RETRIES  = 2     # tentatives supplémentaires avant abandon
 MAX_HISTORY  = 500   # tâches conservées en mémoire
+
+# ── Persistance SQLite ────────────────────────────────────────────────────
+TASKS_DB_PATH = DATA_DIR / "tasks.db"
+
+
+def _get_db_conn() -> sqlite3.Connection:
+    """Retourne une connexion SQLite avec row_factory dict-like."""
+    conn = sqlite3.connect(str(TASKS_DB_PATH))
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def _init_db() -> None:
+    """Crée la table tasks si elle n'existe pas encore."""
+    with _get_db_conn() as conn:
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS tasks (
+                id          TEXT PRIMARY KEY,
+                type        TEXT NOT NULL,
+                payload     TEXT NOT NULL DEFAULT '{}',
+                status      TEXT NOT NULL DEFAULT 'pending',
+                created_at  REAL NOT NULL,
+                result      TEXT,
+                error       TEXT
+            )
+        """)
 
 # ── Signature HMAC-SHA256 des tâches ─────────────────────────────────────
 
@@ -101,6 +135,10 @@ class TaskManager:
         self._stop  = threading.Event()
         self._on_complete = on_complete
 
+        # Initialiser la base SQLite et recharger les tâches pending
+        _init_db()
+        self._reload_pending_from_db()
+
         # Pool de workers
         self._workers: list[threading.Thread] = []
         for i in range(NUM_WORKERS):
@@ -110,6 +148,75 @@ class TaskManager:
             t.start()
             self._workers.append(t)
 
+    # ── Persistance SQLite ────────────────────────────────────────────────
+
+    def _reload_pending_from_db(self) -> None:
+        """Recharge les tâches en statut 'pending' depuis la DB au démarrage."""
+        try:
+            with _get_db_conn() as conn:
+                rows = conn.execute(
+                    "SELECT id, type, payload, created_at FROM tasks WHERE status = 'pending' ORDER BY created_at ASC"
+                ).fetchall()
+            count = 0
+            for row in rows:
+                task = Task(
+                    task_id      = row["id"],
+                    type         = row["type"],
+                    payload      = json.loads(row["payload"]),
+                    status       = STATUS_PENDING,
+                    submitted_at = row["created_at"],
+                )
+                self._tasks[task.task_id] = task
+                self._queue.append(task.task_id)
+                count += 1
+            if count:
+                log.info("SQLite: %d tâches pending rechargées depuis tasks.db", count)
+        except Exception as exc:
+            log.error("Erreur rechargement tâches SQLite : %s", exc)
+
+    def _db_upsert_task(self, task: Task) -> None:
+        """Insère ou met à jour une tâche dans la DB (utilisé à chaque changement de statut)."""
+        try:
+            with _get_db_conn() as conn:
+                conn.execute("""
+                    INSERT INTO tasks (id, type, payload, status, created_at, result, error)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                        status     = excluded.status,
+                        result     = excluded.result,
+                        error      = excluded.error
+                """, (
+                    task.task_id,
+                    task.type,
+                    json.dumps(task.payload),
+                    task.status,
+                    task.submitted_at,
+                    json.dumps(task.result) if task.result is not None else None,
+                    task.error,
+                ))
+        except Exception as exc:
+            log.warning("Erreur persistance SQLite (tâche %s) : %s", task.task_id, exc)
+
+    def cleanup_old_tasks(self, days: int = 7) -> int:
+        """
+        Supprime de la DB les tâches terminées (done/failed) de plus de N jours.
+        Retourne le nombre de tâches supprimées.
+        """
+        cutoff = time.time() - days * 86400
+        try:
+            with _get_db_conn() as conn:
+                cur = conn.execute(
+                    "DELETE FROM tasks WHERE status IN ('done', 'failed') AND created_at < ?",
+                    (cutoff,)
+                )
+                deleted = cur.rowcount
+            if deleted:
+                log.info("SQLite cleanup: %d tâches anciennes supprimées (>%d jours)", deleted, days)
+            return deleted
+        except Exception as exc:
+            log.error("Erreur cleanup SQLite : %s", exc)
+            return 0
+
     # ── API publique ──────────────────────────────────────────────────────
 
     def submit(self, task_type: str = "generic", payload: dict | None = None) -> Task:
@@ -117,6 +224,8 @@ class TaskManager:
         # Signe automatiquement si le secret est configuré
         if TASK_SIGNING_SECRET:
             task.signature = sign_task(task.to_dict(), NODE_ID, TASK_SIGNING_SECRET)
+        # Persiste dans la DB avant d'enqueue (survivra aux crashs)
+        self._db_upsert_task(task)
         with self._cond:
             self._tasks[task.task_id] = task
             self._queue.append(task.task_id)
@@ -176,6 +285,7 @@ class TaskManager:
                 task.status      = STATUS_FAILED
                 task.error       = "Signature HMAC invalide"
                 task.finished_at = time.time()
+                self._db_upsert_task(task)
                 if self._on_complete:
                     try:
                         self._on_complete(task, 0.0)
@@ -185,6 +295,7 @@ class TaskManager:
 
         task.status     = STATUS_PROCESSING
         task.started_at = time.time()
+        self._db_upsert_task(task)
         log.info("Traitement tâche %s (type=%s, tentative=%d)",
                  task.task_id, task.type, task.retry_count + 1)
 
@@ -202,6 +313,7 @@ class TaskManager:
             task.result      = result
             task.status      = STATUS_DONE
             task.finished_at = time.time()
+            self._db_upsert_task(task)
             log.info("Tâche %s terminée en %.2fs — crédits=%.2f",
                      task.task_id, task.duration_sec, credits_earned)
 
@@ -213,6 +325,7 @@ class TaskManager:
                 task.started_at   = None
                 task.finished_at  = None
                 task.error        = None
+                self._db_upsert_task(task)
                 log.warning("Tâche %s échouée, retry %d/%d : %s",
                             task.task_id, task.retry_count, MAX_RETRIES, exc)
                 with self._cond:
@@ -222,6 +335,7 @@ class TaskManager:
             else:
                 task.status      = STATUS_FAILED
                 task.finished_at = time.time()
+                self._db_upsert_task(task)
                 log.error("Tâche %s ABANDONNÉE après %d tentatives : %s",
                           task.task_id, task.retry_count + 1, exc)
 

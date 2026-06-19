@@ -5,6 +5,11 @@ Améliorations v2 :
   - Cache des stats avec TTL de 10 s (évite de tout recalculer à chaque appel)
   - Limite de taille sur le corps des requêtes POST (64 KB)
   - Rate limiting par IP pour les soumissions de tâches (10 req/min)
+
+Auth: définir MVN_API_SECRET dans l'env pour activer l'authentification Bearer.
+Exemple: MVN_API_SECRET=your-secret curl -H "Authorization: Bearer your-secret" http://localhost:9000/api/credits
+Endpoints publics (pas d'auth requise) : /api/health, /api/stats
+Endpoints protégés (Bearer requis si MVN_API_SECRET est défini) : /api/credits, /api/task, /api/peers
 """
 
 import json
@@ -15,7 +20,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 from urllib.parse import urlparse, parse_qs
 
-from config import API_HOST, API_PORT, NODE_ID, GEO_COUNTRY, GEO_FLAG, LOG_FILE
+from config import API_HOST, API_PORT, NODE_ID, GEO_COUNTRY, GEO_FLAG, LOG_FILE, API_SECRET
 from logger import get_logger
 
 log = get_logger("p2p.api", LOG_FILE)
@@ -40,6 +45,21 @@ _rate_lock     = threading.Lock()
 
 # ── Limite taille corps POST ───────────────────────────────────────────────
 MAX_BODY_SIZE = 65_536    # 64 KB
+
+
+def check_auth(handler):
+    """
+    Décorateur pour vérifier le Bearer token si MVN_API_SECRET est défini.
+    Si API_SECRET est vide, l'accès est autorisé sans authentification (rétrocompatible).
+    """
+    def wrapper(self, *args, **kwargs):
+        if API_SECRET:
+            auth_header = self.headers.get('Authorization', '')
+            if not auth_header.startswith('Bearer ') or auth_header[7:] != API_SECRET:
+                self.send_error(401, "Unauthorized")
+                return
+        handler(self, *args, **kwargs)
+    return wrapper
 
 
 def init(peer_manager, credit_manager, task_manager, inference_engine=None) -> None:
@@ -219,6 +239,7 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
     def _stats(self, params: dict) -> None:
         _json_response(self, _build_stats())
 
+    @check_auth
     def _peers(self, params: dict) -> None:
         peers = _peer_manager.all_peers()
         _json_response(self, {
@@ -230,6 +251,7 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
             "ts":      time.time(),
         })
 
+    @check_auth
     def _credits(self, params: dict) -> None:
         limit = int(params.get("limit", ["50"])[0])
         _json_response(self, {
@@ -297,6 +319,7 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
             "latency_ms": round((time.time() - t0) * 1000),
         })
 
+    @check_auth
     def _submit_task(self) -> None:
         ip = self.client_address[0]
         if _is_rate_limited(ip):
