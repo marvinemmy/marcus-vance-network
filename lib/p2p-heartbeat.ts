@@ -40,6 +40,34 @@ let _deviceInfo: DeviceInfo | null = null
 let _wifiConnected: boolean = true
 let _isCharging: boolean = false
 let _freeRamMb: number = 0
+let _cpuLoadPercent: number = 0   // estimation JS thread load (0-100)
+
+// Mesure de charge CPU via temps de délai JS (heuristique légère)
+let _lastJsTickAt: number = Date.now()
+let _jsDelaySum: number = 0
+let _jsDelayCount: number = 0
+
+/** Appelé par useNodeService quand une tâche démarre/finit pour calibrer la charge. */
+export function reportTaskLoad(isRunning: boolean) {
+  _cpuLoadPercent = isRunning ? 70 : 15
+}
+
+function _measureJsLoad() {
+  const now = Date.now()
+  const expected = 500  // tick toutes les ~500ms
+  const actual = now - _lastJsTickAt
+  _lastJsTickAt = now
+  if (_jsDelayCount < 10) {
+    _jsDelaySum += Math.max(0, actual - expected)
+    _jsDelayCount++
+  } else {
+    const avgDelay = _jsDelaySum / _jsDelayCount
+    // 0ms delay → 5% load, 500ms delay → 100% load
+    _cpuLoadPercent = Math.min(100, Math.round(5 + (avgDelay / 500) * 95))
+    _jsDelaySum = 0
+    _jsDelayCount = 0
+  }
+}
 
 async function _updateConnectivity(): Promise<void> {
   try {
@@ -53,7 +81,7 @@ async function _updateConnectivity(): Promise<void> {
 }
 
 export function getConnectivityState() {
-  return { wifiConnected: _wifiConnected, isCharging: _isCharging }
+  return { wifiConnected: _wifiConnected, isCharging: _isCharging, cpuLoadPercent: _cpuLoadPercent }
 }
 
 export type DeviceInfo = {
@@ -134,8 +162,9 @@ async function _report() {
         device_brand:     device.brand,
         total_memory_mb:  device.memoryMb,
         power_multiplier: device.multiplier,
-        wifi_connected:   _wifiConnected,
-        is_charging:      _isCharging,
+        wifi_connected:    _wifiConnected,
+        is_charging:       _isCharging,
+        cpu_load_percent:  _cpuLoadPercent,
       }),
     })
   } catch {
@@ -156,6 +185,9 @@ export function startHeartbeat() {
 
   // Watch app foreground/background transitions
   _appStateSub = AppState.addEventListener('change', _onAppStateChange)
+
+  // Mesure de charge JS toutes les 500ms
+  setInterval(_measureJsLoad, 500)
 
   // Tick every minute, report every 5 ticks
   let ticks = 0

@@ -20,7 +20,11 @@ import * as SecureStore from 'expo-secure-store'
 import * as FileSystem from 'expo-file-system'
 import NetInfo from '@react-native-community/netinfo'
 import { api } from './supabase'
-import { detectDevice, getConnectivityState } from './p2p-heartbeat'
+import { detectDevice, getConnectivityState, reportTaskLoad } from './p2p-heartbeat'
+import {
+  getPublicKeyBase64, initSession, hasSession,
+  encryptPayload, decryptPayload, clearSession,
+} from './p2p-crypto'
 
 // ── CDN config ────────────────────────────────────────────────────────────────
 const CDN_DIR = (FileSystem.cacheDirectory ?? '') + 'p2p_chunks/'
@@ -263,17 +267,21 @@ export function useNodeService(enabled: boolean) {
       if (!enabledRef.current) { ws.close(); return }
 
       const device = detectDevice()
-      const { wifiConnected, isCharging } = getConnectivityState()
+      const { wifiConnected, isCharging, cpuLoadPercent } = getConnectivityState()
       ws.send(JSON.stringify({
         type:      'handshake',
         node_uuid: nodeUuid,
+        pub_key:   getPublicKeyBase64(),       // Cycle 5: clé publique X25519 éphémère
         metadata: {
-          cpu_model:     `${device.brand} ${device.model}`,
-          ram_gb:        Math.round(device.memoryMb / 1024 * 10) / 10,
-          country:       'FR',
-          wifi_connected: wifiConnected,
-          is_charging:    isCharging,
-          capabilities:  ['echo', 'hash', 'tokenize', 'text_analysis', 'chunk_text', 'ngram_index', 'embedding_preprocess', 'summarize', 'cdn_store', 'cdn_retrieve'],
+          cpu_model:         `${device.brand} ${device.model}`,
+          ram_gb:            Math.round(device.memoryMb / 1024 * 10) / 10,
+          country:           'FR',
+          wifi_connected:    wifiConnected,
+          is_charging:       isCharging,
+          cpu_load_percent:  cpuLoadPercent,
+          capabilities:      ['echo', 'hash', 'tokenize', 'text_analysis', 'chunk_text',
+                              'ngram_index', 'embedding_preprocess', 'summarize',
+                              'cdn_store', 'cdn_retrieve'],
         },
       }))
 
@@ -288,10 +296,16 @@ export function useNodeService(enabled: boolean) {
         }
       })
 
-      // Heartbeat toutes les 30s
+      // Heartbeat toutes les 30s — inclut CPU load
       heartbeatRef.current = setInterval(() => {
         if (ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: 'heartbeat' }))
+          const conn = getConnectivityState()
+          ws.send(JSON.stringify({
+            type:              'heartbeat',
+            wifi_connected:    conn.wifiConnected,
+            is_charging:       conn.isCharging,
+            cpu_load_percent:  conn.cpuLoadPercent,
+          }))
         }
       }, HEARTBEAT_MS)
 
@@ -320,14 +334,56 @@ export function useNodeService(enabled: boolean) {
 
       switch (msg.type) {
 
+        // ── Cycle 5 : établissement session ECDH ────────────────────────────
+        case 'handshake_ack': {
+          if (msg.pub_key && msg.e2e) {
+            initSession(msg.pub_key)  // dérive la clé partagée X25519
+          }
+          break
+        }
+
+        // ── Cycle 5 : tâche chiffrée ────────────────────────────────────────
+        case 'task_enc': {
+          if (!hasSession()) break
+          const plain = decryptPayload(msg.enc ?? '')
+          if (!plain) break
+          try {
+            const inner = JSON.parse(plain)
+            // Traiter comme une tâche normale
+            const t0 = Date.now()
+            reportTaskLoad(true)
+            let result: Record<string, any>
+            try {
+              result = processTask(inner.task_type ?? '', inner.payload ?? {})
+            } catch (e: any) {
+              result = { error: e?.message ?? 'erreur_interne' }
+            }
+            reportTaskLoad(false)
+            const elapsedMs = Date.now() - t0
+            cpuSecsRef.current += elapsedMs / 1000
+
+            const resultStr = JSON.stringify({ task_uuid: inner.task_uuid, result, elapsed_ms: elapsedMs })
+            const enc = encryptPayload(resultStr)
+            if (enc && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ type: 'task_result_enc', enc }))
+            }
+            if (mountedRef.current) {
+              setState(s => ({ ...s, tasksProcessed: s.tasksProcessed + 1, cpuSecondsTotal: s.cpuSecondsTotal + elapsedMs / 1000 }))
+            }
+          } catch { /* ignore decode errors */ }
+          break
+        }
+
         case 'task': {
           const t0 = Date.now()
+          reportTaskLoad(true)
           let result: Record<string, any>
           try {
             result = processTask(msg.task_type ?? '', msg.payload ?? {})
           } catch (e: any) {
             result = { error: e?.message ?? 'erreur_interne' }
           }
+          reportTaskLoad(false)
           const elapsedMs = Date.now() - t0
           cpuSecsRef.current += elapsedMs / 1000
 
@@ -352,7 +408,11 @@ export function useNodeService(enabled: boolean) {
           break
 
         case 'credit_ack':
-          // Crédits confirmés par le serveur — rien à faire côté client
+          break
+
+        // ── Cycle 5 : gossip — un pair rejoint ou quitte ─────────────────────
+        case 'peer_event':
+          // Rien à faire côté mobile pour l'instant — loggable si utile
           break
 
         // ── CDN Cycle 4 : stockage distribué de chunks ──────────────────────
@@ -446,6 +506,7 @@ export function useNodeService(enabled: boolean) {
 
   function _cleanup() {
     _clearTimers()
+    clearSession()  // Cycle 5 : efface la clé de session ECDH
     if (wsRef.current) {
       wsRef.current.onclose = null  // évite la reconnexion auto
       wsRef.current.close()
