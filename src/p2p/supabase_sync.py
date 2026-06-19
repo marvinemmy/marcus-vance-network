@@ -204,6 +204,32 @@ def credits_to_score(balance: float) -> int:
 
 # ── Supabase update ────────────────────────────────────────────────────────────
 
+def _push_hw_fingerprint(creds: dict) -> None:
+    """Tente d'enregistrer l'empreinte matérielle dans Supabase (non-bloquant).
+
+    Si la colonne hw_fingerprint n'existe pas encore dans Supabase, l'échec est ignoré
+    silencieusement — la sync principale n'est pas affectée.
+    Migration Supabase requise : ALTER TABLE profiles ADD COLUMN hw_fingerprint TEXT;
+    """
+    hw_fp = get_hw_fingerprint()
+    if hw_fp == "UNKNOWN":
+        return
+    try:
+        headers = {
+            "apikey":        SUPABASE_ANON_KEY,
+            "Authorization": f"Bearer {creds['access_token']}",
+            "Content-Type":  "application/json",
+            "Prefer":        "return=minimal",
+        }
+        _http_patch(
+            f"{SUPABASE_URL}/rest/v1/profiles?id=eq.{creds['user_id']}",
+            headers=headers,
+            data={"hw_fingerprint": hw_fp},
+        )
+    except Exception:
+        pass  # silencieux — colonne peut ne pas exister encore
+
+
 def push_score(creds: dict, score: int, node_id: str) -> bool:
     """Met à jour contribution_score et node_id dans Supabase profiles."""
     headers = {
@@ -253,6 +279,14 @@ def get_node_id() -> str:
     return "unknown"
 
 
+def get_hw_fingerprint() -> str:
+    """Lit l'empreinte matérielle générée par config.py (MAC + hostname hashé)."""
+    fp_file = HERE / "data" / "hw_fingerprint.txt"
+    if fp_file.exists():
+        return fp_file.read_text().strip()
+    return "UNKNOWN"
+
+
 # ── Sync loop ──────────────────────────────────────────────────────────────────
 
 def sync_once(creds: dict) -> bool:
@@ -271,22 +305,55 @@ def sync_once(creds: dict) -> bool:
     score = min(100, int(score * streak_bonus))
 
     ok = push_score(creds, score, node_id)
+    if ok:
+        _push_hw_fingerprint(creds)  # non-bloquant, ignoré si colonne absente
     write_status(score, balance, ok)
 
-    now = datetime.now().strftime("%H:%M:%S")
+    now    = datetime.now().strftime("%H:%M:%S")
     status = "✓" if ok else "✗"
     bonus_str = f" (x{streak_bonus})" if streak_bonus != 1.0 else ""
-    print(f"[{now}] {status}  balance={balance:.1f} crédits → score={score}%{bonus_str}  node={node_id}")
+    hw_fp  = get_hw_fingerprint()
+    print(f"[{now}] {status}  balance={balance:.1f} → score={score}%{bonus_str}  node={node_id}  hw={hw_fp[:8]}")
     return ok
+
+
+def sync_once_with_retry(creds: dict, max_retries: int = 3) -> bool:
+    """Tente sync_once avec backoff exponentiel en cas d'échec réseau."""
+    delay = 5
+    for attempt in range(1, max_retries + 1):
+        try:
+            ok = sync_once(creds)
+            if ok:
+                return True
+            # Échec Supabase (non réseau) — pas la peine de retenter immédiatement
+            if attempt < max_retries:
+                print(f"[sync] Tentative {attempt}/{max_retries} échouée — retry dans {delay}s")
+                time.sleep(delay)
+                delay *= 2
+        except Exception as exc:
+            if attempt < max_retries:
+                print(f"[sync] Erreur réseau ({exc}) — retry dans {delay}s")
+                time.sleep(delay)
+                delay *= 2
+            else:
+                print(f"[sync] Erreur réseau après {max_retries} tentatives : {exc}")
+    return False
 
 
 def run_daemon(creds: dict):
     print(f"[sync] Démon démarré — sync toutes les {SYNC_INTERVAL}s — {creds.get('email', '?')}")
     print(f"[sync] MAX_CREDITS={MAX_CREDITS} (100% = {MAX_CREDITS} crédits)")
     print(f"[sync] Ctrl+C pour arrêter\n")
+    consecutive_failures = 0
     try:
         while True:
-            sync_once(creds)
+            ok = sync_once_with_retry(creds)
+            if ok:
+                consecutive_failures = 0
+            else:
+                consecutive_failures += 1
+                if consecutive_failures >= 5:
+                    print(f"[sync] ALERTE : {consecutive_failures} syncs consécutifs échoués — crédits non synchronisés")
             time.sleep(SYNC_INTERVAL)
     except KeyboardInterrupt:
         print("\n[sync] Arrêté.")

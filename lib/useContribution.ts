@@ -41,7 +41,12 @@ export function useContribution() {
     }
   }, [])
 
-  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => {
+    refresh()
+    // Mise à jour toutes les 60s pour refléter l'accumulation de crédits P2P en cours de session
+    const id = setInterval(refresh, 60_000)
+    return () => clearInterval(id)
+  }, [refresh])
 
   return { ...data, refresh }
 }

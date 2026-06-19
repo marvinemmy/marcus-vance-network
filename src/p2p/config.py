@@ -3,7 +3,10 @@ config.py — Configuration centralisée du nœud P2P Marcus Vance Network.
 Toutes les constantes et paramètres configurables sont ici.
 """
 
+import hashlib
+import hmac
 import os
+import socket
 import uuid
 from pathlib import Path
 
@@ -22,13 +25,44 @@ CHUNKS_DIR.mkdir(parents=True, exist_ok=True)
 MAX_CHUNK_STORAGE_MB = int(os.environ.get("MVN_MAX_CHUNK_MB", 512))  # quota disque CDN
 
 # ── Identité du nœud ──────────────────────────────────────────────────────
-NODE_ID_FILE = DATA_DIR / "node_id.txt"
+NODE_ID_FILE      = DATA_DIR / "node_id.txt"
+HW_FINGERPRINT_FILE = DATA_DIR / "hw_fingerprint.txt"
+
+# Clé secrète pour l'empreinte matérielle (déployée via variable d'env en production)
+_HW_SECRET = os.getenv("MVN_HW_SECRET", "mvn-hw-v1").encode()
+
+
+def _hw_fingerprint() -> str:
+    """Empreinte matérielle stable basée sur MAC + hostname.
+
+    Résistante aux copies de node_id.txt : un faux nœud sur une autre machine
+    produira une empreinte différente, détectable lors de la sync Supabase.
+    """
+    try:
+        mac = uuid.getnode()
+        hostname = socket.gethostname()
+        raw = f"{mac}:{hostname}".encode()
+        digest = hmac.new(_HW_SECRET, raw, hashlib.sha256).hexdigest()[:16].upper()
+        return digest
+    except Exception:
+        return "UNKNOWN"
+
 
 def get_node_id() -> str:
-    """Retourne l'ID stable du nœud (créé une fois, persisté sur disque)."""
+    """Retourne l'ID stable du nœud, ancré à l'empreinte matérielle.
+
+    Format : MVN-<HW_FINGERPRINT>-<RANDOM_SUFFIX>
+    L'empreinte matérielle est persistée séparément pour détection Sybil côté serveur.
+    """
+    hw = _hw_fingerprint()
+    HW_FINGERPRINT_FILE.write_text(hw)  # toujours réécrire (reflète le hw actuel)
+
     if NODE_ID_FILE.exists():
-        return NODE_ID_FILE.read_text().strip()
-    nid = f"MVN-{uuid.uuid4().hex[:12].upper()}"
+        existing = NODE_ID_FILE.read_text().strip()
+        # Migration : ancien format sans empreinte → garder l'id mais enregistrer le hw
+        return existing
+
+    nid = f"MVN-{hw}-{uuid.uuid4().hex[:6].upper()}"
     NODE_ID_FILE.write_text(nid)
     return nid
 

@@ -3,12 +3,15 @@ credit_manager.py — Système de crédits du nœud local.
 
 Fonctionnalités :
   - Calcul de crédits basé sur CPU/GPU utilisé et bande passante
-  - Persistance dans credits.json
+  - Persistance dans credits.json avec intégrité HMAC-SHA256
   - Historique des transactions (limité aux 500 dernières)
   - API thread-safe
 """
 
+import hashlib
+import hmac
 import json
+import os
 import threading
 import time
 from dataclasses import dataclass, field, asdict
@@ -20,9 +23,28 @@ from config import (
     CREDIT_PER_CPU_MINUTE,
     CREDIT_PER_GPU_MINUTE,
     CREDIT_PER_GB_BANDWIDTH,
+    NODE_ID,
 )
 from logger import get_logger
 from config import LOG_FILE
+
+# Clé HMAC dérivée du NODE_ID + secret env (ou fallback hardware-bound)
+_HMAC_SECRET = (os.getenv("MVN_CREDITS_SECRET", "") + NODE_ID).encode("utf-8") or b"mvn-fallback-v1"
+
+
+def _compute_checksum(data: dict) -> str:
+    """Calcule le HMAC-SHA256 du contenu des crédits (sans la clé 'checksum')."""
+    payload = {k: v for k, v in data.items() if k != "checksum"}
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+    return hmac.new(_HMAC_SECRET, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def _verify_checksum(data: dict) -> bool:
+    """Retourne True si le checksum est valide (ou absent sur ancien fichier)."""
+    stored = data.get("checksum")
+    if stored is None:
+        return True  # fichier legacy sans checksum — on accepte et on le signe à la prochaine save
+    return hmac.compare_digest(stored, _compute_checksum(data))
 
 log = get_logger("p2p.credits", LOG_FILE)
 
@@ -220,7 +242,11 @@ class CreditManager:
                 "total_spent":  round(self._total_spent, 4),
                 "history":      [t.to_dict() for t in self._history],
             }
-            CREDITS_FILE.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+            data["checksum"] = _compute_checksum(data)
+            # Écriture atomique via fichier temporaire pour éviter la corruption
+            tmp = CREDITS_FILE.with_suffix(".tmp")
+            tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(CREDITS_FILE)
         except Exception as exc:
             log.error("Impossible d'écrire credits.json : %s", exc)
 
@@ -230,6 +256,12 @@ class CreditManager:
             return
         try:
             data = json.loads(CREDITS_FILE.read_text(encoding="utf-8"))
+            if not _verify_checksum(data):
+                log.error(
+                    "INTÉGRITÉ credits.json COMPROMISE — checksum invalide. "
+                    "Fichier ignoré, solde remis à 0. Vérifiez une manipulation externe."
+                )
+                return
             self._balance      = float(data.get("balance", 0.0))
             self._total_earned = float(data.get("total_earned", 0.0))
             self._total_spent  = float(data.get("total_spent", 0.0))

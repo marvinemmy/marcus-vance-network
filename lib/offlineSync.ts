@@ -58,16 +58,21 @@ async function _syncPodcastAudio() {
   } catch {}
 }
 
-/** Cache les données texte des cours pour la navigation offline */
+const COURSE_CACHE_TTL_MS = 6 * 60 * 60 * 1000 // 6h
+
+/** Cache les données texte des cours pour la navigation offline (rafraîchi toutes les 6h) */
 async function _syncCourseText() {
   try {
     const cached = await getCached<any[]>('courses_list_v4')
-    if (cached?.length) return // Déjà en cache
+    const lastSync = await getCached<number>('courses_list_v4_synced_at')
+    const age = lastSync ? Date.now() - lastSync : Infinity
+    if (cached?.length && age < COURSE_CACHE_TTL_MS) return
 
     const res = await api('/api/courses/filtered?per_page=50&page=1')
     const courses = Array.isArray(res) ? res : (res?.courses ?? [])
     if (courses.length > 0) {
       await setCached('courses_list_v4', courses)
+      await setCached('courses_list_v4_synced_at', Date.now())
       await setOffline('courses_list_v4', courses)
     }
   } catch {}
