@@ -36,7 +36,7 @@ react {
 
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
-    nodeExecutableAndArgs = ["node", "--max-old-space-size=1024"]
+    nodeExecutableAndArgs = ["node", "--max-old-space-size=256"]
 
     //
     //   The path to the CLI configuration file. Default is empty.
@@ -173,6 +173,9 @@ dependencies {
 
     // MediaPipe LLM Inference — inférence locale sur nœuds P2P
     implementation("com.google.mediapipe:tasks-genai:0.10.14")
+
+    // Auto-update WorkManager
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 
     def isGifEnabled = (findProperty('expo.gif.enabled') ?: "") == "true";
     def isWebpEnabled = (findProperty('expo.webp.enabled') ?: "") == "true";

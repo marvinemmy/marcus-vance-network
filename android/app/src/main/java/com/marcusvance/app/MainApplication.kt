@@ -35,6 +35,7 @@ class MainApplication : Application(), ReactApplication {
     }
     loadReactNative(this)
     ApplicationLifecycleDispatcher.onApplicationCreate(this)
+    UpdateScheduler.schedule(this)
   }
 
   override fun onConfigurationChanged(newConfig: Configuration) {
