@@ -6,7 +6,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
+import * as SecureStore from 'expo-secure-store'
 import { supabase, quizzesApi, api } from '../../lib/supabase'
+import { useFederated } from '../../lib/useFederated'
+import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -123,6 +126,16 @@ function RichText({ segments }: { segments: Segment[] }) {
   )
 }
 
+function guessCategory(slug?: string, title?: string): EngagementEvent['category'] {
+  const text = `${slug ?? ''} ${title ?? ''}`.toLowerCase()
+  if (text.includes('market'))                              return 'marketing'
+  if (text.includes('funnel') || text.includes('tunnel'))  return 'funnels'
+  if (text.includes('content') || text.includes('contenu')) return 'content'
+  if (text.includes('mindset') || text.includes('mental')) return 'mindset'
+  if (text.includes('podcast'))                            return 'podcasts'
+  return 'business'
+}
+
 export default function LessonScreen() {
   const { id, courseSlug } = useLocalSearchParams<{ id: string; courseSlug?: string }>()
   const { t } = useLang()
@@ -131,6 +144,13 @@ export default function LessonScreen() {
   const [completed, setCompleted] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [nextLesson, setNextLesson] = useState<{ id: string; title: string } | null>(null)
+
+  // FedAvg : signaux d'engagement après quiz réussi
+  const [nodeUuid, setNodeUuid] = useState<string | null>(null)
+  useEffect(() => {
+    SecureStore.getItemAsync('mvn_node_uuid').then(u => setNodeUuid(u)).catch(() => {})
+  }, [])
+  const { trackEngagement } = useFederated(nodeUuid)
   const celebScale = useRef(new Animated.Value(1)).current
   const celebOpacity = useRef(new Animated.Value(0)).current
 
@@ -260,6 +280,14 @@ export default function LessonScreen() {
         setQuizPhase('passed')
         await markComplete()
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        // Signaler l'engagement au réseau fédéré
+        const firstQ = quizzes[0]
+        trackEngagement({
+          category: guessCategory(courseSlug, lesson?.title),
+          score:    (res.score ?? 0) / 100,
+          input:    firstQ?.question ?? lesson?.title ?? '',
+          output:   firstQ ? (firstQ.options[firstQ.correct_index] ?? '') : (lesson?.title ?? ''),
+        })
       } else {
         setQuizPhase('submitted')
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)

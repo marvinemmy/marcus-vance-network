@@ -6,8 +6,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
+import * as SecureStore from 'expo-secure-store'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 import { useLang } from '../../lib/i18n'
+import { useVoiceChat } from '../../lib/useVoiceChat'
+import { useMdnsDiscovery } from '../../lib/useMdnsDiscovery'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
@@ -32,8 +35,9 @@ async function getGroqReply(
   return data.content?.trim() ?? ''
 }
 
-const APP_URL = process.env.EXPO_PUBLIC_APP_URL ?? 'https://marcusvance.com'
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? APP_URL
+const APP_URL    = process.env.EXPO_PUBLIC_APP_URL ?? 'https://marcusvance.com'
+const API_URL    = process.env.EXPO_PUBLIC_API_URL ?? APP_URL
+const RENDER_URL = 'https://marcus-vance-api.onrender.com'
 
 function getMarcusReply(question: string): string {
   const q = question.toLowerCase()
@@ -81,11 +85,60 @@ export default function AIScreen() {
   const [loadingSuggestions, setLoadingSuggestions] = useState(true)
   const listRef = useRef<FlatList>(null)
 
+  // ── Voice ─────────────────────────────────────────────────────────────────
+  const [jwtToken, setJwtToken]   = useState<string | null>(null)
+  const voiceUserAddedRef         = useRef(false)
+  const { lanUrl }                = useMdnsDiscovery()
+  const voice                     = useVoiceChat(jwtToken)
+
+  useEffect(() => {
+    SecureStore.getItemAsync('elise_access_token').then(t => setJwtToken(t)).catch(() => {})
+  }, [])
+
+  // Transcript reçu → message utilisateur dans le chat
+  useEffect(() => {
+    if (!voice.transcript || voiceUserAddedRef.current) return
+    voiceUserAddedRef.current = true
+    const msg: Message = { id: `vu-${Date.now()}`, role: 'user', content: voice.transcript, ts: Date.now() }
+    setMessages(prev => [...prev, msg])
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100)
+  }, [voice.transcript])
+
+  // Réponse finale → message assistant (quand la lecture est finie et state=idle)
+  useEffect(() => {
+    if (voice.state !== 'idle' || !voice.response) return
+    voiceUserAddedRef.current = false  // prêt pour la prochaine session
+    setMessages(prev => {
+      if (prev.some(m => m.id === 'va-stream')) {
+        // Remplacer le message de streaming par la réponse finale
+        return prev.map(m => m.id === 'va-stream'
+          ? { ...m, id: `va-${Date.now()}`, content: voice.response }
+          : m
+        )
+      }
+      return [...prev, { id: `va-${Date.now()}`, role: 'assistant', content: voice.response, ts: Date.now() }]
+    })
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100)
+  }, [voice.state, voice.response])
+
+  // Tokens en streaming → afficher dans le chat en temps réel
+  useEffect(() => {
+    if (!voice.streamTokens) return
+    setMessages(prev => {
+      if (prev.some(m => m.id === 'va-stream')) {
+        return prev.map(m => m.id === 'va-stream' ? { ...m, content: voice.streamTokens } : m)
+      }
+      return [...prev, { id: 'va-stream', role: 'assistant', content: voice.streamTokens, ts: Date.now() }]
+    })
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100)
+  }, [voice.streamTokens])
+
   useEffect(() => { fetchSuggestions() }, [])
 
   async function fetchSuggestions() {
     try {
-      const res = await fetch(`${API_URL}/api/ai/learning-path`)
+      const base = lanUrl ?? API_URL
+      const res = await fetch(`${base}/api/ai/learning-path`)
       const data = await res.json()
       if (data.next_courses) setSuggestions(data.next_courses)
     } catch {
@@ -125,8 +178,8 @@ export default function AIScreen() {
       // Essai API externe, fallback sur réponses locales
       let reply = ''
       try {
-        // Essai GCP Élise d'abord (API_URL), puis fallback sur APP_URL
-        for (const base of [API_URL, APP_URL]) {
+        // LAN en premier si disponible, puis Render, puis APP_URL
+        for (const base of [lanUrl, RENDER_URL, APP_URL].filter(Boolean)) {
           if (reply) break
           try {
             const res = await fetch(`${base}/api/ai/chat`, {
@@ -174,9 +227,13 @@ export default function AIScreen() {
     sendWithContent(input)
   }
 
-  const startVoice = useCallback(() => {
-    Alert.alert(t.aiVoiceSoonTitle, t.aiVoiceSoonBody)
-  }, [])
+  const startVoice = useCallback(async () => {
+    if (voice.state === 'idle') await voice.startRecording()
+  }, [voice])
+
+  const stopVoice = useCallback(async () => {
+    if (voice.state === 'recording') await voice.stopAndSend('fr')
+  }, [voice])
 
 
   const renderMessage = useCallback(({ item }: { item: Message }) => (
@@ -276,15 +333,27 @@ export default function AIScreen() {
           showsVerticalScrollIndicator={false}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
           renderItem={renderMessage}
-          ListFooterComponent={loading ? (
-            <View style={[s.msgWrap, s.msgWrapAI]}>
-              <View style={s.avatarIcon}><Text style={s.avatarIconText}>◈</Text></View>
-              <View style={[s.bubble, s.bubbleAI, s.typingBubble]}>
-                <ActivityIndicator size="small" color={colors.gold2} />
-                <Text style={s.typingText}>{t.aiTyping}</Text>
+          ListFooterComponent={
+            loading || voice.state === 'processing' ? (
+              <View style={[s.msgWrap, s.msgWrapAI]}>
+                <View style={s.avatarIcon}><Text style={s.avatarIconText}>◈</Text></View>
+                <View style={[s.bubble, s.bubbleAI, s.typingBubble]}>
+                  <ActivityIndicator size="small" color={colors.gold2} />
+                  <Text style={s.typingText}>
+                    {voice.state === 'processing' ? 'Élise écoute…' : t.aiTyping}
+                  </Text>
+                </View>
               </View>
-            </View>
-          ) : null}
+            ) : voice.state === 'recording' ? (
+              <View style={[s.msgWrap, s.msgWrapAI]}>
+                <View style={s.avatarIcon}><Text style={s.avatarIconText}>◈</Text></View>
+                <View style={[s.bubble, s.bubbleAI, s.typingBubble]}>
+                  <ActivityIndicator size="small" color="#E53E3E" />
+                  <Text style={[s.typingText, { color: '#E53E3E' }]}>Enregistrement…</Text>
+                </View>
+              </View>
+            ) : null
+          }
         />
 
         <View style={s.inputRow}>
@@ -299,11 +368,18 @@ export default function AIScreen() {
             blurOnSubmit
             onSubmitEditing={sendMessage}
           />
-          {/* Mic button — voice coming soon */}
+          {/* Mic button — push-to-talk vers Élise */}
           <TouchableOpacity
-            style={s.micBtn}
-            onPress={startVoice}
-            disabled={loading}
+            style={[
+              s.micBtn,
+              voice.state === 'recording' && s.micActive,
+              (voice.state === 'processing' || voice.state === 'playing') && s.micWaiting,
+            ]}
+            onPressIn={startVoice}
+            onPressOut={stopVoice}
+            onLongPress={() => {}}
+            delayLongPress={60000}
+            disabled={loading || (voice.state !== 'idle' && voice.state !== 'recording')}
           >
             <Text style={s.micIcon}>🎙</Text>
           </TouchableOpacity>
