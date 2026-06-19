@@ -36,7 +36,7 @@ react {
 
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
-    nodeExecutableAndArgs = ["node", "--max-old-space-size=256"]
+    nodeExecutableAndArgs = ["node", "--max-old-space-size=512"]
 
     //
     //   The path to the CLI configuration file. Default is empty.
@@ -95,8 +95,8 @@ android {
         applicationId 'com.marcusvance.app'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "1.7.1"
+        versionCode 11
+        versionName "1.8.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
 

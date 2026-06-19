@@ -14,6 +14,7 @@ Améliorations v3 :
   - Méthode cleanup_old_tasks(days=7) pour purger les anciennes tâches terminées
 """
 
+import os
 import uuid
 import time
 import hmac
@@ -30,10 +31,11 @@ from config import LOG_FILE, TASK_SIGNING_SECRET, NODE_ID, DATA_DIR
 
 log = get_logger("p2p.tasks", LOG_FILE)
 
-NUM_WORKERS  = 4     # threads de traitement parallèles
-TASK_TIMEOUT = 60    # secondes max par tâche
-MAX_RETRIES  = 2     # tentatives supplémentaires avant abandon
-MAX_HISTORY  = 500   # tâches conservées en mémoire
+NUM_WORKERS  = int(os.getenv("MVN_TASK_WORKERS",  "4"))   # threads parallèles
+TASK_TIMEOUT = int(os.getenv("MVN_TASK_TIMEOUT",  "60"))  # secondes max par tâche
+MAX_RETRIES  = int(os.getenv("MVN_TASK_RETRIES",  "2"))   # tentatives avant abandon
+MAX_HISTORY  = int(os.getenv("MVN_TASK_HISTORY",  "500")) # tâches en mémoire
+RETRY_DELAY_BASE = float(os.getenv("MVN_TASK_RETRY_DELAY", "2.0"))  # secondes backoff initial
 
 # ── Persistance SQLite ────────────────────────────────────────────────────
 TASKS_DB_PATH = DATA_DIR / "tasks.db"
@@ -326,8 +328,10 @@ class TaskManager:
                 task.finished_at  = None
                 task.error        = None
                 self._db_upsert_task(task)
-                log.warning("Tâche %s échouée, retry %d/%d : %s",
-                            task.task_id, task.retry_count, MAX_RETRIES, exc)
+                delay = RETRY_DELAY_BASE * (2 ** (task.retry_count - 1))  # backoff exponentiel
+                log.warning("Tâche %s échouée, retry %d/%d dans %.1fs : %s",
+                            task.task_id, task.retry_count, MAX_RETRIES, delay, exc)
+                time.sleep(delay)
                 with self._cond:
                     self._queue.append(task.task_id)
                     self._cond.notify()
