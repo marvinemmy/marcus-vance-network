@@ -3,7 +3,10 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
+import * as SecureStore from 'expo-secure-store'
 import { supabase, api } from '../../lib/supabase'
+import { useFederated } from '../../lib/useFederated'
+import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -47,6 +50,16 @@ type Course = {
 
 type Progress = Record<string, boolean>
 
+function mapCourseCategory(raw?: string | null): EngagementEvent['category'] {
+  const c = (raw ?? '').toLowerCase()
+  if (c.includes('market'))                           return 'marketing'
+  if (c.includes('funnel') || c.includes('tunnel'))  return 'funnels'
+  if (c.includes('content') || c.includes('contenu')) return 'content'
+  if (c.includes('mindset') || c.includes('mental')) return 'mindset'
+  if (c.includes('podcast'))                         return 'podcasts'
+  return 'business'
+}
+
 export default function CourseDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
   const { t } = useLang()
@@ -63,6 +76,14 @@ export default function CourseDetailScreen() {
   const [submittingReview, setSubmittingReview] = useState(false)
   const [prevPct, setPrevPct] = useState(0)
   const [showConfetti, setShowConfetti] = useState(false)
+
+  // FedAvg : signal de complétion de cours
+  const [nodeUuid, setNodeUuid] = useState<string | null>(null)
+  useEffect(() => {
+    SecureStore.getItemAsync('mvn_node_uuid').then(u => setNodeUuid(u)).catch(() => {})
+  }, [])
+  const { trackEngagement, flush } = useFederated(nodeUuid)
+  useEffect(() => () => { flush() }, [])  // flush au démontage
   const progressAnim = useRef(new Animated.Value(0)).current
   const sectionAnims = useRef<Record<string, Animated.Value>>({})
   const chevronAnims = useRef<Record<string, Animated.Value>>({})
@@ -133,6 +154,12 @@ export default function CourseDetailScreen() {
     Animated.timing(progressAnim, { toValue: pct / 100, duration: 400, useNativeDriver: false }).start()
     if (pct === 100 && prevPct < 100) {
       setShowConfetti(true)
+      trackEngagement({
+        category: mapCourseCategory(course?.category),
+        score:    1.0,
+        input:    course?.title ?? slug ?? '',
+        output:   course?.excerpt?.slice(0, 300) ?? course?.title ?? '',
+      })
       // Burst confetti particles
       confettiParticles.forEach((p, i) => {
         const angle = (i / confettiParticles.length) * Math.PI * 2
