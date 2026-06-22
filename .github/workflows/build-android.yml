@@ -120,6 +120,12 @@ jobs:
           echo '-keep class expo.modules.** { *; }' >> $F
           echo '-keepclassmembers class * { @com.facebook.proguard.annotations.DoNotStrip *; }' >> $F
           echo '-keepclassmembers class * { @com.facebook.react.bridge.ReactMethod *; }' >> $F
+          echo '# AutoValue/JavaPoet referencent des classes d annotation absentes au runtime (R8 missing classes)' >> $F
+          echo '-dontwarn javax.lang.model.**' >> $F
+          echo '-dontwarn javax.annotation.**' >> $F
+          echo '-dontwarn autovalue.**' >> $F
+          echo '-dontwarn com.google.auto.value.**' >> $F
+          echo '-dontwarn com.squareup.javapoet.**' >> $F
 
       - name: Install Android NDK
         run: |
