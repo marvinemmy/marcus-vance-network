@@ -735,16 +735,6 @@ export default function ProfileScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/(tabs)/affiliate' as any) }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 16 }}>🔗</Text>
-                <Text style={rs.label}>{t.affiliateLabel}</Text>
-              </View>
-              <Text style={rs.actionText}>→</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/faq' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -13,7 +13,6 @@ const TABS = [
   { name: 'blog',      icon: '✦',  labelKey: 'navBlog',      label: 'Blog' },
   { name: 'coaching',  icon: '◆',  labelKey: 'navCoaching',  label: 'Coaching' },
   { name: 'resources', icon: '▦',  labelKey: 'navResources', label: 'Ressources' },
-  { name: 'affiliate', icon: '◈',  labelKey: 'navAffiliate', label: 'Affiliation' },
   { name: 'profile',   icon: '◯',  labelKey: 'navProfile',   label: 'Profil' },
 ]
 
@@ -81,7 +80,6 @@ export default function TabsLayout() {
         <Tabs.Screen name="blog"      options={{ tabBarIcon: ({ focused }: any) => <TabItem name="blog"      focused={focused} /> }} />
         <Tabs.Screen name="coaching"  options={{ tabBarIcon: ({ focused }: any) => <TabItem name="coaching"  focused={focused} /> }} />
         <Tabs.Screen name="resources" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="resources" focused={focused} /> }} />
-        <Tabs.Screen name="affiliate" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="affiliate" focused={focused} /> }} />
         <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile"   focused={focused} /> }} />
         <Tabs.Screen name="community" options={{ href: null }} />
         <Tabs.Screen name="ai"        options={{ href: null }} />
