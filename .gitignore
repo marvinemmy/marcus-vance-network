@@ -39,10 +39,18 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-# Keystores — ne pas committer
+# Keystores & secrets — NE JAMAIS committer
+*.keystore
 marcus-vance.keystore
 marcus-release.keystore
 marcus-vance-latest.apk
+keystore_b64.txt
+credentials.json
+google-service-account.json
+google-services.json
+# Credentials du nœud P2P (session Supabase, logs)
+src/p2p/data/supabase_creds.json
+src/p2p/data/*.log
 
 # Build logs
 *.log
@@ -53,3 +61,10 @@ __pycache__/
 
 apk-release/
 apk-release-v3/
+
+# Signing secrets — NEVER commit (clé régénérée 2026-06-22 après fuite)
+credentials.json
+release.keystore
+android/app/release.keystore
+*.keystore.NEW
+keystore_b64.txt
