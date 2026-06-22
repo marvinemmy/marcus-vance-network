@@ -41,14 +41,27 @@ const COUNTRY_CODES = [
 
 const LANGUAGES = ['Français', 'English', 'Español', 'Deutsch', 'Italiano', 'Português', 'العربية']
 
+// Questions de sécurité prédéfinies + option « Autre » (question personnalisée).
+const SECURITY_QUESTIONS = [
+  'Quel est le nom de votre premier animal de compagnie ?',
+  'Quel est le nom de jeune fille de votre mère ?',
+  'Dans quelle ville êtes-vous né(e) ?',
+  'Quel était le nom de votre école primaire ?',
+  'Quel est votre film préféré ?',
+  'Autre (question personnalisée)',
+]
+const CUSTOM_QUESTION = SECURITY_QUESTIONS[SECURITY_QUESTIONS.length - 1]
+
 type Errors = {
   firstName?: string; lastName?: string; email?: string; password?: string
   phone?: string; country?: string; city?: string; language?: string; terms?: string
+  securityQuestion?: string; securityAnswer?: string
 }
 
 function validate(f: {
   firstName: string; lastName: string; email: string; password: string
   phone: string; country: string; city: string; language: string; accepted: boolean
+  securityQuestion: string; customQuestion: string; securityAnswer: string
 }): Errors {
   const e: Errors = {}
   if (!f.firstName.trim())  e.firstName = 'Prénom requis'
@@ -61,6 +74,9 @@ function validate(f: {
   if (!f.country.trim())    e.country   = 'Pays requis'
   if (!f.city.trim())       e.city      = 'Ville requise'
   if (!f.language)          e.language  = 'Langue requise'
+  if (!f.securityQuestion)  e.securityQuestion = 'Question de sécurité requise'
+  else if (f.securityQuestion === CUSTOM_QUESTION && !f.customQuestion.trim()) e.securityQuestion = 'Saisissez votre question'
+  if (!f.securityAnswer.trim()) e.securityAnswer = 'Réponse requise'
   if (!f.accepted)          e.terms     = 'Acceptez les conditions pour continuer'
   return e
 }
@@ -89,11 +105,15 @@ export default function RegisterScreen() {
   const [city,      setCity]      = useState('')
   const [language,  setLanguage]  = useState('')
   const [avatarUri, setAvatarUri] = useState<string | null>(null)
+  const [securityQuestion, setSecurityQuestion] = useState('')
+  const [customQuestion,   setCustomQuestion]   = useState('')
+  const [securityAnswer,   setSecurityAnswer]   = useState('')
   const [accepted,  setAccepted]  = useState(false)
   const [loading,   setLoading]   = useState(false)
   const [errors,    setErrors]    = useState<Errors>({})
   const [codeModal, setCodeModal] = useState(false)
   const [langModal, setLangModal] = useState(false)
+  const [secQModal, setSecQModal] = useState(false)
 
   const strength = pwStrength(password)
 
@@ -125,19 +145,24 @@ export default function RegisterScreen() {
   }
 
   async function handleRegister() {
-    const e = validate({ firstName, lastName, email, password, phone, country, city, language, accepted })
+    const e = validate({ firstName, lastName, email, password, phone, country, city, language, accepted, securityQuestion, customQuestion, securityAnswer })
     setErrors(e)
     if (Object.keys(e).length > 0) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
       return
     }
 
+    const finalQuestion = securityQuestion === CUSTOM_QUESTION ? customQuestion.trim() : securityQuestion
+
     setLoading(true)
 
     // ✅ CORRECT: extra fields go in options.data (user_metadata)
+    // security_question / security_answer sont passés au niveau racine (contrat /auth/register)
     const { data, error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
+      security_question: finalQuestion,
+      security_answer:   securityAnswer.trim(),
       options: {
         data: {
           first_name: firstName.trim(),
@@ -329,6 +354,40 @@ export default function RegisterScreen() {
         </TouchableOpacity>
         {errors.language ? <Text style={s.errTxt}>{errors.language}</Text> : null}
 
+        {/* Question de sécurité */}
+        <TouchableOpacity
+          style={[s.picker, !!errors.securityQuestion && s.inputErr]}
+          onPress={() => { Haptics.selectionAsync(); setSecQModal(true) }}
+        >
+          <Text style={securityQuestion ? s.pickerVal : s.pickerPH} numberOfLines={1}>
+            {securityQuestion || 'Question de sécurité *'}
+          </Text>
+          <Text style={s.pickerArrow}>▾</Text>
+        </TouchableOpacity>
+
+        {securityQuestion === CUSTOM_QUESTION && (
+          <Input
+            placeholder="Votre question personnalisée *"
+            value={customQuestion}
+            onChangeText={v => { setCustomQuestion(v); clrErr('securityQuestion') }}
+          />
+        )}
+
+        {securityQuestion ? (
+          <Input
+            placeholder="Votre réponse *"
+            value={securityAnswer}
+            onChangeText={v => { setSecurityAnswer(v); clrErr('securityAnswer') }}
+            autoCapitalize="none"
+            error={errors.securityAnswer}
+          />
+        ) : null}
+        {errors.securityQuestion ? <Text style={s.errTxt}>{errors.securityQuestion}</Text> : null}
+
+        <Text style={s.secWarning}>
+          ⚠️ C'est le SEUL moyen de récupérer ton compte — aucun email de réinitialisation. Garde ta réponse et ton mot de passe en lieu sûr et secret.
+        </Text>
+
         {/* Terms */}
         <TouchableOpacity
           style={s.termsRow}
@@ -402,6 +461,26 @@ export default function RegisterScreen() {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      {/* Security question modal */}
+      <Modal visible={secQModal} transparent animationType="slide" onRequestClose={() => setSecQModal(false)}>
+        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setSecQModal(false)}>
+          <View style={s.modalSheet}>
+            <View style={s.modalHandle} />
+            <Text style={s.modalTitle}>Question de sécurité</Text>
+            {SECURITY_QUESTIONS.map(q => (
+              <TouchableOpacity
+                key={q}
+                style={[s.modalItem, securityQuestion === q && s.modalItemActive]}
+                onPress={() => { Haptics.selectionAsync(); setSecurityQuestion(q); setSecQModal(false); clrErr('securityQuestion') }}
+              >
+                <Text style={[s.modalName, { flex: 1 }]}>{q}</Text>
+                {securityQuestion === q && <Text style={{ color: palette.brand }}>✓</Text>}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </KeyboardAvoidingView>
   )
 }
@@ -467,6 +546,12 @@ const s = StyleSheet.create({
 
   inputErr: { borderColor: palette.negative + '60' },
   errTxt: { fontSize: fontSize.caption, color: palette.negative, fontFamily: fontFamily.sansMedium },
+
+  secWarning: {
+    fontSize: fontSize.xs, color: palette.brandLight, lineHeight: 18,
+    backgroundColor: palette.brandFaint, borderRadius: radius.md,
+    paddingHorizontal: sp[3], paddingVertical: sp[2],
+  },
 
   // Strength
   strengthWrap: { flexDirection: 'row', alignItems: 'center', gap: sp[2], marginTop: sp[1] },

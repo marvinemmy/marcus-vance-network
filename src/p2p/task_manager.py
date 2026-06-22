@@ -358,10 +358,12 @@ class TaskManager:
         payload = task.payload
 
         if ttype == "inference":
+            # ⚠️ Inférence encore SIMULÉE (pas de vrai modèle de grounding — cf.
+            # CLAUDE.md « pièce manquante n°1 »). On ne crédite PAS du calcul fictif :
+            # 0 crédit tant que le vrai moteur n'est pas câblé (anti-inflation).
             duration_ms = float(payload.get("max_tokens", 256)) * 0.05
             time.sleep(min(duration_ms / 1000, 5))
-            credits = (duration_ms / 60000) * 2.5
-            return {"status": "ok", "output": "inference_result_placeholder"}, credits
+            return {"status": "ok", "output": "inference_result_placeholder", "simulated": True}, 0.0
 
         if ttype == "bandwidth":
             gb = float(payload.get("gb", 0.01))
@@ -369,10 +371,10 @@ class TaskManager:
             return {"status": "ok", "bytes_served": int(gb * 1e9)}, gb * 1.0
 
         if ttype == "transcription":
+            # Idem inférence : transcription simulée → 0 crédit jusqu'au vrai moteur.
             duration_sec = float(payload.get("duration_sec", 60))
             time.sleep(min(duration_sec * 0.01, 3))
-            credits = (duration_sec / 60) * 2.5
-            return {"status": "ok", "text": "[transcription simulée]"}, credits
+            return {"status": "ok", "text": "[transcription simulée]", "simulated": True}, 0.0
 
         # ── CDN Cycle 4 ──────────────────────────────────────────────────────
 
@@ -385,8 +387,10 @@ class TaskManager:
         if ttype == "chunk_delete":
             return self._execute_chunk_delete(payload)
 
+        # Type de tâche inconnu/non géré : aucun crédit (on ne paie pas du travail
+        # non identifié — l'ancien défaut 10.0 était un vecteur d'inflation).
         time.sleep(0.2)
-        return {"status": "ok", "type": ttype}, 10.0
+        return {"status": "ok", "type": ttype, "unhandled": True}, 0.0
 
     def _execute_chunk_store(self, payload: dict) -> tuple[dict, float]:
         """Stocke un chunk sur le disque local du nœud."""

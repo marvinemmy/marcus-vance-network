@@ -9,7 +9,7 @@
  *
  * Usage :
  *   const { lanUrl, isSearching, found } = useMdnsDiscovery()
- *   const apiBase = lanUrl ?? 'https://marcus-vance-api.onrender.com'
+ *   const apiBase = lanUrl ?? 'https://api.marcusvance.com'
  */
 
 import { useEffect, useRef, useState } from 'react'

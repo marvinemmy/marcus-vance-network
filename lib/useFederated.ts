@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import * as SecureStore from 'expo-secure-store'
 
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://marcus-vance-api.onrender.com').trim()
+const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://api.marcusvance.com').trim()
 
 const CATEGORIES = ['marketing', 'funnels', 'business', 'content', 'mindset', 'podcasts'] as const
 type Category = typeof CATEGORIES[number]

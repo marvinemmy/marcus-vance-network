@@ -5,7 +5,7 @@
 
 import * as SecureStore from 'expo-secure-store'
 
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim() || 'https://marcus-vance-api.onrender.com'
+const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim() || 'https://api.marcusvance.com'
 
 // ── Token storage ──────────────────────────────────────────────────────────────
 
@@ -174,21 +174,34 @@ const auth = {
     }
   },
 
-  async resetPasswordForEmail(email: string, _opts?: any) {
+  // Étape 1 du reset par question de sécurité : renvoie la question liée au compte
+  // (ou null si aucune question définie). AUCUN email n'est envoyé.
+  async forgotPassword(email: string): Promise<{ ok: boolean; question: string | null; error: { message: string } | null }> {
     try {
-      await api('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
-      return { error: null }
+      const data = await api('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
+      return { ok: !!data.ok, question: data.question ?? null, error: null }
     } catch (e: any) {
-      return { error: { message: e.message || 'Erreur envoi email' } }
+      return { ok: false, question: null, error: { message: e.message || 'Erreur' } }
     }
   },
 
-  async resetPassword(token: string, newPassword: string) {
+  // Étape 2 : valide la réponse de sécurité et définit le nouveau mot de passe.
+  async resetPasswordWithSecurityAnswer(email: string, securityAnswer: string, newPassword: string) {
     try {
-      await api('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, new_password: newPassword }) })
+      await api('/auth/reset-password', { method: 'POST', body: JSON.stringify({ email, security_answer: securityAnswer, new_password: newPassword }) })
       return { error: null }
     } catch (e: any) {
-      return { error: { message: e.message || 'Lien invalide ou expiré' } }
+      return { error: { message: e.message || 'Réponse incorrecte ou requête invalide' } }
+    }
+  },
+
+  // Définit/met à jour la question de sécurité du compte connecté.
+  async setSecurityQuestion(question: string, answer: string) {
+    try {
+      await api('/auth/security-question', { method: 'POST', body: JSON.stringify({ question, answer }) })
+      return { error: null }
+    } catch (e: any) {
+      return { error: { message: e.message || 'Erreur' } }
     }
   },
 
@@ -524,6 +537,38 @@ export const unlimitedApi = {
 
   async purchase(): Promise<{ ok: boolean; plan: string }> {
     return await api('/api/unlimited/purchase', { method: 'POST', body: JSON.stringify({}) })
+  },
+}
+
+// ── Inbox (notifications internes) ──────────────────────────────────────────────
+
+export type InboxMessage = {
+  id: string
+  type: string
+  title: string
+  body: string
+  data: any
+  read_at: string | null
+  created_at: string
+}
+
+export const inboxApi = {
+  async list(): Promise<{ messages: InboxMessage[]; unread: number }> {
+    try {
+      const d = await api('/api/inbox')
+      return { messages: d.messages ?? [], unread: d.unread ?? 0 }
+    } catch { return { messages: [], unread: 0 } }
+  },
+
+  async unreadCount(): Promise<number> {
+    try { const d = await api('/api/inbox/unread-count'); return d.unread ?? 0 }
+    catch { return 0 }
+  },
+
+  // id absent → marque tous les messages comme lus
+  async markRead(id?: string): Promise<{ ok: boolean }> {
+    try { return await api('/api/inbox/read', { method: 'POST', body: JSON.stringify(id ? { id } : {}) }) }
+    catch { return { ok: false } }
   },
 }
 

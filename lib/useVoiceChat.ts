@@ -15,7 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAudioRecorder, useAudioPlayer, RecordingPresets, AudioModule } from 'expo-audio'
 import * as FileSystem from 'expo-file-system'
 
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://marcus-vance-api.onrender.com').trim()
+const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://api.marcusvance.com').trim()
 const WS_VOICE = API_BASE
   .replace(/^https:\/\//, 'wss://')
   .replace(/^http:\/\//, 'ws://')

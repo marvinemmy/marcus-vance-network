@@ -163,7 +163,7 @@ jobs:
           ELISE_ADMIN_TOKEN: ${{ secrets.ELISE_ADMIN_TOKEN }}
           RENDER_API_URL: ${{ secrets.RENDER_API_URL }}
         run: |
-          SERVER="${RENDER_API_URL:-https://marcus-vance-api.onrender.com}"
+          SERVER="${RENDER_API_URL:-https://api.marcusvance.com}"
           if [ -z "$ELISE_ADMIN_TOKEN" ]; then
             echo "ELISE_ADMIN_TOKEN absent — skip upload"
             exit 0

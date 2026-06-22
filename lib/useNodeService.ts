@@ -32,7 +32,7 @@ const CDN_MAX_CHUNKS = 200   // ~100 MB max (512 KB × 200)
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://marcus-vance-api.onrender.com').trim()
+const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://api.marcusvance.com').trim()
 const WS_URL   = API_BASE
   .replace(/^https:\/\//, 'wss://')
   .replace(/^http:\/\//, 'ws://')

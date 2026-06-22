@@ -37,7 +37,7 @@ async function getGroqReply(
 
 const APP_URL    = process.env.EXPO_PUBLIC_APP_URL ?? 'https://marcusvance.com'
 const API_URL    = process.env.EXPO_PUBLIC_API_URL ?? APP_URL
-const RENDER_URL = 'https://marcus-vance-api.onrender.com'
+const RENDER_URL = 'https://api.marcusvance.com'
 
 function getMarcusReply(question: string): string {
   const q = question.toLowerCase()

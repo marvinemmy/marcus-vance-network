@@ -17,7 +17,7 @@ $UPLOAD_URL  = "https://lnsgroup.dev/admin/apk/upload"
 $DOWNLOAD    = "https://lnsgroup.dev/download/marcus-vance-latest.apk"
 $ADMIN_TOKEN = "elise-lucky-north-star-jwt-secret-2026"
 
-$env:EXPO_PUBLIC_API_URL           = "https://lnsgroup.dev"
+$env:EXPO_PUBLIC_API_URL           = "https://api.marcusvance.com"
 $env:EXPO_PUBLIC_APP_URL           = "https://marcusvance.com"
 $env:EXPO_PUBLIC_SUPABASE_URL      = "https://vymqilweddwdsqqoyqaq.supabase.co"
 $env:EXPO_PUBLIC_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5bXFpbHdlZGR3ZHNxcW95cWFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwODg0OTAsImV4cCI6MjA5MzY2NDQ5MH0.3ksk68jBcs-ysvehVrxV0NwX__770xPKCQyjSrrLMZI"

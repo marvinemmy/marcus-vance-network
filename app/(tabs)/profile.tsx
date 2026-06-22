@@ -9,7 +9,7 @@ import * as ImagePicker from 'expo-image-picker'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
-import { supabase, api, creditsApi, gemsApi, unlimitedApi, UNLIMITED_PRICE_USD, GEM_LOTS } from '../../lib/supabase'
+import { supabase, api, creditsApi, gemsApi, unlimitedApi, inboxApi, UNLIMITED_PRICE_USD, GEM_LOTS } from '../../lib/supabase'
 import { useStripePurchase } from '../../lib/stripe'
 import { getDownloadedSize } from '../../lib/downloads'
 import { syncOfflineContent, offlineAudioCount } from '../../lib/offlineSync'
@@ -101,6 +101,7 @@ export default function ProfileScreen() {
   const [notifPrefs, setNotifPrefs] = useState<Record<string, boolean> | null>(null)
   const [showLangPicker, setShowLangPicker] = useState(false)
   const [credits, setCredits] = useState(0)
+  const [inboxUnread, setInboxUnread] = useState(0)
   const [earnRate, setEarnRate] = useState<{ credits_per_p2p_hour: number; total_content_credits: number } | null>(null)
   const [gems, setGems] = useState(0)
   const [isUnlimited, setIsUnlimited] = useState(false)
@@ -128,6 +129,10 @@ export default function ProfileScreen() {
       if (bal.status === 'fulfilled') setCredits(typeof bal.value === 'number' ? bal.value : (bal.value?.balance ?? 0))
       if (rate.status === 'fulfilled' && rate.value) setEarnRate(rate.value)
     } catch {}
+  }, [])
+
+  const loadInbox = useCallback(async () => {
+    try { setInboxUnread(await inboxApi.unreadCount()) } catch {}
   }, [])
 
   const loadGems = useCallback(async () => {
@@ -222,6 +227,7 @@ export default function ProfileScreen() {
     loadBadgesAndXP()
     loadCredits()
     loadGems()
+    loadInbox()
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
       if (user.created_at) setMemberSinceDate(memberSince(user.created_at))
@@ -233,7 +239,7 @@ export default function ProfileScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await Promise.all([refresh(), contrib.refresh(), loadBadgesAndXP(), loadCredits(), loadGems()])
+    await Promise.all([refresh(), contrib.refresh(), loadBadgesAndXP(), loadCredits(), loadGems(), loadInbox()])
     getDownloadedSize().then(setDownloadSize)
     offlineAudioCount().then(setOfflineCount)
     setRefreshing(false)
@@ -692,6 +698,23 @@ export default function ProfileScreen() {
           <View style={s.card}>
             <TouchableOpacity
               style={[rs.row]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/inbox' as any) }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 16 }}>📬</Text>
+                <Text style={rs.label}>Messages</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {inboxUnread > 0 && (
+                  <View style={s.inboxBadge}>
+                    <Text style={s.inboxBadgeText}>{inboxUnread > 9 ? '9+' : inboxUnread}</Text>
+                  </View>
+                )}
+                <Text style={rs.actionText}>→</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/league' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -1334,6 +1357,12 @@ const s = StyleSheet.create({
 
   notifRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: sp[3] + 1, paddingHorizontal: sp[4] },
   notifLabel: { fontSize: fontSize.md, color: palette.fg, flex: 1, fontFamily: fontFamily.sans },
+
+  inboxBadge: {
+    minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6,
+    backgroundColor: palette.brand, alignItems: 'center', justifyContent: 'center',
+  },
+  inboxBadgeText: { fontSize: 11, fontWeight: '800', color: palette.onBrand },
 
   signOutBtn: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.25)', borderRadius: radius.md, backgroundColor: 'rgba(255,80,80,0.05)', paddingVertical: sp[4], alignItems: 'center' },
   signOutText: { color: palette.negative, fontSize: fontSize.md, fontFamily: fontFamily.sansBold },
