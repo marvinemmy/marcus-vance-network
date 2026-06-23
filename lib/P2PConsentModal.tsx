@@ -1,5 +1,5 @@
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { useLang } from './i18n'
+import { useLang } from './LanguageContext'
 import { palette, sp, radius, fontSize, fontFamily } from './design'
 import type { P2PConsentState } from './useP2PConsent'
 
@@ -21,7 +21,7 @@ type Props = {
 }
 
 export function P2PConsentModal({ visible, onAccept, onDecline }: Props) {
-  const t = useLang()
+  const { t } = useLang()
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
       <View style={s.overlay}>

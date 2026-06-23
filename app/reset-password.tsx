@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { router, useLocalSearchParams } from 'expo-router'
 import { supabase } from '../lib/supabase'
-import { useLang } from '../lib/i18n'
+import { useLang } from '../lib/LanguageContext'
 import { palette } from '../lib/design'
 
 const colors = {
@@ -16,7 +16,7 @@ const colors = {
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
 export default function ResetPasswordScreen() {
-  const t = useLang()
+  const { t } = useLang()
   const params = useLocalSearchParams<{ email?: string; question?: string }>()
   const email    = params.email ?? ''
   const question = params.question ?? ''

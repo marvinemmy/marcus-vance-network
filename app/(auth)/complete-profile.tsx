@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { supabase } from '../../lib/supabase'
-import { useLang } from '../../lib/i18n'
+import { useLang } from '../../lib/LanguageContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 
 const colors = {
@@ -19,7 +19,7 @@ const colors = {
 const COUNTRIES = ['France', 'Belgique', 'Suisse', 'Canada', 'Maroc', 'Sénégal', "Côte d'Ivoire", 'Autre']
 
 export default function CompleteProfileScreen() {
-  const t = useLang()
+  const { t } = useLang()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')

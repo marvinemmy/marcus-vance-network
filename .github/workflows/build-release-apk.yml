@@ -15,7 +15,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     permissions:
       contents: write
 
@@ -51,9 +51,13 @@ jobs:
         with:
           path: |
             ~/.gradle/wrapper
-            ~/.gradle/caches/modules-2
-          key: gradle-v9-ndk27-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
-          restore-keys: gradle-v9-ndk27-
+            ~/.gradle/caches
+            android/.gradle
+            android/app/.cxx
+          key: gradle-v10-ndk27-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
+          restore-keys: |
+            gradle-v10-ndk27-
+            gradle-v9-ndk27-
 
       - name: Configure Gradle init script (Stripe version lock)
         run: |
@@ -99,9 +103,9 @@ jobs:
           #    OK ; minify/R8 désactivé pour la vitesse ; signé localement après. ──
           echo "=== assembleRelease (no minify, unsigned) ==="
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon -x lint \
+          ./gradlew assembleRelease --no-daemon -x lint --console=plain \
             -Pandroid.injected.cmake.build.parallel.jobs=2 \
-            --max-workers 2 2>&1 | tee /tmp/build.log | tail -50
+            --max-workers 2 2>&1 | tee /tmp/build.log
 
           echo "=== Erreurs (si échec) ==="
           grep -E '^> Task .* FAILED|error:|Error' /tmp/build.log | grep -v '^[[:space:]]*#' | head -40 || true
