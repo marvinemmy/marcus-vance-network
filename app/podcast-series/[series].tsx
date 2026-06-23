@@ -47,6 +47,7 @@ type Episode = {
   is_accessible?: boolean
   artwork_url?: string | null
   thumbnail_url?: string | null
+  description?: string | null
 }
 
 type UnlockModal = {
@@ -228,10 +229,10 @@ export default function PodcastSeriesScreen() {
             ) : null}
             {index === 0 && !accessible && (
               <View style={s.previewChip}>
-                <Text style={s.previewChipText}>▶ EXTRAIT 2 MIN</Text>
+                <Text style={s.previewChipText}>▶ {t.podcastsPreview}</Text>
               </View>
             )}
-            {index > 0 && !accessible && cost > 0 && (
+            {!accessible && cost > 0 && (
               <View style={[s.costChip, enoughCredits && s.costChipReady]}>
                 <Text style={[s.costChipText, enoughCredits && s.costChipTextReady]}>
                   {enoughCredits ? `🪙 ${cost} → ${t.unlock}` : `🪙 ${cost} ${t.podcastsCreditsNeeded}`}
@@ -275,6 +276,11 @@ export default function PodcastSeriesScreen() {
             </Text>
           </View>
         </View>
+        {episodes[0]?.description ? (
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 10 }}>
+            {episodes[0].description}
+          </Text>
+        ) : null}
         {/* Credits */}
         <View style={s.creditsRow}>
           <Text style={s.creditsLabel}>{t.creditsBalance}</Text>

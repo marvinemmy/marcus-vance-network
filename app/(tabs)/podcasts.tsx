@@ -74,6 +74,9 @@ function groupBySeries(episodes: Episode[]): Series[] {
 
   const seriesList: Series[] = []
   map.forEach((eps, title) => {
+    // On masque les "séries" à un seul épisode (entrées seed) — décision produit :
+    // une série comporte toujours plusieurs épisodes.
+    if (eps.length < 2) return
     const sorted = [...eps].sort((a, b) => a.episode_number - b.episode_number)
     const freeCount  = sorted.filter(e => (e.credit_cost ?? e.min_contribution ?? 0) === 0 || e.is_accessible).length
     const lockedCount = sorted.length - freeCount
@@ -273,14 +276,13 @@ export default function PodcastsScreen() {
               {item.episodes.length} ép{item.episodes.length > 1 ? 's' : ''}
               {item.totalDurationSec > 0 ? ` · ${fmtDuration(item.totalDurationSec)}` : ''}
             </Text>
-            {item.freeCount > 0 && (
-              <View style={s.freeChip}>
-                <Text style={s.freeChipText}>{item.freeCount} {t.free}</Text>
-              </View>
-            )}
+            {/* Chaque série a un extrait gratuit (2 min du 1er épisode) */}
+            <View style={s.freeChip}>
+              <Text style={s.freeChipText}>▶ {t.podcastsPreview}</Text>
+            </View>
             {item.lockedCount > 0 && (
               <View style={s.lockChip}>
-                <Text style={s.lockChipText}>🔒 {item.lockedCount} · 1 💎 ou 5 🪙</Text>
+                <Text style={s.lockChipText}>🔒 {item.lockedCount} {t.podcastsEpisodes}</Text>
               </View>
             )}
           </View>
