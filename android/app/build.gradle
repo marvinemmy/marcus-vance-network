@@ -127,13 +127,14 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig signingConfigs.release
-            def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
-            shrinkResources enableShrinkResources.toBoolean()
-            minifyEnabled enableMinifyInReleaseBuilds
+            // CI sideload (hors Play Store) : NON-SIGNÉ ici (signé localement avec
+            // debug.keystore après build) + minify/shrink/crunch OFF pour la vitesse.
+            // Le bundle JS reste embarqué (build release) → app standalone OK.
+            signingConfig null
+            shrinkResources false
+            minifyEnabled false
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
-            def enablePngCrunchInRelease = findProperty('android.enablePngCrunchInReleaseBuilds') ?: 'true'
-            crunchPngs enablePngCrunchInRelease.toBoolean()
+            crunchPngs false
         }
     }
     packagingOptions {

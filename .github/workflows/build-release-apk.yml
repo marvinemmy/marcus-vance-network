@@ -15,7 +15,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     permissions:
       contents: write
 
@@ -95,8 +95,9 @@ jobs:
           cd android
           chmod +x gradlew
 
-          # ── Build (NDK 27 supporte std::format via libc++ 18) ─────────────────
-          echo "=== assembleRelease (NDK 27.2.12479018) ==="
+          # ── Build RELEASE NON-MINIFIÉ + NON-SIGNÉ (bundle JS embarqué → standalone
+          #    OK ; minify/R8 désactivé pour la vitesse ; signé localement après. ──
+          echo "=== assembleRelease (no minify, unsigned) ==="
           set -o pipefail
           ./gradlew assembleRelease --no-daemon -x lint \
             -Pandroid.injected.cmake.build.parallel.jobs=2 \
@@ -105,7 +106,7 @@ jobs:
           echo "=== Erreurs (si échec) ==="
           grep -E '^> Task .* FAILED|error:|Error' /tmp/build.log | grep -v '^[[:space:]]*#' | head -40 || true
 
-          APK="app/build/outputs/apk/release/app-release.apk"
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
           if [ ! -f "$APK" ]; then
             echo "APK non trouvé — cherche ailleurs:"
             find app/build/outputs -name "*.apk" 2>/dev/null || echo "Aucun APK"
@@ -120,7 +121,7 @@ jobs:
       - name: Rename APK
         run: |
           VERSION="${{ github.event.inputs.version_name }}"
-          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          APK_PATH="android/app/build/outputs/apk/release/app-release-unsigned.apk"
           cp "$APK_PATH" "marcus-v${VERSION}.apk"
           cp "$APK_PATH" "marcus-vance-latest.apk"
           ls -lh marcus-*.apk
