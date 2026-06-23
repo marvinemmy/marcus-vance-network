@@ -41,10 +41,15 @@ export default function RootLayout() {
   const fadeAnim = useRef(new Animated.Value(1)).current
   const { state: consentState, optedIn, accept: acceptP2P, decline: declineP2P } = useP2PConsent()
   const [showConsentModal, setShowConsentModal] = useState(false)
+  const [minElapsed, setMinElapsed] = useState(false)  // splash incompressible (~2 s)
 
   useEffect(() => {
     // Configure foreground notification display before anything else
     setupNotificationHandlers()
+
+    // Splash incompressible : l'écran de chargement reste affiché au moins ~2 s,
+    // même si l'auth se résout instantanément (l'animation a le temps de jouer).
+    const minTimer = setTimeout(() => setMinElapsed(true), 2000)
 
     checkForOtaUpdate()
     fallbackRef.current = setTimeout(() => setState(s => s === 'loading' ? 'unauthed' : s), 6000)
@@ -87,6 +92,7 @@ export default function RootLayout() {
     }
     init()
     return () => {
+      clearTimeout(minTimer)
       if (fallbackRef.current) clearTimeout(fallbackRef.current)
       if (otaRetryRef.current) clearTimeout(otaRetryRef.current)
       subscription.unsubscribe()
@@ -142,7 +148,7 @@ export default function RootLayout() {
     return () => sub?.remove()
   }, [])
 
-  if (state === 'loading') {
+  if (state === 'loading' || !minElapsed) {
     return (
       <SplashScreen fadeAnim={fadeAnim} />
     )
