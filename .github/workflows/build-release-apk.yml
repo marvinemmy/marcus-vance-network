@@ -103,7 +103,8 @@ jobs:
           #    OK ; minify/R8 désactivé pour la vitesse ; signé localement après. ──
           echo "=== assembleRelease (no minify, unsigned) ==="
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon -x lint --console=plain \
+          ./gradlew assembleRelease --no-daemon --console=plain \
+            -x lint -x lintVitalRelease -x lintVitalAnalyzeRelease \
             -Pandroid.injected.cmake.build.parallel.jobs=2 \
             --max-workers 2 2>&1 | tee /tmp/build.log
 

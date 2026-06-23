@@ -146,6 +146,12 @@ android {
     androidResources {
         ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
     }
+    // Lint désactivé pour les builds : `lintVitalRelease` bloquait le build CI
+    // (hang après la compilation native -> timeout). Inutile pour un sideload.
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
 }
 
 // Apply static values from `gradle.properties` to the `android.packagingOptions`
