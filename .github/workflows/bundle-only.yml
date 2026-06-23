@@ -4,6 +4,9 @@ name: JS Bundle Only (fast)
 # Sert à injecter le JS à jour dans un APK natif déjà fonctionnel (sideload).
 on:
   workflow_dispatch: {}
+  push:
+    branches: [ci/android-build-light]
+    paths: ['.github/workflows/bundle-only.yml']
 
 jobs:
   bundle:
