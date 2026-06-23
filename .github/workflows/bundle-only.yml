@@ -1,0 +1,50 @@
+name: JS Bundle Only (fast)
+
+# Génère UNIQUEMENT le bundle JS Android (Metro), sans compilation native ni gradle.
+# Sert à injecter le JS à jour dans un APK natif déjà fonctionnel (sideload).
+on:
+  workflow_dispatch: {}
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Export Android JS bundle
+        env:
+          EXPO_PUBLIC_API_URL: https://api.marcusvance.com
+          EXPO_PUBLIC_APP_URL: https://marcusvance.com
+          EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: pk_live_51PoGTXRobXDNv4TLXjbuQ33od3ddUaHm7UhCeUw7HKTrQ0MBtFsZEiwcdCI5MORDblLv8wvmUqjl3v5f9g4sPqAn00BTrHqhgP
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          mkdir -p out/res
+          npx expo export:embed \
+            --platform android \
+            --dev false \
+            --entry-file index.ts \
+            --bundle-output out/index.android.bundle \
+            --assets-dest out/res
+          echo "=== bundle ==="
+          ls -lh out/index.android.bundle
+          du -sh out/res 2>/dev/null || true
+
+      - name: Upload JS bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: js-bundle
+          path: |
+            out/index.android.bundle
+            out/res/**
+          retention-days: 7
