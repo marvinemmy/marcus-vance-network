@@ -66,14 +66,16 @@ export default function BlogTabScreen() {
   }, [loadArticles])
 
   function timeAgo(iso: string): string {
-    const diff = Date.now() - new Date(iso).getTime()
-    const days = Math.floor(diff / 86400000)
+    const ts = iso ? new Date(iso).getTime() : NaN
+    if (!Number.isFinite(ts)) return ''
+    const days = Math.max(0, Math.floor((Date.now() - ts) / 86400000))
     if (days === 0) return t.homeJustNow
     if (days === 1) return t.homeTimeYesterday
-    if (days < 7) return t.homeTimeDaysAgo.replace('{{n}}', String(days))
-    const weeks = Math.floor(days / 7)
-    if (weeks < 4) return t.homeTimeDaysAgo.replace('{{n}}', String(weeks * 7))
-    return t.homeTimeDaysAgo.replace('{{n}}', String(Math.floor(days / 30) * 30))
+    let n: number
+    if (days < 7) n = days
+    else if (days < 30) n = Math.max(7, Math.floor(days / 7) * 7)   // semaines, jamais 0
+    else n = Math.max(30, Math.floor(days / 30) * 30)               // mois, jamais 0
+    return t.homeTimeDaysAgo.replace('{{n}}', String(n))
   }
 
   function renderItem({ item, index }: { item: Article; index: number }) {
@@ -95,8 +97,12 @@ export default function BlogTabScreen() {
             <View style={s.catRow}>
               <Text style={s.catIcon}>{item.category_icon}</Text>
               <Text style={[s.catLabel, { color: accent }]}>{item.category?.toUpperCase()}</Text>
-              <Text style={s.dot}>·</Text>
-              <Text style={s.time}>{item.reading_time_min} min</Text>
+              {(item.reading_time_min ?? 0) > 0 && (
+                <>
+                  <Text style={s.dot}>·</Text>
+                  <Text style={s.time}>{item.reading_time_min} min</Text>
+                </>
+              )}
             </View>
             <Text style={s.featuredTitle}>{item.title}</Text>
             {item.excerpt ? <Text style={s.featuredExcerpt} numberOfLines={2}>{item.excerpt}</Text> : null}
@@ -124,7 +130,7 @@ export default function BlogTabScreen() {
         <View style={s.articleBody}>
           <Text style={[s.articleCat, { color: accent }]}>{item.category?.toUpperCase()}</Text>
           <Text style={s.articleTitle} numberOfLines={2}>{item.title}</Text>
-          <Text style={s.articleMeta}>{timeAgo(item.published_at)} · {item.reading_time_min} min</Text>
+          <Text style={s.articleMeta}>{timeAgo(item.published_at)}{(item.reading_time_min ?? 0) > 0 ? ` · ${item.reading_time_min} min` : ''}</Text>
         </View>
         <Text style={s.articleArrow}>→</Text>
       </TouchableOpacity>

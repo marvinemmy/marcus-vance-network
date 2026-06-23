@@ -6,31 +6,32 @@
 // ── Palette ────────────────────────────────────────────────────────────────────
 
 export const palette = {
-  // Backgrounds (layered dark)
-  bg:       '#090909',
-  surface0: '#0E0E0E',
-  surface1: '#141414',
-  surface2: '#1C1C1C',
-  surface3: '#252525',
-  surface4: '#2E2E2E',
+  // Backgrounds (layered dark) — alignés sur le site (ink #050609, bleuté)
+  bg:       '#050609',
+  surface0: '#0C0D10',
+  surface1: '#121317',
+  surface2: '#1A1B1F',
+  surface3: '#232428',
+  surface4: '#2C2D31',
 
-  // Borders
-  border:       'rgba(255,255,255,0.07)',
-  borderMid:    'rgba(255,255,255,0.11)',
+  // Borders — hairlines façon site (rgba blanc + filet #292929)
+  border:       'rgba(255,255,255,0.10)',
+  borderMid:    'rgba(255,255,255,0.12)',
   borderStrong: 'rgba(255,255,255,0.20)',
 
-  // Text
-  fg:    '#F4F4EF',
-  fg2:   '#DCDCD6',
-  muted: 'rgba(244,244,239,0.52)',
-  dim:   'rgba(244,244,239,0.27)',
+  // Text — exact site (paper #F2F2F2, muted #888d92, dim #6e6e6e)
+  fg:    '#F2F2F2',
+  fg2:   '#D9D9D9',
+  muted: '#888d92',
+  dim:   '#6e6e6e',
 
-  // Brand — or chaud
-  brand:       '#C8973C',
-  brandLight:  '#E4BB70',
+  // Brand — or du site (#C4963A / #E8B84B / #8B6A28)
+  brand:       '#C4963A',
+  brandLight:  '#E8B84B',
   brandSubtle: '#F2CE90',
-  brandFaint:  'rgba(200,151,60,0.13)',
-  brandGlow:   'rgba(200,151,60,0.06)',
+  brandDim:    '#8B6A28',
+  brandFaint:  'rgba(196,150,58,0.13)',
+  brandGlow:   'rgba(196,150,58,0.06)',
   onBrand:     '#0A0A0A',
 
   // Semantic

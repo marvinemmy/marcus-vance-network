@@ -527,6 +527,20 @@ export default function CoursesScreen() {
     )
   }, [credits, favorites, t, toggleFavorite])
 
+  // Header "Favoris" mémoïsé AU NIVEAU RACINE (jamais dans le JSX conditionnel de la FlatList,
+  // sinon le hook n'est appelé qu'après chargement -> "Rendered more hooks than during the previous render").
+  const favHeader = useMemo(() => favoriteCourses.length > 0 ? (
+    <View style={s.favSection}>
+      <Text style={s.favSectionTitle}>♥ FAVORIS</Text>
+      {favoriteCourses.map(item => (
+        <View key={item.id}>
+          {renderItem({ item })}
+        </View>
+      ))}
+      <View style={s.favDivider} />
+    </View>
+  ) : null, [favoriteCourses, renderItem])
+
   return (
     <SafeAreaView style={s.root} edges={['top']}>
       <OfflineBanner />
@@ -692,17 +706,7 @@ export default function CoursesScreen() {
           getItemLayout={(_d, index) => ({ length: 200, offset: 200 * index, index })}
           renderItem={renderItem}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
-          ListHeaderComponent={useMemo(() => favoriteCourses.length > 0 ? (
-            <View style={s.favSection}>
-              <Text style={s.favSectionTitle}>♥ FAVORIS</Text>
-              {favoriteCourses.map(item => (
-                <View key={item.id}>
-                  {renderItem({ item })}
-                </View>
-              ))}
-              <View style={s.favDivider} />
-            </View>
-          ) : null, [favoriteCourses, renderItem])}
+          ListHeaderComponent={favHeader}
           onEndReached={hasMore ? loadMore : undefined}
           onEndReachedThreshold={0.3}
           ListFooterComponent={loadingMore ? (

@@ -327,6 +327,8 @@ export type T = {
   homeGoodEvening: string
   homeQuickAccess: string
   homeP2PNetwork: string
+  homeP2PJoinTitle: string
+  homeP2PJoinSub: string
   // Home — relative time
   homeJustNow: string
   homeTimeMinAgo: string
@@ -702,6 +704,8 @@ const fr: T = {
   homeGoodEvening: 'Bonsoir',
   homeQuickAccess: 'ACCÈS RAPIDE',
   homeP2PNetwork: 'RÉSEAU P2P',
+  homeP2PJoinTitle: 'Rejoindre le réseau P2P',
+  homeP2PJoinSub: 'Gagnez des crédits 🪙 en contribuant depuis votre téléphone — débloque podcasts et contenus premium gratuitement.',
   homeJustNow: 'à l\'instant',
   homeTimeMinAgo: 'il y a {{n}} min',
   homeTimeHAgo: 'il y a {{n}}h',
@@ -1077,6 +1081,8 @@ const en: T = {
   homeGoodEvening: 'Good evening',
   homeQuickAccess: 'QUICK ACCESS',
   homeP2PNetwork: 'P2P NETWORK',
+  homeP2PJoinTitle: 'Join the P2P network',
+  homeP2PJoinSub: 'Earn credits 🪙 by contributing from your phone — unlock podcasts and premium content for free.',
   homeJustNow: 'just now',
   homeTimeMinAgo: '{{n}} min ago',
   homeTimeHAgo: '{{n}}h ago',
@@ -1452,6 +1458,8 @@ const es: T = {
   homeGoodEvening: 'Buenas noches',
   homeQuickAccess: 'ACCESO RÁPIDO',
   homeP2PNetwork: 'RED P2P',
+  homeP2PJoinTitle: 'Únete a la red P2P',
+  homeP2PJoinSub: 'Gana créditos 🪙 contribuyendo desde tu teléfono — desbloquea podcasts y contenido premium gratis.',
   homeJustNow: 'justo ahora',
   homeTimeMinAgo: 'hace {{n}} min',
   homeTimeHAgo: 'hace {{n}}h',
@@ -1816,6 +1824,8 @@ const it: T = {
   homeGoodEvening: 'Buonasera',
   homeQuickAccess: 'ACCESSO RAPIDO',
   homeP2PNetwork: 'RETE P2P',
+  homeP2PJoinTitle: 'Unisciti alla rete P2P',
+  homeP2PJoinSub: 'Guadagna crediti 🪙 contribuendo dal tuo telefono — sblocca podcast e contenuti premium gratis.',
   homeJustNow: 'adesso',
   homeTimeMinAgo: '{{n}} min fa',
   homeTimeHAgo: '{{n}}h fa',
@@ -2180,6 +2190,8 @@ const pt: T = {
   homeGoodEvening: 'Boa noite',
   homeQuickAccess: 'ACESSO RÁPIDO',
   homeP2PNetwork: 'REDE P2P',
+  homeP2PJoinTitle: 'Junte-se à rede P2P',
+  homeP2PJoinSub: 'Ganhe créditos 🪙 contribuindo do seu telefone — desbloqueie podcasts e conteúdo premium de graça.',
   homeJustNow: 'agora',
   homeTimeMinAgo: 'há {{n}} min',
   homeTimeHAgo: 'há {{n}}h',
@@ -2544,6 +2556,8 @@ const ru: T = {
   homeGoodEvening: 'Добрый вечер',
   homeQuickAccess: 'БЫСТРЫЙ ДОСТУП',
   homeP2PNetwork: 'P2P СЕТЬ',
+  homeP2PJoinTitle: 'Присоединиться к сети P2P',
+  homeP2PJoinSub: 'Зарабатывайте кредиты 🪙, внося вклад со своего телефона — разблокируйте подкасты и премиум-контент бесплатно.',
   homeJustNow: 'только что',
   homeTimeMinAgo: '{{n}} мин назад',
   homeTimeHAgo: '{{n}}ч назад',
@@ -2908,6 +2922,8 @@ const de: T = {
   homeGoodEvening: 'Guten Abend',
   homeQuickAccess: 'SCHNELLZUGRIFF',
   homeP2PNetwork: 'P2P-NETZWERK',
+  homeP2PJoinTitle: 'Dem P2P-Netzwerk beitreten',
+  homeP2PJoinSub: 'Verdiene Credits 🪙, indem du von deinem Handy beiträgst — schalte Podcasts und Premium-Inhalte kostenlos frei.',
   homeJustNow: 'gerade eben',
   homeTimeMinAgo: 'vor {{n}} Min.',
   homeTimeHAgo: 'vor {{n}}h',

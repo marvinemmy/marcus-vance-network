@@ -78,7 +78,8 @@ export default function TabsLayout() {
         <Tabs.Screen name="courses"   options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses"   focused={focused} badge={badge} /> }} />
         <Tabs.Screen name="podcasts"  options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="podcasts"  focused={focused} badge={badge} /> }} />
         <Tabs.Screen name="blog"      options={{ tabBarIcon: ({ focused }: any) => <TabItem name="blog"      focused={focused} /> }} />
-        <Tabs.Screen name="coaching"  options={{ tabBarIcon: ({ focused }: any) => <TabItem name="coaching"  focused={focused} /> }} />
+        {/* Coaching masqué tant que l'offre/les prix ne sont pas décidés (route conservée) */}
+        <Tabs.Screen name="coaching"  options={{ href: null }} />
         <Tabs.Screen name="resources" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="resources" focused={focused} /> }} />
         <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile"   focused={focused} /> }} />
         <Tabs.Screen name="community" options={{ href: null }} />

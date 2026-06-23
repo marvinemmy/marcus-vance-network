@@ -477,9 +477,9 @@ export default function ProfileScreen() {
                   <Text style={s.walletLabel}>{t.walletCredits}</Text>
                 </View>
               </View>
-              {earnRate && (
+              {earnRate?.credits_per_p2p_hour != null && (
                 <View style={s.walletRate}>
-                  <Text style={s.walletRateVal}>+{earnRate.credits_per_p2p_hour.toFixed(1)}</Text>
+                  <Text style={s.walletRateVal}>+{Number(earnRate.credits_per_p2p_hour).toFixed(1)}</Text>
                   <Text style={s.walletRateLabel}>🪙/h P2P</Text>
                 </View>
               )}

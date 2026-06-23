@@ -252,7 +252,7 @@ export default function PodcastsScreen() {
             <Image
               source={{ uri: item.artworkUrl }}
               style={s.artImg}
-              resizeMode="contain"
+              resizeMode="cover"
               onError={() => {
                 setAllSeries(prev => prev.map(s => s.title === item.title ? { ...s, artworkFailed: true } : s))
               }}
