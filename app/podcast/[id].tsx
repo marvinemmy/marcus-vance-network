@@ -318,6 +318,7 @@ export default function PodcastDetailScreen() {
     )
   }
 
+  const hasAudio = !!(episode.audio_url && episode.audio_url.trim()) || downloaded
   const positionSec = isCurrentTrack ? player.positionSec : 0
   const durationSec = isCurrentTrack ? player.durationSec : (episode.duration_sec ?? 0)
   const progress = durationSec > 0 ? positionSec / durationSec : 0
@@ -360,7 +361,7 @@ export default function PodcastDetailScreen() {
                 <Text style={s.artworkIcon}>◉</Text>
               </View>
             )}
-            <WaveformOverlay isPlaying={isPlaying} />
+            <WaveformOverlay isPlaying={hasAudio && isPlaying} />
           </View>
 
           <Text style={s.series}>{episode.series_title?.toUpperCase()}</Text>
@@ -398,33 +399,47 @@ export default function PodcastDetailScreen() {
           </View>
 
           {/* Contrôles */}
-          <View style={s.controls}>
-            <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipBack() }} activeOpacity={0.7}>
-              <Text style={s.skipIcon}>⟵</Text>
-              <Text style={s.skipLabel}>15s</Text>
-            </TouchableOpacity>
+          {hasAudio ? (
+            <View style={s.controls}>
+              <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipBack() }} activeOpacity={0.7}>
+                <Text style={s.skipIcon}>⟵</Text>
+                <Text style={s.skipLabel}>15s</Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              style={s.playBtn}
-              onPress={handlePlayPause}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
-            >
-              {player.loading && isCurrentTrack
-                ? <ActivityIndicator color="#0A0A0A" size="small" />
-                : <Text style={s.playIcon}>{isPlaying ? '❙❙' : '▶'}</Text>
-              }
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={s.playBtn}
+                onPress={handlePlayPause}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
+              >
+                {player.loading && isCurrentTrack
+                  ? <ActivityIndicator color="#0A0A0A" size="small" />
+                  : <Text style={s.playIcon}>{isPlaying ? '❙❙' : '▶'}</Text>
+                }
+              </TouchableOpacity>
 
-            <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipForward() }} activeOpacity={0.7}>
-              <Text style={s.skipIcon}>⟶</Text>
-              <Text style={s.skipLabel}>30s</Text>
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipForward() }} activeOpacity={0.7}>
+                <Text style={s.skipIcon}>⟶</Text>
+                <Text style={s.skipLabel}>30s</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={s.controls}>
+              <View style={[s.playBtn, s.playBtnDisabled]}>
+                <Text style={s.playIconDisabled}>▶</Text>
+              </View>
+            </View>
+          )}
+
+          {!hasAudio && (
+            <View style={s.noAudioBanner}>
+              <Text style={s.noAudioText}>🎧 Audio bientôt disponible</Text>
+            </View>
+          )}
 
           {/* Sélecteur vitesse */}
-          <View style={s.rateRow}>
+          {hasAudio && <View style={s.rateRow}>
             {RATES.map(r => (
               <TouchableOpacity
                 key={r}
@@ -434,7 +449,7 @@ export default function PodcastDetailScreen() {
                 <Text style={[s.rateText, player.playbackRate === r && s.rateTextActive]}>{r}×</Text>
               </TouchableOpacity>
             ))}
-          </View>
+          </View>}
 
           {player.error && isCurrentTrack && (
             <View style={s.errorBanner}>
@@ -579,7 +594,11 @@ const s = StyleSheet.create({
   skipIcon: { fontSize: 22, color: colors.muted },
   skipLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
   playBtn: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
+  playBtnDisabled: { backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.border },
   playIcon: { color: '#0A0A0A', fontSize: 22, fontWeight: '900' },
+  playIconDisabled: { color: colors.dim, fontSize: 22, fontWeight: '900' },
+  noAudioBanner: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 28, backgroundColor: colors.bg2, width: '100%' },
+  noAudioText: { fontSize: 13, color: colors.muted, textAlign: 'center' as const, letterSpacing: 0.3 },
   rateRow: { flexDirection: 'row', gap: 8, marginBottom: 28 },
   rateBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 100, borderWidth: 1, borderColor: colors.border },
   rateBtnActive: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.1)' },

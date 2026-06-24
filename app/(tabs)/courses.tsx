@@ -396,11 +396,6 @@ export default function CoursesScreen() {
     const progress = item.progress_pct ?? (item.lesson_count ? Math.round(((item.completed_count ?? 0) / item.lesson_count) * 100) : 0)
     const isFav = favorites.has(item.id)
 
-    // Deterministic fake student count (100–9999 range) based on course id hash
-    const studentSeed = item.id.split('').reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) | 0, 0)
-    const studentCount = 100 + (Math.abs(studentSeed) % 9900)
-    const studentDisplay = studentCount >= 1000 ? `${(studentCount / 1000).toFixed(1)}k` : String(studentCount)
-
     return (
       <TouchableOpacity
         style={[s.card, !accessible && s.cardLocked]}
@@ -502,10 +497,6 @@ export default function CoursesScreen() {
               </View>
               <Text style={s.progressLabel}>{progress}%</Text>
             </View>
-          )}
-
-          {accessible && (
-            <Text style={s.studentCount}>👥 {studentDisplay} {t.studentsLabel}</Text>
           )}
 
           <View style={s.cardFooter}>
@@ -884,7 +875,7 @@ export default function CoursesScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.bg },
 
-  header: { paddingHorizontal: sp[6], paddingTop: sp[7], paddingBottom: sp[4], borderBottomWidth: 1, borderBottomColor: palette.border, gap: sp[2] + 2 },
+  header: { paddingHorizontal: sp[6], paddingTop: sp[3], paddingBottom: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border, gap: sp[2] },
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
   eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted },
@@ -892,7 +883,7 @@ const s = StyleSheet.create({
   creditsIcon: { fontSize: fontSize.caption, color: palette.brandLight },
   creditsVal: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, color: palette.brand, fontWeight: '700' },
   creditsUnit: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight },
-  title: { fontSize: fontSize.h1, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -1 },
+  title: { fontSize: fontSize.h3, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -0.5 },
 
   sortBtn: { flexDirection: 'row', alignItems: 'center', gap: sp[1], borderWidth: 1, borderColor: palette.border, borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1], backgroundColor: palette.surface1 },
   sortBtnIcon: { fontSize: fontSize.caption, color: palette.muted },
@@ -900,15 +891,15 @@ const s = StyleSheet.create({
 
   searchWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm + 2, paddingHorizontal: sp[3], gap: sp[2] },
   searchIcon: { fontSize: fontSize.xs },
-  search: { flex: 1, paddingVertical: sp[3], color: palette.fg, fontSize: fontSize.sm, fontFamily: fontFamily.sans },
+  search: { flex: 1, paddingVertical: sp[2], color: palette.fg, fontSize: fontSize.sm, fontFamily: fontFamily.sans },
   searchClear: { fontSize: fontSize.sm, color: palette.dim, padding: sp[1] },
 
-  cats: { paddingVertical: sp[3] + 2, borderBottomWidth: 0 },
-  catBtn: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 3, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border, flexDirection: 'row', alignItems: 'center' },
+  cats: { paddingVertical: sp[2], borderBottomWidth: 0 },
+  catBtn: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 1, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border, flexDirection: 'row', alignItems: 'center' },
   catBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 2, color: palette.muted },
   catBtnCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim },
 
-  subcats: { paddingVertical: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border },
+  subcats: { paddingVertical: sp[1] + 2, borderBottomWidth: 1, borderBottomColor: palette.border },
   subcatBtn: { paddingHorizontal: sp[3], paddingVertical: sp[1] + 1, borderRadius: radius.full, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', flexDirection: 'row', alignItems: 'center' },
   subcatBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.dim },
   subcatBtnCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim },
@@ -925,8 +916,8 @@ const s = StyleSheet.create({
   tagPillText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim, letterSpacing: 0.3 },
   tagPillTextActive: { color: palette.brandLight },
 
-  levelChips: { flexDirection: 'row', gap: sp[2], paddingHorizontal: sp[5], paddingVertical: sp[2] + 2, borderTopWidth: 1, borderTopColor: palette.border, borderBottomWidth: 1, borderBottomColor: palette.border },
-  levelChip: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 2, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
+  levelChips: { flexDirection: 'row', gap: sp[2], paddingHorizontal: sp[5], paddingVertical: sp[1] + 2, borderTopWidth: 1, borderTopColor: palette.border, borderBottomWidth: 1, borderBottomColor: palette.border },
+  levelChip: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1], borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
   levelChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted },
   clearFilters: { marginHorizontal: sp[5], marginTop: sp[2] + 2, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(59,130,246,0.3)', borderRadius: radius.full, paddingHorizontal: sp[3], paddingVertical: sp[1] + 1, backgroundColor: 'rgba(59,130,246,0.06)' },
   clearFiltersText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.info },
@@ -960,7 +951,6 @@ const s = StyleSheet.create({
   progressFill: { height: '100%', borderRadius: 2 },
   progressLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim },
 
-  studentCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim, letterSpacing: 0.5 },
   cardFooter: {},
   ctaPill: { alignSelf: 'flex-start', paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 3, borderRadius: radius.full, borderWidth: 1 },
   ctaPillText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, fontWeight: '700' },

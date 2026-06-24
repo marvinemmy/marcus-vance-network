@@ -111,11 +111,6 @@ export default function ProfileScreen() {
   const [purchasingGemIdx, setPurchasingGemIdx] = useState<number | null>(null)
   const [xpBreakdownVisible, setXpBreakdownVisible] = useState(false)
   const [showStreakFreeze, setShowStreakFreeze] = useState(false)
-  const [showPwdModal, setShowPwdModal] = useState(false)
-  const [pwdNew, setPwdNew] = useState('')
-  const [pwdConfirm, setPwdConfirm] = useState('')
-  const [pwdError, setPwdError] = useState('')
-  const [pwdSaving, setPwdSaving] = useState(false)
   const [showDndPicker, setShowDndPicker] = useState(false)
   const [dndTarget, setDndTarget] = useState<'from' | 'to'>('from')
   const [dndFrom, setDndFrom] = useState(22)
@@ -194,20 +189,11 @@ export default function ProfileScreen() {
     </TouchableOpacity>
   ), [lang, setLang])
 
-  async function changePassword() {
-    setPwdError('')
-    if (pwdNew.length < 6) { setPwdError(t.pwdTooShort); return }
-    if (pwdNew !== pwdConfirm) { setPwdError(t.pwdMismatch); return }
-    setPwdSaving(true)
-    const { error } = await supabase.auth.updateUser({ password: pwdNew })
-    setPwdSaving(false)
-    if (error) { setPwdError(error.message); return }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    setShowPwdModal(false)
-    setPwdNew('')
-    setPwdConfirm('')
-    Alert.alert('✓', t.pwdUpdated)
-  }
+  // L'auth de cette app est un FastAPI maison : il n'existe AUCUN endpoint de
+  // changement direct de mot de passe. La seule réinitialisation supportée passe
+  // par la question de sécurité (flux /(auth)/forgot-password). On y redirige
+  // donc au lieu d'appeler supabase.auth.updateUser({ password }) qui était un
+  // no-op (le shim ignore `password` et ne PATCH que les données de profil).
 
   async function saveDnd(from: number, to: number) {
     if (dndTarget === 'from') setDndFrom(from)
@@ -301,9 +287,11 @@ export default function ProfileScreen() {
       const blob = await res.blob()
       const ext = uri.split('.').pop() ?? 'jpg'
       const path = `avatars/${userId}.${ext}`
-      const { error } = await supabase.storage.from('profiles').upload(path, blob, { upsert: true, contentType: `image/${ext}` })
-      if (error) throw error
-      const { data: { publicUrl } } = supabase.storage.from('profiles').getPublicUrl(path)
+      const upload = await supabase.storage.from('profiles').upload(path, blob, { upsert: true, contentType: `image/${ext}` })
+      if (upload?.error) throw upload.error
+      // Défensif : si /api/upload renvoie une forme inattendue, retomber sur `path`.
+      const storedPath = upload?.data?.path ?? path
+      const publicUrl = supabase.storage.from('profiles').getPublicUrl(storedPath)?.data?.publicUrl ?? storedPath
       await supabase.from('profiles').upsert({ id: userId, avatar_url: publicUrl })
       await refresh()
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
@@ -776,7 +764,7 @@ export default function ProfileScreen() {
             <StaticRow label={t.email} value={email} />
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
-              onPress={() => { Haptics.selectionAsync(); setShowPwdModal(true) }}
+              onPress={() => { Haptics.selectionAsync(); router.push('/(auth)/forgot-password' as any) }}
             >
               <Text style={rs.label}>{t.password}</Text>
               <Text style={rs.actionText}>Modifier →</Text>
@@ -1124,55 +1112,6 @@ export default function ProfileScreen() {
               <Text style={s.reviewBtnText}>Activer le freeze</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.tooltipClose} onPress={() => setShowStreakFreeze(false)}>
-              <Text style={s.tooltipCloseText}>Annuler</Text>
-            </TouchableOpacity>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* Password Change Modal */}
-      <Modal visible={showPwdModal} transparent animationType="fade" onRequestClose={() => { setShowPwdModal(false); setPwdNew(''); setPwdConfirm(''); setPwdError('') }}>
-        <Pressable style={s.tooltipOverlay} onPress={() => { setShowPwdModal(false); setPwdNew(''); setPwdConfirm(''); setPwdError('') }}>
-          <Pressable style={[s.tooltipBox, { gap: 14 }]} onPress={e => e.stopPropagation()}>
-            <Text style={s.tooltipIcon}>🔐</Text>
-            <Text style={s.tooltipTitle}>{t.changePassword}</Text>
-            <View style={s.pwdInputWrap}>
-              <Text style={s.pwdLabel}>{t.newPassword}</Text>
-              <TextInput
-                style={s.pwdInput}
-                value={pwdNew}
-                onChangeText={v => { setPwdNew(v); setPwdError('') }}
-                secureTextEntry
-                placeholder="••••••••"
-                placeholderTextColor={colors.dim}
-                autoCapitalize="none"
-              />
-            </View>
-            <View style={s.pwdInputWrap}>
-              <Text style={s.pwdLabel}>{t.confirmPassword}</Text>
-              <TextInput
-                style={s.pwdInput}
-                value={pwdConfirm}
-                onChangeText={v => { setPwdConfirm(v); setPwdError('') }}
-                secureTextEntry
-                placeholder="••••••••"
-                placeholderTextColor={colors.dim}
-                autoCapitalize="none"
-              />
-            </View>
-            {pwdError ? <Text style={s.pwdError}>{pwdError}</Text> : null}
-            <TouchableOpacity
-              style={[s.reviewBtn, { width: '100%', alignItems: 'center', opacity: pwdSaving ? 0.6 : 1 }]}
-              onPress={changePassword}
-              disabled={pwdSaving}
-              activeOpacity={0.8}
-            >
-              {pwdSaving
-                ? <ActivityIndicator size="small" color="#0A0A0A" />
-                : <Text style={s.reviewBtnText}>{t.updateBtn}</Text>
-              }
-            </TouchableOpacity>
-            <TouchableOpacity style={s.tooltipClose} onPress={() => { setShowPwdModal(false); setPwdNew(''); setPwdConfirm(''); setPwdError('') }}>
               <Text style={s.tooltipCloseText}>Annuler</Text>
             </TouchableOpacity>
           </Pressable>

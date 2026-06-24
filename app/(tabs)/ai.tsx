@@ -24,15 +24,17 @@ async function getGroqReply(
   history: Array<{ role: string; content: string }>,
   systemPrompt: string,
 ): Promise<string> {
-  const data = await api('/api/ai/groq', {
+  const lastUser = [...history].reverse().find(m => m.role === 'user')
+  const data = await api('/api/ai/chat', {
     method: 'POST',
     body: JSON.stringify({
-      messages: history,
+      message: lastUser?.content ?? '',
+      history,
       system: systemPrompt,
       max_tokens: 350,
     }),
   })
-  return data.content?.trim() ?? ''
+  return (data.reply ?? data.message ?? data.content)?.trim() ?? ''
 }
 
 const APP_URL    = process.env.EXPO_PUBLIC_APP_URL ?? 'https://marcusvance.com'
@@ -76,8 +78,13 @@ export default function AIScreen() {
 
   const QUICK_PROMPTS = useMemo(() => [t.aiQuick1, t.aiQuick2, t.aiQuick3, t.aiQuick4], [t])
 
+  const INITIAL_MESSAGE: Message = useMemo(
+    () => ({ id: '0', role: 'assistant', content: t.aiWelcome, ts: Date.now() }),
+    [t],
+  )
+
   const [messages, setMessages] = useState<Message[]>(() => ([{
-    id: '0', role: 'assistant', content: t.aiWelcome, ts: Date.now(),
+    ...INITIAL_MESSAGE, ts: Date.now(),
   }]))
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -164,7 +171,7 @@ export default function AIScreen() {
         },
       ]
     )
-  }, [])
+  }, [INITIAL_MESSAGE])
 
   async function sendWithContent(content: string) {
     if (!content.trim() || loading) return

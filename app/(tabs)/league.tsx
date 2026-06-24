@@ -13,6 +13,7 @@ const colors = {
   success: palette.positive, error: palette.negative,
 }
 import { useLang } from '../../lib/LanguageContext'
+import EmptyState from '../../components/EmptyState'
 
 type LeagueEntry = {
   rank: number
@@ -56,34 +57,11 @@ const LEAGUE_TIERS = [
   { name: 'Légende',      icon: '⚜', color: '#C4963A' },
 ]
 
-const MOCK_ENTRIES: LeagueEntry[] = [
-  { rank: 1,  user_id: 'u1',  name: 'Alexandre M.',   xp_week: 2840, is_current_user: false },
-  { rank: 2,  user_id: 'u2',  name: 'Sophie L.',      xp_week: 2650, is_current_user: false },
-  { rank: 3,  user_id: 'u3',  name: 'Thomas B.',      xp_week: 2420, is_current_user: false },
-  { rank: 4,  user_id: 'u4',  name: 'Emma D.',        xp_week: 2100, is_current_user: false },
-  { rank: 5,  user_id: 'u5',  name: 'Lucas P.',       xp_week: 1980, is_current_user: false },
-  { rank: 6,  user_id: 'u6',  name: 'Chloé M.',       xp_week: 1760, is_current_user: false },
-  { rank: 7,  user_id: 'u7',  name: 'Nathan R.',      xp_week: 1540, is_current_user: false },
-  { rank: 8,  user_id: 'u8',  name: 'Léa F.',         xp_week: 1320, is_current_user: false },
-  { rank: 9,  user_id: 'u9',  name: 'Hugo V.',        xp_week: 1180, is_current_user: false },
-  { rank: 10, user_id: 'u10', name: 'Inès C.',        xp_week: 980,  is_current_user: false },
-  { rank: 11, user_id: 'u11', name: 'Maxime T.',      xp_week: 840,  is_current_user: false },
-  { rank: 12, user_id: 'me',  name: 'Vous',           xp_week: 720,  is_current_user: true  },
-  { rank: 13, user_id: 'u13', name: 'Camille S.',     xp_week: 610,  is_current_user: false },
-  { rank: 14, user_id: 'u14', name: 'Pierre-A. N.',   xp_week: 450,  is_current_user: false },
-  { rank: 15, user_id: 'u15', name: 'Manon G.',       xp_week: 290,  is_current_user: false },
-]
-
-const MOCK_DATA: LeagueData = {
-  league: 'Or',
-  league_icon: '🥇',
-  league_color: '#FFD700',
-  entries: MOCK_ENTRIES,
-  current_rank: 12,
-  current_xp: 720,
-}
-
 const MEDALS = ['🥇', '🥈', '🥉']
+
+const DEFAULT_LEAGUE_COLOR = '#FFD700'
+const DEFAULT_LEAGUE_NAME = 'Or'
+const DEFAULT_LEAGUE_ICON = '🥇'
 
 function getInitials(name: string): string {
   if (!name) return '?'
@@ -134,7 +112,7 @@ export default function LeagueTabScreen() {
   const load = useCallback(async () => {
     try {
       const res = await api('/api/league')
-      if (!res) { setData(MOCK_DATA); return }
+      if (!res) { setData(null); return }
       // API returns { league: {name,icon,color,...}, members: [...], my_xp, my_position }
       const leagueObj = res.league ?? {}
       const dbName: string = typeof leagueObj === 'string' ? leagueObj : (leagueObj.name ?? 'Bronze')
@@ -157,7 +135,7 @@ export default function LeagueTabScreen() {
         current_xp: res.my_xp ?? res.current_xp,
       })
     } catch {
-      setData(MOCK_DATA)
+      setData(null)
     }
   }, [])
 
@@ -171,8 +149,8 @@ export default function LeagueTabScreen() {
     setRefreshing(false)
   }, [load])
 
-  const leagueColor = data?.league_color ?? MOCK_DATA.league_color
-  const currentTierIdx = LEAGUE_TIERS.findIndex(lt => lt.name === (data?.league ?? MOCK_DATA.league))
+  const leagueColor = data?.league_color ?? DEFAULT_LEAGUE_COLOR
+  const currentTierIdx = LEAGUE_TIERS.findIndex(lt => lt.name === (data?.league ?? DEFAULT_LEAGUE_NAME))
 
   const renderEntry = useCallback(({ item }: { item: LeagueEntry }) => {
     const isTop3 = item.rank <= 3
@@ -219,9 +197,9 @@ export default function LeagueTabScreen() {
     <>
       <View style={[s.hero, { borderBottomColor: leagueColor + '20' }]}>
         <View style={[s.leagueIconWrap, { backgroundColor: leagueColor + '15', borderColor: leagueColor + '30' }]}>
-          <Text style={s.leagueIcon}>{data?.league_icon ?? MOCK_DATA.league_icon}</Text>
+          <Text style={s.leagueIcon}>{data?.league_icon ?? DEFAULT_LEAGUE_ICON}</Text>
         </View>
-        <Text style={[s.leagueName, { color: leagueColor }]}>{data?.league ?? MOCK_DATA.league}</Text>
+        <Text style={[s.leagueName, { color: leagueColor }]}>{data?.league ?? DEFAULT_LEAGUE_NAME}</Text>
         <Text style={s.leagueSubtitle}>{t.leagueTitle}</Text>
         <View style={s.countdownRow}>
           <Text style={s.countdownLabel}>{t.leagueWeeklyReset}</Text>
@@ -242,12 +220,12 @@ export default function LeagueTabScreen() {
             </View>
           </View>
         </View>
-        {(data?.current_rank ?? MOCK_DATA.current_rank) != null && (
+        {data?.current_rank != null && (
           <View style={[s.myRankRow, { borderColor: leagueColor + '30', backgroundColor: leagueColor + '08' }]}>
             <Text style={s.myRankLabel}>{t.leagueRank}</Text>
-            <Text style={[s.myRankValue, { color: leagueColor }]}>#{data?.current_rank ?? MOCK_DATA.current_rank}</Text>
+            <Text style={[s.myRankValue, { color: leagueColor }]}>#{data?.current_rank}</Text>
             <Text style={s.myRankSep}>·</Text>
-            <Text style={s.myRankXP}>{data?.current_xp ?? MOCK_DATA.current_xp} XP</Text>
+            <Text style={s.myRankXP}>{data?.current_xp} XP</Text>
             <TouchableOpacity
               onPress={() => Share.share({ message: `⚜ Ligue ${data?.league ?? 'Or'} — Je suis #${data?.current_rank} avec ${data?.current_xp} XP cette semaine sur Marcus Vance Network ! 🏆\nmarcusvance.com` })}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -261,7 +239,7 @@ export default function LeagueTabScreen() {
         {currentTierIdx < LEAGUE_TIERS.length - 1 && (data?.current_xp ?? 0) > 0 && (
           <View style={[s.tierProgressWrap, { borderColor: leagueColor + '20' }]}>
             <View style={s.tierProgressLabels}>
-              <Text style={[s.tierProgressCurrent, { color: leagueColor }]}>{data?.league ?? MOCK_DATA.league}</Text>
+              <Text style={[s.tierProgressCurrent, { color: leagueColor }]}>{data?.league ?? DEFAULT_LEAGUE_NAME}</Text>
               <Text style={s.tierProgressArrow}>→</Text>
               <Text style={[s.tierProgressNext, { color: LEAGUE_TIERS[currentTierIdx + 1].color }]}>
                 {LEAGUE_TIERS[currentTierIdx + 1].icon} {LEAGUE_TIERS[currentTierIdx + 1].name}
@@ -296,7 +274,7 @@ export default function LeagueTabScreen() {
           const isPast = idx < currentTierIdx
           return (
             <View
-              key={tier.name}
+              key={tier.name ?? idx}
               style={[s.tierRow, isCurrentTier && { backgroundColor: tier.color + '10', borderColor: tier.color + '30' }]}
             >
               {idx < LEAGUE_TIERS.length - 1 && (
@@ -327,9 +305,21 @@ export default function LeagueTabScreen() {
       </View>
       {loading ? (
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 80 }} />
+      ) : !data?.entries?.length ? (
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
+        >
+          <EmptyState
+            icon="🏆"
+            title="Classement bientôt disponible"
+            subtitle="Le classement hebdomadaire s'affichera dès que des participants seront actifs."
+            variant="empty"
+          />
+        </ScrollView>
       ) : (
         <FlatList
-          data={data?.entries ?? MOCK_DATA.entries}
+          data={data.entries}
           keyExtractor={item => item.user_id}
           contentContainerStyle={{ paddingBottom: 60 }}
           showsVerticalScrollIndicator={false}

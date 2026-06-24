@@ -166,19 +166,19 @@ export default function PodcastSeriesScreen() {
   }
 
   const doUnlockWithGems = async () => {
-    if (!seriesTitle) return
+    if (!unlockModal) return
     setUnlockingGems(true)
     setUnlockError(null)
     try {
-      const res = await gemsApi.unlock(seriesTitle, 'podcast')
+      const res = await gemsApi.unlock(unlockModal.episode.id, 'podcast')
       if (res.ok) {
         setGems(res.balance)
-        setEpisodes(prev => prev.map(ep => ({ ...ep, is_accessible: true })))
+        setEpisodes(prev => prev.map(ep =>
+          ep.id === unlockModal.episode.id ? { ...ep, is_accessible: true } : ep
+        ))
         setUnlockModal(null)
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-        if (unlockModal) {
-          router.push({ pathname: '/podcast/[id]', params: { id: unlockModal.episode.id, preview: '0' } })
-        }
+        router.push({ pathname: '/podcast/[id]', params: { id: unlockModal.episode.id, preview: '0' } })
       } else {
         setUnlockError('Gems insuffisantes (besoin 1 💎)')
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)

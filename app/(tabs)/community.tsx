@@ -52,34 +52,6 @@ function getSalons(t: ReturnType<typeof useLang>['t']): Salon[] {
   ]
 }
 
-const MOCK_MESSAGES: Record<string, Message[]> = {
-  general: [
-    { id: '1', author: 'Marcus V.', initials: 'MV', accent: '#FFD700', content: 'Bienvenue dans la communauté ! Ce salon est pour toutes vos discussions générales. N\'hésitez pas à vous présenter 👋', created_at: new Date(Date.now() - 86400000 * 2).toISOString(), is_pinned: true, likes: 34, liked: false },
-    { id: '2', author: 'Sophie L.', initials: 'SL', accent: '#A78BFA', content: 'Bonjour à tous ! Je viens de rejoindre et je suis déjà impressionnée par le contenu. Hâte d\'échanger avec vous !', created_at: new Date(Date.now() - 3600000 * 5).toISOString(), likes: 12, liked: false },
-    { id: '3', author: 'Alexandre M.', initials: 'AM', accent: '#C4963A', content: 'Question pour le groupe : vous utilisez Notion ou Obsidian pour gérer vos projets clients ?', created_at: new Date(Date.now() - 3600000 * 2).toISOString(), likes: 8, liked: false },
-    { id: '4', author: 'Emma D.', initials: 'ED', accent: '#F472B6', content: 'Obsidian pour les notes perso, Notion pour les clients. Les deux sont complémentaires selon moi.', created_at: new Date(Date.now() - 3600000).toISOString(), likes: 15, liked: false },
-  ],
-  marketing: [
-    { id: '5', author: 'Thomas B.', initials: 'TB', accent: '#34D399', content: 'Framework PAS appliqué sur ma newsletter : +40% de taux d\'ouverture en 3 semaines. Le secret = une ligne d\'objet qui nomme exactement le problème.', created_at: new Date(Date.now() - 86400000).toISOString(), likes: 29, liked: false },
-    { id: '6', author: 'Marcus V.', initials: 'MV', accent: '#FFD700', content: 'Session live vendredi 20h sur "Écrire des emails qui vendent sans paraître pushy". Posez vos questions ici !', created_at: new Date(Date.now() - 7200000).toISOString(), is_pinned: true, likes: 41, liked: false },
-  ],
-  victoires: [
-    { id: '7', author: 'Emma D.', initials: 'ED', accent: '#F472B6', content: '🎉 Premier client à 800€/projet signé ! La technique "audit gratuit → proposition payante" du cours a tout changé. Merci Marcus !', created_at: new Date(Date.now() - 86400000 * 3).toISOString(), likes: 89, liked: false },
-    { id: '8', author: 'Romain K.', initials: 'RK', accent: '#60A5FA', content: 'Vient de passer la barre des 2000€/mois en freelance. 6 mois après avoir commencé le programme. 💪', created_at: new Date(Date.now() - 86400000).toISOString(), likes: 67, liked: false },
-  ],
-  business: [
-    { id: '9', author: 'Sophie L.', initials: 'SL', accent: '#A78BFA', content: 'Comment vous gérez la prospection à froid ? J\'ai du mal à trouver le bon ton sans paraître trop commercial.', created_at: new Date(Date.now() - 86400000 * 2).toISOString(), likes: 18, liked: false },
-    { id: '10', author: 'Alexandre M.', initials: 'AM', accent: '#C4963A', content: 'Tip : personnalise vraiment le premier message. Mentionne un détail spécifique de leur business. 3x plus de réponses garanti.', created_at: new Date(Date.now() - 86400000).toISOString(), likes: 23, liked: false },
-  ],
-  outils: [
-    { id: '11', author: 'Thomas B.', initials: 'TB', accent: '#34D399', content: 'Prompt GPT pour générer 30 idées de contenu en 2 min : "Tu es expert en [niche]. Génère 30 angles de contenu pour [persona] qui veut [objectif]. Format : titre accrocheur + hook 2 lignes."', created_at: new Date(Date.now() - 86400000 * 4).toISOString(), likes: 52, liked: false },
-  ],
-  annonces: [
-    { id: '12', author: 'Marcus V.', initials: 'MV', accent: '#FFD700', content: '📢 Nouvelle série de cours "Lancer son offre à $299+" disponible ! 8 modules, 47 leçons. Section Cours → Business.', created_at: new Date(Date.now() - 86400000 * 7).toISOString(), is_pinned: true, likes: 78, liked: false },
-    { id: '13', author: 'Marcus V.', initials: 'MV', accent: '#FFD700', content: '🎙️ Podcast #42 en ligne : "Comment j\'ai construit une audience de 50k sans pub". Disponible maintenant.', created_at: new Date(Date.now() - 86400000 * 2).toISOString(), likes: 44, liked: false },
-  ],
-}
-
 function timeAgo(iso: string, nowWord: string): string {
   const diff = Date.now() - new Date(iso).getTime()
   const m = Math.floor(diff / 60000)

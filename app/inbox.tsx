@@ -22,6 +22,7 @@ export default function InboxScreen() {
   const [unread, setUnread] = useState(0)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const { messages, unread } = await inboxApi.list()
@@ -50,8 +51,10 @@ export default function InboxScreen() {
   }, [unread])
 
   const onPressMessage = useCallback(async (item: InboxMessage) => {
-    if (item.read_at) return
     Haptics.selectionAsync()
+    // Toggle expansion to reveal/hide full body
+    setExpandedId(prev => prev === item.id ? null : item.id)
+    if (item.read_at) return
     setMessages(prev => prev.map(m => m.id === item.id ? { ...m, read_at: new Date().toISOString() } : m))
     setUnread(u => Math.max(0, u - 1))
     await inboxApi.markRead(item.id)
@@ -59,6 +62,7 @@ export default function InboxScreen() {
 
   const renderItem = ({ item }: { item: InboxMessage }) => {
     const isUnread = !item.read_at
+    const isExpanded = expandedId === item.id
     return (
       <TouchableOpacity
         style={[s.row, isUnread && s.rowUnread]}
@@ -69,8 +73,16 @@ export default function InboxScreen() {
           {isUnread && <View style={s.dot} />}
         </View>
         <View style={s.rowInfo}>
-          <Text style={[s.rowTitle, isUnread && s.rowTitleUnread]} numberOfLines={1}>{item.title}</Text>
-          {!!item.body && <Text style={s.rowBody} numberOfLines={3}>{item.body}</Text>}
+          <Text style={[s.rowTitle, isUnread && s.rowTitleUnread]} numberOfLines={isExpanded ? undefined : 1}>{item.title}</Text>
+          {!!item.body && (
+            <Text
+              style={s.rowBody}
+              numberOfLines={isExpanded ? undefined : 3}
+              selectable={isExpanded}
+            >
+              {item.body}
+            </Text>
+          )}
           <Text style={s.rowDate}>{fmtDate(item.created_at)}</Text>
         </View>
       </TouchableOpacity>
@@ -100,6 +112,7 @@ export default function InboxScreen() {
           data={messages}
           keyExtractor={item => item.id}
           renderItem={renderItem}
+          extraData={expandedId}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />

@@ -9,6 +9,7 @@ import { api } from '../lib/supabase'
 import { colors } from '../lib/theme'
 import { useLang } from '../lib/LanguageContext'
 import { SkeletonLeague } from '../components/SkeletonLoader'
+import EmptyState from '../components/EmptyState'
 
 type LeagueEntry = {
   rank: number
@@ -53,34 +54,11 @@ const LEAGUE_TIERS = [
   { key: 'Légende',      icon: '⚜', color: '#C4963A' },
 ]
 
-const MOCK_ENTRIES: LeagueEntry[] = [
-  { rank: 1,  user_id: 'u1',  name: 'Alexandre M.',   xp_week: 2840, is_current_user: false },
-  { rank: 2,  user_id: 'u2',  name: 'Sophie L.',      xp_week: 2650, is_current_user: false },
-  { rank: 3,  user_id: 'u3',  name: 'Thomas B.',      xp_week: 2420, is_current_user: false },
-  { rank: 4,  user_id: 'u4',  name: 'Emma D.',        xp_week: 2100, is_current_user: false },
-  { rank: 5,  user_id: 'u5',  name: 'Lucas P.',       xp_week: 1980, is_current_user: false },
-  { rank: 6,  user_id: 'u6',  name: 'Chloé M.',       xp_week: 1760, is_current_user: false },
-  { rank: 7,  user_id: 'u7',  name: 'Nathan R.',      xp_week: 1540, is_current_user: false },
-  { rank: 8,  user_id: 'u8',  name: 'Léa F.',         xp_week: 1320, is_current_user: false },
-  { rank: 9,  user_id: 'u9',  name: 'Hugo V.',        xp_week: 1180, is_current_user: false },
-  { rank: 10, user_id: 'u10', name: 'Inès C.',        xp_week: 980,  is_current_user: false },
-  { rank: 11, user_id: 'u11', name: 'Maxime T.',      xp_week: 840,  is_current_user: false },
-  { rank: 12, user_id: 'me',  name: 'Vous',           xp_week: 720,  is_current_user: true  },
-  { rank: 13, user_id: 'u13', name: 'Camille S.',     xp_week: 610,  is_current_user: false },
-  { rank: 14, user_id: 'u14', name: 'Pierre-A. N.',   xp_week: 450,  is_current_user: false },
-  { rank: 15, user_id: 'u15', name: 'Manon G.',       xp_week: 290,  is_current_user: false },
-]
-
-const MOCK_DATA: LeagueData = {
-  league: 'Or', // French canonical key — matched against LEAGUE_TIERS[].key
-  league_icon: '🥇',
-  league_color: '#FFD700',
-  entries: MOCK_ENTRIES,
-  current_rank: 12,
-  current_xp: 720,
-}
-
 const MEDALS = ['🥇', '🥈', '🥉']
+
+const DEFAULT_LEAGUE_COLOR = '#FFD700'
+const DEFAULT_LEAGUE_NAME = 'Or' // French canonical key — matched against LEAGUE_TIERS[].key
+const DEFAULT_LEAGUE_ICON = '🥇'
 
 function getInitials(name: string): string {
   if (!name) return '?'
@@ -128,10 +106,10 @@ export default function LeagueScreen() {
       if (res && res.entries) {
         setData(res)
       } else {
-        setData(MOCK_DATA)
+        setData(null)
       }
     } catch {
-      setData(MOCK_DATA)
+      setData(null)
     }
   }, [])
 
@@ -145,9 +123,9 @@ export default function LeagueScreen() {
     setRefreshing(false)
   }, [load])
 
-  const leagueColor = data?.league_color ?? MOCK_DATA.league_color
-  const currentTierIdx = LEAGUE_TIERS.findIndex(lt => lt.key === (data?.league ?? MOCK_DATA.league))
-  const leagueDisplayName = currentTierIdx >= 0 ? t.leagueTierNames[currentTierIdx] : (data?.league ?? MOCK_DATA.league)
+  const leagueColor = data?.league_color ?? DEFAULT_LEAGUE_COLOR
+  const currentTierIdx = LEAGUE_TIERS.findIndex(lt => lt.key === (data?.league ?? DEFAULT_LEAGUE_NAME))
+  const leagueDisplayName = currentTierIdx >= 0 ? t.leagueTierNames[currentTierIdx] : (data?.league ?? DEFAULT_LEAGUE_NAME)
 
   const renderEntry = useCallback(({ item }: { item: LeagueEntry }) => {
     const isTop3 = item.rank <= 3
@@ -204,7 +182,7 @@ export default function LeagueScreen() {
       {/* League hero */}
       <View style={[s.hero, { borderBottomColor: leagueColor + '20' }]}>
         <View style={[s.leagueIconWrap, { backgroundColor: leagueColor + '15', borderColor: leagueColor + '30' }]}>
-          <Text style={s.leagueIcon}>{data?.league_icon ?? MOCK_DATA.league_icon}</Text>
+          <Text style={s.leagueIcon}>{data?.league_icon ?? DEFAULT_LEAGUE_ICON}</Text>
         </View>
         <Text style={[s.leagueName, { color: leagueColor }]}>
           {leagueDisplayName}
@@ -233,12 +211,12 @@ export default function LeagueScreen() {
         </View>
 
         {/* Current user's rank */}
-        {(data?.current_rank ?? MOCK_DATA.current_rank) != null && (
+        {data?.current_rank != null && (
           <View style={[s.myRankRow, { borderColor: leagueColor + '30', backgroundColor: leagueColor + '08' }]}>
             <Text style={s.myRankLabel}>{t.leagueRank}</Text>
-            <Text style={[s.myRankValue, { color: leagueColor }]}>#{data?.current_rank ?? MOCK_DATA.current_rank}</Text>
+            <Text style={[s.myRankValue, { color: leagueColor }]}>#{data?.current_rank}</Text>
             <Text style={s.myRankSep}>·</Text>
-            <Text style={s.myRankXP}>{data?.current_xp ?? MOCK_DATA.current_xp} XP</Text>
+            <Text style={s.myRankXP}>{data?.current_xp} XP</Text>
           </View>
         )}
       </View>
@@ -261,7 +239,7 @@ export default function LeagueScreen() {
           const isPast = idx < currentTierIdx
           return (
             <View
-              key={tier.name}
+              key={tier.key ?? idx}
               style={[
                 s.tierRow,
                 isCurrentTier && { backgroundColor: tier.color + '10', borderColor: tier.color + '30' },
@@ -313,9 +291,21 @@ export default function LeagueScreen() {
 
       {loading ? (
         <SkeletonLeague />
+      ) : !data?.entries?.length ? (
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
+        >
+          <EmptyState
+            icon="🏆"
+            title="Classement bientôt disponible"
+            subtitle="Le classement hebdomadaire s'affichera dès que des participants seront actifs."
+            variant="empty"
+          />
+        </ScrollView>
       ) : (
         <FlatList
-          data={data?.entries ?? MOCK_DATA.entries}
+          data={data.entries}
           keyExtractor={item => item.user_id}
           contentContainerStyle={{ paddingBottom: 60 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}

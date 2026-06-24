@@ -70,19 +70,25 @@ export default function LicenseKeyScreen() {
 
       const nid = `MV-${user.id.slice(0, 4).toUpperCase()}-${user.id.slice(4, 8).toUpperCase()}-NODE`
 
-      await supabase.from('license_activations').insert({
-        license_key_id: lic.id,
+      // Le serveur (/api/license/activate) attend la VRAIE clé de licence dans
+      // `key`, pas l'id interne. Le shim mappe `license_key_id` → `key`, donc on
+      // y met la clé saisie (trimmed), pas `lic.id`.
+      const { error: actErr } = await supabase.from('license_activations').insert({
+        license_key_id: trimmed,
         user_id: user.id,
         node_id: nid,
         created_at: new Date().toISOString(),
       })
+      if (actErr) throw new Error(actErr.message ?? 'Activation échouée')
 
-      await supabase.from('profiles').upsert({
+      const { error: profErr } = await supabase.from('profiles').upsert({
         id: user.id,
         license_key: trimmed,
         node_id: nid,
       })
+      if (profErr) throw new Error(profErr.message ?? 'Activation échouée')
 
+      // N'afficher le succès qu'après confirmation serveur des deux appels.
       setNodeId(nid)
       setStatus('success')
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
