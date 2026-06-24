@@ -5,6 +5,12 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# ── Secrets requis (jamais en dur dans le repo) ──────────────────────────────
+# Définis-les avant de lancer le script, p.ex. :
+#   $env:MVN_ADMIN_TOKEN = '...'; $env:MVN_RELEASE_KEYSTORE_PASSWORD = '...'
+if (-not $env:MVN_ADMIN_TOKEN) { throw "MVN_ADMIN_TOKEN non defini (token upload admin)" }
+if (-not $env:MVN_RELEASE_KEYSTORE_PASSWORD) { throw "MVN_RELEASE_KEYSTORE_PASSWORD non defini (mot de passe keystore release)" }
+
 # ── Fermeture VS Code pour libérer RAM avant le build ────────────────────────
 Write-Host "Fermeture VS Code pour liberer la RAM..." -ForegroundColor Yellow
 Get-Process Code -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -15,7 +21,7 @@ $ANDROID_DIR = "$APP_DIR\android"
 $APK_OUT     = "$ANDROID_DIR\app\build\outputs\apk\release\app-release.apk"
 $UPLOAD_URL  = "https://lnsgroup.dev/admin/apk/upload"
 $DOWNLOAD    = "https://lnsgroup.dev/download/marcus-vance-latest.apk"
-$ADMIN_TOKEN = "elise-lucky-north-star-jwt-secret-2026"
+$ADMIN_TOKEN = $env:MVN_ADMIN_TOKEN
 
 $env:EXPO_PUBLIC_API_URL           = "https://api.marcusvance.com"
 $env:EXPO_PUBLIC_APP_URL           = "https://marcusvance.com"
@@ -59,9 +65,9 @@ if ($GRADLE -notmatch "storeFile file\('release.keystore'\)") {
     $SIG += "        }" + $L
     $SIG += "        release {" + $L
     $SIG += "            storeFile file('release.keystore')" + $L
-    $SIG += "            storePassword 'mvn-release-2026'" + $L
+    $SIG += "            storePassword '$($env:MVN_RELEASE_KEYSTORE_PASSWORD)'" + $L
     $SIG += "            keyAlias 'marcus-vance-key'" + $L
-    $SIG += "            keyPassword 'mvn-release-2026'" + $L
+    $SIG += "            keyPassword '$($env:MVN_RELEASE_KEYSTORE_PASSWORD)'" + $L
     $SIG += "        }" + $L
     $SIG += "    }" + $L
     $GRADLE = $GRADLE -replace '(\s+buildTypes\s*\{)', "$SIG`$1"
