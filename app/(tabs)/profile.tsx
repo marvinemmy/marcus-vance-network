@@ -10,6 +10,7 @@ import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import { supabase, api, creditsApi, gemsApi, unlimitedApi, inboxApi, UNLIMITED_PRICE_USD, GEM_LOTS } from '../../lib/supabase'
+import { openWalkthrough } from '../../lib/walkthrough'
 import { useStripePurchase } from '../../lib/stripe'
 import { getDownloadedSize } from '../../lib/downloads'
 import { syncOfflineContent, offlineAudioCount } from '../../lib/offlineSync'
@@ -750,6 +751,16 @@ export default function ProfileScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ fontSize: 16 }}>ℹ️</Text>
                 <Text style={rs.label}>{t.aboutSection}</Text>
+              </View>
+              <Text style={rs.actionText}>→</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); openWalkthrough() }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 16 }}>🧭</Text>
+                <Text style={rs.label}>{t.guideReplay}</Text>
               </View>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>

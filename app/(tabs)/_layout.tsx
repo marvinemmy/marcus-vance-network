@@ -1,10 +1,15 @@
+import { useState, useEffect } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Tabs, router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
+import * as SecureStore from 'expo-secure-store'
 import { palette } from '../../lib/design'
 import { NewContentProvider, useNewContent } from '../../lib/NewContentContext'
 import MiniPlayer from '../../components/MiniPlayer'
+import WalkthroughModal from '../../components/WalkthroughModal'
+import { registerWalkthrough, WALKTHROUGH_SEEN_KEY } from '../../lib/walkthrough'
+import { inboxApi } from '../../lib/supabase'
 
 const TABS = [
   { name: 'index',     icon: '⌂',  labelKey: 'navHome',      label: 'Accueil' },
@@ -36,6 +41,14 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
 
 function TabBar({ state, descriptors, navigation }: any) {
   const { coursesBadge, podcastsBadge, clearCoursesBadge, clearPodcastsBadge } = useNewContent()
+  const [inboxUnread, setInboxUnread] = useState(0)
+  useEffect(() => {
+    let alive = true
+    const load = () => inboxApi.unreadCount().then((n: number) => { if (alive) setInboxUnread(n) }).catch(() => {})
+    load()
+    const iv = setInterval(load, 30000)
+    return () => { alive = false; clearInterval(iv) }
+  }, [])
   return (
     <SafeAreaView edges={['bottom']} style={s.wrapper}>
       <MiniPlayer />
@@ -44,7 +57,7 @@ function TabBar({ state, descriptors, navigation }: any) {
           const { options } = descriptors[route.key]
           if (!options.tabBarIcon) return null
           const focused = state.index === index
-          const badge = route.name === 'courses' ? coursesBadge : route.name === 'podcasts' ? podcastsBadge : 0
+          const badge = route.name === 'courses' ? coursesBadge : route.name === 'podcasts' ? podcastsBadge : route.name === 'profile' ? inboxUnread : 0
           return (
             <TouchableOpacity
               key={route.key}
@@ -71,8 +84,24 @@ function TabBar({ state, descriptors, navigation }: any) {
 }
 
 export default function TabsLayout() {
+  const [showWalkthrough, setShowWalkthrough] = useState(false)
+  useEffect(() => {
+    let mounted = true
+    // 1re connexion : si le guide n'a jamais été vu, on l'affiche
+    SecureStore.getItemAsync(WALKTHROUGH_SEEN_KEY)
+      .then(v => { if (mounted && !v) setShowWalkthrough(true) })
+      .catch(() => {})
+    // permet de rejouer le guide depuis le Profil
+    registerWalkthrough(() => setShowWalkthrough(true))
+    return () => { mounted = false; registerWalkthrough(null) }
+  }, [])
+  const closeWalkthrough = () => {
+    setShowWalkthrough(false)
+    SecureStore.setItemAsync(WALKTHROUGH_SEEN_KEY, '1').catch(() => {})
+  }
   return (
     <NewContentProvider>
+      <WalkthroughModal visible={showWalkthrough} onClose={closeWalkthrough} />
       <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
         <Tabs.Screen name="index"     options={{ tabBarIcon: ({ focused }: any) => <TabItem name="index"     focused={focused} /> }} />
         <Tabs.Screen name="courses"   options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses"   focused={focused} badge={badge} /> }} />
