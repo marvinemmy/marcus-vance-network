@@ -373,7 +373,7 @@ export type T = {
   faqQ5: string; faqA5: string
   faqQ6: string; faqA6: string
   faqQ7: string; faqA7: string
-  navHome: string; navCourses: string; navPodcasts: string; navCoaching: string; navProfile: string; navCommunity: string
+  navHome: string; navCourses: string; navPodcasts: string; navCoaching: string; navProfile: string; navCommunity: string; navEvents: string
   walletTitle: string; walletCredits: string; gemsTitle: string; gemsAvailable: string; buyGemsBtn: string
   perCourse: string; perPodcastSeries: string; lifetimeAccess: string
   unlimitedActivated: string; allCatalogForever: string; gemsStoreTitle: string; gemsStoreDesc: string
@@ -749,7 +749,7 @@ const fr: T = {
   faqQ5: 'Mes données sont-elles sécurisées ?', faqA5: 'Oui. Votre compte est protégé par JWT et vos données sont chiffrées. Aucune donnée personnelle n\'est partagée avec des tiers.',
   faqQ6: 'Comment progresser dans la ligue ?', faqA6: 'Gagnez des XP en complétant des leçons, en écoutant des podcasts et en maintenant votre série quotidienne. Le classement est remis à zéro chaque semaine.',
   faqQ7: 'L\'application ne se met pas à jour, que faire ?', faqA7: 'Les mises à jour se font automatiquement au démarrage via notre serveur OTA. Si le problème persiste, désinstallez et réinstallez l\'application.',
-  navHome: 'Accueil', navCourses: 'Cours', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Profil', navCommunity: 'Communauté',
+  navHome: 'Accueil', navCourses: 'Cours', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Profil', navCommunity: 'Communauté', navEvents: 'Événements',
   walletTitle: 'WALLET 🪙', walletCredits: 'crédits disponibles', gemsTitle: 'GEMS 💎', gemsAvailable: 'gems disponibles', buyGemsBtn: 'Acheter 💎',
   perCourse: 'par cours', perPodcastSeries: 'par série podcast', lifetimeAccess: 'illimité à vie',
   unlimitedActivated: 'Accès Illimité activé', allCatalogForever: 'Tout le catalogue débloqué à vie',
@@ -1129,7 +1129,7 @@ const en: T = {
   faqQ5: 'Is my data secure?', faqA5: 'Yes. Your account is protected by JWT authentication and your data is encrypted. No personal data is shared with third parties.',
   faqQ6: 'How do I advance in the league?', faqA6: 'Earn XP by completing lessons, listening to podcasts and maintaining your daily streak. Rankings reset every week.',
   faqQ7: 'The app is not updating, what should I do?', faqA7: 'Updates happen automatically at startup via our OTA server. If the problem persists, uninstall and reinstall the application.',
-  navHome: 'Home', navCourses: 'Courses', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Profile', navCommunity: 'Community',
+  navHome: 'Home', navCourses: 'Courses', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Profile', navCommunity: 'Community', navEvents: 'Events',
   walletTitle: 'WALLET 🪙', walletCredits: 'credits available', gemsTitle: 'GEMS 💎', gemsAvailable: 'gems available', buyGemsBtn: 'Buy 💎',
   perCourse: 'per course', perPodcastSeries: 'per podcast series', lifetimeAccess: 'lifetime access',
   unlimitedActivated: 'Unlimited access activated', allCatalogForever: 'Entire catalog unlocked forever',
@@ -1497,7 +1497,7 @@ const es: T = {
   faqQ5: '¿Están seguros mis datos?', faqA5: 'Sí. Tu cuenta está protegida por JWT y tus datos están cifrados. No se comparte ningún dato personal con terceros.',
   faqQ6: '¿Cómo avanzo en la liga?', faqA6: 'Gana XP completando lecciones, escuchando podcasts y manteniendo tu racha diaria. El ranking se reinicia cada semana.',
   faqQ7: 'La app no se actualiza, ¿qué hago?', faqA7: 'Las actualizaciones se realizan automáticamente al inicio. Si el problema persiste, desinstala y reinstala la aplicación.',
-  navHome: 'Inicio', navCourses: 'Cursos', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Perfil', navCommunity: 'Comunidad',
+  navHome: 'Inicio', navCourses: 'Cursos', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Perfil', navCommunity: 'Comunidad', navEvents: 'Eventos',
   walletTitle: 'BILLETERA 🪙', walletCredits: 'créditos disponibles', gemsTitle: 'GEMAS 💎', gemsAvailable: 'gemas disponibles', buyGemsBtn: 'Comprar 💎',
   perCourse: 'por curso', perPodcastSeries: 'por serie podcast', lifetimeAccess: 'acceso de por vida',
   unlimitedActivated: 'Acceso ilimitado activado', allCatalogForever: 'Todo el catálogo desbloqueado de por vida',
@@ -1865,7 +1865,7 @@ const it: T = {
   faqQ5: 'I miei dati sono al sicuro?', faqA5: 'Sì. Il tuo account è protetto da JWT e i tuoi dati sono crittografati. Nessun dato personale viene condiviso con terzi.',
   faqQ6: 'Come avanzo nella lega?', faqA6: 'Guadagna XP completando lezioni, ascoltando podcast e mantenendo la serie giornaliera. La classifica si azzera ogni settimana.',
   faqQ7: 'L\'app non si aggiorna, cosa faccio?', faqA7: 'Gli aggiornamenti avvengono automaticamente all\'avvio. Se il problema persiste, disinstalla e reinstalla l\'applicazione.',
-  navHome: 'Home', navCourses: 'Corsi', navPodcasts: 'Podcast', navCoaching: 'Coaching', navProfile: 'Profilo', navCommunity: 'Comunità',
+  navHome: 'Home', navCourses: 'Corsi', navPodcasts: 'Podcast', navCoaching: 'Coaching', navProfile: 'Profilo', navCommunity: 'Comunità', navEvents: 'Eventi',
   walletTitle: 'PORTAFOGLIO 🪙', walletCredits: 'crediti disponibili', gemsTitle: 'GEMME 💎', gemsAvailable: 'gemme disponibili', buyGemsBtn: 'Acquista 💎',
   perCourse: 'per corso', perPodcastSeries: 'per serie podcast', lifetimeAccess: 'accesso a vita',
   unlimitedActivated: 'Accesso illimitato attivato', allCatalogForever: 'Tutto il catalogo sbloccato per sempre',
@@ -2233,7 +2233,7 @@ const pt: T = {
   faqQ5: 'Meus dados estão seguros?', faqA5: 'Sim. Sua conta é protegida por JWT e seus dados são criptografados. Nenhum dado pessoal é compartilhado com terceiros.',
   faqQ6: 'Como avanço na liga?', faqA6: 'Ganhe XP completando lições, ouvindo podcasts e mantendo sua sequência diária. O ranking é reiniciado toda semana.',
   faqQ7: 'O app não está atualizando, o que fazer?', faqA7: 'As atualizações ocorrem automaticamente na inicialização. Se o problema persistir, desinstale e reinstale o aplicativo.',
-  navHome: 'Início', navCourses: 'Cursos', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Perfil', navCommunity: 'Comunidade',
+  navHome: 'Início', navCourses: 'Cursos', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Perfil', navCommunity: 'Comunidade', navEvents: 'Eventos',
   walletTitle: 'CARTEIRA 🪙', walletCredits: 'créditos disponíveis', gemsTitle: 'GEMAS 💎', gemsAvailable: 'gemas disponíveis', buyGemsBtn: 'Comprar 💎',
   perCourse: 'por curso', perPodcastSeries: 'por série podcast', lifetimeAccess: 'acesso vitalício',
   unlimitedActivated: 'Acesso ilimitado ativado', allCatalogForever: 'Todo o catálogo desbloqueado para sempre',
@@ -2601,7 +2601,7 @@ const ru: T = {
   faqQ5: 'Защищены ли мои данные?', faqA5: 'Да. Ваш аккаунт защищён JWT, данные зашифрованы. Никакие личные данные не передаются третьим лицам.',
   faqQ6: 'Как продвигаться в лиге?', faqA6: 'Зарабатывайте XP, проходя уроки, слушая подкасты и поддерживая ежедневную серию. Рейтинг обновляется каждую неделю.',
   faqQ7: 'Приложение не обновляется, что делать?', faqA7: 'Обновления происходят автоматически при запуске. Если проблема сохраняется, переустановите приложение.',
-  navHome: 'Главная', navCourses: 'Курсы', navPodcasts: 'Подкасты', navCoaching: 'Коучинг', navProfile: 'Профиль', navCommunity: 'Сообщество',
+  navHome: 'Главная', navCourses: 'Курсы', navPodcasts: 'Подкасты', navCoaching: 'Коучинг', navProfile: 'Профиль', navCommunity: 'Сообщество', navEvents: 'События',
   walletTitle: 'КОШЕЛЁК 🪙', walletCredits: 'доступно кредитов', gemsTitle: 'КРИСТАЛЛЫ 💎', gemsAvailable: 'доступно кристаллов', buyGemsBtn: 'Купить 💎',
   perCourse: 'за курс', perPodcastSeries: 'за серию подкаста', lifetimeAccess: 'пожизненный доступ',
   unlimitedActivated: 'Безлимитный доступ активирован', allCatalogForever: 'Весь каталог разблокирован навсегда',
@@ -2969,7 +2969,7 @@ const de: T = {
   faqQ5: 'Sind meine Daten sicher?', faqA5: 'Ja. Ihr Konto ist durch JWT geschützt und Ihre Daten sind verschlüsselt. Keine persönlichen Daten werden mit Dritten geteilt.',
   faqQ6: 'Wie komme ich in der Liga voran?', faqA6: 'Verdienen Sie XP durch das Abschließen von Lektionen, Anhören von Podcasts und Aufrechterhalten Ihrer täglichen Serie. Das Ranking wird wöchentlich zurückgesetzt.',
   faqQ7: 'Die App aktualisiert nicht, was tun?', faqA7: 'Updates erfolgen automatisch beim Start. Wenn das Problem anhält, deinstallieren und reinstallieren Sie die Anwendung.',
-  navHome: 'Start', navCourses: 'Kurse', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Profil', navCommunity: 'Community',
+  navHome: 'Start', navCourses: 'Kurse', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Profil', navCommunity: 'Community', navEvents: 'Events',
   walletTitle: 'GELDBÖRSE 🪙', walletCredits: 'Guthaben verfügbar', gemsTitle: 'EDELSTEINE 💎', gemsAvailable: 'Edelsteine verfügbar', buyGemsBtn: 'Kaufen 💎',
   perCourse: 'pro Kurs', perPodcastSeries: 'pro Podcast-Serie', lifetimeAccess: 'lebenslanger Zugang',
   unlimitedActivated: 'Unbegrenzter Zugang aktiviert', allCatalogForever: 'Gesamter Katalog lebenslang freigeschaltet',

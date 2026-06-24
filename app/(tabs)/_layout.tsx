@@ -11,6 +11,7 @@ import WalkthroughModal from '../../components/WalkthroughModal'
 import TabTour from '../../components/TabTour'
 import { registerWalkthrough, WALKTHROUGH_SEEN_KEY } from '../../lib/walkthrough'
 import { inboxApi } from '../../lib/supabase'
+import { useLang } from '../../lib/LanguageContext'
 
 const TABS = [
   { name: 'index',     icon: '⌂',  labelKey: 'navHome',      label: 'Accueil' },
@@ -25,8 +26,10 @@ const TABS = [
 ]
 
 function TabItem({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) {
+  const { t } = useLang()
   const tab = TABS.find(tb => tb.name === name)
   if (!tab) return null
+  const label = (t as any)[tab.labelKey] ?? tab.label
   return (
     <View style={ti.item}>
       {focused && <View style={ti.indicator} />}
@@ -38,6 +41,7 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
           </View>
         )}
       </View>
+      <Text style={[ti.label, focused && ti.labelActive]} numberOfLines={1}>{label}</Text>
     </View>
   )
 }
@@ -136,8 +140,10 @@ const ti = StyleSheet.create({
     backgroundColor: palette.brand,
   },
   iconWrap: { position: 'relative' },
-  icon: { fontSize: 20, color: palette.dim },
+  icon: { fontSize: 18, color: palette.dim },
   iconActive: { color: palette.brandLight },
+  label: { fontSize: 8.5, color: palette.dim, letterSpacing: 0.2, maxWidth: 70, textAlign: 'center' },
+  labelActive: { color: palette.brandLight },
   badge: {
     position: 'absolute', top: -4, right: -8,
     minWidth: 16, height: 16, borderRadius: 8,
@@ -151,6 +157,6 @@ const ti = StyleSheet.create({
 
 const s = StyleSheet.create({
   wrapper: { backgroundColor: palette.surface1, borderTopWidth: 1, borderTopColor: palette.border },
-  bar: { flexDirection: 'row', height: 62, width: '100%', justifyContent: 'space-evenly', alignItems: 'stretch' },
+  bar: { flexDirection: 'row', height: 66, width: '100%', justifyContent: 'space-evenly', alignItems: 'stretch' },
   tabBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
 })
