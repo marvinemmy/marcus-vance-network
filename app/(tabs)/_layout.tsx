@@ -16,6 +16,8 @@ const TABS = [
   { name: 'courses',   icon: '▤',  labelKey: 'navCourses',   label: 'Cours' },
   { name: 'podcasts',  icon: '◉',  labelKey: 'navPodcasts',  label: 'Podcasts' },
   { name: 'blog',      icon: '✦',  labelKey: 'navBlog',      label: 'Blog' },
+  { name: 'community', icon: '◍',  labelKey: 'navCommunity', label: 'Communauté' },
+  { name: 'events',    icon: '★',  labelKey: 'navEvents',    label: 'Événements' },
   { name: 'coaching',  icon: '◆',  labelKey: 'navCoaching',  label: 'Coaching' },
   { name: 'resources', icon: '▦',  labelKey: 'navResources', label: 'Ressources' },
   { name: 'profile',   icon: '◯',  labelKey: 'navProfile',   label: 'Profil' },
@@ -112,7 +114,8 @@ export default function TabsLayout() {
         {/* Ressources masqué : aucun backend/contenu pour l'instant (route conservée) */}
         <Tabs.Screen name="resources" options={{ href: null }} />
         <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile"   focused={focused} /> }} />
-        <Tabs.Screen name="community" options={{ href: null }} />
+        <Tabs.Screen name="community" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="community" focused={focused} /> }} />
+        <Tabs.Screen name="events"    options={{ tabBarIcon: ({ focused }: any) => <TabItem name="events"    focused={focused} /> }} />
         <Tabs.Screen name="ai"        options={{ href: null }} />
         <Tabs.Screen name="search"    options={{ href: null }} />
         <Tabs.Screen name="league"    options={{ href: null }} />

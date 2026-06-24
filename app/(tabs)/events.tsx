@@ -1,0 +1,142 @@
+import { useEffect, useState, useCallback } from 'react'
+import {
+  View, Text, FlatList, TouchableOpacity, StyleSheet,
+  RefreshControl, ActivityIndicator, Image, Alert,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import * as Haptics from 'expo-haptics'
+import { api } from '../../lib/supabase'
+import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+import { useLang } from '../../lib/LanguageContext'
+
+const colors = {
+  bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
+  border: palette.border, fg: palette.fg, fg2: palette.fg2,
+  muted: palette.muted, dim: palette.dim, gold: palette.brand, gold2: palette.brandLight,
+}
+
+type Ev = {
+  id: string
+  title: string
+  description: string | null
+  location: string | null
+  starts_at: string | null
+  image_url: string | null
+  capacity: number | null
+  status: string
+}
+
+export default function EventsScreen() {
+  const { t } = useLang()
+  const [items, setItems] = useState<Ev[]>([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [joining, setJoining] = useState(false)
+
+  const load = useCallback(async () => {
+    try {
+      const r = await api('/api/events')
+      setItems(Array.isArray(r) ? r : [])
+    } catch {
+      setItems([])
+    }
+  }, [])
+
+  useEffect(() => { load().finally(() => setLoading(false)) }, [load])
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    await load()
+    setRefreshing(false)
+  }, [load])
+
+  const notifyMe = useCallback(async (event = '') => {
+    if (joining) return
+    setJoining(true)
+    Haptics.selectionAsync()
+    try {
+      await api('/api/events/waitlist', { method: 'POST', body: JSON.stringify({ event }) })
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      Alert.alert('✅', t.eventsJoined)
+    } catch {
+      Alert.alert('⚠️', t.errUnknown)
+    }
+    setJoining(false)
+  }, [joining, t])
+
+  const fmtDate = (iso: string | null) => {
+    if (!iso) return ''
+    const d = new Date(iso)
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString()
+  }
+
+  const renderItem = ({ item }: { item: Ev }) => (
+    <View style={s.card}>
+      {item.image_url ? (
+        <Image source={{ uri: item.image_url }} style={s.cardImg} resizeMode="cover" />
+      ) : null}
+      <View style={s.cardBody}>
+        <View style={s.metaRow}>
+          {!!fmtDate(item.starts_at) && <Text style={s.date}>{fmtDate(item.starts_at)}</Text>}
+          {!!item.location && <Text style={s.loc}>· {item.location}</Text>}
+        </View>
+        <Text style={s.cardTitle}>{item.title}</Text>
+        {item.description ? <Text style={s.cardDesc} numberOfLines={3}>{item.description}</Text> : null}
+        <TouchableOpacity style={s.notifyBtn} onPress={() => notifyMe(item.title)} disabled={joining} activeOpacity={0.85}>
+          <Text style={s.notifyBtnText}>{t.eventsNotify}</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  )
+
+  return (
+    <SafeAreaView style={s.root} edges={['top']}>
+      <View style={s.header}>
+        <Text style={s.eyebrow}>LIVE</Text>
+        <Text style={s.title}>{t.eventsTitle}</Text>
+      </View>
+      {loading ? (
+        <View style={s.center}><ActivityIndicator color={colors.gold} /></View>
+      ) : (
+        <FlatList
+          data={items}
+          keyExtractor={(it) => it.id}
+          renderItem={renderItem}
+          contentContainerStyle={items.length === 0 ? s.emptyWrap : { padding: sp[5], paddingBottom: 40, gap: sp[4] }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
+          ListEmptyComponent={
+            <View style={s.empty}>
+              <Text style={s.emptyIcon}>📅</Text>
+              <Text style={s.emptyText}>{t.eventsEmpty}</Text>
+              <TouchableOpacity style={s.notifyBtn} onPress={() => notifyMe('')} disabled={joining} activeOpacity={0.85}>
+                <Text style={s.notifyBtnText}>{t.eventsNotify}</Text>
+              </TouchableOpacity>
+            </View>
+          }
+        />
+      )}
+    </SafeAreaView>
+  )
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  header: { paddingHorizontal: sp[5], paddingTop: sp[3], paddingBottom: sp[2] },
+  eyebrow: { fontFamily: fontFamily.mono, fontSize: 11, letterSpacing: 3, color: colors.muted },
+  title: { fontSize: fontSize.display1, fontWeight: '900', color: colors.fg, marginTop: 4 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  emptyWrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: sp[6] },
+  empty: { alignItems: 'center', gap: sp[3] },
+  emptyIcon: { fontSize: 40 },
+  emptyText: { color: colors.muted, fontSize: fontSize.md, textAlign: 'center' },
+  card: { backgroundColor: colors.bg1, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  cardImg: { width: '100%', height: 150 },
+  cardBody: { padding: sp[4], gap: sp[2] },
+  metaRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  date: { fontFamily: fontFamily.mono, fontSize: 12, color: colors.gold2 },
+  loc: { fontSize: 12, color: colors.muted },
+  cardTitle: { fontSize: fontSize.h4, fontWeight: '800', color: colors.fg },
+  cardDesc: { fontSize: fontSize.sm, color: colors.muted, lineHeight: 20 },
+  notifyBtn: { marginTop: sp[2], backgroundColor: colors.gold, borderRadius: radius.full, paddingVertical: 12, alignItems: 'center' },
+  notifyBtnText: { color: palette.onBrand, fontWeight: '800', fontSize: fontSize.sm },
+})

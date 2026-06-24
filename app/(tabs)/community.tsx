@@ -154,21 +154,20 @@ export default function CommunityScreen() {
     try {
       const p = await api('/api/profile')
       setProfile(p)
-      setHasAccess(PLAN_ACCESS.includes(p?.plan ?? ''))
-    } catch { setHasAccess(false) }
+    } catch {}
+    // Communauté ouverte à tous les membres connectés (la monétisation par plan est en attente)
+    setHasAccess(true)
   }, [])
 
   const loadMessages = useCallback(async (salon: string) => {
     try {
       const res = await api(`/api/community/messages?salon=${salon}`)
-      if (Array.isArray(res) && res.length > 0) {
-        setMessages(res)
-        setIsMockMode(false)
-        return
-      }
+      setMessages(Array.isArray(res) ? res : [])   // vraie liste (même vide) — plus de faux mock
+      setIsMockMode(false)
+      return
     } catch {}
-    setMessages(MOCK_MESSAGES[salon] ?? [])
-    setIsMockMode(true)
+    setMessages([])
+    setIsMockMode(false)
   }, [])
 
   useEffect(() => {
