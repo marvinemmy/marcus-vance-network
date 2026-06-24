@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
-import { supabase, api } from '../../lib/supabase'
+import { supabase, api, creditsApi } from '../../lib/supabase'
 import { useFederated } from '../../lib/useFederated'
 import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
@@ -61,7 +61,7 @@ function mapCourseCategory(raw?: string | null): EngagementEvent['category'] {
 }
 
 export default function CourseDetailScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>()
+  const { slug, locked: lockedParam, cost: costParam } = useLocalSearchParams<{ slug: string; locked?: string; cost?: string }>()
   const { t } = useLang()
   const [course, setCourse] = useState<Course | null>(null)
   const [progress, setProgress] = useState<Progress>({})
@@ -76,6 +76,12 @@ export default function CourseDetailScreen() {
   const [submittingReview, setSubmittingReview] = useState(false)
   const [prevPct, setPrevPct] = useState(0)
   const [showConfetti, setShowConfetti] = useState(false)
+  // Le détail est consultable même verrouillé (description + curriculum) ; les leçons sont gated.
+  const unlockCost = Number(costParam ?? 0) || 0
+  const [unlocked, setUnlocked] = useState(lockedParam !== '1')
+  const [unlocking, setUnlocking] = useState(false)
+  const [credits, setCredits] = useState(0)
+  useEffect(() => { creditsApi.getBalance().then(r => setCredits(r.balance ?? 0)).catch(() => {}) }, [])
 
   // FedAvg : signal de complétion de cours
   const [nodeUuid, setNodeUuid] = useState<string | null>(null)
@@ -295,6 +301,7 @@ export default function CourseDetailScreen() {
   }
 
   function handleContinue() {
+    if (!unlocked) return
     const next = getNextLesson()
     if (!next) return
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
@@ -303,6 +310,26 @@ export default function CourseDetailScreen() {
       router.push({ pathname: '/lesson/[id]', params: { id: next.lesson.id, courseSlug: slug } })
     } else {
       toggleLesson(next.lesson.id)
+    }
+  }
+
+  async function doUnlock() {
+    if (!course || unlocking) return
+    setUnlocking(true)
+    try {
+      const res = await creditsApi.unlock(course.id, 'course', unlockCost)
+      if (res.ok) {
+        setUnlocked(true)
+        setCredits(res.balance ?? credits - unlockCost)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      } else {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+        Alert.alert('🔒', res.message ?? t.creditsNotEnough)
+      }
+    } catch {
+      Alert.alert('🔒', t.errUnknown)
+    } finally {
+      setUnlocking(false)
     }
   }
 
@@ -452,8 +479,23 @@ export default function CourseDetailScreen() {
             <Stat label={t.sectionsLabel} value={`${course.course_sections.length}`} />
           </View>
 
-          {/* Continue CTA */}
-          {progressPct < 100 && nextLesson ? (
+          {/* Déblocage (détail consultable, leçons verrouillées) */}
+          {!unlocked ? (
+            <View style={{ backgroundColor: 'rgba(196,150,58,0.08)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: radius.lg, padding: 16, marginTop: 4 }}>
+              <Text style={{ color: colors.fg, fontWeight: '800', fontSize: 14, marginBottom: 10 }}>🔒 {t.unlock}</Text>
+              <TouchableOpacity
+                onPress={doUnlock}
+                disabled={unlocking}
+                activeOpacity={0.85}
+                style={{ backgroundColor: credits >= unlockCost ? colors.gold : colors.bg2, borderRadius: radius.full, paddingVertical: 12, alignItems: 'center' }}
+              >
+                {unlocking
+                  ? <ActivityIndicator color="#0A0A0A" size="small" />
+                  : <Text style={{ color: credits >= unlockCost ? '#0A0A0A' : colors.muted, fontWeight: '800', fontSize: 14 }}>{credits >= unlockCost ? `🪙 ${unlockCost} → ${t.coursesUnlockFor}` : `🪙 ${unlockCost} ${t.coursesCreditsNeeded}`}</Text>
+                }
+              </TouchableOpacity>
+            </View>
+          ) : progressPct < 100 && nextLesson ? (
             <TouchableOpacity style={s.continueBtn} onPress={handleContinue} activeOpacity={0.8}>
               <View style={s.continueDot} />
               <View style={s.continueMid}>
@@ -576,15 +618,17 @@ export default function CourseDetailScreen() {
                       idx === section.lessons.length - 1 && s.lessonLast,
                       isNext && s.lessonNext,
                     ]}
-                    onPress={() => lesson.content
-                      ? router.push({ pathname: '/lesson/[id]', params: { id: lesson.id, courseSlug: slug } })
-                      : toggleLesson(lesson.id)
-                    }
+                    onPress={() => {
+                      if (!unlocked) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning); return }
+                      lesson.content
+                        ? router.push({ pathname: '/lesson/[id]', params: { id: lesson.id, courseSlug: slug } })
+                        : toggleLesson(lesson.id)
+                    }}
                     activeOpacity={0.7}
                   >
                     <TouchableOpacity
                       style={[s.lessonCheck, done && s.lessonCheckDone]}
-                      onPress={() => toggleLesson(lesson.id)}
+                      onPress={() => { if (unlocked) toggleLesson(lesson.id) }}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
                       {done && <Text style={s.checkMark}>✓</Text>}

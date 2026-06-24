@@ -364,12 +364,13 @@ export default function CoursesScreen() {
   const handleCoursePress = (item: Course) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     const accessible = item.is_unlocked === true || (item.credit_cost ?? 0) === 0
-    if (accessible) {
-      router.push({ pathname: '/course/[slug]', params: { slug: item.slug } })
-      return
-    }
-    setUnlockError(null)
-    setUnlockModal({ course: item, visible: true })
+    // On ouvre toujours le détail : description + curriculum consultables même verrouillé.
+    // Si verrouillé, les leçons restent gated et un bouton "Débloquer" s'affiche dans le détail.
+    router.push({ pathname: '/course/[slug]', params: {
+      slug: item.slug,
+      locked: accessible ? '0' : '1',
+      cost: String(item.credit_cost ?? 0),
+    } })
   }
 
   const clearFilters = () => {
