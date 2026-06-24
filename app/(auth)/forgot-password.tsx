@@ -37,10 +37,7 @@ export default function ForgotPasswordScreen() {
     if (!ok || !question) {
       // Aucune question de sécurité enregistrée pour ce compte
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
-      return Alert.alert(
-        'Récupération impossible',
-        "Aucune question de sécurité n'est associée à ce compte. La récupération automatique n'est pas possible — contactez le support.",
-      )
+      return Alert.alert(t.forgotPwdNoSecQTitle, t.forgotPwdNoSecQBody)
     }
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
@@ -55,9 +52,7 @@ export default function ForgotPasswordScreen() {
       <View style={s.inner}>
         <Text style={s.logo}>MARCUS VANCE</Text>
         <Text style={s.title}>{t.forgotPwdTitle}</Text>
-        <Text style={s.body}>
-          Entrez votre email. Nous afficherons votre question de sécurité pour réinitialiser votre mot de passe. Aucun email ne sera envoyé.
-        </Text>
+        <Text style={s.body}>{t.forgotPwdSecQBody}</Text>
         <View style={s.fieldWrap}>
           <TextInput
             style={s.input}
@@ -73,7 +68,7 @@ export default function ForgotPasswordScreen() {
           />
         </View>
         <TouchableOpacity style={[s.btn, loading && s.btnOff]} onPress={handleNext} disabled={loading}>
-          <Text style={s.btnText}>{loading ? t.forgotPwdSending : 'Continuer →'}</Text>
+          <Text style={s.btnText}>{loading ? t.forgotPwdSending : t.forgotPwdContinue}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => router.back()} style={s.linkBtn}>
           <Text style={s.linkText}>{t.forgotPwdBack}</Text>

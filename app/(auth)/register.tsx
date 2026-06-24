@@ -9,48 +9,45 @@ import * as ImagePicker from 'expo-image-picker'
 import { supabase } from '../../lib/supabase'
 import { palette, sp, radius, fontSize, fontFamily, elevation } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
+import type { T } from '../../lib/i18n'
 import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 
-const COUNTRY_CODES = [
-  { code: '+1',    flag: '🇺🇸', name: 'USA / Canada' },
-  { code: '+33',   flag: '🇫🇷', name: 'France' },
-  { code: '+44',   flag: '🇬🇧', name: 'Royaume-Uni' },
-  { code: '+49',   flag: '🇩🇪', name: 'Allemagne' },
-  { code: '+34',   flag: '🇪🇸', name: 'Espagne' },
-  { code: '+39',   flag: '🇮🇹', name: 'Italie' },
-  { code: '+32',   flag: '🇧🇪', name: 'Belgique' },
-  { code: '+41',   flag: '🇨🇭', name: 'Suisse' },
-  { code: '+212',  flag: '🇲🇦', name: 'Maroc' },
-  { code: '+213',  flag: '🇩🇿', name: 'Algérie' },
-  { code: '+216',  flag: '🇹🇳', name: 'Tunisie' },
-  { code: '+221',  flag: '🇸🇳', name: 'Sénégal' },
-  { code: '+225',  flag: '🇨🇮', name: "Côte d'Ivoire" },
-  { code: '+237',  flag: '🇨🇲', name: 'Cameroun' },
-  { code: '+243',  flag: '🇨🇩', name: 'RD Congo' },
-  { code: '+229',  flag: '🇧🇯', name: 'Bénin' },
-  { code: '+226',  flag: '🇧🇫', name: 'Burkina Faso' },
-  { code: '+223',  flag: '🇲🇱', name: 'Mali' },
-  { code: '+224',  flag: '🇬🇳', name: 'Guinée' },
-  { code: '+509',  flag: '🇭🇹', name: 'Haïti' },
-  { code: '+1514', flag: '🇨🇦', name: 'Québec' },
-  { code: '+55',   flag: '🇧🇷', name: 'Brésil' },
-  { code: '+971',  flag: '🇦🇪', name: 'Émirats' },
-  { code: '+966',  flag: '🇸🇦', name: 'Arabie Saoudite' },
+// Indicatifs téléphoniques. `nameKey` pointe vers une clé i18n pour l'affichage traduit.
+const COUNTRY_CODES: { code: string; flag: string; nameKey: keyof T }[] = [
+  { code: '+1',    flag: '🇺🇸', nameKey: 'regCountry_us' },
+  { code: '+33',   flag: '🇫🇷', nameKey: 'regCountry_fr' },
+  { code: '+44',   flag: '🇬🇧', nameKey: 'regCountry_gb' },
+  { code: '+49',   flag: '🇩🇪', nameKey: 'regCountry_de' },
+  { code: '+34',   flag: '🇪🇸', nameKey: 'regCountry_es' },
+  { code: '+39',   flag: '🇮🇹', nameKey: 'regCountry_it' },
+  { code: '+32',   flag: '🇧🇪', nameKey: 'regCountry_be' },
+  { code: '+41',   flag: '🇨🇭', nameKey: 'regCountry_ch' },
+  { code: '+212',  flag: '🇲🇦', nameKey: 'regCountry_ma' },
+  { code: '+213',  flag: '🇩🇿', nameKey: 'regCountry_dz' },
+  { code: '+216',  flag: '🇹🇳', nameKey: 'regCountry_tn' },
+  { code: '+221',  flag: '🇸🇳', nameKey: 'regCountry_sn' },
+  { code: '+225',  flag: '🇨🇮', nameKey: 'regCountry_ci' },
+  { code: '+237',  flag: '🇨🇲', nameKey: 'regCountry_cm' },
+  { code: '+243',  flag: '🇨🇩', nameKey: 'regCountry_cd' },
+  { code: '+229',  flag: '🇧🇯', nameKey: 'regCountry_bj' },
+  { code: '+226',  flag: '🇧🇫', nameKey: 'regCountry_bf' },
+  { code: '+223',  flag: '🇲🇱', nameKey: 'regCountry_ml' },
+  { code: '+224',  flag: '🇬🇳', nameKey: 'regCountry_gn' },
+  { code: '+509',  flag: '🇭🇹', nameKey: 'regCountry_ht' },
+  { code: '+1514', flag: '🇨🇦', nameKey: 'regCountry_qc' },
+  { code: '+55',   flag: '🇧🇷', nameKey: 'regCountry_br' },
+  { code: '+971',  flag: '🇦🇪', nameKey: 'regCountry_ae' },
+  { code: '+966',  flag: '🇸🇦', nameKey: 'regCountry_sa' },
 ]
 
+// Noms de langues affichés en natif (convention universelle des sélecteurs de langue) :
+// c'est aussi la valeur stockée comme préférence de langue du profil.
 const LANGUAGES = ['Français', 'English', 'Español', 'Deutsch', 'Italiano', 'Português', 'العربية']
 
 // Questions de sécurité prédéfinies + option « Autre » (question personnalisée).
-const SECURITY_QUESTIONS = [
-  'Quel est le nom de votre premier animal de compagnie ?',
-  'Quel est le nom de jeune fille de votre mère ?',
-  'Dans quelle ville êtes-vous né(e) ?',
-  'Quel était le nom de votre école primaire ?',
-  'Quel est votre film préféré ?',
-  'Autre (question personnalisée)',
-]
-const CUSTOM_QUESTION = SECURITY_QUESTIONS[SECURITY_QUESTIONS.length - 1]
+// On référence des clés i18n ; la 6e (custom) sert d'identifiant pour le champ libre.
+const SECURITY_QUESTION_KEYS: (keyof T)[] = ['regSecQ1', 'regSecQ2', 'regSecQ3', 'regSecQ4', 'regSecQ5', 'regSecQCustom']
 
 type Errors = {
   firstName?: string; lastName?: string; email?: string; password?: string
@@ -62,35 +59,35 @@ function validate(f: {
   firstName: string; lastName: string; email: string; password: string
   phone: string; country: string; city: string; language: string; accepted: boolean
   securityQuestion: string; customQuestion: string; securityAnswer: string
-}): Errors {
+}, t: T): Errors {
   const e: Errors = {}
-  if (!f.firstName.trim())  e.firstName = 'Prénom requis'
-  if (!f.lastName.trim())   e.lastName  = 'Nom requis'
-  if (!f.email.trim())      e.email     = 'Email requis'
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = 'Email invalide'
-  if (!f.password)          e.password  = 'Mot de passe requis'
-  else if (f.password.length < 8) e.password = '8 caractères minimum'
-  if (!f.phone.trim())      e.phone     = 'Téléphone requis'
-  if (!f.country.trim())    e.country   = 'Pays requis'
-  if (!f.city.trim())       e.city      = 'Ville requise'
-  if (!f.language)          e.language  = 'Langue requise'
-  if (!f.securityQuestion)  e.securityQuestion = 'Question de sécurité requise'
-  else if (f.securityQuestion === CUSTOM_QUESTION && !f.customQuestion.trim()) e.securityQuestion = 'Saisissez votre question'
-  if (!f.securityAnswer.trim()) e.securityAnswer = 'Réponse requise'
-  if (!f.accepted)          e.terms     = 'Acceptez les conditions pour continuer'
+  if (!f.firstName.trim())  e.firstName = t.regValFirstName
+  if (!f.lastName.trim())   e.lastName  = t.regValLastName
+  if (!f.email.trim())      e.email     = t.regValEmailReq
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = t.regValEmailInvalid
+  if (!f.password)          e.password  = t.regValPwdReq
+  else if (f.password.length < 8) e.password = t.regValPwdShort
+  if (!f.phone.trim())      e.phone     = t.regValPhone
+  if (!f.country.trim())    e.country   = t.regValCountry
+  if (!f.city.trim())       e.city      = t.regValCity
+  if (!f.language)          e.language  = t.regValLanguage
+  if (!f.securityQuestion)  e.securityQuestion = t.regValSecQ
+  else if (f.securityQuestion === t.regSecQCustom && !f.customQuestion.trim()) e.securityQuestion = t.regValSecQCustom
+  if (!f.securityAnswer.trim()) e.securityAnswer = t.regValSecAnswer
+  if (!f.accepted)          e.terms     = t.regValTerms
   return e
 }
 
-function pwStrength(pw: string): { level: 0|1|2|3; label: string; color: string } {
+function pwStrength(pw: string, t: T): { level: 0|1|2|3; label: string; color: string } {
   if (!pw.length) return { level: 0, label: '', color: 'transparent' }
   let s = 0
   if (pw.length >= 8) s++
   if (/[A-Z]/.test(pw)) s++
   if (/[0-9]/.test(pw)) s++
   if (/[^A-Za-z0-9]/.test(pw)) s++
-  if (s <= 1) return { level: 1, label: 'Faible', color: palette.negative }
-  if (s === 2) return { level: 2, label: 'Moyen', color: palette.brand }
-  return { level: 3, label: 'Fort', color: palette.positive }
+  if (s <= 1) return { level: 1, label: t.regPwStrengthWeak, color: palette.negative }
+  if (s === 2) return { level: 2, label: t.regPwStrengthMedium, color: palette.brand }
+  return { level: 3, label: t.regPwStrengthStrong, color: palette.positive }
 }
 
 export default function RegisterScreen() {
@@ -115,7 +112,7 @@ export default function RegisterScreen() {
   const [langModal, setLangModal] = useState(false)
   const [secQModal, setSecQModal] = useState(false)
 
-  const strength = pwStrength(password)
+  const strength = pwStrength(password, t)
 
   function clrErr<K extends keyof Errors>(k: K) {
     setErrors(e => ({ ...e, [k]: undefined }))
@@ -123,36 +120,36 @@ export default function RegisterScreen() {
 
   async function pickAvatar() {
     Haptics.selectionAsync()
-    Alert.alert('Photo de profil', 'Optionnel — vous pouvez en ajouter une maintenant ou plus tard', [
-      { text: 'Caméra', onPress: launchCamera },
-      { text: 'Galerie', onPress: launchGallery },
-      { text: 'Annuler', style: 'cancel' },
+    Alert.alert(t.regPhotoTitle, t.regPhotoBody, [
+      { text: t.regPhotoCamera, onPress: launchCamera },
+      { text: t.regPhotoGallery, onPress: launchGallery },
+      { text: t.cancel, style: 'cancel' },
     ])
   }
 
   async function launchCamera() {
     const { status } = await ImagePicker.requestCameraPermissionsAsync()
-    if (status !== 'granted') return Alert.alert('Permission refusée', 'Autorisez la caméra dans les paramètres.')
+    if (status !== 'granted') return Alert.alert(t.regPermDeniedTitle, t.regPermCamera)
     const res = await ImagePicker.launchCameraAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [1, 1], quality: 0.6 })
     if (!res.canceled && res.assets[0]) setAvatarUri(res.assets[0].uri)
   }
 
   async function launchGallery() {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (status !== 'granted') return Alert.alert('Permission refusée', 'Autorisez la galerie dans les paramètres.')
+    if (status !== 'granted') return Alert.alert(t.regPermDeniedTitle, t.regPermGallery)
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ImagePicker.MediaTypeOptions.Images, allowsEditing: true, aspect: [1, 1], quality: 0.6 })
     if (!res.canceled && res.assets[0]) setAvatarUri(res.assets[0].uri)
   }
 
   async function handleRegister() {
-    const e = validate({ firstName, lastName, email, password, phone, country, city, language, accepted, securityQuestion, customQuestion, securityAnswer })
+    const e = validate({ firstName, lastName, email, password, phone, country, city, language, accepted, securityQuestion, customQuestion, securityAnswer }, t)
     setErrors(e)
     if (Object.keys(e).length > 0) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
       return
     }
 
-    const finalQuestion = securityQuestion === CUSTOM_QUESTION ? customQuestion.trim() : securityQuestion
+    const finalQuestion = securityQuestion === t.regSecQCustom ? customQuestion.trim() : securityQuestion
 
     setLoading(true)
 
@@ -180,13 +177,13 @@ export default function RegisterScreen() {
     if (error) {
       setLoading(false)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      return Alert.alert('Erreur', error.message)
+      return Alert.alert(t.error, error.message)
     }
 
     if (!data?.user?.id) {
       setLoading(false)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      return Alert.alert('Erreur', 'Compte créé, mais profil non initialisé. Veuillez vous reconnecter.')
+      return Alert.alert(t.error, t.regErrProfileNotInit)
     }
 
     // Filet de sécurité : re-pousse le profil (dont `language`) via PATCH /api/profile.
@@ -229,7 +226,7 @@ export default function RegisterScreen() {
         </View>
 
         <Text style={s.title}>{t.registerTitle}</Text>
-        <Text style={s.sub}>Rejoignez des milliers d'entrepreneurs</Text>
+        <Text style={s.sub}>{t.regSub}</Text>
 
         {/* Avatar */}
         <TouchableOpacity style={s.avatarWrap} onPress={pickAvatar} activeOpacity={0.8}>
@@ -238,7 +235,7 @@ export default function RegisterScreen() {
           ) : (
             <View style={s.avatarPlaceholder}>
               <Text style={s.avatarIcon}>📸</Text>
-              <Text style={s.avatarLabel}>Photo{'\n'}optionnelle</Text>
+              <Text style={s.avatarLabel}>{t.regAvatarLabel}</Text>
             </View>
           )}
           <View style={s.avatarBadge}><Text style={s.avatarBadgeText}>＋</Text></View>
@@ -282,7 +279,7 @@ export default function RegisterScreen() {
 
         <View>
           <Input
-            placeholder={`${t.password} (8+ car.) *`}
+            placeholder={`${t.password} ${t.regPwHint} *`}
             value={password}
             onChangeText={v => { setPassword(v); clrErr('password') }}
             secure
@@ -335,7 +332,7 @@ export default function RegisterScreen() {
           </View>
           <View style={s.half}>
             <Input
-              placeholder="Ville *"
+              placeholder={`${t.regCityPlaceholder} *`}
               value={city}
               onChangeText={v => { setCity(v); clrErr('city') }}
               autoCapitalize="words"
@@ -363,14 +360,14 @@ export default function RegisterScreen() {
           onPress={() => { Haptics.selectionAsync(); setSecQModal(true) }}
         >
           <Text style={securityQuestion ? s.pickerVal : s.pickerPH} numberOfLines={1}>
-            {securityQuestion || 'Question de sécurité *'}
+            {securityQuestion || `${t.regSecQPlaceholder} *`}
           </Text>
           <Text style={s.pickerArrow}>▾</Text>
         </TouchableOpacity>
 
-        {securityQuestion === CUSTOM_QUESTION && (
+        {securityQuestion === t.regSecQCustom && (
           <Input
-            placeholder="Votre question personnalisée *"
+            placeholder={`${t.regSecQCustomPlaceholder} *`}
             value={customQuestion}
             onChangeText={v => { setCustomQuestion(v); clrErr('securityQuestion') }}
           />
@@ -378,7 +375,7 @@ export default function RegisterScreen() {
 
         {securityQuestion ? (
           <Input
-            placeholder="Votre réponse *"
+            placeholder={`${t.regSecAnswerPlaceholder} *`}
             value={securityAnswer}
             onChangeText={v => { setSecurityAnswer(v); clrErr('securityAnswer') }}
             autoCapitalize="none"
@@ -387,9 +384,7 @@ export default function RegisterScreen() {
         ) : null}
         {errors.securityQuestion ? <Text style={s.errTxt}>{errors.securityQuestion}</Text> : null}
 
-        <Text style={s.secWarning}>
-          ⚠️ C'est le SEUL moyen de récupérer ton compte — aucun email de réinitialisation. Garde ta réponse et ton mot de passe en lieu sûr et secret.
-        </Text>
+        <Text style={s.secWarning}>{t.regSecWarning}</Text>
 
         {/* Terms */}
         <TouchableOpacity
@@ -401,9 +396,9 @@ export default function RegisterScreen() {
             {accepted && <Text style={s.checkmark}>✓</Text>}
           </View>
           <Text style={s.termsText}>
-            J'accepte les{' '}
+            {t.regTermsPrefix}
             <Text style={s.termsLink} onPress={() => { Haptics.selectionAsync(); router.push('/terms' as any) }}>
-              conditions d'utilisation
+              {t.regTermsLink}
             </Text>
           </Text>
         </TouchableOpacity>
@@ -426,7 +421,7 @@ export default function RegisterScreen() {
         <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setCodeModal(false)}>
           <View style={s.modalSheet}>
             <View style={s.modalHandle} />
-            <Text style={s.modalTitle}>Indicatif pays</Text>
+            <Text style={s.modalTitle}>{t.regCodeModalTitle}</Text>
             <FlatList
               data={COUNTRY_CODES}
               keyExtractor={i => i.code}
@@ -436,7 +431,7 @@ export default function RegisterScreen() {
                   onPress={() => { Haptics.selectionAsync(); setPhoneCode(item.code); setCodeModal(false); clrErr('phone') }}
                 >
                   <Text style={s.modalFlag}>{item.flag}</Text>
-                  <Text style={s.modalName}>{item.name}</Text>
+                  <Text style={s.modalName}>{t[item.nameKey] as string}</Text>
                   <Text style={s.modalCode}>{item.code}</Text>
                 </TouchableOpacity>
               )}
@@ -470,17 +465,20 @@ export default function RegisterScreen() {
         <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setSecQModal(false)}>
           <View style={s.modalSheet}>
             <View style={s.modalHandle} />
-            <Text style={s.modalTitle}>Question de sécurité</Text>
-            {SECURITY_QUESTIONS.map(q => (
-              <TouchableOpacity
-                key={q}
-                style={[s.modalItem, securityQuestion === q && s.modalItemActive]}
-                onPress={() => { Haptics.selectionAsync(); setSecurityQuestion(q); setSecQModal(false); clrErr('securityQuestion') }}
-              >
-                <Text style={[s.modalName, { flex: 1 }]}>{q}</Text>
-                {securityQuestion === q && <Text style={{ color: palette.brand }}>✓</Text>}
-              </TouchableOpacity>
-            ))}
+            <Text style={s.modalTitle}>{t.regSecQModalTitle}</Text>
+            {SECURITY_QUESTION_KEYS.map(qKey => {
+              const q = t[qKey] as string
+              return (
+                <TouchableOpacity
+                  key={qKey}
+                  style={[s.modalItem, securityQuestion === q && s.modalItemActive]}
+                  onPress={() => { Haptics.selectionAsync(); setSecurityQuestion(q); setSecQModal(false); clrErr('securityQuestion') }}
+                >
+                  <Text style={[s.modalName, { flex: 1 }]}>{q}</Text>
+                  {securityQuestion === q && <Text style={{ color: palette.brand }}>✓</Text>}
+                </TouchableOpacity>
+              )
+            })}
           </View>
         </TouchableOpacity>
       </Modal>

@@ -33,8 +33,8 @@ export default function ResetPasswordScreen() {
 
   const handleReset = async () => {
     if (!valid) {
-      if (!email || !question) return Alert.alert(t.resetPwdInvalidLinkTitle, 'Recommencez depuis l\'écran « Mot de passe oublié ».')
-      if (!answer.trim()) return Alert.alert(t.error, 'Réponse à la question de sécurité requise.')
+      if (!email || !question) return Alert.alert(t.resetPwdInvalidLinkTitle, t.resetPwdRestartBody)
+      if (!answer.trim()) return Alert.alert(t.error, t.resetPwdAnswerRequired)
       if (password.length < 8) return Alert.alert(t.resetPwdTooShortTitle, t.resetPwdTooShortBody)
       if (password !== confirm) return Alert.alert(t.error, t.pwdMismatch)
       return
@@ -71,7 +71,7 @@ export default function ResetPasswordScreen() {
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.inner}>
           <Text style={s.logo}>MARCUS VANCE</Text>
           <Text style={s.title}>{t.resetPwdInvalidLinkTitle}</Text>
-          <Text style={s.sub}>Recommencez depuis l'écran « Mot de passe oublié ».</Text>
+          <Text style={s.sub}>{t.resetPwdRestartBody}</Text>
           <TouchableOpacity style={s.btn} onPress={() => router.replace('/(auth)/forgot-password' as any)}>
             <Text style={s.btnText}>{t.forgotPwdTitle} →</Text>
           </TouchableOpacity>
@@ -85,16 +85,16 @@ export default function ResetPasswordScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.inner}>
         <Text style={s.logo}>MARCUS VANCE</Text>
         <Text style={s.title}>{t.resetPwdTitle}</Text>
-        <Text style={s.sub}>Répondez à votre question de sécurité, puis choisissez un nouveau mot de passe.</Text>
+        <Text style={s.sub}>{t.resetPwdSecQSub}</Text>
 
         <View style={s.questionBox}>
-          <Text style={s.questionLabel}>QUESTION DE SÉCURITÉ</Text>
+          <Text style={s.questionLabel}>{t.resetPwdSecQLabel}</Text>
           <Text style={s.questionText}>{question}</Text>
         </View>
 
         <TextInput
           style={s.input}
-          placeholder="Votre réponse"
+          placeholder={t.resetPwdAnswerPlaceholder}
           placeholderTextColor={colors.dim}
           value={answer}
           onChangeText={setAnswer}

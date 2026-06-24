@@ -490,6 +490,46 @@ export type T = {
   pdUnlockGems: string
   pdBuyGems: string
   pdBackToPodcasts: string
+  // --- VAGUE 1: parcours d'authentification ---
+  // Register: noms de pays (indicatifs téléphoniques)
+  regCountry_us: string; regCountry_fr: string; regCountry_gb: string; regCountry_de: string
+  regCountry_es: string; regCountry_it: string; regCountry_be: string; regCountry_ch: string
+  regCountry_ma: string; regCountry_dz: string; regCountry_tn: string; regCountry_sn: string
+  regCountry_ci: string; regCountry_cm: string; regCountry_cd: string; regCountry_bj: string
+  regCountry_bf: string; regCountry_ml: string; regCountry_gn: string; regCountry_ht: string
+  regCountry_qc: string; regCountry_br: string; regCountry_ae: string; regCountry_sa: string
+  // Register: questions de sécurité
+  regSecQ1: string; regSecQ2: string; regSecQ3: string; regSecQ4: string; regSecQ5: string; regSecQCustom: string
+  // Register: validation
+  regValFirstName: string; regValLastName: string; regValEmailReq: string; regValEmailInvalid: string
+  regValPwdReq: string; regValPwdShort: string; regValPhone: string; regValCountry: string
+  regValCity: string; regValLanguage: string; regValSecQ: string; regValSecQCustom: string
+  regValSecAnswer: string; regValTerms: string
+  // Register: force du mot de passe
+  regPwStrengthWeak: string; regPwStrengthMedium: string; regPwStrengthStrong: string
+  // Register: alerts photo / permissions / erreurs
+  regPhotoTitle: string; regPhotoBody: string; regPhotoCamera: string; regPhotoGallery: string
+  regPermDeniedTitle: string; regPermCamera: string; regPermGallery: string; regErrProfileNotInit: string
+  // Register: UI
+  regSub: string; regAvatarLabel: string; regPwHint: string; regCityPlaceholder: string
+  regLangPickerLabel: string; regSecQPlaceholder: string; regSecQCustomPlaceholder: string
+  regSecAnswerPlaceholder: string; regSecWarning: string; regTermsPrefix: string; regTermsLink: string
+  regCodeModalTitle: string; regSecQModalTitle: string
+  // Complete profile: pays + placeholders
+  cpCountry_fr: string; cpCountry_be: string; cpCountry_ch: string; cpCountry_ca: string
+  cpCountry_ma: string; cpCountry_sn: string; cpCountry_ci: string; cpCountry_other: string
+  cpFirstNamePlaceholder: string; cpLastNamePlaceholder: string; cpPhonePlaceholder: string; cpAddressPlaceholder: string
+  // License key screen
+  licErrEmpty: string; licErrNotConnected: string; licErrInvalid: string; licErrLimit: string
+  licErrActivationFailed: string; licErrGeneric: string; licNodeActive: string; licSuccessTitle: string
+  licSuccessBody: string; licTitle: string; licBody: string; licNodeP2P: string
+  licStatusChecking: string; licStatusError: string; licStatusWaiting: string; licPlaceholder: string
+  licActivateBtn: string; licSignOut: string
+  // Forgot password (compléments)
+  forgotPwdSecQBody: string; forgotPwdContinue: string; forgotPwdNoSecQTitle: string; forgotPwdNoSecQBody: string
+  // Reset password (compléments)
+  resetPwdSecQSub: string; resetPwdRestartBody: string; resetPwdAnswerRequired: string
+  resetPwdSecQLabel: string; resetPwdAnswerPlaceholder: string
 }
 
 const fr: T = {
@@ -913,6 +953,41 @@ const fr: T = {
   pdUnlockGems: '💎 Débloquer ({{cost}} 💎) — solde {{balance}} 💎',
   pdBuyGems: '💎 Acheter des gems →',
   pdBackToPodcasts: '← Retour aux podcasts',
+  // --- VAGUE 1 ---
+  regCountry_us: 'USA / Canada', regCountry_fr: 'France', regCountry_gb: 'Royaume-Uni', regCountry_de: 'Allemagne',
+  regCountry_es: 'Espagne', regCountry_it: 'Italie', regCountry_be: 'Belgique', regCountry_ch: 'Suisse',
+  regCountry_ma: 'Maroc', regCountry_dz: 'Algérie', regCountry_tn: 'Tunisie', regCountry_sn: 'Sénégal',
+  regCountry_ci: "Côte d'Ivoire", regCountry_cm: 'Cameroun', regCountry_cd: 'RD Congo', regCountry_bj: 'Bénin',
+  regCountry_bf: 'Burkina Faso', regCountry_ml: 'Mali', regCountry_gn: 'Guinée', regCountry_ht: 'Haïti',
+  regCountry_qc: 'Québec', regCountry_br: 'Brésil', regCountry_ae: 'Émirats', regCountry_sa: 'Arabie Saoudite',
+  regSecQ1: 'Quel est le nom de votre premier animal de compagnie ?',
+  regSecQ2: 'Quel est le nom de jeune fille de votre mère ?',
+  regSecQ3: 'Dans quelle ville êtes-vous né(e) ?',
+  regSecQ4: 'Quel était le nom de votre école primaire ?',
+  regSecQ5: 'Quel est votre film préféré ?',
+  regSecQCustom: 'Autre (question personnalisée)',
+  regValFirstName: 'Prénom requis', regValLastName: 'Nom requis', regValEmailReq: 'Email requis', regValEmailInvalid: 'Email invalide',
+  regValPwdReq: 'Mot de passe requis', regValPwdShort: '8 caractères minimum', regValPhone: 'Téléphone requis', regValCountry: 'Pays requis',
+  regValCity: 'Ville requise', regValLanguage: 'Langue requise', regValSecQ: 'Question de sécurité requise', regValSecQCustom: 'Saisissez votre question',
+  regValSecAnswer: 'Réponse requise', regValTerms: 'Acceptez les conditions pour continuer',
+  regPwStrengthWeak: 'Faible', regPwStrengthMedium: 'Moyen', regPwStrengthStrong: 'Fort',
+  regPhotoTitle: 'Photo de profil', regPhotoBody: 'Optionnel — vous pouvez en ajouter une maintenant ou plus tard', regPhotoCamera: 'Caméra', regPhotoGallery: 'Galerie',
+  regPermDeniedTitle: 'Permission refusée', regPermCamera: 'Autorisez la caméra dans les paramètres.', regPermGallery: 'Autorisez la galerie dans les paramètres.', regErrProfileNotInit: 'Compte créé, mais profil non initialisé. Veuillez vous reconnecter.',
+  regSub: "Rejoignez des milliers d'entrepreneurs", regAvatarLabel: 'Photo\noptionnelle', regPwHint: '(8+ car.)', regCityPlaceholder: 'Ville',
+  regLangPickerLabel: 'Langue', regSecQPlaceholder: 'Question de sécurité', regSecQCustomPlaceholder: 'Votre question personnalisée',
+  regSecAnswerPlaceholder: 'Votre réponse', regSecWarning: '⚠️ C\'est le SEUL moyen de récupérer ton compte — aucun email de réinitialisation. Garde ta réponse et ton mot de passe en lieu sûr et secret.', regTermsPrefix: "J'accepte les ", regTermsLink: "conditions d'utilisation",
+  regCodeModalTitle: 'Indicatif pays', regSecQModalTitle: 'Question de sécurité',
+  cpCountry_fr: 'France', cpCountry_be: 'Belgique', cpCountry_ch: 'Suisse', cpCountry_ca: 'Canada',
+  cpCountry_ma: 'Maroc', cpCountry_sn: 'Sénégal', cpCountry_ci: "Côte d'Ivoire", cpCountry_other: 'Autre',
+  cpFirstNamePlaceholder: 'Marcus', cpLastNamePlaceholder: 'Vance', cpPhonePlaceholder: '+33 6 12 34 56 78', cpAddressPlaceholder: '12 rue de la Paix, Paris',
+  licErrEmpty: 'Entrez votre clé de licence.', licErrNotConnected: 'Non connecté', licErrInvalid: 'Clé invalide ou inexistante', licErrLimit: "Cette clé a atteint sa limite d'activations",
+  licErrActivationFailed: 'Activation échouée', licErrGeneric: 'Activation échouée. Réessayez.', licNodeActive: 'NŒUD ACTIF', licSuccessTitle: 'Bienvenue dans le réseau',
+  licSuccessBody: "Votre nœud est maintenant enregistré et actif. Votre contribution au réseau P2P débloque progressivement l'accès au contenu.", licTitle: 'Activer la licence', licBody: 'Entrez votre clé pour activer votre nœud P2P et accéder à la plateforme.', licNodeP2P: 'NŒUD P2P',
+  licStatusChecking: 'Vérification en cours…', licStatusError: 'Activation échouée', licStatusWaiting: "En attente d'activation", licPlaceholder: 'MV-XXXX-XXXX-XXXX',
+  licActivateBtn: 'Activer le nœud →', licSignOut: 'Se déconnecter',
+  forgotPwdSecQBody: 'Entrez votre email. Nous afficherons votre question de sécurité pour réinitialiser votre mot de passe. Aucun email ne sera envoyé.', forgotPwdContinue: 'Continuer →', forgotPwdNoSecQTitle: 'Récupération impossible', forgotPwdNoSecQBody: "Aucune question de sécurité n'est associée à ce compte. La récupération automatique n'est pas possible — contactez le support.",
+  resetPwdSecQSub: 'Répondez à votre question de sécurité, puis choisissez un nouveau mot de passe.', resetPwdRestartBody: "Recommencez depuis l'écran « Mot de passe oublié ».", resetPwdAnswerRequired: 'Réponse à la question de sécurité requise.',
+  resetPwdSecQLabel: 'QUESTION DE SÉCURITÉ', resetPwdAnswerPlaceholder: 'Votre réponse',
 }
 
 const en: T = {
@@ -1336,6 +1411,41 @@ const en: T = {
   pdUnlockGems: '💎 Unlock ({{cost}} 💎) — balance {{balance}} 💎',
   pdBuyGems: '💎 Buy gems →',
   pdBackToPodcasts: '← Back to podcasts',
+  // --- VAGUE 1 ---
+  regCountry_us: 'USA / Canada', regCountry_fr: 'France', regCountry_gb: 'United Kingdom', regCountry_de: 'Germany',
+  regCountry_es: 'Spain', regCountry_it: 'Italy', regCountry_be: 'Belgium', regCountry_ch: 'Switzerland',
+  regCountry_ma: 'Morocco', regCountry_dz: 'Algeria', regCountry_tn: 'Tunisia', regCountry_sn: 'Senegal',
+  regCountry_ci: 'Ivory Coast', regCountry_cm: 'Cameroon', regCountry_cd: 'DR Congo', regCountry_bj: 'Benin',
+  regCountry_bf: 'Burkina Faso', regCountry_ml: 'Mali', regCountry_gn: 'Guinea', regCountry_ht: 'Haiti',
+  regCountry_qc: 'Quebec', regCountry_br: 'Brazil', regCountry_ae: 'UAE', regCountry_sa: 'Saudi Arabia',
+  regSecQ1: 'What is the name of your first pet?',
+  regSecQ2: "What is your mother's maiden name?",
+  regSecQ3: 'In what city were you born?',
+  regSecQ4: 'What was the name of your primary school?',
+  regSecQ5: 'What is your favorite movie?',
+  regSecQCustom: 'Other (custom question)',
+  regValFirstName: 'First name required', regValLastName: 'Last name required', regValEmailReq: 'Email required', regValEmailInvalid: 'Invalid email',
+  regValPwdReq: 'Password required', regValPwdShort: 'Minimum 8 characters', regValPhone: 'Phone required', regValCountry: 'Country required',
+  regValCity: 'City required', regValLanguage: 'Language required', regValSecQ: 'Security question required', regValSecQCustom: 'Enter your question',
+  regValSecAnswer: 'Answer required', regValTerms: 'Accept the terms to continue',
+  regPwStrengthWeak: 'Weak', regPwStrengthMedium: 'Medium', regPwStrengthStrong: 'Strong',
+  regPhotoTitle: 'Profile photo', regPhotoBody: 'Optional — you can add one now or later', regPhotoCamera: 'Camera', regPhotoGallery: 'Gallery',
+  regPermDeniedTitle: 'Permission denied', regPermCamera: 'Allow camera access in settings.', regPermGallery: 'Allow gallery access in settings.', regErrProfileNotInit: 'Account created, but profile not initialized. Please sign in again.',
+  regSub: 'Join thousands of entrepreneurs', regAvatarLabel: 'Optional\nphoto', regPwHint: '(8+ chars)', regCityPlaceholder: 'City',
+  regLangPickerLabel: 'Language', regSecQPlaceholder: 'Security question', regSecQCustomPlaceholder: 'Your custom question',
+  regSecAnswerPlaceholder: 'Your answer', regSecWarning: '⚠️ This is the ONLY way to recover your account — no reset email. Keep your answer and password safe and secret.', regTermsPrefix: 'I accept the ', regTermsLink: 'terms of use',
+  regCodeModalTitle: 'Country code', regSecQModalTitle: 'Security question',
+  cpCountry_fr: 'France', cpCountry_be: 'Belgium', cpCountry_ch: 'Switzerland', cpCountry_ca: 'Canada',
+  cpCountry_ma: 'Morocco', cpCountry_sn: 'Senegal', cpCountry_ci: 'Ivory Coast', cpCountry_other: 'Other',
+  cpFirstNamePlaceholder: 'Marcus', cpLastNamePlaceholder: 'Vance', cpPhonePlaceholder: '+1 555 123 4567', cpAddressPlaceholder: '12 Peace Street, London',
+  licErrEmpty: 'Enter your license key.', licErrNotConnected: 'Not signed in', licErrInvalid: 'Invalid or unknown key', licErrLimit: 'This key has reached its activation limit',
+  licErrActivationFailed: 'Activation failed', licErrGeneric: 'Activation failed. Try again.', licNodeActive: 'ACTIVE NODE', licSuccessTitle: 'Welcome to the network',
+  licSuccessBody: 'Your node is now registered and active. Your contribution to the P2P network progressively unlocks content access.', licTitle: 'Activate license', licBody: 'Enter your key to activate your P2P node and access the platform.', licNodeP2P: 'P2P NODE',
+  licStatusChecking: 'Checking…', licStatusError: 'Activation failed', licStatusWaiting: 'Awaiting activation', licPlaceholder: 'MV-XXXX-XXXX-XXXX',
+  licActivateBtn: 'Activate node →', licSignOut: 'Sign out',
+  forgotPwdSecQBody: 'Enter your email. We will show your security question to reset your password. No email will be sent.', forgotPwdContinue: 'Continue →', forgotPwdNoSecQTitle: 'Recovery not possible', forgotPwdNoSecQBody: 'No security question is associated with this account. Automatic recovery is not possible — contact support.',
+  resetPwdSecQSub: 'Answer your security question, then choose a new password.', resetPwdRestartBody: 'Start again from the "Forgot password" screen.', resetPwdAnswerRequired: 'Security question answer required.',
+  resetPwdSecQLabel: 'SECURITY QUESTION', resetPwdAnswerPlaceholder: 'Your answer',
 }
 
 const es: T = {
@@ -1747,6 +1857,41 @@ const es: T = {
   pdUnlockGems: '💎 Desbloquear ({{cost}} 💎) — saldo {{balance}} 💎',
   pdBuyGems: '💎 Comprar gemas →',
   pdBackToPodcasts: '← Volver a podcasts',
+  // --- VAGUE 1 ---
+  regCountry_us: 'EE. UU. / Canadá', regCountry_fr: 'Francia', regCountry_gb: 'Reino Unido', regCountry_de: 'Alemania',
+  regCountry_es: 'España', regCountry_it: 'Italia', regCountry_be: 'Bélgica', regCountry_ch: 'Suiza',
+  regCountry_ma: 'Marruecos', regCountry_dz: 'Argelia', regCountry_tn: 'Túnez', regCountry_sn: 'Senegal',
+  regCountry_ci: 'Costa de Marfil', regCountry_cm: 'Camerún', regCountry_cd: 'RD del Congo', regCountry_bj: 'Benín',
+  regCountry_bf: 'Burkina Faso', regCountry_ml: 'Malí', regCountry_gn: 'Guinea', regCountry_ht: 'Haití',
+  regCountry_qc: 'Quebec', regCountry_br: 'Brasil', regCountry_ae: 'Emiratos', regCountry_sa: 'Arabia Saudita',
+  regSecQ1: '¿Cuál es el nombre de tu primera mascota?',
+  regSecQ2: '¿Cuál es el apellido de soltera de tu madre?',
+  regSecQ3: '¿En qué ciudad naciste?',
+  regSecQ4: '¿Cuál era el nombre de tu escuela primaria?',
+  regSecQ5: '¿Cuál es tu película favorita?',
+  regSecQCustom: 'Otra (pregunta personalizada)',
+  regValFirstName: 'Nombre requerido', regValLastName: 'Apellido requerido', regValEmailReq: 'Email requerido', regValEmailInvalid: 'Email inválido',
+  regValPwdReq: 'Contraseña requerida', regValPwdShort: 'Mínimo 8 caracteres', regValPhone: 'Teléfono requerido', regValCountry: 'País requerido',
+  regValCity: 'Ciudad requerida', regValLanguage: 'Idioma requerido', regValSecQ: 'Pregunta de seguridad requerida', regValSecQCustom: 'Escribe tu pregunta',
+  regValSecAnswer: 'Respuesta requerida', regValTerms: 'Acepta los términos para continuar',
+  regPwStrengthWeak: 'Débil', regPwStrengthMedium: 'Media', regPwStrengthStrong: 'Fuerte',
+  regPhotoTitle: 'Foto de perfil', regPhotoBody: 'Opcional — puedes añadir una ahora o más tarde', regPhotoCamera: 'Cámara', regPhotoGallery: 'Galería',
+  regPermDeniedTitle: 'Permiso denegado', regPermCamera: 'Permite el acceso a la cámara en los ajustes.', regPermGallery: 'Permite el acceso a la galería en los ajustes.', regErrProfileNotInit: 'Cuenta creada, pero el perfil no se inicializó. Vuelve a iniciar sesión.',
+  regSub: 'Únete a miles de emprendedores', regAvatarLabel: 'Foto\nopcional', regPwHint: '(8+ car.)', regCityPlaceholder: 'Ciudad',
+  regLangPickerLabel: 'Idioma', regSecQPlaceholder: 'Pregunta de seguridad', regSecQCustomPlaceholder: 'Tu pregunta personalizada',
+  regSecAnswerPlaceholder: 'Tu respuesta', regSecWarning: '⚠️ Es la ÚNICA forma de recuperar tu cuenta — sin email de restablecimiento. Guarda tu respuesta y contraseña en lugar seguro y secreto.', regTermsPrefix: 'Acepto los ', regTermsLink: 'términos de uso',
+  regCodeModalTitle: 'Código de país', regSecQModalTitle: 'Pregunta de seguridad',
+  cpCountry_fr: 'Francia', cpCountry_be: 'Bélgica', cpCountry_ch: 'Suiza', cpCountry_ca: 'Canadá',
+  cpCountry_ma: 'Marruecos', cpCountry_sn: 'Senegal', cpCountry_ci: 'Costa de Marfil', cpCountry_other: 'Otro',
+  cpFirstNamePlaceholder: 'Marcus', cpLastNamePlaceholder: 'Vance', cpPhonePlaceholder: '+34 612 34 56 78', cpAddressPlaceholder: 'Calle de la Paz 12, Madrid',
+  licErrEmpty: 'Introduce tu clave de licencia.', licErrNotConnected: 'No conectado', licErrInvalid: 'Clave inválida o inexistente', licErrLimit: 'Esta clave alcanzó su límite de activaciones',
+  licErrActivationFailed: 'Activación fallida', licErrGeneric: 'Activación fallida. Inténtalo de nuevo.', licNodeActive: 'NODO ACTIVO', licSuccessTitle: 'Bienvenido a la red',
+  licSuccessBody: 'Tu nodo está ahora registrado y activo. Tu contribución a la red P2P desbloquea progresivamente el acceso al contenido.', licTitle: 'Activar licencia', licBody: 'Introduce tu clave para activar tu nodo P2P y acceder a la plataforma.', licNodeP2P: 'NODO P2P',
+  licStatusChecking: 'Verificando…', licStatusError: 'Activación fallida', licStatusWaiting: 'Esperando activación', licPlaceholder: 'MV-XXXX-XXXX-XXXX',
+  licActivateBtn: 'Activar nodo →', licSignOut: 'Cerrar sesión',
+  forgotPwdSecQBody: 'Introduce tu email. Mostraremos tu pregunta de seguridad para restablecer tu contraseña. No se enviará ningún email.', forgotPwdContinue: 'Continuar →', forgotPwdNoSecQTitle: 'Recuperación imposible', forgotPwdNoSecQBody: 'No hay ninguna pregunta de seguridad asociada a esta cuenta. La recuperación automática no es posible — contacta con soporte.',
+  resetPwdSecQSub: 'Responde tu pregunta de seguridad y luego elige una nueva contraseña.', resetPwdRestartBody: 'Vuelve a empezar desde la pantalla «Contraseña olvidada».', resetPwdAnswerRequired: 'Se requiere la respuesta a la pregunta de seguridad.',
+  resetPwdSecQLabel: 'PREGUNTA DE SEGURIDAD', resetPwdAnswerPlaceholder: 'Tu respuesta',
 }
 
 const it: T = {
@@ -2158,6 +2303,41 @@ const it: T = {
   pdUnlockGems: '💎 Sblocca ({{cost}} 💎) — saldo {{balance}} 💎',
   pdBuyGems: '💎 Acquista gemme →',
   pdBackToPodcasts: '← Torna ai podcast',
+  // --- VAGUE 1 ---
+  regCountry_us: 'USA / Canada', regCountry_fr: 'Francia', regCountry_gb: 'Regno Unito', regCountry_de: 'Germania',
+  regCountry_es: 'Spagna', regCountry_it: 'Italia', regCountry_be: 'Belgio', regCountry_ch: 'Svizzera',
+  regCountry_ma: 'Marocco', regCountry_dz: 'Algeria', regCountry_tn: 'Tunisia', regCountry_sn: 'Senegal',
+  regCountry_ci: "Costa d'Avorio", regCountry_cm: 'Camerun', regCountry_cd: 'RD del Congo', regCountry_bj: 'Benin',
+  regCountry_bf: 'Burkina Faso', regCountry_ml: 'Mali', regCountry_gn: 'Guinea', regCountry_ht: 'Haiti',
+  regCountry_qc: 'Quebec', regCountry_br: 'Brasile', regCountry_ae: 'Emirati', regCountry_sa: 'Arabia Saudita',
+  regSecQ1: 'Qual è il nome del tuo primo animale domestico?',
+  regSecQ2: 'Qual è il cognome da nubile di tua madre?',
+  regSecQ3: 'In quale città sei nato/a?',
+  regSecQ4: 'Qual era il nome della tua scuola elementare?',
+  regSecQ5: 'Qual è il tuo film preferito?',
+  regSecQCustom: 'Altro (domanda personalizzata)',
+  regValFirstName: 'Nome richiesto', regValLastName: 'Cognome richiesto', regValEmailReq: 'Email richiesta', regValEmailInvalid: 'Email non valida',
+  regValPwdReq: 'Password richiesta', regValPwdShort: 'Minimo 8 caratteri', regValPhone: 'Telefono richiesto', regValCountry: 'Paese richiesto',
+  regValCity: 'Città richiesta', regValLanguage: 'Lingua richiesta', regValSecQ: 'Domanda di sicurezza richiesta', regValSecQCustom: 'Inserisci la tua domanda',
+  regValSecAnswer: 'Risposta richiesta', regValTerms: 'Accetta i termini per continuare',
+  regPwStrengthWeak: 'Debole', regPwStrengthMedium: 'Media', regPwStrengthStrong: 'Forte',
+  regPhotoTitle: 'Foto del profilo', regPhotoBody: 'Opzionale — puoi aggiungerne una ora o più tardi', regPhotoCamera: 'Fotocamera', regPhotoGallery: 'Galleria',
+  regPermDeniedTitle: 'Permesso negato', regPermCamera: 'Consenti l\'accesso alla fotocamera nelle impostazioni.', regPermGallery: 'Consenti l\'accesso alla galleria nelle impostazioni.', regErrProfileNotInit: 'Account creato, ma profilo non inizializzato. Effettua di nuovo l\'accesso.',
+  regSub: 'Unisciti a migliaia di imprenditori', regAvatarLabel: 'Foto\nopzionale', regPwHint: '(8+ car.)', regCityPlaceholder: 'Città',
+  regLangPickerLabel: 'Lingua', regSecQPlaceholder: 'Domanda di sicurezza', regSecQCustomPlaceholder: 'La tua domanda personalizzata',
+  regSecAnswerPlaceholder: 'La tua risposta', regSecWarning: '⚠️ È l\'UNICO modo per recuperare il tuo account — nessuna email di reimpostazione. Conserva la tua risposta e la tua password in un luogo sicuro e segreto.', regTermsPrefix: 'Accetto i ', regTermsLink: 'termini di utilizzo',
+  regCodeModalTitle: 'Prefisso paese', regSecQModalTitle: 'Domanda di sicurezza',
+  cpCountry_fr: 'Francia', cpCountry_be: 'Belgio', cpCountry_ch: 'Svizzera', cpCountry_ca: 'Canada',
+  cpCountry_ma: 'Marocco', cpCountry_sn: 'Senegal', cpCountry_ci: "Costa d'Avorio", cpCountry_other: 'Altro',
+  cpFirstNamePlaceholder: 'Marcus', cpLastNamePlaceholder: 'Vance', cpPhonePlaceholder: '+39 320 123 4567', cpAddressPlaceholder: 'Via della Pace 12, Roma',
+  licErrEmpty: 'Inserisci la tua chiave di licenza.', licErrNotConnected: 'Non connesso', licErrInvalid: 'Chiave non valida o inesistente', licErrLimit: 'Questa chiave ha raggiunto il limite di attivazioni',
+  licErrActivationFailed: 'Attivazione fallita', licErrGeneric: 'Attivazione fallita. Riprova.', licNodeActive: 'NODO ATTIVO', licSuccessTitle: 'Benvenuto nella rete',
+  licSuccessBody: 'Il tuo nodo è ora registrato e attivo. Il tuo contributo alla rete P2P sblocca progressivamente l\'accesso ai contenuti.', licTitle: 'Attiva licenza', licBody: 'Inserisci la tua chiave per attivare il tuo nodo P2P e accedere alla piattaforma.', licNodeP2P: 'NODO P2P',
+  licStatusChecking: 'Verifica in corso…', licStatusError: 'Attivazione fallita', licStatusWaiting: 'In attesa di attivazione', licPlaceholder: 'MV-XXXX-XXXX-XXXX',
+  licActivateBtn: 'Attiva nodo →', licSignOut: 'Disconnetti',
+  forgotPwdSecQBody: 'Inserisci la tua email. Mostreremo la tua domanda di sicurezza per reimpostare la password. Nessuna email verrà inviata.', forgotPwdContinue: 'Continua →', forgotPwdNoSecQTitle: 'Recupero impossibile', forgotPwdNoSecQBody: 'Nessuna domanda di sicurezza è associata a questo account. Il recupero automatico non è possibile — contatta il supporto.',
+  resetPwdSecQSub: 'Rispondi alla tua domanda di sicurezza, poi scegli una nuova password.', resetPwdRestartBody: 'Ricomincia dalla schermata «Password dimenticata».', resetPwdAnswerRequired: 'Risposta alla domanda di sicurezza richiesta.',
+  resetPwdSecQLabel: 'DOMANDA DI SICUREZZA', resetPwdAnswerPlaceholder: 'La tua risposta',
 }
 
 const pt: T = {
@@ -2569,6 +2749,41 @@ const pt: T = {
   pdUnlockGems: '💎 Desbloquear ({{cost}} 💎) — saldo {{balance}} 💎',
   pdBuyGems: '💎 Comprar gems →',
   pdBackToPodcasts: '← Voltar aos podcasts',
+  // --- VAGUE 1 ---
+  regCountry_us: 'EUA / Canadá', regCountry_fr: 'França', regCountry_gb: 'Reino Unido', regCountry_de: 'Alemanha',
+  regCountry_es: 'Espanha', regCountry_it: 'Itália', regCountry_be: 'Bélgica', regCountry_ch: 'Suíça',
+  regCountry_ma: 'Marrocos', regCountry_dz: 'Argélia', regCountry_tn: 'Tunísia', regCountry_sn: 'Senegal',
+  regCountry_ci: 'Costa do Marfim', regCountry_cm: 'Camarões', regCountry_cd: 'RD do Congo', regCountry_bj: 'Benim',
+  regCountry_bf: 'Burquina Faso', regCountry_ml: 'Mali', regCountry_gn: 'Guiné', regCountry_ht: 'Haiti',
+  regCountry_qc: 'Quebec', regCountry_br: 'Brasil', regCountry_ae: 'Emirados', regCountry_sa: 'Arábia Saudita',
+  regSecQ1: 'Qual é o nome do seu primeiro animal de estimação?',
+  regSecQ2: 'Qual é o nome de solteira da sua mãe?',
+  regSecQ3: 'Em que cidade você nasceu?',
+  regSecQ4: 'Qual era o nome da sua escola primária?',
+  regSecQ5: 'Qual é o seu filme favorito?',
+  regSecQCustom: 'Outra (pergunta personalizada)',
+  regValFirstName: 'Nome obrigatório', regValLastName: 'Sobrenome obrigatório', regValEmailReq: 'Email obrigatório', regValEmailInvalid: 'Email inválido',
+  regValPwdReq: 'Senha obrigatória', regValPwdShort: 'Mínimo de 8 caracteres', regValPhone: 'Telefone obrigatório', regValCountry: 'País obrigatório',
+  regValCity: 'Cidade obrigatória', regValLanguage: 'Idioma obrigatório', regValSecQ: 'Pergunta de segurança obrigatória', regValSecQCustom: 'Digite sua pergunta',
+  regValSecAnswer: 'Resposta obrigatória', regValTerms: 'Aceite os termos para continuar',
+  regPwStrengthWeak: 'Fraca', regPwStrengthMedium: 'Média', regPwStrengthStrong: 'Forte',
+  regPhotoTitle: 'Foto de perfil', regPhotoBody: 'Opcional — você pode adicionar uma agora ou depois', regPhotoCamera: 'Câmera', regPhotoGallery: 'Galeria',
+  regPermDeniedTitle: 'Permissão negada', regPermCamera: 'Permita o acesso à câmera nas configurações.', regPermGallery: 'Permita o acesso à galeria nas configurações.', regErrProfileNotInit: 'Conta criada, mas o perfil não foi inicializado. Faça login novamente.',
+  regSub: 'Junte-se a milhares de empreendedores', regAvatarLabel: 'Foto\nopcional', regPwHint: '(8+ car.)', regCityPlaceholder: 'Cidade',
+  regLangPickerLabel: 'Idioma', regSecQPlaceholder: 'Pergunta de segurança', regSecQCustomPlaceholder: 'Sua pergunta personalizada',
+  regSecAnswerPlaceholder: 'Sua resposta', regSecWarning: '⚠️ Esta é a ÚNICA forma de recuperar sua conta — sem email de redefinição. Guarde sua resposta e senha em local seguro e secreto.', regTermsPrefix: 'Aceito os ', regTermsLink: 'termos de uso',
+  regCodeModalTitle: 'Código do país', regSecQModalTitle: 'Pergunta de segurança',
+  cpCountry_fr: 'França', cpCountry_be: 'Bélgica', cpCountry_ch: 'Suíça', cpCountry_ca: 'Canadá',
+  cpCountry_ma: 'Marrocos', cpCountry_sn: 'Senegal', cpCountry_ci: 'Costa do Marfim', cpCountry_other: 'Outro',
+  cpFirstNamePlaceholder: 'Marcus', cpLastNamePlaceholder: 'Vance', cpPhonePlaceholder: '+55 11 91234 5678', cpAddressPlaceholder: 'Rua da Paz 12, São Paulo',
+  licErrEmpty: 'Digite sua chave de licença.', licErrNotConnected: 'Não conectado', licErrInvalid: 'Chave inválida ou inexistente', licErrLimit: 'Esta chave atingiu o limite de ativações',
+  licErrActivationFailed: 'Ativação falhou', licErrGeneric: 'Ativação falhou. Tente novamente.', licNodeActive: 'NÓ ATIVO', licSuccessTitle: 'Bem-vindo à rede',
+  licSuccessBody: 'Seu nó está agora registrado e ativo. Sua contribuição para a rede P2P desbloqueia progressivamente o acesso ao conteúdo.', licTitle: 'Ativar licença', licBody: 'Digite sua chave para ativar seu nó P2P e acessar a plataforma.', licNodeP2P: 'NÓ P2P',
+  licStatusChecking: 'Verificando…', licStatusError: 'Ativação falhou', licStatusWaiting: 'Aguardando ativação', licPlaceholder: 'MV-XXXX-XXXX-XXXX',
+  licActivateBtn: 'Ativar nó →', licSignOut: 'Sair',
+  forgotPwdSecQBody: 'Digite seu email. Mostraremos sua pergunta de segurança para redefinir sua senha. Nenhum email será enviado.', forgotPwdContinue: 'Continuar →', forgotPwdNoSecQTitle: 'Recuperação impossível', forgotPwdNoSecQBody: 'Nenhuma pergunta de segurança está associada a esta conta. A recuperação automática não é possível — contate o suporte.',
+  resetPwdSecQSub: 'Responda à sua pergunta de segurança e escolha uma nova senha.', resetPwdRestartBody: 'Recomece pela tela «Esqueceu a senha».', resetPwdAnswerRequired: 'Resposta à pergunta de segurança obrigatória.',
+  resetPwdSecQLabel: 'PERGUNTA DE SEGURANÇA', resetPwdAnswerPlaceholder: 'Sua resposta',
 }
 
 const ru: T = {
@@ -2980,6 +3195,41 @@ const ru: T = {
   pdUnlockGems: '💎 Разблокировать ({{cost}} 💎) — баланс {{balance}} 💎',
   pdBuyGems: '💎 Купить самоцветы →',
   pdBackToPodcasts: '← Назад к подкастам',
+  // --- VAGUE 1 ---
+  regCountry_us: 'США / Канада', regCountry_fr: 'Франция', regCountry_gb: 'Великобритания', regCountry_de: 'Германия',
+  regCountry_es: 'Испания', regCountry_it: 'Италия', regCountry_be: 'Бельгия', regCountry_ch: 'Швейцария',
+  regCountry_ma: 'Марокко', regCountry_dz: 'Алжир', regCountry_tn: 'Тунис', regCountry_sn: 'Сенегал',
+  regCountry_ci: 'Кот-д\'Ивуар', regCountry_cm: 'Камерун', regCountry_cd: 'ДР Конго', regCountry_bj: 'Бенин',
+  regCountry_bf: 'Буркина-Фасо', regCountry_ml: 'Мали', regCountry_gn: 'Гвинея', regCountry_ht: 'Гаити',
+  regCountry_qc: 'Квебек', regCountry_br: 'Бразилия', regCountry_ae: 'ОАЭ', regCountry_sa: 'Саудовская Аравия',
+  regSecQ1: 'Как звали вашего первого питомца?',
+  regSecQ2: 'Девичья фамилия вашей матери?',
+  regSecQ3: 'В каком городе вы родились?',
+  regSecQ4: 'Как называлась ваша начальная школа?',
+  regSecQ5: 'Ваш любимый фильм?',
+  regSecQCustom: 'Другое (свой вопрос)',
+  regValFirstName: 'Введите имя', regValLastName: 'Введите фамилию', regValEmailReq: 'Введите email', regValEmailInvalid: 'Неверный email',
+  regValPwdReq: 'Введите пароль', regValPwdShort: 'Минимум 8 символов', regValPhone: 'Введите телефон', regValCountry: 'Укажите страну',
+  regValCity: 'Укажите город', regValLanguage: 'Выберите язык', regValSecQ: 'Выберите контрольный вопрос', regValSecQCustom: 'Введите свой вопрос',
+  regValSecAnswer: 'Введите ответ', regValTerms: 'Примите условия, чтобы продолжить',
+  regPwStrengthWeak: 'Слабый', regPwStrengthMedium: 'Средний', regPwStrengthStrong: 'Надёжный',
+  regPhotoTitle: 'Фото профиля', regPhotoBody: 'Необязательно — можно добавить сейчас или позже', regPhotoCamera: 'Камера', regPhotoGallery: 'Галерея',
+  regPermDeniedTitle: 'Доступ запрещён', regPermCamera: 'Разрешите доступ к камере в настройках.', regPermGallery: 'Разрешите доступ к галерее в настройках.', regErrProfileNotInit: 'Аккаунт создан, но профиль не инициализирован. Войдите снова.',
+  regSub: 'Присоединяйтесь к тысячам предпринимателей', regAvatarLabel: 'Фото\nнеобязательно', regPwHint: '(8+ симв.)', regCityPlaceholder: 'Город',
+  regLangPickerLabel: 'Язык', regSecQPlaceholder: 'Контрольный вопрос', regSecQCustomPlaceholder: 'Ваш собственный вопрос',
+  regSecAnswerPlaceholder: 'Ваш ответ', regSecWarning: '⚠️ Это ЕДИНСТВЕННЫЙ способ восстановить аккаунт — письма для сброса нет. Храните ответ и пароль в надёжном и тайном месте.', regTermsPrefix: 'Я принимаю ', regTermsLink: 'условия использования',
+  regCodeModalTitle: 'Код страны', regSecQModalTitle: 'Контрольный вопрос',
+  cpCountry_fr: 'Франция', cpCountry_be: 'Бельгия', cpCountry_ch: 'Швейцария', cpCountry_ca: 'Канада',
+  cpCountry_ma: 'Марокко', cpCountry_sn: 'Сенегал', cpCountry_ci: 'Кот-д\'Ивуар', cpCountry_other: 'Другое',
+  cpFirstNamePlaceholder: 'Marcus', cpLastNamePlaceholder: 'Vance', cpPhonePlaceholder: '+7 912 345 67 89', cpAddressPlaceholder: 'ул. Мира 12, Москва',
+  licErrEmpty: 'Введите лицензионный ключ.', licErrNotConnected: 'Не выполнен вход', licErrInvalid: 'Неверный или несуществующий ключ', licErrLimit: 'Этот ключ достиг лимита активаций',
+  licErrActivationFailed: 'Активация не удалась', licErrGeneric: 'Активация не удалась. Повторите попытку.', licNodeActive: 'УЗЕЛ АКТИВЕН', licSuccessTitle: 'Добро пожаловать в сеть',
+  licSuccessBody: 'Ваш узел теперь зарегистрирован и активен. Ваш вклад в сеть P2P постепенно открывает доступ к контенту.', licTitle: 'Активировать лицензию', licBody: 'Введите ключ, чтобы активировать узел P2P и получить доступ к платформе.', licNodeP2P: 'УЗЕЛ P2P',
+  licStatusChecking: 'Проверка…', licStatusError: 'Активация не удалась', licStatusWaiting: 'Ожидание активации', licPlaceholder: 'MV-XXXX-XXXX-XXXX',
+  licActivateBtn: 'Активировать узел →', licSignOut: 'Выйти',
+  forgotPwdSecQBody: 'Введите email. Мы покажем ваш контрольный вопрос для сброса пароля. Письмо не отправляется.', forgotPwdContinue: 'Продолжить →', forgotPwdNoSecQTitle: 'Восстановление невозможно', forgotPwdNoSecQBody: 'С этим аккаунтом не связан контрольный вопрос. Автоматическое восстановление невозможно — обратитесь в поддержку.',
+  resetPwdSecQSub: 'Ответьте на контрольный вопрос, затем выберите новый пароль.', resetPwdRestartBody: 'Начните заново с экрана «Забыли пароль».', resetPwdAnswerRequired: 'Требуется ответ на контрольный вопрос.',
+  resetPwdSecQLabel: 'КОНТРОЛЬНЫЙ ВОПРОС', resetPwdAnswerPlaceholder: 'Ваш ответ',
 }
 
 const de: T = {
@@ -3391,6 +3641,41 @@ const de: T = {
   pdUnlockGems: '💎 Freischalten ({{cost}} 💎) — Guthaben {{balance}} 💎',
   pdBuyGems: '💎 Gems kaufen →',
   pdBackToPodcasts: '← Zurück zu Podcasts',
+  // --- VAGUE 1 ---
+  regCountry_us: 'USA / Kanada', regCountry_fr: 'Frankreich', regCountry_gb: 'Vereinigtes Königreich', regCountry_de: 'Deutschland',
+  regCountry_es: 'Spanien', regCountry_it: 'Italien', regCountry_be: 'Belgien', regCountry_ch: 'Schweiz',
+  regCountry_ma: 'Marokko', regCountry_dz: 'Algerien', regCountry_tn: 'Tunesien', regCountry_sn: 'Senegal',
+  regCountry_ci: 'Elfenbeinküste', regCountry_cm: 'Kamerun', regCountry_cd: 'DR Kongo', regCountry_bj: 'Benin',
+  regCountry_bf: 'Burkina Faso', regCountry_ml: 'Mali', regCountry_gn: 'Guinea', regCountry_ht: 'Haiti',
+  regCountry_qc: 'Québec', regCountry_br: 'Brasilien', regCountry_ae: 'VAE', regCountry_sa: 'Saudi-Arabien',
+  regSecQ1: 'Wie hieß Ihr erstes Haustier?',
+  regSecQ2: 'Wie lautet der Mädchenname Ihrer Mutter?',
+  regSecQ3: 'In welcher Stadt sind Sie geboren?',
+  regSecQ4: 'Wie hieß Ihre Grundschule?',
+  regSecQ5: 'Was ist Ihr Lieblingsfilm?',
+  regSecQCustom: 'Andere (eigene Frage)',
+  regValFirstName: 'Vorname erforderlich', regValLastName: 'Nachname erforderlich', regValEmailReq: 'E-Mail erforderlich', regValEmailInvalid: 'Ungültige E-Mail',
+  regValPwdReq: 'Passwort erforderlich', regValPwdShort: 'Mindestens 8 Zeichen', regValPhone: 'Telefon erforderlich', regValCountry: 'Land erforderlich',
+  regValCity: 'Stadt erforderlich', regValLanguage: 'Sprache erforderlich', regValSecQ: 'Sicherheitsfrage erforderlich', regValSecQCustom: 'Geben Sie Ihre Frage ein',
+  regValSecAnswer: 'Antwort erforderlich', regValTerms: 'Akzeptieren Sie die Bedingungen, um fortzufahren',
+  regPwStrengthWeak: 'Schwach', regPwStrengthMedium: 'Mittel', regPwStrengthStrong: 'Stark',
+  regPhotoTitle: 'Profilfoto', regPhotoBody: 'Optional — Sie können jetzt oder später eines hinzufügen', regPhotoCamera: 'Kamera', regPhotoGallery: 'Galerie',
+  regPermDeniedTitle: 'Berechtigung verweigert', regPermCamera: 'Erlauben Sie den Kamerazugriff in den Einstellungen.', regPermGallery: 'Erlauben Sie den Galeriezugriff in den Einstellungen.', regErrProfileNotInit: 'Konto erstellt, aber Profil nicht initialisiert. Bitte melden Sie sich erneut an.',
+  regSub: 'Schließen Sie sich Tausenden Unternehmern an', regAvatarLabel: 'Optionales\nFoto', regPwHint: '(8+ Zeichen)', regCityPlaceholder: 'Stadt',
+  regLangPickerLabel: 'Sprache', regSecQPlaceholder: 'Sicherheitsfrage', regSecQCustomPlaceholder: 'Ihre eigene Frage',
+  regSecAnswerPlaceholder: 'Ihre Antwort', regSecWarning: '⚠️ Dies ist die EINZIGE Möglichkeit, Ihr Konto wiederherzustellen — keine Reset-E-Mail. Bewahren Sie Antwort und Passwort sicher und geheim auf.', regTermsPrefix: 'Ich akzeptiere die ', regTermsLink: 'Nutzungsbedingungen',
+  regCodeModalTitle: 'Ländervorwahl', regSecQModalTitle: 'Sicherheitsfrage',
+  cpCountry_fr: 'Frankreich', cpCountry_be: 'Belgien', cpCountry_ch: 'Schweiz', cpCountry_ca: 'Kanada',
+  cpCountry_ma: 'Marokko', cpCountry_sn: 'Senegal', cpCountry_ci: 'Elfenbeinküste', cpCountry_other: 'Andere',
+  cpFirstNamePlaceholder: 'Marcus', cpLastNamePlaceholder: 'Vance', cpPhonePlaceholder: '+49 151 23456789', cpAddressPlaceholder: 'Friedensstraße 12, Berlin',
+  licErrEmpty: 'Geben Sie Ihren Lizenzschlüssel ein.', licErrNotConnected: 'Nicht angemeldet', licErrInvalid: 'Ungültiger oder unbekannter Schlüssel', licErrLimit: 'Dieser Schlüssel hat sein Aktivierungslimit erreicht',
+  licErrActivationFailed: 'Aktivierung fehlgeschlagen', licErrGeneric: 'Aktivierung fehlgeschlagen. Versuchen Sie es erneut.', licNodeActive: 'KNOTEN AKTIV', licSuccessTitle: 'Willkommen im Netzwerk',
+  licSuccessBody: 'Ihr Knoten ist nun registriert und aktiv. Ihr Beitrag zum P2P-Netzwerk schaltet den Zugang zu Inhalten schrittweise frei.', licTitle: 'Lizenz aktivieren', licBody: 'Geben Sie Ihren Schlüssel ein, um Ihren P2P-Knoten zu aktivieren und auf die Plattform zuzugreifen.', licNodeP2P: 'P2P-KNOTEN',
+  licStatusChecking: 'Überprüfung…', licStatusError: 'Aktivierung fehlgeschlagen', licStatusWaiting: 'Warten auf Aktivierung', licPlaceholder: 'MV-XXXX-XXXX-XXXX',
+  licActivateBtn: 'Knoten aktivieren →', licSignOut: 'Abmelden',
+  forgotPwdSecQBody: 'Geben Sie Ihre E-Mail ein. Wir zeigen Ihre Sicherheitsfrage an, um Ihr Passwort zurückzusetzen. Es wird keine E-Mail gesendet.', forgotPwdContinue: 'Weiter →', forgotPwdNoSecQTitle: 'Wiederherstellung nicht möglich', forgotPwdNoSecQBody: 'Diesem Konto ist keine Sicherheitsfrage zugeordnet. Eine automatische Wiederherstellung ist nicht möglich — kontaktieren Sie den Support.',
+  resetPwdSecQSub: 'Beantworten Sie Ihre Sicherheitsfrage und wählen Sie dann ein neues Passwort.', resetPwdRestartBody: 'Beginnen Sie erneut über den Bildschirm „Passwort vergessen".', resetPwdAnswerRequired: 'Antwort auf die Sicherheitsfrage erforderlich.',
+  resetPwdSecQLabel: 'SICHERHEITSFRAGE', resetPwdAnswerPlaceholder: 'Ihre Antwort',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de }
