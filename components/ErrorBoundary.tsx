@@ -1,5 +1,6 @@
 ﻿import { Component, ReactNode } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { useLang } from '../lib/LanguageContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -23,32 +24,39 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return this.props.fallback ?? (
-        <View style={s.root}>
-          {/* Decorative rings */}
-          <View style={s.ringOuter} />
-          <View style={s.ringInner} />
-
-          <View style={s.iconWrap}>
-            <Text style={s.icon}>⚠</Text>
-          </View>
-
-          <View style={s.dashRow}>
-            {[0, 1, 2].map(i => <View key={i} style={[s.dash, { opacity: 0.3 + i * 0.2 }]} />)}
-          </View>
-
-          <Text style={s.title}>Une erreur est survenue</Text>
-          <Text style={s.message}>{this.state.error?.message ?? 'Erreur inattendue'}</Text>
-
-          <TouchableOpacity style={s.btn} onPress={this.reset} activeOpacity={0.8}>
-            <Text style={s.btnText}>↻ Réessayer</Text>
-          </TouchableOpacity>
-
-          <Text style={s.hint}>Si le problème persiste, redémarrez l'application.</Text>
-        </View>
+        <ErrorBoundaryFallback error={this.state.error} onReset={this.reset} />
       )
     }
     return this.props.children
   }
+}
+
+function ErrorBoundaryFallback({ error, onReset }: { error: Error | null; onReset: () => void }) {
+  const { t } = useLang()
+  return (
+    <View style={s.root}>
+      {/* Decorative rings */}
+      <View style={s.ringOuter} />
+      <View style={s.ringInner} />
+
+      <View style={s.iconWrap}>
+        <Text style={s.icon}>⚠</Text>
+      </View>
+
+      <View style={s.dashRow}>
+        {[0, 1, 2].map(i => <View key={i} style={[s.dash, { opacity: 0.3 + i * 0.2 }]} />)}
+      </View>
+
+      <Text style={s.title}>{t.ebTitle}</Text>
+      <Text style={s.message}>{error?.message ?? t.ebUnexpected}</Text>
+
+      <TouchableOpacity style={s.btn} onPress={onReset} activeOpacity={0.8}>
+        <Text style={s.btnText}>↻ {t.retry}</Text>
+      </TouchableOpacity>
+
+      <Text style={s.hint}>{t.ebHint}</Text>
+    </View>
+  )
 }
 
 const s = StyleSheet.create({

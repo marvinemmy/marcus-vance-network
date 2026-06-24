@@ -13,6 +13,7 @@ import { useAudioPlayer, formatTime } from '../../lib/audio-player'
 import { useFavorites } from '../../lib/useFavorites'
 import { isDownloaded, downloadAudio, deleteDownload, getLocalUri } from '../../lib/downloads'
 import { useContribution } from '../../lib/useContribution'
+import { useLang } from '../../lib/LanguageContext'
 import { useFederated } from '../../lib/useFederated'
 import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
@@ -126,6 +127,7 @@ export default function PodcastDetailScreen() {
   const [showUnlockOverlay, setShowUnlockOverlay] = useState(false)
   const [gems, setGems] = useState(0)
   const [unlockingGems, setUnlockingGems] = useState(false)
+  const { t } = useLang()
   const player = useAudioPlayer()
   const { isFavorite, toggle: toggleFav } = useFavorites('podcast')
   const { score: myScore, unlockHint } = useContribution()
@@ -156,10 +158,10 @@ export default function PodcastDetailScreen() {
         setGems(res.balance)
         dismissOverlay()
       } else {
-        Alert.alert('Erreur', (res as any).message || 'Impossible de débloquer')
+        Alert.alert(t.error, (res as any).message || t.pdUnlockFailed)
       }
     } catch (e: any) {
-      Alert.alert('Erreur', e.message || 'Impossible de débloquer')
+      Alert.alert(t.error, e.message || t.pdUnlockFailed)
     } finally {
       setUnlockingGems(false)
     }
@@ -285,9 +287,9 @@ export default function PodcastDetailScreen() {
   async function handleDownload() {
     if (!episode) return
     if (downloaded) {
-      Alert.alert('Supprimer', 'Retirer cet épisode de votre appareil ?', [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Supprimer', style: 'destructive', onPress: async () => { await deleteDownload(episode.id); setDownloaded(false) } },
+      Alert.alert(t.pdRemoveTitle, t.pdRemoveConfirm, [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.pdRemoveTitle, style: 'destructive', onPress: async () => { await deleteDownload(episode.id); setDownloaded(false) } },
       ])
       return
     }
@@ -296,14 +298,14 @@ export default function PodcastDetailScreen() {
       await downloadAudio(episode.id, episode.audio_url, setDlProgress)
       setDownloaded(true)
     } catch {
-      Alert.alert('Échec', 'Vérifiez votre connexion et réessayez.')
+      Alert.alert(t.pdFailTitle, t.pdCheckConnection)
     } finally { setDownloading(false); setDlProgress(0) }
   }
 
   if (loading) {
     return (
       <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-        <View style={s.header}><TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity></View>
+        <View style={s.header}><TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity></View>
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
       </SafeAreaView>
     )
@@ -312,8 +314,8 @@ export default function PodcastDetailScreen() {
   if (!episode) {
     return (
       <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-        <View style={s.header}><TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity></View>
-        <Text style={s.notFound}>Épisode introuvable.</Text>
+        <View style={s.header}><TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity></View>
+        <Text style={s.notFound}>{t.pdNotFound}</Text>
       </SafeAreaView>
     )
   }
@@ -337,10 +339,10 @@ export default function PodcastDetailScreen() {
 
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <View style={s.header}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity>
           <View style={s.headerRight}>
-            {isPreview && <View style={s.previewBadge}><Text style={s.previewBadgeText}>▶ EXTRAIT 2 MIN</Text></View>}
-            {downloaded && !isPreview && <Text style={s.offlineBadge}>↓ Offline</Text>}
+            {isPreview && <View style={s.previewBadge}><Text style={s.previewBadgeText}>{t.pdPreviewBadge}</Text></View>}
+            {downloaded && !isPreview && <Text style={s.offlineBadge}>{t.pdOfflineBadge}</Text>}
             {!isPreview && (
               <TouchableOpacity onPress={() => toggleFav(episode.id)} style={s.favBtn}>
                 <Text style={[s.favIcon, isFavorite(episode.id) && s.favIconActive]}>
@@ -374,8 +376,8 @@ export default function PodcastDetailScreen() {
 
           <Text style={s.title}>{episode.episode_title}</Text>
           <Text style={s.meta}>
-            Épisode {episode.episode_number}
-            {durationSec > 0 ? ` · ${Math.floor(durationSec / 60)} min` : ''}
+            {t.podcastsEpisode} {episode.episode_number}
+            {durationSec > 0 ? ` · ${Math.floor(durationSec / 60)} ${t.podcastsMin}` : ''}
           </Text>
 
           {/* Barre de progression */}
@@ -392,7 +394,7 @@ export default function PodcastDetailScreen() {
             <View style={s.progressTimes}>
               <Text style={s.timeText}>{formatTime(positionSec)}</Text>
               {isPreview
-                ? <Text style={[s.timeText, { color: colors.gold2 }]}>limite 2:00</Text>
+                ? <Text style={[s.timeText, { color: colors.gold2 }]}>{t.pdPreviewLimit}</Text>
                 : <Text style={s.timeText}>{durationSec > 0 ? formatTime(durationSec) : '--:--'}</Text>
               }
             </View>
@@ -411,7 +413,7 @@ export default function PodcastDetailScreen() {
                 onPress={handlePlayPause}
                 activeOpacity={0.8}
                 accessibilityRole="button"
-                accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
+                accessibilityLabel={isPlaying ? t.pdPause : t.pdPlay}
               >
                 {player.loading && isCurrentTrack
                   ? <ActivityIndicator color="#0A0A0A" size="small" />
@@ -434,7 +436,7 @@ export default function PodcastDetailScreen() {
 
           {!hasAudio && (
             <View style={s.noAudioBanner}>
-              <Text style={s.noAudioText}>🎧 Audio bientôt disponible</Text>
+              <Text style={s.noAudioText}>{t.pdAudioSoon}</Text>
             </View>
           )}
 
@@ -472,7 +474,7 @@ export default function PodcastDetailScreen() {
               </View>
             ) : (
               <Text style={[s.downloadText, downloaded && s.downloadTextDone]}>
-                {downloaded ? '✓ Disponible hors ligne — appuyer pour libérer' : '↓ Sauvegarder hors ligne'}
+                {downloaded ? t.pdAvailableOffline : t.pdSaveOffline}
               </Text>
             )}
           </TouchableOpacity>}
@@ -489,15 +491,14 @@ export default function PodcastDetailScreen() {
               </TouchableOpacity>
 
               <Text style={s.overlayIcon}>🔒</Text>
-              <Text style={s.overlayTitle}>Extrait terminé</Text>
+              <Text style={s.overlayTitle}>{t.pdPreviewOver}</Text>
               <Text style={s.overlayBody}>
-                Cet épisode complet est accessible aux membres avec un score de contribution P2P de{' '}
-                <Text style={{ color: colors.gold2, fontWeight: '700' }}>{requiredContrib}%</Text>.
+                {t.pdPreviewBody.replace('{{n}}', String(requiredContrib))}
               </Text>
 
               <View style={s.overlayProgressWrap}>
                 <View style={s.overlayProgressRow}>
-                  <Text style={s.overlayProgressLabel}>TON SCORE</Text>
+                  <Text style={s.overlayProgressLabel}>{t.pdYourScore}</Text>
                   <Text style={s.overlayProgressValue}>{myScore}% / {requiredContrib}%</Text>
                 </View>
                 <View style={s.overlayBar}>
@@ -513,7 +514,7 @@ export default function PodcastDetailScreen() {
                 onPress={() => dismissOverlay(() => { router.back(); router.push('/(tabs)/ai' as any) })}
                 activeOpacity={0.85}
               >
-                <Text style={s.overlayCtaText}>⚡ Contribuer au réseau</Text>
+                <Text style={s.overlayCtaText}>{t.pdContribute}</Text>
               </TouchableOpacity>
 
               {/* Gems alternative */}
@@ -526,7 +527,7 @@ export default function PodcastDetailScreen() {
                 >
                   {unlockingGems
                     ? <ActivityIndicator color={colors.bg} size="small" />
-                    : <Text style={s.overlayGemsBtnText}>{`💎 Débloquer (${GEMS_COST.podcast} 💎) — solde ${gems} 💎`}</Text>
+                    : <Text style={s.overlayGemsBtnText}>{t.pdUnlockGems.replace('{{cost}}', String(GEMS_COST.podcast)).replace('{{balance}}', String(gems))}</Text>
                   }
                 </TouchableOpacity>
               ) : (
@@ -535,7 +536,7 @@ export default function PodcastDetailScreen() {
                   onPress={() => dismissOverlay(() => router.push('/shop' as any))}
                   activeOpacity={0.85}
                 >
-                  <Text style={s.overlayGemsBtnText}>💎 Acheter des gems →</Text>
+                  <Text style={s.overlayGemsBtnText}>{t.pdBuyGems}</Text>
                 </TouchableOpacity>
               )}
 
@@ -543,7 +544,7 @@ export default function PodcastDetailScreen() {
                 style={s.overlaySecondaryBtn}
                 onPress={() => dismissOverlay(() => router.back())}
               >
-                <Text style={s.overlaySecondaryText}>← Retour aux podcasts</Text>
+                <Text style={s.overlaySecondaryText}>{t.pdBackToPodcasts}</Text>
               </TouchableOpacity>
             </View>
           </Animated.View>

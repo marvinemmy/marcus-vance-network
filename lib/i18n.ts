@@ -442,6 +442,54 @@ export type T = {
   managePurchasesSub: string
   managePurchasesLoading: string
   managePurchasesError: string
+  // Voice chat (Élise)
+  vcStateIdle: string
+  vcStateRecording: string
+  vcStateSending: string
+  vcStateProcessing: string
+  vcStatePlaying: string
+  vcStateError: string
+  vcYou: string
+  vcElise: string
+  // Offline banner
+  offlineBanner: string
+  // Error boundary
+  ebTitle: string
+  ebUnexpected: string
+  ebHint: string
+  // Contribution tiers
+  tierInactive: string
+  tierStarter: string
+  tierContributor: string
+  tierActive: string
+  tierChampion: string
+  tierHintActivate: string
+  tierHintAdvanced: string
+  tierHintPremium: string
+  tierHintFullCatalog: string
+  tierHintFullAccess: string
+  // Podcast detail
+  pdNotFound: string
+  pdSaveOffline: string
+  pdAvailableOffline: string
+  pdOfflineBadge: string
+  pdPreviewBadge: string
+  pdPreviewLimit: string
+  pdPlay: string
+  pdPause: string
+  pdAudioSoon: string
+  pdRemoveTitle: string
+  pdRemoveConfirm: string
+  pdFailTitle: string
+  pdCheckConnection: string
+  pdUnlockFailed: string
+  pdPreviewOver: string
+  pdPreviewBody: string
+  pdYourScore: string
+  pdContribute: string
+  pdUnlockGems: string
+  pdBuyGems: string
+  pdBackToPodcasts: string
 }
 
 const fr: T = {
@@ -822,6 +870,49 @@ const fr: T = {
   managePurchasesSub: 'Méthodes de paiement, historique',
   managePurchasesLoading: 'Ouverture du portail…',
   managePurchasesError: 'Aucun achat trouvé sur ce compte.',
+  vcStateIdle: 'Maintenir pour parler',
+  vcStateRecording: 'En écoute…',
+  vcStateSending: 'Envoi…',
+  vcStateProcessing: 'Traitement…',
+  vcStatePlaying: 'Élise répond…',
+  vcStateError: 'Erreur — réessayez',
+  vcYou: 'Vous',
+  vcElise: 'Élise',
+  offlineBanner: 'Hors ligne — contenu mis en cache affiché',
+  ebTitle: 'Une erreur est survenue',
+  ebUnexpected: 'Erreur inattendue',
+  ebHint: "Si le problème persiste, redémarrez l'application.",
+  tierInactive: 'Inactif',
+  tierStarter: 'Débutant',
+  tierContributor: 'Contributeur',
+  tierActive: 'Actif',
+  tierChampion: 'Champion',
+  tierHintActivate: 'Activez votre nœud pour commencer',
+  tierHintAdvanced: '{{n}}% pour débloquer les cours avancés',
+  tierHintPremium: '{{n}}% pour débloquer les séries premium',
+  tierHintFullCatalog: '{{n}}% pour le catalogue complet',
+  tierHintFullAccess: 'Accès complet débloqué',
+  pdNotFound: 'Épisode introuvable.',
+  pdSaveOffline: '↓ Sauvegarder hors ligne',
+  pdAvailableOffline: '✓ Disponible hors ligne — appuyer pour libérer',
+  pdOfflineBadge: '↓ Offline',
+  pdPreviewBadge: '▶ EXTRAIT 2 MIN',
+  pdPreviewLimit: 'limite 2:00',
+  pdPlay: 'Lecture',
+  pdPause: 'Pause',
+  pdAudioSoon: '🎧 Audio bientôt disponible',
+  pdRemoveTitle: 'Supprimer',
+  pdRemoveConfirm: 'Retirer cet épisode de votre appareil ?',
+  pdFailTitle: 'Échec',
+  pdCheckConnection: 'Vérifiez votre connexion et réessayez.',
+  pdUnlockFailed: 'Impossible de débloquer',
+  pdPreviewOver: 'Extrait terminé',
+  pdPreviewBody: 'Cet épisode complet est accessible aux membres avec un score de contribution P2P de {{n}}%.',
+  pdYourScore: 'TON SCORE',
+  pdContribute: '⚡ Contribuer au réseau',
+  pdUnlockGems: '💎 Débloquer ({{cost}} 💎) — solde {{balance}} 💎',
+  pdBuyGems: '💎 Acheter des gems →',
+  pdBackToPodcasts: '← Retour aux podcasts',
 }
 
 const en: T = {
@@ -1202,6 +1293,49 @@ const en: T = {
   managePurchasesSub: 'Payment methods, billing history',
   managePurchasesLoading: 'Opening portal…',
   managePurchasesError: 'No purchases found for this account.',
+  vcStateIdle: 'Hold to talk',
+  vcStateRecording: 'Listening…',
+  vcStateSending: 'Sending…',
+  vcStateProcessing: 'Processing…',
+  vcStatePlaying: 'Élise is replying…',
+  vcStateError: 'Error — try again',
+  vcYou: 'You',
+  vcElise: 'Élise',
+  offlineBanner: 'Offline — showing cached content',
+  ebTitle: 'Something went wrong',
+  ebUnexpected: 'Unexpected error',
+  ebHint: 'If the problem persists, restart the app.',
+  tierInactive: 'Inactive',
+  tierStarter: 'Beginner',
+  tierContributor: 'Contributor',
+  tierActive: 'Active',
+  tierChampion: 'Champion',
+  tierHintActivate: 'Activate your node to get started',
+  tierHintAdvanced: '{{n}}% to unlock advanced courses',
+  tierHintPremium: '{{n}}% to unlock premium series',
+  tierHintFullCatalog: '{{n}}% for the full catalog',
+  tierHintFullAccess: 'Full access unlocked',
+  pdNotFound: 'Episode not found.',
+  pdSaveOffline: '↓ Save offline',
+  pdAvailableOffline: '✓ Available offline — tap to free up',
+  pdOfflineBadge: '↓ Offline',
+  pdPreviewBadge: '▶ 2-MIN PREVIEW',
+  pdPreviewLimit: '2:00 limit',
+  pdPlay: 'Play',
+  pdPause: 'Pause',
+  pdAudioSoon: '🎧 Audio coming soon',
+  pdRemoveTitle: 'Delete',
+  pdRemoveConfirm: 'Remove this episode from your device?',
+  pdFailTitle: 'Failed',
+  pdCheckConnection: 'Check your connection and try again.',
+  pdUnlockFailed: 'Could not unlock',
+  pdPreviewOver: 'Preview over',
+  pdPreviewBody: 'This full episode is available to members with a P2P contribution score of {{n}}%.',
+  pdYourScore: 'YOUR SCORE',
+  pdContribute: '⚡ Contribute to the network',
+  pdUnlockGems: '💎 Unlock ({{cost}} 💎) — balance {{balance}} 💎',
+  pdBuyGems: '💎 Buy gems →',
+  pdBackToPodcasts: '← Back to podcasts',
 }
 
 const es: T = {
@@ -1570,6 +1704,49 @@ const es: T = {
   managePurchasesSub: 'Métodos de pago, historial',
   managePurchasesLoading: 'Abriendo portal…',
   managePurchasesError: 'No se encontraron compras en esta cuenta.',
+  vcStateIdle: 'Mantén para hablar',
+  vcStateRecording: 'Escuchando…',
+  vcStateSending: 'Enviando…',
+  vcStateProcessing: 'Procesando…',
+  vcStatePlaying: 'Élise responde…',
+  vcStateError: 'Error — inténtalo de nuevo',
+  vcYou: 'Tú',
+  vcElise: 'Élise',
+  offlineBanner: 'Sin conexión — mostrando contenido en caché',
+  ebTitle: 'Algo salió mal',
+  ebUnexpected: 'Error inesperado',
+  ebHint: 'Si el problema persiste, reinicia la aplicación.',
+  tierInactive: 'Inactivo',
+  tierStarter: 'Principiante',
+  tierContributor: 'Contribuyente',
+  tierActive: 'Activo',
+  tierChampion: 'Campeón',
+  tierHintActivate: 'Activa tu nodo para empezar',
+  tierHintAdvanced: '{{n}}% para desbloquear cursos avanzados',
+  tierHintPremium: '{{n}}% para desbloquear series premium',
+  tierHintFullCatalog: '{{n}}% para el catálogo completo',
+  tierHintFullAccess: 'Acceso completo desbloqueado',
+  pdNotFound: 'Episodio no encontrado.',
+  pdSaveOffline: '↓ Guardar sin conexión',
+  pdAvailableOffline: '✓ Disponible sin conexión — toca para liberar',
+  pdOfflineBadge: '↓ Offline',
+  pdPreviewBadge: '▶ AVANCE 2 MIN',
+  pdPreviewLimit: 'límite 2:00',
+  pdPlay: 'Reproducir',
+  pdPause: 'Pausa',
+  pdAudioSoon: '🎧 Audio próximamente',
+  pdRemoveTitle: 'Eliminar',
+  pdRemoveConfirm: '¿Quitar este episodio de tu dispositivo?',
+  pdFailTitle: 'Error',
+  pdCheckConnection: 'Comprueba tu conexión e inténtalo de nuevo.',
+  pdUnlockFailed: 'No se pudo desbloquear',
+  pdPreviewOver: 'Avance terminado',
+  pdPreviewBody: 'Este episodio completo está disponible para miembros con una puntuación de contribución P2P del {{n}}%.',
+  pdYourScore: 'TU PUNTUACIÓN',
+  pdContribute: '⚡ Contribuir a la red',
+  pdUnlockGems: '💎 Desbloquear ({{cost}} 💎) — saldo {{balance}} 💎',
+  pdBuyGems: '💎 Comprar gemas →',
+  pdBackToPodcasts: '← Volver a podcasts',
 }
 
 const it: T = {
@@ -1938,6 +2115,49 @@ const it: T = {
   managePurchasesSub: 'Metodi di pagamento, cronologia',
   managePurchasesLoading: 'Apertura portale…',
   managePurchasesError: 'Nessun acquisto trovato per questo account.',
+  vcStateIdle: 'Tieni premuto per parlare',
+  vcStateRecording: 'In ascolto…',
+  vcStateSending: 'Invio…',
+  vcStateProcessing: 'Elaborazione…',
+  vcStatePlaying: 'Élise risponde…',
+  vcStateError: 'Errore — riprova',
+  vcYou: 'Tu',
+  vcElise: 'Élise',
+  offlineBanner: 'Offline — contenuti in cache visualizzati',
+  ebTitle: 'Si è verificato un errore',
+  ebUnexpected: 'Errore imprevisto',
+  ebHint: 'Se il problema persiste, riavvia l\'app.',
+  tierInactive: 'Inattivo',
+  tierStarter: 'Principiante',
+  tierContributor: 'Contributore',
+  tierActive: 'Attivo',
+  tierChampion: 'Campione',
+  tierHintActivate: 'Attiva il tuo nodo per iniziare',
+  tierHintAdvanced: '{{n}}% per sbloccare i corsi avanzati',
+  tierHintPremium: '{{n}}% per sbloccare le serie premium',
+  tierHintFullCatalog: '{{n}}% per il catalogo completo',
+  tierHintFullAccess: 'Accesso completo sbloccato',
+  pdNotFound: 'Episodio non trovato.',
+  pdSaveOffline: '↓ Salva offline',
+  pdAvailableOffline: '✓ Disponibile offline — tocca per liberare',
+  pdOfflineBadge: '↓ Offline',
+  pdPreviewBadge: '▶ ANTEPRIMA 2 MIN',
+  pdPreviewLimit: 'limite 2:00',
+  pdPlay: 'Riproduci',
+  pdPause: 'Pausa',
+  pdAudioSoon: '🎧 Audio presto disponibile',
+  pdRemoveTitle: 'Elimina',
+  pdRemoveConfirm: 'Rimuovere questo episodio dal dispositivo?',
+  pdFailTitle: 'Errore',
+  pdCheckConnection: 'Controlla la connessione e riprova.',
+  pdUnlockFailed: 'Impossibile sbloccare',
+  pdPreviewOver: 'Anteprima terminata',
+  pdPreviewBody: 'Questo episodio completo è disponibile per i membri con un punteggio di contributo P2P del {{n}}%.',
+  pdYourScore: 'IL TUO PUNTEGGIO',
+  pdContribute: '⚡ Contribuisci alla rete',
+  pdUnlockGems: '💎 Sblocca ({{cost}} 💎) — saldo {{balance}} 💎',
+  pdBuyGems: '💎 Acquista gemme →',
+  pdBackToPodcasts: '← Torna ai podcast',
 }
 
 const pt: T = {
@@ -2306,6 +2526,49 @@ const pt: T = {
   managePurchasesSub: 'Métodos de pagamento, histórico',
   managePurchasesLoading: 'Abrindo portal…',
   managePurchasesError: 'Nenhuma compra encontrada nesta conta.',
+  vcStateIdle: 'Segure para falar',
+  vcStateRecording: 'Ouvindo…',
+  vcStateSending: 'Enviando…',
+  vcStateProcessing: 'Processando…',
+  vcStatePlaying: 'Élise está respondendo…',
+  vcStateError: 'Erro — tente novamente',
+  vcYou: 'Você',
+  vcElise: 'Élise',
+  offlineBanner: 'Offline — exibindo conteúdo em cache',
+  ebTitle: 'Ocorreu um erro',
+  ebUnexpected: 'Erro inesperado',
+  ebHint: 'Se o problema persistir, reinicie o aplicativo.',
+  tierInactive: 'Inativo',
+  tierStarter: 'Iniciante',
+  tierContributor: 'Contribuidor',
+  tierActive: 'Ativo',
+  tierChampion: 'Campeão',
+  tierHintActivate: 'Ative seu nó para começar',
+  tierHintAdvanced: '{{n}}% para desbloquear cursos avançados',
+  tierHintPremium: '{{n}}% para desbloquear séries premium',
+  tierHintFullCatalog: '{{n}}% para o catálogo completo',
+  tierHintFullAccess: 'Acesso completo desbloqueado',
+  pdNotFound: 'Episódio não encontrado.',
+  pdSaveOffline: '↓ Salvar offline',
+  pdAvailableOffline: '✓ Disponível offline — toque para liberar',
+  pdOfflineBadge: '↓ Offline',
+  pdPreviewBadge: '▶ PRÉVIA 2 MIN',
+  pdPreviewLimit: 'limite 2:00',
+  pdPlay: 'Reproduzir',
+  pdPause: 'Pausar',
+  pdAudioSoon: '🎧 Áudio em breve',
+  pdRemoveTitle: 'Excluir',
+  pdRemoveConfirm: 'Remover este episódio do seu dispositivo?',
+  pdFailTitle: 'Falha',
+  pdCheckConnection: 'Verifique sua conexão e tente novamente.',
+  pdUnlockFailed: 'Não foi possível desbloquear',
+  pdPreviewOver: 'Prévia encerrada',
+  pdPreviewBody: 'Este episódio completo está disponível para membros com pontuação de contribuição P2P de {{n}}%.',
+  pdYourScore: 'SUA PONTUAÇÃO',
+  pdContribute: '⚡ Contribuir para a rede',
+  pdUnlockGems: '💎 Desbloquear ({{cost}} 💎) — saldo {{balance}} 💎',
+  pdBuyGems: '💎 Comprar gems →',
+  pdBackToPodcasts: '← Voltar aos podcasts',
 }
 
 const ru: T = {
@@ -2674,6 +2937,49 @@ const ru: T = {
   managePurchasesSub: 'Способы оплаты, история',
   managePurchasesLoading: 'Открытие портала…',
   managePurchasesError: 'Покупки для этого аккаунта не найдены.',
+  vcStateIdle: 'Удерживайте, чтобы говорить',
+  vcStateRecording: 'Слушаю…',
+  vcStateSending: 'Отправка…',
+  vcStateProcessing: 'Обработка…',
+  vcStatePlaying: 'Élise отвечает…',
+  vcStateError: 'Ошибка — попробуйте снова',
+  vcYou: 'Вы',
+  vcElise: 'Élise',
+  offlineBanner: 'Офлайн — показано кэшированное содержимое',
+  ebTitle: 'Произошла ошибка',
+  ebUnexpected: 'Непредвиденная ошибка',
+  ebHint: 'Если проблема не исчезнет, перезапустите приложение.',
+  tierInactive: 'Неактивен',
+  tierStarter: 'Новичок',
+  tierContributor: 'Участник',
+  tierActive: 'Активный',
+  tierChampion: 'Чемпион',
+  tierHintActivate: 'Активируйте свой узел, чтобы начать',
+  tierHintAdvanced: '{{n}}% до разблокировки продвинутых курсов',
+  tierHintPremium: '{{n}}% до разблокировки премиум-серий',
+  tierHintFullCatalog: '{{n}}% до полного каталога',
+  tierHintFullAccess: 'Полный доступ открыт',
+  pdNotFound: 'Эпизод не найден.',
+  pdSaveOffline: '↓ Сохранить офлайн',
+  pdAvailableOffline: '✓ Доступно офлайн — нажмите, чтобы освободить',
+  pdOfflineBadge: '↓ Офлайн',
+  pdPreviewBadge: '▶ ОТРЫВОК 2 МИН',
+  pdPreviewLimit: 'предел 2:00',
+  pdPlay: 'Воспроизвести',
+  pdPause: 'Пауза',
+  pdAudioSoon: '🎧 Аудио скоро будет доступно',
+  pdRemoveTitle: 'Удалить',
+  pdRemoveConfirm: 'Удалить этот эпизод с устройства?',
+  pdFailTitle: 'Ошибка',
+  pdCheckConnection: 'Проверьте подключение и попробуйте снова.',
+  pdUnlockFailed: 'Не удалось разблокировать',
+  pdPreviewOver: 'Отрывок закончился',
+  pdPreviewBody: 'Этот полный эпизод доступен участникам с баллом вклада P2P {{n}}%.',
+  pdYourScore: 'ВАШ БАЛЛ',
+  pdContribute: '⚡ Внести вклад в сеть',
+  pdUnlockGems: '💎 Разблокировать ({{cost}} 💎) — баланс {{balance}} 💎',
+  pdBuyGems: '💎 Купить самоцветы →',
+  pdBackToPodcasts: '← Назад к подкастам',
 }
 
 const de: T = {
@@ -3042,6 +3348,49 @@ const de: T = {
   managePurchasesSub: 'Zahlungsmethoden, Rechnungshistorie',
   managePurchasesLoading: 'Portal wird geöffnet…',
   managePurchasesError: 'Keine Käufe für dieses Konto gefunden.',
+  vcStateIdle: 'Zum Sprechen halten',
+  vcStateRecording: 'Höre zu…',
+  vcStateSending: 'Senden…',
+  vcStateProcessing: 'Verarbeitung…',
+  vcStatePlaying: 'Élise antwortet…',
+  vcStateError: 'Fehler — erneut versuchen',
+  vcYou: 'Du',
+  vcElise: 'Élise',
+  offlineBanner: 'Offline — zwischengespeicherte Inhalte werden angezeigt',
+  ebTitle: 'Ein Fehler ist aufgetreten',
+  ebUnexpected: 'Unerwarteter Fehler',
+  ebHint: 'Wenn das Problem weiterhin besteht, starte die App neu.',
+  tierInactive: 'Inaktiv',
+  tierStarter: 'Anfänger',
+  tierContributor: 'Mitwirkender',
+  tierActive: 'Aktiv',
+  tierChampion: 'Champion',
+  tierHintActivate: 'Aktiviere deinen Knoten, um zu starten',
+  tierHintAdvanced: '{{n}}% zum Freischalten fortgeschrittener Kurse',
+  tierHintPremium: '{{n}}% zum Freischalten der Premium-Serien',
+  tierHintFullCatalog: '{{n}}% für den vollständigen Katalog',
+  tierHintFullAccess: 'Voller Zugang freigeschaltet',
+  pdNotFound: 'Episode nicht gefunden.',
+  pdSaveOffline: '↓ Offline speichern',
+  pdAvailableOffline: '✓ Offline verfügbar — tippen zum Freigeben',
+  pdOfflineBadge: '↓ Offline',
+  pdPreviewBadge: '▶ 2-MIN-VORSCHAU',
+  pdPreviewLimit: 'Limit 2:00',
+  pdPlay: 'Abspielen',
+  pdPause: 'Pause',
+  pdAudioSoon: '🎧 Audio bald verfügbar',
+  pdRemoveTitle: 'Löschen',
+  pdRemoveConfirm: 'Diese Episode vom Gerät entfernen?',
+  pdFailTitle: 'Fehlgeschlagen',
+  pdCheckConnection: 'Überprüfe deine Verbindung und versuche es erneut.',
+  pdUnlockFailed: 'Freischalten nicht möglich',
+  pdPreviewOver: 'Vorschau beendet',
+  pdPreviewBody: 'Diese vollständige Episode ist für Mitglieder mit einem P2P-Beitragsscore von {{n}}% verfügbar.',
+  pdYourScore: 'DEIN SCORE',
+  pdContribute: '⚡ Zum Netzwerk beitragen',
+  pdUnlockGems: '💎 Freischalten ({{cost}} 💎) — Guthaben {{balance}} 💎',
+  pdBuyGems: '💎 Gems kaufen →',
+  pdBackToPodcasts: '← Zurück zu Podcasts',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de }
