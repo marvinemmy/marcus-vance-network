@@ -435,7 +435,7 @@ export default function ProfileScreen() {
             <View style={s.xpRow}>
               <TouchableOpacity style={s.xpLeft} onPress={() => { Haptics.selectionAsync(); setXpBreakdownVisible(true) }} activeOpacity={0.7}>
                 <Text style={s.xpValue}>{xpData?.xp ?? 0} XP</Text>
-                <Text style={s.xpSub}>{t.xpProgress} · Voir détail →</Text>
+                <Text style={s.xpSub}>{t.xpProgress} →</Text>
               </TouchableOpacity>
               <View style={s.xpRight}>
                 {/* Streak + freeze */}
@@ -489,7 +489,7 @@ export default function ProfileScreen() {
               onPress={() => router.push('/credits-history' as any)}
               activeOpacity={0.7}
             >
-              <Text style={s.walletLinkText}>Voir les transactions →</Text>
+              <Text style={s.walletLinkText}>{t.creditsHistory} →</Text>
             </TouchableOpacity>
           </View>
         </View>

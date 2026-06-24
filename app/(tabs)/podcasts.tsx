@@ -59,6 +59,7 @@ type Series = {
   episodes: Episode[]
   freeCount: number
   lockedCount: number
+  unlockCost: number
   totalDurationSec: number
   artworkUrl: string | null
   artworkFailed?: boolean
@@ -74,17 +75,16 @@ function groupBySeries(episodes: Episode[]): Series[] {
 
   const seriesList: Series[] = []
   map.forEach((eps, title) => {
-    // On masque les "séries" à un seul épisode (entrées seed) — décision produit :
-    // une série comporte toujours plusieurs épisodes.
-    if (eps.length < 2) return
     const sorted = [...eps].sort((a, b) => a.episode_number - b.episode_number)
     const freeCount  = sorted.filter(e => (e.credit_cost ?? e.min_contribution ?? 0) === 0 || e.is_accessible).length
     const lockedCount = sorted.length - freeCount
+    const unlockCost = sorted.find(e => !e.is_accessible && (e.credit_cost ?? e.min_contribution ?? 0) > 0)?.credit_cost
+      ?? sorted[0]?.credit_cost ?? 0
     const artworkUrl = sorted.find(e => e.artwork_url ?? e.thumbnail_url)?.artwork_url
       ?? sorted.find(e => e.thumbnail_url)?.thumbnail_url
       ?? null
     const totalDurationSec = sorted.reduce((sum, e) => sum + (e.duration_sec ?? 0), 0)
-    seriesList.push({ title, category: eps[0]?.category ?? null, episodes: sorted, freeCount, lockedCount, totalDurationSec, artworkUrl })
+    seriesList.push({ title, category: eps[0]?.category ?? null, episodes: sorted, freeCount, lockedCount, unlockCost, totalDurationSec, artworkUrl })
   })
 
   return seriesList.sort((a, b) => a.title.localeCompare(b.title))
@@ -273,16 +273,17 @@ export default function PodcastsScreen() {
           <Text style={s.title} numberOfLines={2}>{item.title}</Text>
           <View style={s.meta}>
             <Text style={s.metaText}>
-              {item.episodes.length} ép{item.episodes.length > 1 ? 's' : ''}
-              {item.totalDurationSec > 0 ? ` · ${fmtDuration(item.totalDurationSec)}` : ''}
+              {item.episodes.length > 1 ? `${item.episodes.length} ${t.podcastsEpisodes}` : ''}
+              {item.episodes.length > 1 && item.totalDurationSec > 0 ? ' · ' : ''}
+              {item.totalDurationSec > 0 ? fmtDuration(item.totalDurationSec) : ''}
             </Text>
-            {/* Chaque série a un extrait gratuit (2 min du 1er épisode) */}
+            {/* Extrait gratuit (2 min) */}
             <View style={s.freeChip}>
               <Text style={s.freeChipText}>▶ {t.podcastsPreview}</Text>
             </View>
-            {item.lockedCount > 0 && (
+            {item.lockedCount > 0 && item.unlockCost > 0 && (
               <View style={s.lockChip}>
-                <Text style={s.lockChipText}>🔒 {item.lockedCount} {t.podcastsEpisodes}</Text>
+                <Text style={s.lockChipText}>🔒 🪙 {item.unlockCost}</Text>
               </View>
             )}
           </View>
@@ -317,7 +318,7 @@ export default function PodcastsScreen() {
           <View style={s.creditsRow}>
             <Text style={s.creditsIcon}>◈</Text>
             <Text style={s.creditsVal}>{credits !== null ? credits : '—'}</Text>
-            <Text style={s.creditsLabel}> crédits</Text>
+            <Text style={s.creditsLabel}> {t.creditsLabel}</Text>
           </View>
         </View>
         <Text style={s.heading}>{t.podcastsTitle}</Text>
