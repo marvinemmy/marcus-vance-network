@@ -347,6 +347,12 @@ export type T = {
   eventsEmpty: string
   eventsNotify: string
   eventsJoined: string
+  tourHome: string
+  tourCourses: string
+  tourPodcasts: string
+  tourCommunity: string
+  tourEvents: string
+  tourProfile: string
   aboutDescription: string
   aboutLinks: string
   aboutWebsite: string
@@ -722,6 +728,7 @@ const fr: T = {
   homeCoursesAvailable: '{{n}} cours disponibles',
   guideReplay: 'Revoir le guide',
   eventsTitle: 'Événements', eventsEmpty: 'Aucun événement à venir pour le moment.', eventsNotify: 'Préviens-moi', eventsJoined: 'Tu es sur la liste — on te préviendra.',
+  tourHome: "Accueil — ta progression, tes crédits, et reprendre où tu t'es arrêté.", tourCourses: 'Cours — toutes les formations ; débloque-les avec tes crédits.', tourPodcasts: 'Podcasts — écoute ; extrait 2 min gratuit puis déblocage.', tourCommunity: 'Communauté — échange avec les autres membres par salon.', tourEvents: "Événements — les events à venir + liste d'attente.", tourProfile: 'Profil — crédits, badges, messages et « Revoir le guide ».',
   aboutSection: 'À propos',
   aboutDescription: 'Marcus Vance est une plateforme d\'apprentissage premium réservée aux membres du réseau P2P. Accédez à plus de 1 000 cours, podcasts et ressources exclusives.',
   aboutLinks: 'Liens',
@@ -1101,6 +1108,7 @@ const en: T = {
   homeCoursesAvailable: '{{n}} courses available',
   guideReplay: 'Replay the guide',
   eventsTitle: 'Events', eventsEmpty: 'No upcoming events yet.', eventsNotify: 'Notify me', eventsJoined: "You're on the list — we'll let you know.",
+  tourHome: 'Home — your progress, credits, and quick resume.', tourCourses: 'Courses — all trainings; unlock them with your credits.', tourPodcasts: 'Podcasts — listen; free 2-min preview then unlock.', tourCommunity: 'Community — chat with other members by room.', tourEvents: 'Events — upcoming events + waitlist.', tourProfile: 'Profile — credits, badges, messages and "Replay the guide".',
   aboutSection: 'About',
   aboutDescription: 'Marcus Vance is a premium learning platform exclusively for P2P network members. Access 1,000+ courses, podcasts and exclusive resources.',
   aboutLinks: 'Links',
@@ -1479,7 +1487,8 @@ const es: T = {
   homeStartFirstCourse: 'Comenzar su primer curso',
   homeCoursesAvailable: '{{n}} cursos disponibles',
   guideReplay: 'Repetir la guía',
-  eventsTitle: 'Eventos', eventsEmpty: 'Aún no hay eventos próximos.', eventsNotify: 'Avísame', eventsJoined: 'Estás en la lista — te avisaremos.', aboutSection: 'Acerca de', aboutDescription: 'Marcus Vance es una plataforma de aprendizaje premium exclusiva para miembros de la red P2P. Accede a más de 1.000 cursos, podcasts y recursos exclusivos.', aboutLinks: 'Enlaces', aboutWebsite: 'Sitio web', aboutTerms: 'Términos de uso', aboutPrivacy: 'Política de privacidad', aboutSupport: 'Soporte', aboutFaq: 'FAQ y Ayuda', aboutTechnical: 'Técnico', aboutRights: 'Todos los derechos reservados.',
+  eventsTitle: 'Eventos', eventsEmpty: 'Aún no hay eventos próximos.', eventsNotify: 'Avísame', eventsJoined: 'Estás en la lista — te avisaremos.',
+  tourHome: 'Inicio — tu progreso, créditos y retomar donde lo dejaste.', tourCourses: 'Cursos — todas las formaciones; desbloquéalas con tus créditos.', tourPodcasts: 'Podcasts — escucha; vista previa 2 min y luego desbloqueo.', tourCommunity: 'Comunidad — habla con otros miembros por sala.', tourEvents: 'Eventos — próximos eventos + lista de espera.', tourProfile: 'Perfil — créditos, insignias, mensajes y "Repetir la guía".', aboutSection: 'Acerca de', aboutDescription: 'Marcus Vance es una plataforma de aprendizaje premium exclusiva para miembros de la red P2P. Accede a más de 1.000 cursos, podcasts y recursos exclusivos.', aboutLinks: 'Enlaces', aboutWebsite: 'Sitio web', aboutTerms: 'Términos de uso', aboutPrivacy: 'Política de privacidad', aboutSupport: 'Soporte', aboutFaq: 'FAQ y Ayuda', aboutTechnical: 'Técnico', aboutRights: 'Todos los derechos reservados.',
   faqTitle: 'FAQ y Ayuda', faqContactTitle: '¿NECESITAS AYUDA?', faqContactBody: 'Nuestro equipo responde en 24 horas.',
   faqQ1: '¿Cómo obtengo mi clave de licencia?', faqA1: 'Tu clave de licencia se envía por correo electrónico al unirte a la red Marcus Vance. Revisa tu bandeja de entrada y spam.',
   faqQ2: '¿Cómo funciona el sistema de créditos?', faqA2: 'Los créditos se ganan a través de tu contribución a la red P2P. Cuanto más contribuyes, más créditos ganas para desbloquear contenido.',
@@ -1846,7 +1855,8 @@ const it: T = {
   homeStartFirstCourse: 'Inizia il tuo primo corso',
   homeCoursesAvailable: '{{n}} corsi disponibili',
   guideReplay: 'Rivedi la guida',
-  eventsTitle: 'Eventi', eventsEmpty: 'Nessun evento in arrivo per ora.', eventsNotify: 'Avvisami', eventsJoined: 'Sei in lista — ti avviseremo.', aboutSection: 'Informazioni', aboutDescription: 'Marcus Vance è una piattaforma di apprendimento premium esclusiva per i membri della rete P2P. Accedi a oltre 1.000 corsi, podcast e risorse esclusive.', aboutLinks: 'Link', aboutWebsite: 'Sito web', aboutTerms: 'Termini di utilizzo', aboutPrivacy: 'Privacy', aboutSupport: 'Supporto', aboutFaq: 'FAQ e Aiuto', aboutTechnical: 'Tecnico', aboutRights: 'Tutti i diritti riservati.',
+  eventsTitle: 'Eventi', eventsEmpty: 'Nessun evento in arrivo per ora.', eventsNotify: 'Avvisami', eventsJoined: 'Sei in lista — ti avviseremo.',
+  tourHome: 'Home — i tuoi progressi, crediti e ripresa rapida.', tourCourses: 'Corsi — tutte le formazioni; sbloccale con i tuoi crediti.', tourPodcasts: 'Podcast — ascolta; anteprima 2 min poi sblocco.', tourCommunity: 'Community — parla con gli altri membri per sala.', tourEvents: "Eventi — prossimi eventi + lista d'attesa.", tourProfile: 'Profilo — crediti, badge, messaggi e "Rivedi la guida".', aboutSection: 'Informazioni', aboutDescription: 'Marcus Vance è una piattaforma di apprendimento premium esclusiva per i membri della rete P2P. Accedi a oltre 1.000 corsi, podcast e risorse esclusive.', aboutLinks: 'Link', aboutWebsite: 'Sito web', aboutTerms: 'Termini di utilizzo', aboutPrivacy: 'Privacy', aboutSupport: 'Supporto', aboutFaq: 'FAQ e Aiuto', aboutTechnical: 'Tecnico', aboutRights: 'Tutti i diritti riservati.',
   faqTitle: 'FAQ e Aiuto', faqContactTitle: 'HAI BISOGNO DI AIUTO?', faqContactBody: 'Il nostro team risponde entro 24 ore.',
   faqQ1: 'Come ottengo la mia chiave di licenza?', faqA1: 'La chiave di licenza viene inviata via email all\'adesione alla rete Marcus Vance. Controlla la casella di posta e la cartella spam.',
   faqQ2: 'Come funziona il sistema di crediti?', faqA2: 'I crediti si guadagnano tramite il contributo alla rete P2P. Più contribuisci, più crediti guadagni per sbloccare contenuti.',
@@ -2213,7 +2223,8 @@ const pt: T = {
   homeStartFirstCourse: 'Começar seu primeiro curso',
   homeCoursesAvailable: '{{n}} cursos disponíveis',
   guideReplay: 'Rever o guia',
-  eventsTitle: 'Eventos', eventsEmpty: 'Ainda não há eventos.', eventsNotify: 'Avise-me', eventsJoined: 'Você está na lista — avisaremos você.', aboutSection: 'Sobre', aboutDescription: 'Marcus Vance é uma plataforma de aprendizagem premium exclusiva para membros da rede P2P. Acesse mais de 1.000 cursos, podcasts e recursos exclusivos.', aboutLinks: 'Links', aboutWebsite: 'Site', aboutTerms: 'Termos de uso', aboutPrivacy: 'Privacidade', aboutSupport: 'Suporte', aboutFaq: 'FAQ e Ajuda', aboutTechnical: 'Técnico', aboutRights: 'Todos os direitos reservados.',
+  eventsTitle: 'Eventos', eventsEmpty: 'Ainda não há eventos.', eventsNotify: 'Avise-me', eventsJoined: 'Você está na lista — avisaremos você.',
+  tourHome: 'Início — seu progresso, créditos e retomar de onde parou.', tourCourses: 'Cursos — todas as formações; desbloqueie com seus créditos.', tourPodcasts: 'Podcasts — ouça; prévia de 2 min e depois desbloqueio.', tourCommunity: 'Comunidade — converse com outros membros por sala.', tourEvents: 'Eventos — próximos eventos + lista de espera.', tourProfile: 'Perfil — créditos, distintivos, mensagens e "Rever o guia".', aboutSection: 'Sobre', aboutDescription: 'Marcus Vance é uma plataforma de aprendizagem premium exclusiva para membros da rede P2P. Acesse mais de 1.000 cursos, podcasts e recursos exclusivos.', aboutLinks: 'Links', aboutWebsite: 'Site', aboutTerms: 'Termos de uso', aboutPrivacy: 'Privacidade', aboutSupport: 'Suporte', aboutFaq: 'FAQ e Ajuda', aboutTechnical: 'Técnico', aboutRights: 'Todos os direitos reservados.',
   faqTitle: 'FAQ e Ajuda', faqContactTitle: 'PRECISA DE AJUDA?', faqContactBody: 'Nossa equipe responde em 24 horas.',
   faqQ1: 'Como obtenho minha chave de licença?', faqA1: 'Sua chave de licença é enviada por e-mail ao entrar na rede Marcus Vance. Verifique sua caixa de entrada e spam.',
   faqQ2: 'Como funciona o sistema de créditos?', faqA2: 'Os créditos são ganhos pela sua contribuição à rede P2P. Quanto mais contribui, mais créditos ganha para desbloquear conteúdo.',
@@ -2580,7 +2591,8 @@ const ru: T = {
   homeStartFirstCourse: 'Начать первый курс',
   homeCoursesAvailable: '{{n}} курсов доступно',
   guideReplay: 'Посмотреть гид снова',
-  eventsTitle: 'События', eventsEmpty: 'Пока нет предстоящих событий.', eventsNotify: 'Сообщить мне', eventsJoined: 'Вы в списке — мы сообщим вам.', aboutSection: 'О приложении', aboutDescription: 'Marcus Vance — премиум-платформа обучения для участников P2P-сети. Доступ к 1000+ курсам, подкастам и эксклюзивным ресурсам.', aboutLinks: 'Ссылки', aboutWebsite: 'Сайт', aboutTerms: 'Условия использования', aboutPrivacy: 'Конфиденциальность', aboutSupport: 'Поддержка', aboutFaq: 'FAQ и Помощь', aboutTechnical: 'Технически', aboutRights: 'Все права защищены.',
+  eventsTitle: 'События', eventsEmpty: 'Пока нет предстоящих событий.', eventsNotify: 'Сообщить мне', eventsJoined: 'Вы в списке — мы сообщим вам.',
+  tourHome: 'Главная — прогресс, кредиты и быстрый возврат.', tourCourses: 'Курсы — все обучения; открывайте их кредитами.', tourPodcasts: 'Подкасты — слушайте; 2-мин превью, затем разблокировка.', tourCommunity: 'Сообщество — общайтесь с участниками по комнатам.', tourEvents: 'События — предстоящие события + лист ожидания.', tourProfile: 'Профиль — кредиты, значки, сообщения и «Гид снова».', aboutSection: 'О приложении', aboutDescription: 'Marcus Vance — премиум-платформа обучения для участников P2P-сети. Доступ к 1000+ курсам, подкастам и эксклюзивным ресурсам.', aboutLinks: 'Ссылки', aboutWebsite: 'Сайт', aboutTerms: 'Условия использования', aboutPrivacy: 'Конфиденциальность', aboutSupport: 'Поддержка', aboutFaq: 'FAQ и Помощь', aboutTechnical: 'Технически', aboutRights: 'Все права защищены.',
   faqTitle: 'FAQ и Помощь', faqContactTitle: 'НУЖНА ПОМОЩЬ?', faqContactBody: 'Наша команда отвечает в течение 24 часов.',
   faqQ1: 'Как получить лицензионный ключ?', faqA1: 'Лицензионный ключ высылается на email при вступлении в сеть Marcus Vance. Проверьте входящие и папку спам.',
   faqQ2: 'Как работает система кредитов?', faqA2: 'Кредиты начисляются за вклад в P2P-сеть. Чем больше вы участвуете, тем больше кредитов для разблокировки контента.',
@@ -2947,7 +2959,8 @@ const de: T = {
   homeStartFirstCourse: 'Ersten Kurs starten',
   homeCoursesAvailable: '{{n}} Kurse verfügbar',
   guideReplay: 'Anleitung erneut ansehen',
-  eventsTitle: 'Events', eventsEmpty: 'Noch keine bevorstehenden Events.', eventsNotify: 'Benachrichtige mich', eventsJoined: 'Du bist auf der Liste — wir melden uns.', aboutSection: 'Über uns', aboutDescription: 'Marcus Vance ist eine Premium-Lernplattform exklusiv für P2P-Netzwerkmitglieder. Zugang zu über 1.000 Kursen, Podcasts und exklusiven Ressourcen.', aboutLinks: 'Links', aboutWebsite: 'Website', aboutTerms: 'Nutzungsbedingungen', aboutPrivacy: 'Datenschutz', aboutSupport: 'Support', aboutFaq: 'FAQ & Hilfe', aboutTechnical: 'Technisch', aboutRights: 'Alle Rechte vorbehalten.',
+  eventsTitle: 'Events', eventsEmpty: 'Noch keine bevorstehenden Events.', eventsNotify: 'Benachrichtige mich', eventsJoined: 'Du bist auf der Liste — wir melden uns.',
+  tourHome: 'Start — Fortschritt, Credits und schnelles Fortsetzen.', tourCourses: 'Kurse — alle Trainings; mit Credits freischalten.', tourPodcasts: 'Podcasts — hören; 2-Min-Vorschau, dann freischalten.', tourCommunity: 'Community — tausche dich mit Mitgliedern in Räumen aus.', tourEvents: 'Events — kommende Events + Warteliste.', tourProfile: 'Profil — Credits, Abzeichen, Nachrichten und "Anleitung erneut".', aboutSection: 'Über uns', aboutDescription: 'Marcus Vance ist eine Premium-Lernplattform exklusiv für P2P-Netzwerkmitglieder. Zugang zu über 1.000 Kursen, Podcasts und exklusiven Ressourcen.', aboutLinks: 'Links', aboutWebsite: 'Website', aboutTerms: 'Nutzungsbedingungen', aboutPrivacy: 'Datenschutz', aboutSupport: 'Support', aboutFaq: 'FAQ & Hilfe', aboutTechnical: 'Technisch', aboutRights: 'Alle Rechte vorbehalten.',
   faqTitle: 'FAQ & Hilfe', faqContactTitle: 'HILFE BENÖTIGT?', faqContactBody: 'Unser Team antwortet innerhalb von 24 Stunden.',
   faqQ1: 'Wie erhalte ich meinen Lizenzschlüssel?', faqA1: 'Ihr Lizenzschlüssel wird per E-Mail gesendet, wenn Sie dem Marcus Vance-Netzwerk beitreten. Überprüfen Sie Ihren Posteingang und Spam.',
   faqQ2: 'Wie funktioniert das Kreditsystem?', faqA2: 'Kredite werden durch Ihren Beitrag zum P2P-Netzwerk verdient. Je mehr Sie beitragen, desto mehr Kredite erhalten Sie zum Entsperren von Inhalten.',

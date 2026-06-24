@@ -8,6 +8,7 @@ import { palette } from '../../lib/design'
 import { NewContentProvider, useNewContent } from '../../lib/NewContentContext'
 import MiniPlayer from '../../components/MiniPlayer'
 import WalkthroughModal from '../../components/WalkthroughModal'
+import TabTour from '../../components/TabTour'
 import { registerWalkthrough, WALKTHROUGH_SEEN_KEY } from '../../lib/walkthrough'
 import { inboxApi } from '../../lib/supabase'
 
@@ -87,6 +88,7 @@ function TabBar({ state, descriptors, navigation }: any) {
 
 export default function TabsLayout() {
   const [showWalkthrough, setShowWalkthrough] = useState(false)
+  const [showTour, setShowTour] = useState(false)
   useEffect(() => {
     let mounted = true
     // 1re connexion : si le guide n'a jamais été vu, on l'affiche
@@ -99,11 +101,13 @@ export default function TabsLayout() {
   }, [])
   const closeWalkthrough = () => {
     setShowWalkthrough(false)
+    setShowTour(true)   // après la présentation : la vraie visite guidée des onglets (coachmarks)
     SecureStore.setItemAsync(WALKTHROUGH_SEEN_KEY, '1').catch(() => {})
   }
   return (
     <NewContentProvider>
       <WalkthroughModal visible={showWalkthrough} onClose={closeWalkthrough} />
+      <TabTour visible={showTour} onClose={() => setShowTour(false)} />
       <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
         <Tabs.Screen name="index"     options={{ tabBarIcon: ({ focused }: any) => <TabItem name="index"     focused={focused} /> }} />
         <Tabs.Screen name="courses"   options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses"   focused={focused} badge={badge} /> }} />
