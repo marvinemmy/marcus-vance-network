@@ -63,19 +63,19 @@ const s = StyleSheet.create({
   },
   emoji: { fontSize: 32, color: c.gold2, textAlign: 'center', marginBottom: sp[1] },
   title: {
-    fontSize: fontSize.xl, fontWeight: '800', color: c.fg,
+    fontSize: fontSize.h3, fontWeight: '800', color: c.fg,
     textAlign: 'center', letterSpacing: -0.5,
   },
   body: { fontSize: fontSize.sm, color: c.muted, lineHeight: 20, textAlign: 'center' },
   bullets: { gap: sp[1], marginVertical: sp[1] },
   bullet: { flexDirection: 'row', alignItems: 'flex-start', gap: sp[2] },
-  bulletDot: { color: c.gold2, fontSize: fontSize.base, lineHeight: 20, width: 12 },
+  bulletDot: { color: c.gold2, fontSize: fontSize.md, lineHeight: 20, width: 12 },
   bulletText: { flex: 1, fontSize: fontSize.sm, color: c.muted, lineHeight: 20 },
   btnPrimary: {
     backgroundColor: c.gold, borderRadius: radius.full,
     paddingVertical: sp[4], alignItems: 'center', marginTop: sp[2],
   },
-  btnPrimaryText: { color: '#0A0A0A', fontSize: fontSize.base, fontWeight: '900' },
+  btnPrimaryText: { color: '#0A0A0A', fontSize: fontSize.md, fontWeight: '900' },
   btnSecondary: {
     alignItems: 'center', paddingVertical: sp[2],
   },

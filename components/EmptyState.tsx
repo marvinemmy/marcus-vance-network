@@ -32,12 +32,14 @@ export default function EmptyState({ icon, title, subtitle, actionLabel, onActio
 
   useEffect(() => {
     Animated.timing(fadeIn, { toValue: 1, duration: 380, useNativeDriver: true }).start()
-    Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1.06, duration: 1800, useNativeDriver: true }),
         Animated.timing(pulse, { toValue: 1, duration: 1800, useNativeDriver: true }),
       ])
-    ).start()
+    )
+    loop.start()
+    return () => loop.stop()
   }, [])
 
   return (

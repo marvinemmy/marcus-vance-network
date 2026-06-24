@@ -26,9 +26,13 @@ export function useStripePurchase() {
     try {
       // Funnel: intention d'achat
       const userId = profile.id ?? ''
-      const label = product.type === 'unlimited' ? 'unlimited' : `gems_${product.gems}`
-      await trackFunnelEvent(userId, `${product.type === 'unlimited' ? 'unlimited' : 'gems'}_tap_buy`, {
-        product_type: label,
+      // Identifiant produit correct selon le type d'achat
+      const productKey =
+        product.type === 'gems'         ? `gems_${product.gems}`
+        : product.type === 'subscription' ? `subscription_${product.plan_key}`
+        : product.type   // 'unlimited'
+      await trackFunnelEvent(userId, `${product.type}_tap_buy`, {
+        product_type: productKey,
         price_usd: product.price_usd,
       })
 
@@ -90,7 +94,6 @@ export function useStripePurchase() {
       })
 
       // Tracking achat complété
-      const productKey = product.type === 'unlimited' ? 'unlimited' : `gems_${(product as any).gems}`
       await trackPurchaseComplete(userId, productKey, product.price_usd)
 
       return { ok: true }

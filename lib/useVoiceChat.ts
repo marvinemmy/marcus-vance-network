@@ -186,7 +186,11 @@ export function useVoiceChat(jwtToken?: string | null): VoiceChatResult {
         offset += chunk.length
       }
 
-      const b64 = btoa(String.fromCharCode(...allBytes))
+      let binary = ''
+      for (let i = 0; i < allBytes.length; i += 0x8000) {
+        binary += String.fromCharCode.apply(null, allBytes.subarray(i, i + 0x8000) as unknown as number[])
+      }
+      const b64 = btoa(binary)
       const tmpUri = FileSystem.cacheDirectory + `elise_voice_${Date.now()}.mp3`
       await FileSystem.writeAsStringAsync(tmpUri, b64, {
         encoding: FileSystem.EncodingType.Base64,

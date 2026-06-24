@@ -31,8 +31,8 @@ export default function MiniPlayer() {
       <View style={[s.progressBar, { width: `${progress * 100}%` as any }]} />
       <View style={s.inner}>
         <View style={s.info}>
-          <Text style={s.series} numberOfLines={1}>{track.series.toUpperCase()}</Text>
-          <Text style={s.title} numberOfLines={1}>{track.title}</Text>
+          <Text style={s.series} numberOfLines={1}>{track.series?.toUpperCase() ?? ''}</Text>
+          <Text style={s.title} numberOfLines={1}>{track.title ?? ''}</Text>
         </View>
         <Text style={s.time}>{formatTime(positionSec)}</Text>
         <TouchableOpacity style={s.btn} onPress={handlePlayPause} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
