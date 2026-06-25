@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { db, creditsApi, gemsApi, GEMS_COST, api } from '../../lib/api-client'
+import { creditsApi, gemsApi, GEMS_COST, api } from '../../lib/api-client'
 import { useCredits } from '../../lib/CreditsContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 // backward compat alias
@@ -269,8 +269,7 @@ export default function CoursesScreen() {
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     setPage(1)
-    await Promise.all([loadData(1, true, true), loadCredits()])
-    setRefreshing(false)
+    try { await Promise.all([loadData(1, true, true), loadCredits()]) } catch {} finally { setRefreshing(false) }
   }, [loadData, loadCredits])
 
   const loadMore = useCallback(async () => {
@@ -571,7 +570,7 @@ export default function CoursesScreen() {
             returnKeyType="search"
           />
           {query.length > 0 && (
-            <TouchableOpacity onPress={() => setQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <TouchableOpacity onPress={() => setQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t.close}>
               <Text style={s.searchClear}>✕</Text>
             </TouchableOpacity>
           )}

@@ -10,7 +10,7 @@ import * as FileSystem from 'expo-file-system'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
-import { db, api, creditsApi, gemsApi, unlimitedApi, inboxApi, UNLIMITED_PRICE_USD, GEM_LOTS } from '../../lib/api-client'
+import { db, api, gemsApi, unlimitedApi, inboxApi, UNLIMITED_PRICE_USD, GEM_LOTS } from '../../lib/api-client'
 import { openWalkthrough } from '../../lib/walkthrough'
 import { useStripePurchase } from '../../lib/stripe'
 import { getDownloadedSize } from '../../lib/downloads'
@@ -220,9 +220,9 @@ export default function ProfileScreen() {
   }
 
   useEffect(() => {
-    getDownloadedSize().then(setDownloadSize)
-    offlineAudioCount().then(setOfflineCount)
-    getStreak().then(setStreak)
+    getDownloadedSize().then(setDownloadSize).catch(() => {})
+    offlineAudioCount().then(setOfflineCount).catch(() => {})
+    getStreak().then(setStreak).catch(() => {})
     loadBadgesAndXP()
     loadCredits()
     loadGems()
@@ -233,15 +233,18 @@ export default function ProfileScreen() {
       const { data: prog } = await db
         .from('lesson_progress').select('lesson_id').eq('user_id', user.id)
       setLessonsCount(Array.isArray(prog) ? prog.length : 0)
-    })
+    }).catch(() => {})
   }, [loadBadgesAndXP])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await Promise.all([refresh(), contrib.refresh(), loadBadgesAndXP(), loadCredits(), loadGems(), loadInbox()])
-    getDownloadedSize().then(setDownloadSize)
-    offlineAudioCount().then(setOfflineCount)
-    setRefreshing(false)
+    try {
+      await Promise.all([refresh(), contrib.refresh(), loadBadgesAndXP(), loadCredits(), loadGems(), loadInbox()])
+      getDownloadedSize().then(setDownloadSize).catch(() => {})
+      offlineAudioCount().then(setOfflineCount).catch(() => {})
+    } catch {} finally {
+      setRefreshing(false)
+    }
   }, [refresh, contrib, loadBadgesAndXP])
 
   const startEdit = () => {

@@ -2,7 +2,7 @@
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { useAudioPlayer, formatTime } from '../lib/audio-player'
-import { palette, sp, radius, fontSize, fontFamily } from '../lib/design'
+import { palette, fontSize, fontFamily } from '../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
@@ -18,8 +18,10 @@ export default function MiniPlayer() {
   const progress = durationSec > 0 ? positionSec / durationSec : 0
 
   async function handlePlayPause() {
-    await Haptics.selectionAsync()
-    playing ? await pause() : await resume()
+    try {
+      await Haptics.selectionAsync()
+      playing ? await pause() : await resume()
+    } catch {}
   }
 
   return (
@@ -35,7 +37,13 @@ export default function MiniPlayer() {
           <Text style={s.title} numberOfLines={1}>{track.title ?? ''}</Text>
         </View>
         <Text style={s.time}>{formatTime(positionSec)}</Text>
-        <TouchableOpacity style={s.btn} onPress={handlePlayPause} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+        <TouchableOpacity
+          style={s.btn}
+          onPress={handlePlayPause}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityRole="button"
+          accessibilityLabel={playing ? 'Pause' : 'Lecture'}
+        >
           <Text style={s.btnIcon}>{playing ? '❙❙' : '▶'}</Text>
         </TouchableOpacity>
       </View>

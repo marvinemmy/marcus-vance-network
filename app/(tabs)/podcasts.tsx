@@ -1,13 +1,13 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet, Animated,
-  RefreshControl, Image, ImageErrorEventData, NativeSyntheticEvent,
+  RefreshControl, Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
-import { podcastsApi, creditsApi, api } from '../../lib/api-client'
+import { podcastsApi, api } from '../../lib/api-client'
 import { useCredits } from '../../lib/CreditsContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {
@@ -220,8 +220,7 @@ export default function PodcastsScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await Promise.all([loadData(true), loadCredits()])
-    setRefreshing(false)
+    try { await Promise.all([loadData(true), loadCredits()]) } catch {} finally { setRefreshing(false) }
   }, [loadData, loadCredits])
 
   const displayed = useMemo(() =>

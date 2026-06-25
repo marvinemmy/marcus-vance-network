@@ -5,7 +5,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../lib/api-client'
-import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+import { palette, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
@@ -227,9 +227,11 @@ export default function LeagueTabScreen() {
             <Text style={s.myRankSep}>·</Text>
             <Text style={s.myRankXP}>{data?.current_xp} XP</Text>
             <TouchableOpacity
-              onPress={() => Share.share({ message: `⚜ Ligue ${data?.league ?? 'Or'} — Je suis #${data?.current_rank} avec ${data?.current_xp} XP cette semaine sur Marcus Vance Network ! 🏆\nmarcusvance.com` })}
+              onPress={() => Share.share({ message: `⚜ Ligue ${data?.league ?? 'Or'} — Je suis #${data?.current_rank} avec ${data?.current_xp} XP cette semaine sur Marcus Vance Network ! 🏆\nmarcusvance.com` }).catch(() => {})}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={{ marginLeft: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Partager"
             >
               <Text style={{ color: leagueColor, fontSize: 14 }}>🔗</Text>
             </TouchableOpacity>

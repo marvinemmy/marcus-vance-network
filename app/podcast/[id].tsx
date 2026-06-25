@@ -16,7 +16,7 @@ import { useContribution } from '../../lib/useContribution'
 import { useLang } from '../../lib/LanguageContext'
 import { useFederated } from '../../lib/useFederated'
 import type { EngagementEvent } from '../../lib/useFederated'
-import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+import { palette, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
@@ -497,7 +497,7 @@ export default function PodcastDetailScreen() {
           <Animated.View style={[s.overlay, { opacity: overlayAnim }]}>
             <View style={s.overlayCard}>
               {/* Bouton fermer */}
-              <TouchableOpacity style={s.overlayClose} onPress={() => dismissOverlay()} activeOpacity={0.7}>
+              <TouchableOpacity style={s.overlayClose} onPress={() => dismissOverlay()} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={t.close}>
                 <Text style={s.overlayCloseText}>✕</Text>
               </TouchableOpacity>
 

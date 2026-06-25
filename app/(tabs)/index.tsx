@@ -165,13 +165,12 @@ export default function HomeScreen() {
       setRecentPodcasts((eps as RecentPodcast[]).slice(0, 6))
     }).catch(() => {})
     loadData().finally(() => setLoading(false))
-    getStreak().then(setStreak)
+    getStreak().then(setStreak).catch(() => {})
   }, [loadData])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await loadData()
-    setRefreshing(false)
+    try { await loadData() } catch {} finally { setRefreshing(false) }
   }, [loadData])
 
   const score = contrib.score
