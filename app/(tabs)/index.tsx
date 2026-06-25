@@ -109,7 +109,7 @@ export default function HomeScreen() {
     ]).catch(() => [null, null, null, null] as const)
 
     if (profileRes?.data?.first_name) setFirstName(profileRes.data.first_name)
-    else if (user.email) setFirstName(user.email.split('@')[0])
+    // sinon : pas de repli sur l'identifiant email (laid) — le hero affiche le défaut neutre
 
     let totalCourses = 0
     try {
@@ -332,8 +332,8 @@ export default function HomeScreen() {
                   <Text style={s.p2pActivateIcon}>⬡</Text>
                 </View>
                 <View style={s.p2pActivateBody}>
-                  <Text style={s.p2pActivateTitle}>Rejoindre le réseau P2P</Text>
-                  <Text style={s.p2pActivateSub}>Gagnez des crédits 🪙 en contribuant depuis votre téléphone — débloque podcasts et contenus premium gratuitement.</Text>
+                  <Text style={s.p2pActivateTitle}>{t.homeP2PJoinTitle}</Text>
+                  <Text style={s.p2pActivateSub}>{t.homeP2PJoinSub}</Text>
                 </View>
                 <Text style={s.arrow}>→</Text>
               </TouchableOpacity>

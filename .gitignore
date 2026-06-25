@@ -39,13 +39,36 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-# Keystores — ne pas committer
+# Keystores & secrets — NE JAMAIS committer
+*.keystore
 marcus-vance.keystore
 marcus-release.keystore
 marcus-vance-latest.apk
+keystore_b64.txt
+credentials.json
+google-service-account.json
+google-services.json
+# Credentials du nœud P2P (session Supabase, logs)
+src/p2p/data/supabase_creds.json
+src/p2p/data/*.log
 
 # Build logs
 *.log
+
+# Build artefacts (APK/AAB, ~300 Mo) — JAMAIS committer
+build_out/
+*.apk
+*.aab
+*.idsig
+
+# Screenshots d'audit / scratch à la racine
+_aud_*.png
+_t_*.png
+
+# État runtime du nœud P2P (histogramme d'usage, statut) — l'identité (node_id/hw)
+# déjà trackée n'est pas retirée ici (changement de comportement à trancher à part)
+src/p2p/data/usage_profile.json
+src/p2p/data/*.log
 
 # Python
 __pycache__/
@@ -53,3 +76,10 @@ __pycache__/
 
 apk-release/
 apk-release-v3/
+
+# Signing secrets — NEVER commit (clé régénérée 2026-06-22 après fuite)
+credentials.json
+release.keystore
+android/app/release.keystore
+*.keystore.NEW
+keystore_b64.txt

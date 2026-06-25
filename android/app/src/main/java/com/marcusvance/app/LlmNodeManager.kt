@@ -34,7 +34,7 @@ class LlmNodeManager(private val context: Context) {
     companion object {
         const val TAG               = "LlmNodeManager"
         const val MODEL_FILENAME    = "elise_llm_model.bin"
-        const val MODEL_INFO_URL    = "https://marcus-vance-api.onrender.com/node/model-info"
+        const val MODEL_INFO_URL    = "https://api.marcusvance.com/node/model-info"
         const val MIN_FREE_SPACE_MB = 2_048L   // 2GB libres requis avant téléchargement
         const val MAX_TOKENS        = 512
     }

@@ -322,6 +322,16 @@ export default function LessonScreen() {
     } catch {}
   }
 
+  const { blocks, readTime } = useMemo(() => {
+    const rawContent = lesson?.content ?? ''
+    const isHtml = /<[a-z][\s\S]*>/i.test(rawContent)
+    const normalizedContent = isHtml ? htmlToMarkdown(rawContent) : rawContent
+    return {
+      blocks: normalizedContent ? parseMarkdown(normalizedContent) : [],
+      readTime: normalizedContent ? estimateReadTime(normalizedContent) : 0,
+    }
+  }, [lesson?.content])
+
   if (loading) {
     return (
       <SafeAreaView style={s.root} edges={['top', 'bottom']}>
@@ -344,15 +354,6 @@ export default function LessonScreen() {
     )
   }
 
-  const { blocks, readTime } = useMemo(() => {
-    const rawContent = lesson?.content ?? ''
-    const isHtml = /<[a-z][\s\S]*>/i.test(rawContent)
-    const normalizedContent = isHtml ? htmlToMarkdown(rawContent) : rawContent
-    return {
-      blocks: normalizedContent ? parseMarkdown(normalizedContent) : [],
-      readTime: normalizedContent ? estimateReadTime(normalizedContent) : 0,
-    }
-  }, [lesson?.content])
   const hasVideo = blocks.some(b => b.type === 'video')
   const hasQuizzes = quizzes.length > 0
   const quizBlocked = hasQuizzes && quizPhase !== 'passed'

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Marcus",
     "slug": "centurion-mobile",
-    "version": "1.8.0",
+    "version": "1.8.12",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "backgroundColor": "#000000",
@@ -78,7 +78,7 @@
     "owner": "marcus01uk",
     "updates": {
       "url": "https://u.expo.dev/b0db1ba4-a2d8-4b30-b8bb-9a5c27425ad3",
-      "enabled": true,
+      "enabled": false,
       "checkAutomatically": "NEVER",
       "fallbackToCacheTimeout": 0,
       "channel": "production"

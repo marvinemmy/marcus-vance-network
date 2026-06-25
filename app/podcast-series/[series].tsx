@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { podcastsApi, creditsApi, gemsApi, GEMS_COST } from '../../lib/supabase'
+import { useCredits } from '../../lib/CreditsContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -47,6 +48,7 @@ type Episode = {
   is_accessible?: boolean
   artwork_url?: string | null
   thumbnail_url?: string | null
+  description?: string | null
 }
 
 type UnlockModal = {
@@ -59,9 +61,10 @@ export default function PodcastSeriesScreen() {
   const { series: seriesTitle } = useLocalSearchParams<{ series: string }>()
   const { t } = useLang()
 
+  // Crédits = source unique partagée (plus de solde divergent entre écrans).
+  const { credits, refresh: refreshCredits } = useCredits()
   const [episodes, setEpisodes] = useState<Episode[]>([])
   const [loading, setLoading] = useState(true)
-  const [credits, setCredits] = useState<number>(0)
   const [gems, setGems] = useState<number>(0)
   const [unlockModal, setUnlockModal] = useState<UnlockModal | null>(null)
   const [unlocking, setUnlocking] = useState(false)
@@ -75,10 +78,9 @@ export default function PodcastSeriesScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [cdnResult, gcpResult, balResult] = await Promise.allSettled([
+      const [cdnResult, gcpResult] = await Promise.allSettled([
         fetchPodcastCatalog(),
         podcastsApi.getAll(),
-        creditsApi.getBalance(),
       ])
 
       const cdnEps: Episode[] = cdnResult.status === 'fulfilled' ? (cdnResult.value as unknown as Episode[]) : []
@@ -106,7 +108,6 @@ export default function PodcastSeriesScreen() {
         .sort((a, b) => a.episode_number - b.episode_number)
       setEpisodes(inSeries)
 
-      if (balResult.status === 'fulfilled') setCredits(balResult.value.balance)
       const gemsRes = await gemsApi.getBalance().catch(() => ({ balance: 0 }))
       setGems(gemsRes.balance ?? 0)
     } catch {}
@@ -146,7 +147,7 @@ export default function PodcastSeriesScreen() {
     try {
       const res = await creditsApi.unlock(unlockModal.episode.id, 'podcast', unlockModal.cost)
       if (res.ok) {
-        setCredits(res.balance ?? credits - unlockModal.cost)
+        refreshCredits()
         setEpisodes(prev => prev.map(ep =>
           ep.id === unlockModal.episode.id ? { ...ep, is_accessible: true } : ep
         ))
@@ -165,19 +166,19 @@ export default function PodcastSeriesScreen() {
   }
 
   const doUnlockWithGems = async () => {
-    if (!seriesTitle) return
+    if (!unlockModal) return
     setUnlockingGems(true)
     setUnlockError(null)
     try {
-      const res = await gemsApi.unlock(seriesTitle, 'podcast')
+      const res = await gemsApi.unlock(unlockModal.episode.id, 'podcast')
       if (res.ok) {
         setGems(res.balance)
-        setEpisodes(prev => prev.map(ep => ({ ...ep, is_accessible: true })))
+        setEpisodes(prev => prev.map(ep =>
+          ep.id === unlockModal.episode.id ? { ...ep, is_accessible: true } : ep
+        ))
         setUnlockModal(null)
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-        if (unlockModal) {
-          router.push({ pathname: '/podcast/[id]', params: { id: unlockModal.episode.id, preview: '0' } })
-        }
+        router.push({ pathname: '/podcast/[id]', params: { id: unlockModal.episode.id, preview: '0' } })
       } else {
         setUnlockError('Gems insuffisantes (besoin 1 💎)')
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
@@ -197,6 +198,8 @@ export default function PodcastSeriesScreen() {
     return (
       <TouchableOpacity
         style={[s.epItem, !accessible && index > 0 && s.epLocked]}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title}${(accessible || index === 0) ? '' : ' — verrouillé'}`}
         onPress={() => handleEpisodePress(item, index)}
         activeOpacity={0.8}
       >
@@ -228,10 +231,10 @@ export default function PodcastSeriesScreen() {
             ) : null}
             {index === 0 && !accessible && (
               <View style={s.previewChip}>
-                <Text style={s.previewChipText}>▶ EXTRAIT 2 MIN</Text>
+                <Text style={s.previewChipText}>▶ {t.podcastsPreview}</Text>
               </View>
             )}
-            {index > 0 && !accessible && cost > 0 && (
+            {!accessible && cost > 0 && (
               <View style={[s.costChip, enoughCredits && s.costChipReady]}>
                 <Text style={[s.costChipText, enoughCredits && s.costChipTextReady]}>
                   {enoughCredits ? `🪙 ${cost} → ${t.unlock}` : `🪙 ${cost} ${t.podcastsCreditsNeeded}`}
@@ -271,10 +274,15 @@ export default function PodcastSeriesScreen() {
             )}
             <Text style={s.headerTitle} numberOfLines={2}>{seriesTitle}</Text>
             <Text style={s.headerEpCount}>
-              {episodes.length} {t.podcastsEpisodes}
+              {episodes.length} {episodes.length === 1 ? t.podcastsEpisode.toLowerCase() : t.podcastsEpisodes}
             </Text>
           </View>
         </View>
+        {episodes[0]?.description ? (
+          <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 10 }}>
+            {episodes[0].description}
+          </Text>
+        ) : null}
         {/* Credits */}
         <View style={s.creditsRow}>
           <Text style={s.creditsLabel}>{t.creditsBalance}</Text>

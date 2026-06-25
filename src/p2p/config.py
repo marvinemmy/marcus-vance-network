@@ -69,7 +69,10 @@ def get_node_id() -> str:
 NODE_ID = get_node_id()
 
 # ── Réseau ─────────────────────────────────────────────────────────────────
-API_HOST            = os.environ.get("MVN_API_HOST", "0.0.0.0")
+# Défaut loopback : l'API REST du nœud (crédits, tâches, /api/infer) ne doit PAS
+# être exposée au LAN/Internet sans auth. Mettre MVN_API_HOST=0.0.0.0 explicitement
+# (et MVN_API_SECRET non vide) pour une exposition réseau volontaire.
+API_HOST            = os.environ.get("MVN_API_HOST", "127.0.0.1")
 API_PORT            = int(os.environ.get("MVN_API_PORT", 9000))
 P2P_PORT            = int(os.environ.get("MVN_P2P_PORT", 9001))
 

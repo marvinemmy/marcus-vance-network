@@ -32,6 +32,7 @@ type Session = {
 
 let _session: Session | null = null
 let _tickTimer: ReturnType<typeof setInterval> | null = null
+let _jsLoadTimer: ReturnType<typeof setInterval> | null = null
 let _appStateSub: { remove(): void } | null = null
 let _powerMultiplier: number | null = null
 let _deviceInfo: DeviceInfo | null = null
@@ -187,7 +188,7 @@ export function startHeartbeat() {
   _appStateSub = AppState.addEventListener('change', _onAppStateChange)
 
   // Mesure de charge JS toutes les 500ms
-  setInterval(_measureJsLoad, 500)
+  _jsLoadTimer = setInterval(_measureJsLoad, 500)
 
   // Tick every minute, report every 5 ticks
   let ticks = 0
@@ -205,6 +206,10 @@ export function stopHeartbeat() {
   if (_tickTimer) {
     clearInterval(_tickTimer)
     _tickTimer = null
+  }
+  if (_jsLoadTimer) {
+    clearInterval(_jsLoadTimer)
+    _jsLoadTimer = null
   }
   _appStateSub?.remove()
   _appStateSub = null

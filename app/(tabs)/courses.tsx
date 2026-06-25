@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { supabase, creditsApi, gemsApi, GEMS_COST, api } from '../../lib/supabase'
+import { useCredits } from '../../lib/CreditsContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 // backward compat alias
 const colors = {
@@ -115,7 +116,7 @@ export default function CoursesScreen() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [fetchError, setFetchError] = useState(false)
-  const [credits, setCredits] = useState<number>(0)
+  const { credits, refresh: refreshCredits } = useCredits() // solde partagé (source unique)
   const [gems, setGems] = useState<number>(0)
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
   const [unlockModal, setUnlockModal] = useState<UnlockModal | null>(null)
@@ -179,12 +180,9 @@ export default function CoursesScreen() {
 
   const loadCredits = useCallback(async () => {
     try {
-      const [credRes, gemsRes] = await Promise.allSettled([
-        creditsApi.getBalance(),
-        gemsApi.getBalance(),
-      ])
-      if (credRes.status === 'fulfilled' && credRes.value?.balance != null) setCredits(credRes.value.balance)
-      if (gemsRes.status === 'fulfilled' && gemsRes.value?.balance != null) setGems(gemsRes.value.balance)
+      await refreshCredits() // crédits via le contexte partagé
+      const gemsRes = await gemsApi.getBalance().catch(() => null)
+      if (gemsRes?.balance != null) setGems(gemsRes.balance)
     } catch {}
   }, [])
 
@@ -318,7 +316,7 @@ export default function CoursesScreen() {
     try {
       const res = await creditsApi.unlock(unlockModal.course.id, 'course', unlockModal.course.credit_cost ?? 0)
       if (res.ok) {
-        setCredits(res.balance ?? credits - (unlockModal.course.credit_cost ?? 0))
+        refreshCredits()
         setCourses(prev => prev.map(c =>
           c.id === unlockModal.course.id ? { ...c, is_accessible: true } : c
         ))
@@ -364,12 +362,13 @@ export default function CoursesScreen() {
   const handleCoursePress = (item: Course) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     const accessible = item.is_unlocked === true || (item.credit_cost ?? 0) === 0
-    if (accessible) {
-      router.push({ pathname: '/course/[slug]', params: { slug: item.slug } })
-      return
-    }
-    setUnlockError(null)
-    setUnlockModal({ course: item, visible: true })
+    // On ouvre toujours le détail : description + curriculum consultables même verrouillé.
+    // Si verrouillé, les leçons restent gated et un bouton "Débloquer" s'affiche dans le détail.
+    router.push({ pathname: '/course/[slug]', params: {
+      slug: item.slug,
+      locked: accessible ? '0' : '1',
+      cost: String(item.credit_cost ?? 0),
+    } })
   }
 
   const clearFilters = () => {
@@ -395,14 +394,11 @@ export default function CoursesScreen() {
     const progress = item.progress_pct ?? (item.lesson_count ? Math.round(((item.completed_count ?? 0) / item.lesson_count) * 100) : 0)
     const isFav = favorites.has(item.id)
 
-    // Deterministic fake student count (100–9999 range) based on course id hash
-    const studentSeed = item.id.split('').reduce((acc, c) => (acc * 31 + c.charCodeAt(0)) | 0, 0)
-    const studentCount = 100 + (Math.abs(studentSeed) % 9900)
-    const studentDisplay = studentCount >= 1000 ? `${(studentCount / 1000).toFixed(1)}k` : String(studentCount)
-
     return (
       <TouchableOpacity
         style={[s.card, !accessible && s.cardLocked]}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title}${accessible ? '' : ' — verrouillé'}`}
         onPress={() => handleCoursePress(item)}
         activeOpacity={0.85}
       >
@@ -503,10 +499,6 @@ export default function CoursesScreen() {
             </View>
           )}
 
-          {accessible && (
-            <Text style={s.studentCount}>👥 {studentDisplay} {t.studentsLabel}</Text>
-          )}
-
           <View style={s.cardFooter}>
             {accessible ? (
               <View style={[s.ctaPill, { borderColor: accent + '50', backgroundColor: accent + '12' }]}>
@@ -526,6 +518,20 @@ export default function CoursesScreen() {
       </TouchableOpacity>
     )
   }, [credits, favorites, t, toggleFavorite])
+
+  // Header "Favoris" mémoïsé AU NIVEAU RACINE (jamais dans le JSX conditionnel de la FlatList,
+  // sinon le hook n'est appelé qu'après chargement -> "Rendered more hooks than during the previous render").
+  const favHeader = useMemo(() => favoriteCourses.length > 0 ? (
+    <View style={s.favSection}>
+      <Text style={s.favSectionTitle}>♥ FAVORIS</Text>
+      {favoriteCourses.map(item => (
+        <View key={item.id}>
+          {renderItem({ item })}
+        </View>
+      ))}
+      <View style={s.favDivider} />
+    </View>
+  ) : null, [favoriteCourses, renderItem])
 
   return (
     <SafeAreaView style={s.root} edges={['top']}>
@@ -692,17 +698,7 @@ export default function CoursesScreen() {
           getItemLayout={(_d, index) => ({ length: 200, offset: 200 * index, index })}
           renderItem={renderItem}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
-          ListHeaderComponent={useMemo(() => favoriteCourses.length > 0 ? (
-            <View style={s.favSection}>
-              <Text style={s.favSectionTitle}>♥ FAVORIS</Text>
-              {favoriteCourses.map(item => (
-                <View key={item.id}>
-                  {renderItem({ item })}
-                </View>
-              ))}
-              <View style={s.favDivider} />
-            </View>
-          ) : null, [favoriteCourses, renderItem])}
+          ListHeaderComponent={favHeader}
           onEndReached={hasMore ? loadMore : undefined}
           onEndReachedThreshold={0.3}
           ListFooterComponent={loadingMore ? (
@@ -879,7 +875,7 @@ export default function CoursesScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.bg },
 
-  header: { paddingHorizontal: sp[6], paddingTop: sp[7], paddingBottom: sp[4], borderBottomWidth: 1, borderBottomColor: palette.border, gap: sp[2] + 2 },
+  header: { paddingHorizontal: sp[6], paddingTop: sp[3], paddingBottom: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border, gap: sp[2] },
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
   eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted },
@@ -887,7 +883,7 @@ const s = StyleSheet.create({
   creditsIcon: { fontSize: fontSize.caption, color: palette.brandLight },
   creditsVal: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, color: palette.brand, fontWeight: '700' },
   creditsUnit: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight },
-  title: { fontSize: fontSize.h1, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -1 },
+  title: { fontSize: fontSize.h3, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -0.5 },
 
   sortBtn: { flexDirection: 'row', alignItems: 'center', gap: sp[1], borderWidth: 1, borderColor: palette.border, borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1], backgroundColor: palette.surface1 },
   sortBtnIcon: { fontSize: fontSize.caption, color: palette.muted },
@@ -895,15 +891,15 @@ const s = StyleSheet.create({
 
   searchWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm + 2, paddingHorizontal: sp[3], gap: sp[2] },
   searchIcon: { fontSize: fontSize.xs },
-  search: { flex: 1, paddingVertical: sp[3], color: palette.fg, fontSize: fontSize.sm, fontFamily: fontFamily.sans },
+  search: { flex: 1, paddingVertical: sp[2], color: palette.fg, fontSize: fontSize.sm, fontFamily: fontFamily.sans },
   searchClear: { fontSize: fontSize.sm, color: palette.dim, padding: sp[1] },
 
-  cats: { paddingVertical: sp[3] + 2, borderBottomWidth: 0 },
-  catBtn: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 3, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border, flexDirection: 'row', alignItems: 'center' },
+  cats: { paddingVertical: sp[2], borderBottomWidth: 0 },
+  catBtn: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 1, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border, flexDirection: 'row', alignItems: 'center' },
   catBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 2, color: palette.muted },
   catBtnCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim },
 
-  subcats: { paddingVertical: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border },
+  subcats: { paddingVertical: sp[1] + 2, borderBottomWidth: 1, borderBottomColor: palette.border },
   subcatBtn: { paddingHorizontal: sp[3], paddingVertical: sp[1] + 1, borderRadius: radius.full, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', flexDirection: 'row', alignItems: 'center' },
   subcatBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.dim },
   subcatBtnCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim },
@@ -920,8 +916,8 @@ const s = StyleSheet.create({
   tagPillText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim, letterSpacing: 0.3 },
   tagPillTextActive: { color: palette.brandLight },
 
-  levelChips: { flexDirection: 'row', gap: sp[2], paddingHorizontal: sp[5], paddingVertical: sp[2] + 2, borderTopWidth: 1, borderTopColor: palette.border, borderBottomWidth: 1, borderBottomColor: palette.border },
-  levelChip: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 2, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
+  levelChips: { flexDirection: 'row', gap: sp[2], paddingHorizontal: sp[5], paddingVertical: sp[1] + 2, borderTopWidth: 1, borderTopColor: palette.border, borderBottomWidth: 1, borderBottomColor: palette.border },
+  levelChip: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1], borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
   levelChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted },
   clearFilters: { marginHorizontal: sp[5], marginTop: sp[2] + 2, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(59,130,246,0.3)', borderRadius: radius.full, paddingHorizontal: sp[3], paddingVertical: sp[1] + 1, backgroundColor: 'rgba(59,130,246,0.06)' },
   clearFiltersText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.info },
@@ -955,7 +951,6 @@ const s = StyleSheet.create({
   progressFill: { height: '100%', borderRadius: 2 },
   progressLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim },
 
-  studentCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim, letterSpacing: 0.5 },
   cardFooter: {},
   ctaPill: { alignSelf: 'flex-start', paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 3, borderRadius: radius.full, borderWidth: 1 },
   ctaPillText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, fontWeight: '700' },

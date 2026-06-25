@@ -143,6 +143,21 @@ export async function getStreak(): Promise<number> {
   } catch { return 0 }
 }
 
+/**
+ * Remet le streak à zéro. Le streak est stocké au niveau APPAREIL (SecureStore),
+ * donc un nouveau compte sur un téléphone déjà utilisé héritait du streak existant
+ * (ex. « 2 jours de suite » sur un compte neuf). À appeler à la création de compte
+ * et à la déconnexion pour que le streak reparte de zéro par compte.
+ */
+export async function resetStreak(): Promise<void> {
+  try {
+    await Promise.all([
+      SecureStore.deleteItemAsync('mv_last_open_date'),
+      SecureStore.deleteItemAsync('mv_streak'),
+    ])
+  } catch {}
+}
+
 // ── TRACKING INSTALL & FUNNEL ─────────────────────────────────────────────────
 
 /**

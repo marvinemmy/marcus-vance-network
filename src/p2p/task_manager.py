@@ -357,11 +357,18 @@ class TaskManager:
         ttype   = task.type
         payload = task.payload
 
+        if ttype == "gui_grounding":
+            # VRAI travail d'Élise : {capture, objectif} -> {coordonnées, action}.
+            # C'est la charge utile que les nœuds attendaient (cf. CLAUDE.md §5).
+            return self._execute_gui_grounding(payload)
+
         if ttype == "inference":
+            # ⚠️ Inférence texte encore SIMULÉE (≠ gui_grounding ci-dessus, qui est réel).
+            # On ne crédite PAS du calcul fictif : 0 crédit tant que le vrai moteur
+            # texte n'est pas câblé (anti-inflation).
             duration_ms = float(payload.get("max_tokens", 256)) * 0.05
             time.sleep(min(duration_ms / 1000, 5))
-            credits = (duration_ms / 60000) * 2.5
-            return {"status": "ok", "output": "inference_result_placeholder"}, credits
+            return {"status": "ok", "output": "inference_result_placeholder", "simulated": True}, 0.0
 
         if ttype == "bandwidth":
             gb = float(payload.get("gb", 0.01))
@@ -369,10 +376,10 @@ class TaskManager:
             return {"status": "ok", "bytes_served": int(gb * 1e9)}, gb * 1.0
 
         if ttype == "transcription":
+            # Idem inférence : transcription simulée → 0 crédit jusqu'au vrai moteur.
             duration_sec = float(payload.get("duration_sec", 60))
             time.sleep(min(duration_sec * 0.01, 3))
-            credits = (duration_sec / 60) * 2.5
-            return {"status": "ok", "text": "[transcription simulée]"}, credits
+            return {"status": "ok", "text": "[transcription simulée]", "simulated": True}, 0.0
 
         # ── CDN Cycle 4 ──────────────────────────────────────────────────────
 
@@ -385,8 +392,59 @@ class TaskManager:
         if ttype == "chunk_delete":
             return self._execute_chunk_delete(payload)
 
+        # Type de tâche inconnu/non géré : aucun crédit (on ne paie pas du travail
+        # non identifié — l'ancien défaut 10.0 était un vecteur d'inflation).
         time.sleep(0.2)
-        return {"status": "ok", "type": ttype}, 10.0
+        return {"status": "ok", "type": ttype, "unhandled": True}, 0.0
+
+    def _execute_gui_grounding(self, payload: dict) -> tuple[dict, float]:
+        """
+        Grounding visuel d'Élise : localise OÙ agir sur un screenshot.
+
+        payload attendu :
+            image_png_b64 : str  — screenshot PNG encodé base64
+            objective     : str  — objectif en langage naturel
+            width, height : int  — dimensions réelles du screenshot (px)
+            backend       : str  — optionnel ("claude" | "stub" | "local")
+
+        Retourne {found, x, y, action, confidence, reasoning} + un crédit modeste
+        par grounding RÉELLEMENT servi (≠ inférence simulée qui crédite 0).
+
+        Dépendance : le module `perception` d'elise_core. Sur un nœud, ajouter
+        elise_core au PYTHONPATH (ou vendoriser perception/). Tant qu'il manque,
+        on échoue clairement plutôt que de simuler.
+        """
+        import base64
+
+        try:
+            from perception import ground  # elise_core/perception
+        except ImportError as exc:
+            raise RuntimeError(
+                "gui_grounding indisponible : module `perception` introuvable. "
+                "Ajoute elise_core au PYTHONPATH sur ce nœud."
+            ) from exc
+
+        b64 = payload.get("image_png_b64", "")
+        objective = payload.get("objective", "")
+        width  = int(payload.get("width", 0))
+        height = int(payload.get("height", 0))
+        if not b64 or not objective or width <= 0 or height <= 0:
+            raise ValueError("gui_grounding : image_png_b64/objective/width/height requis")
+
+        image_png = base64.b64decode(b64)
+        result = ground(
+            image_png, objective, (width, height),
+            backend=payload.get("backend"),
+        )
+
+        # 1 crédit par étape de grounding réellement calculée. Le grounding est la
+        # charge utile facturable de la flotte ; on ne paie que le vrai calcul.
+        credits = 1.0
+        out = result.to_dict()
+        out["status"] = "ok"
+        log.info("gui_grounding servi : found=%s (%d,%d) conf=%.2f",
+                 result.found, result.x, result.y, result.confidence)
+        return out, credits
 
     def _execute_chunk_store(self, payload: dict) -> tuple[dict, float]:
         """Stocke un chunk sur le disque local du nœud."""

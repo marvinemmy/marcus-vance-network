@@ -2,7 +2,7 @@
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   RefreshControl, ActivityIndicator, TextInput,
-  KeyboardAvoidingView, Platform, FlatList, Alert, Modal,
+  KeyboardAvoidingView, Platform, FlatList, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
@@ -50,34 +50,6 @@ function getSalons(t: ReturnType<typeof useLang>['t']): Salon[] {
     { key: 'outils',    icon: '⚙️', label: t.salonOutils,    desc: t.salonOutilsDesc     },
     { key: 'annonces',  icon: '📌', label: t.salonAnnonces,   desc: t.salonAnnoncesDesc   },
   ]
-}
-
-const MOCK_MESSAGES: Record<string, Message[]> = {
-  general: [
-    { id: '1', author: 'Marcus V.', initials: 'MV', accent: '#FFD700', content: 'Bienvenue dans la communauté ! Ce salon est pour toutes vos discussions générales. N\'hésitez pas à vous présenter 👋', created_at: new Date(Date.now() - 86400000 * 2).toISOString(), is_pinned: true, likes: 34, liked: false },
-    { id: '2', author: 'Sophie L.', initials: 'SL', accent: '#A78BFA', content: 'Bonjour à tous ! Je viens de rejoindre et je suis déjà impressionnée par le contenu. Hâte d\'échanger avec vous !', created_at: new Date(Date.now() - 3600000 * 5).toISOString(), likes: 12, liked: false },
-    { id: '3', author: 'Alexandre M.', initials: 'AM', accent: '#C4963A', content: 'Question pour le groupe : vous utilisez Notion ou Obsidian pour gérer vos projets clients ?', created_at: new Date(Date.now() - 3600000 * 2).toISOString(), likes: 8, liked: false },
-    { id: '4', author: 'Emma D.', initials: 'ED', accent: '#F472B6', content: 'Obsidian pour les notes perso, Notion pour les clients. Les deux sont complémentaires selon moi.', created_at: new Date(Date.now() - 3600000).toISOString(), likes: 15, liked: false },
-  ],
-  marketing: [
-    { id: '5', author: 'Thomas B.', initials: 'TB', accent: '#34D399', content: 'Framework PAS appliqué sur ma newsletter : +40% de taux d\'ouverture en 3 semaines. Le secret = une ligne d\'objet qui nomme exactement le problème.', created_at: new Date(Date.now() - 86400000).toISOString(), likes: 29, liked: false },
-    { id: '6', author: 'Marcus V.', initials: 'MV', accent: '#FFD700', content: 'Session live vendredi 20h sur "Écrire des emails qui vendent sans paraître pushy". Posez vos questions ici !', created_at: new Date(Date.now() - 7200000).toISOString(), is_pinned: true, likes: 41, liked: false },
-  ],
-  victoires: [
-    { id: '7', author: 'Emma D.', initials: 'ED', accent: '#F472B6', content: '🎉 Premier client à 800€/projet signé ! La technique "audit gratuit → proposition payante" du cours a tout changé. Merci Marcus !', created_at: new Date(Date.now() - 86400000 * 3).toISOString(), likes: 89, liked: false },
-    { id: '8', author: 'Romain K.', initials: 'RK', accent: '#60A5FA', content: 'Vient de passer la barre des 2000€/mois en freelance. 6 mois après avoir commencé le programme. 💪', created_at: new Date(Date.now() - 86400000).toISOString(), likes: 67, liked: false },
-  ],
-  business: [
-    { id: '9', author: 'Sophie L.', initials: 'SL', accent: '#A78BFA', content: 'Comment vous gérez la prospection à froid ? J\'ai du mal à trouver le bon ton sans paraître trop commercial.', created_at: new Date(Date.now() - 86400000 * 2).toISOString(), likes: 18, liked: false },
-    { id: '10', author: 'Alexandre M.', initials: 'AM', accent: '#C4963A', content: 'Tip : personnalise vraiment le premier message. Mentionne un détail spécifique de leur business. 3x plus de réponses garanti.', created_at: new Date(Date.now() - 86400000).toISOString(), likes: 23, liked: false },
-  ],
-  outils: [
-    { id: '11', author: 'Thomas B.', initials: 'TB', accent: '#34D399', content: 'Prompt GPT pour générer 30 idées de contenu en 2 min : "Tu es expert en [niche]. Génère 30 angles de contenu pour [persona] qui veut [objectif]. Format : titre accrocheur + hook 2 lignes."', created_at: new Date(Date.now() - 86400000 * 4).toISOString(), likes: 52, liked: false },
-  ],
-  annonces: [
-    { id: '12', author: 'Marcus V.', initials: 'MV', accent: '#FFD700', content: '📢 Nouvelle série de cours "Lancer son offre à $299+" disponible ! 8 modules, 47 leçons. Section Cours → Business.', created_at: new Date(Date.now() - 86400000 * 7).toISOString(), is_pinned: true, likes: 78, liked: false },
-    { id: '13', author: 'Marcus V.', initials: 'MV', accent: '#FFD700', content: '🎙️ Podcast #42 en ligne : "Comment j\'ai construit une audience de 50k sans pub". Disponible maintenant.', created_at: new Date(Date.now() - 86400000 * 2).toISOString(), likes: 44, liked: false },
-  ],
 }
 
 function timeAgo(iso: string, nowWord: string): string {
@@ -139,7 +111,6 @@ export default function CommunityScreen() {
   const [loading, setLoading] = useState(true)
   const [activeSalon, setActiveSalon] = useState('general')
   const [messages, setMessages] = useState<Message[]>([])
-  const [isMockMode, setIsMockMode] = useState(false)
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -154,21 +125,21 @@ export default function CommunityScreen() {
     try {
       const p = await api('/api/profile')
       setProfile(p)
-      setHasAccess(PLAN_ACCESS.includes(p?.plan ?? ''))
-    } catch { setHasAccess(false) }
+    } catch {}
+    // Communauté ouverte à tous les membres connectés (la monétisation par plan est en attente)
+    setHasAccess(true)
   }, [])
 
   const loadMessages = useCallback(async (salon: string) => {
     try {
       const res = await api(`/api/community/messages?salon=${salon}`)
-      if (Array.isArray(res) && res.length > 0) {
-        setMessages(res)
-        setIsMockMode(false)
-        return
-      }
+      const list: Message[] = Array.isArray(res) ? res : []
+      setMessages(list)   // vraie liste (même vide)
+      // Synchronise l'état "liké" depuis le serveur (source de vérité par utilisateur).
+      setLikedIds(new Set(list.filter(m => (m as Message & { liked?: boolean }).liked).map(m => m.id)))
+      return
     } catch {}
-    setMessages(MOCK_MESSAGES[salon] ?? [])
-    setIsMockMode(true)
+    setMessages([])
   }, [])
 
   useEffect(() => {
@@ -215,22 +186,56 @@ export default function CommunityScreen() {
         body: JSON.stringify({ salon: activeSalon, content: text }),
       })
       await loadMessages(activeSalon)
-    } catch {}
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    } catch {
+      // Échec d'envoi : on retire le message temporaire et on rend le brouillon
+      // (avant : haptic « Succès » même en échec → le message « disparaissait » sans le dire).
+      setMessages(prev => prev.filter(m => m.id !== tempMsg.id))
+      setDraft(text)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      Alert.alert(
+        (t as any).error ?? 'Erreur',
+        (t as any).communitySendError ?? "Message non envoyé. Vérifie ta connexion et réessaie.",
+      )
+    }
     setSending(false)
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-  }, [draft, sending, activeSalon, profile, loadMessages])
+  }, [draft, sending, activeSalon, profile, loadMessages, t])
 
   const handleLike = useCallback((msgId: string) => {
     Haptics.selectionAsync()
+    const wasLiked = likedIds.has(msgId)
+    // Optimiste : toggle le coeur + ajuste le compteur immédiatement.
     setLikedIds(prev => {
       const next = new Set(prev)
-      if (next.has(msgId)) next.delete(msgId)
-      else next.add(msgId)
+      if (wasLiked) next.delete(msgId); else next.add(msgId)
       return next
     })
     setMessages(prev => prev.map(m =>
-      m.id === msgId ? { ...m, likes: m.likes + (likedIds.has(msgId) ? -1 : 1) } : m
+      m.id === msgId ? { ...m, likes: Math.max(0, m.likes + (wasLiked ? -1 : 1)) } : m
     ))
+    // Persiste côté serveur ; on réconcilie avec la réponse (likes/liked).
+    api(`/api/community/messages/${msgId}/like`, { method: 'POST' })
+      .then((r: { liked?: boolean; likes?: number }) => {
+        if (typeof r?.likes === 'number') {
+          setMessages(prev => prev.map(m => m.id === msgId ? { ...m, likes: r.likes! } : m))
+        }
+        setLikedIds(prev => {
+          const next = new Set(prev)
+          if (r?.liked) next.add(msgId); else next.delete(msgId)
+          return next
+        })
+      })
+      .catch(() => {
+        // Échec : on revient à l'état d'avant le toggle.
+        setLikedIds(prev => {
+          const next = new Set(prev)
+          if (wasLiked) next.add(msgId); else next.delete(msgId)
+          return next
+        })
+        setMessages(prev => prev.map(m =>
+          m.id === msgId ? { ...m, likes: Math.max(0, m.likes + (wasLiked ? 1 : -1)) } : m
+        ))
+      })
   }, [likedIds])
 
   const handleLongPress = useCallback((msg: Message) => {
@@ -314,7 +319,7 @@ export default function CommunityScreen() {
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Text style={[s.likeBtnText, likedIds.has(msg.id) && s.likeBtnActive]}>
-            {likedIds.has(msg.id) ? '♥' : '♡'} {msg.likes + (likedIds.has(msg.id) ? 1 : 0)}
+            {likedIds.has(msg.id) ? '♥' : '♡'} {msg.likes}
           </Text>
         </TouchableOpacity>
       </TouchableOpacity>
@@ -344,10 +349,7 @@ export default function CommunityScreen() {
       {/* Header */}
       <View style={s.topBar}>
         <Text style={s.topBarTitle}>COMMUNAUTÉ</Text>
-        {isMockMode
-          ? <View style={s.previewBadge}><Text style={s.previewBadgeText}>APERÇU</Text></View>
-          : <Text style={s.memberCount}>👥 Membres actifs</Text>
-        }
+        <Text style={s.memberCount}>👥 Membres actifs</Text>
       </View>
 
       {/* Salons bar */}
@@ -398,35 +400,27 @@ export default function CommunityScreen() {
           renderItem={renderMessage}
         />
 
-        {/* Mock mode notice */}
-        {isMockMode && (
-          <View style={s.mockNotice}>
-            <Text style={s.mockNoticeText}>ℹ Aperçu — accès complet requis pour envoyer des messages à la communauté.</Text>
-          </View>
-        )}
-
         {/* Input bar */}
         <View style={s.inputBar}>
           <View style={{ flex: 1 }}>
             <TextInput
-              style={[s.input, isMockMode && { opacity: 0.5 }]}
+              style={s.input}
               value={draft}
               onChangeText={setDraft}
-              placeholder={isMockMode ? 'Communauté en cours de lancement…' : `Message dans #${currentSalon.label}…`}
+              placeholder={`Message dans #${currentSalon.label}…`}
               placeholderTextColor={colors.dim}
               multiline
               maxLength={500}
               returnKeyType="default"
-              editable={!isMockMode}
             />
             {draft.length > 400 && (
               <Text style={s.charCounter}>{draft.length}/500</Text>
             )}
           </View>
           <TouchableOpacity
-            style={[s.sendBtn, (!draft.trim() || sending || isMockMode) && { opacity: 0.4 }]}
+            style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.4 }]}
             onPress={handleSend}
-            disabled={!draft.trim() || sending || isMockMode}
+            disabled={!draft.trim() || sending}
           >
             <Text style={s.sendBtnIcon}>↑</Text>
           </TouchableOpacity>
@@ -464,8 +458,6 @@ const s = StyleSheet.create({
   memberCount: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, letterSpacing: 0.5 },
   lockBadge: { backgroundColor: 'rgba(100,100,100,0.15)', borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
   lockBadgeText: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 1 },
-  previewBadge: { backgroundColor: 'rgba(196,150,58,0.1)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
-  previewBadgeText: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold2, letterSpacing: 1 },
 
   salonBar: { maxHeight: 50, borderBottomWidth: 1, borderBottomColor: colors.border },
   salonBarContent: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 8, gap: 6 },
@@ -507,7 +499,5 @@ const s = StyleSheet.create({
   input: { flex: 1, fontSize: 14, color: colors.fg, maxHeight: 100, lineHeight: 20, paddingTop: 8, paddingBottom: 8 },
   sendBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.gold2, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   sendBtnIcon: { color: '#0A0A0A', fontSize: 16, fontWeight: '900' },
-  mockNotice: { backgroundColor: 'rgba(196,150,58,0.06)', borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.2)', paddingHorizontal: 16, paddingVertical: 8 },
-  mockNoticeText: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, letterSpacing: 0.3, textAlign: 'center' },
   charCounter: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, textAlign: 'right', paddingRight: 4, paddingBottom: 2 },
 })

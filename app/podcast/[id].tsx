@@ -13,6 +13,7 @@ import { useAudioPlayer, formatTime } from '../../lib/audio-player'
 import { useFavorites } from '../../lib/useFavorites'
 import { isDownloaded, downloadAudio, deleteDownload, getLocalUri } from '../../lib/downloads'
 import { useContribution } from '../../lib/useContribution'
+import { useLang } from '../../lib/LanguageContext'
 import { useFederated } from '../../lib/useFederated'
 import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
@@ -126,6 +127,7 @@ export default function PodcastDetailScreen() {
   const [showUnlockOverlay, setShowUnlockOverlay] = useState(false)
   const [gems, setGems] = useState(0)
   const [unlockingGems, setUnlockingGems] = useState(false)
+  const { t } = useLang()
   const player = useAudioPlayer()
   const { isFavorite, toggle: toggleFav } = useFavorites('podcast')
   const { score: myScore, unlockHint } = useContribution()
@@ -156,10 +158,10 @@ export default function PodcastDetailScreen() {
         setGems(res.balance)
         dismissOverlay()
       } else {
-        Alert.alert('Erreur', (res as any).message || 'Impossible de débloquer')
+        Alert.alert(t.error, (res as any).message || t.pdUnlockFailed)
       }
     } catch (e: any) {
-      Alert.alert('Erreur', e.message || 'Impossible de débloquer')
+      Alert.alert(t.error, e.message || t.pdUnlockFailed)
     } finally {
       setUnlockingGems(false)
     }
@@ -239,11 +241,22 @@ export default function PodcastDetailScreen() {
       isPlaying ? await player.pause() : await player.resume()
     } else {
       const localUri = downloaded ? await getLocalUri(episode.id) : null
+      const playUri = localUri ?? episode.audio_url
+      // Garde-fou : pas de fichier audio → message clair au lieu d'un player muet
+      // (le « j'appuie sur lecture et rien ne se passe » qui déçoit l'utilisateur).
+      if (!playUri || !playUri.trim()) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+        Alert.alert(
+          (t as any).podcastUnavailableTitle ?? 'Audio indisponible',
+          (t as any).podcastUnavailableBody ?? "Le fichier audio de cet épisode n'est pas encore disponible. Réessaie bientôt.",
+        )
+        return
+      }
       await player.play({
         id: episode.id,
         title: episode.episode_title,
         series: episode.series_title,
-        uri: localUri ?? episode.audio_url,
+        uri: playUri,
         durationSec: episode.duration_sec ?? undefined,
       })
       // Restauration du timestamp (épisodes complets uniquement)
@@ -285,9 +298,9 @@ export default function PodcastDetailScreen() {
   async function handleDownload() {
     if (!episode) return
     if (downloaded) {
-      Alert.alert('Supprimer', 'Retirer cet épisode de votre appareil ?', [
-        { text: 'Annuler', style: 'cancel' },
-        { text: 'Supprimer', style: 'destructive', onPress: async () => { await deleteDownload(episode.id); setDownloaded(false) } },
+      Alert.alert(t.pdRemoveTitle, t.pdRemoveConfirm, [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.pdRemoveTitle, style: 'destructive', onPress: async () => { await deleteDownload(episode.id); setDownloaded(false) } },
       ])
       return
     }
@@ -296,14 +309,14 @@ export default function PodcastDetailScreen() {
       await downloadAudio(episode.id, episode.audio_url, setDlProgress)
       setDownloaded(true)
     } catch {
-      Alert.alert('Échec', 'Vérifiez votre connexion et réessayez.')
+      Alert.alert(t.pdFailTitle, t.pdCheckConnection)
     } finally { setDownloading(false); setDlProgress(0) }
   }
 
   if (loading) {
     return (
       <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-        <View style={s.header}><TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity></View>
+        <View style={s.header}><TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity></View>
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
       </SafeAreaView>
     )
@@ -312,12 +325,13 @@ export default function PodcastDetailScreen() {
   if (!episode) {
     return (
       <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-        <View style={s.header}><TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity></View>
-        <Text style={s.notFound}>Épisode introuvable.</Text>
+        <View style={s.header}><TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity></View>
+        <Text style={s.notFound}>{t.pdNotFound}</Text>
       </SafeAreaView>
     )
   }
 
+  const hasAudio = !!(episode.audio_url && episode.audio_url.trim()) || downloaded
   const positionSec = isCurrentTrack ? player.positionSec : 0
   const durationSec = isCurrentTrack ? player.durationSec : (episode.duration_sec ?? 0)
   const progress = durationSec > 0 ? positionSec / durationSec : 0
@@ -336,10 +350,10 @@ export default function PodcastDetailScreen() {
 
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <View style={s.header}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity>
           <View style={s.headerRight}>
-            {isPreview && <View style={s.previewBadge}><Text style={s.previewBadgeText}>▶ EXTRAIT 2 MIN</Text></View>}
-            {downloaded && !isPreview && <Text style={s.offlineBadge}>↓ Offline</Text>}
+            {isPreview && <View style={s.previewBadge}><Text style={s.previewBadgeText}>{t.pdPreviewBadge}</Text></View>}
+            {downloaded && !isPreview && <Text style={s.offlineBadge}>{t.pdOfflineBadge}</Text>}
             {!isPreview && (
               <TouchableOpacity onPress={() => toggleFav(episode.id)} style={s.favBtn}>
                 <Text style={[s.favIcon, isFavorite(episode.id) && s.favIconActive]}>
@@ -360,7 +374,7 @@ export default function PodcastDetailScreen() {
                 <Text style={s.artworkIcon}>◉</Text>
               </View>
             )}
-            <WaveformOverlay isPlaying={isPlaying} />
+            <WaveformOverlay isPlaying={hasAudio && isPlaying} />
           </View>
 
           <Text style={s.series}>{episode.series_title?.toUpperCase()}</Text>
@@ -373,8 +387,8 @@ export default function PodcastDetailScreen() {
 
           <Text style={s.title}>{episode.episode_title}</Text>
           <Text style={s.meta}>
-            Épisode {episode.episode_number}
-            {durationSec > 0 ? ` · ${Math.floor(durationSec / 60)} min` : ''}
+            {t.podcastsEpisode} {episode.episode_number}
+            {durationSec > 0 ? ` · ${Math.floor(durationSec / 60)} ${t.podcastsMin}` : ''}
           </Text>
 
           {/* Barre de progression */}
@@ -391,40 +405,54 @@ export default function PodcastDetailScreen() {
             <View style={s.progressTimes}>
               <Text style={s.timeText}>{formatTime(positionSec)}</Text>
               {isPreview
-                ? <Text style={[s.timeText, { color: colors.gold2 }]}>limite 2:00</Text>
+                ? <Text style={[s.timeText, { color: colors.gold2 }]}>{t.pdPreviewLimit}</Text>
                 : <Text style={s.timeText}>{durationSec > 0 ? formatTime(durationSec) : '--:--'}</Text>
               }
             </View>
           </View>
 
           {/* Contrôles */}
-          <View style={s.controls}>
-            <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipBack() }} activeOpacity={0.7}>
-              <Text style={s.skipIcon}>⟵</Text>
-              <Text style={s.skipLabel}>15s</Text>
-            </TouchableOpacity>
+          {hasAudio ? (
+            <View style={s.controls}>
+              <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipBack() }} activeOpacity={0.7}>
+                <Text style={s.skipIcon}>⟵</Text>
+                <Text style={s.skipLabel}>15s</Text>
+              </TouchableOpacity>
 
-            <TouchableOpacity
-              style={s.playBtn}
-              onPress={handlePlayPause}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel={isPlaying ? 'Pause' : 'Lecture'}
-            >
-              {player.loading && isCurrentTrack
-                ? <ActivityIndicator color="#0A0A0A" size="small" />
-                : <Text style={s.playIcon}>{isPlaying ? '❙❙' : '▶'}</Text>
-              }
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={s.playBtn}
+                onPress={handlePlayPause}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={isPlaying ? t.pdPause : t.pdPlay}
+              >
+                {player.loading && isCurrentTrack
+                  ? <ActivityIndicator color="#0A0A0A" size="small" />
+                  : <Text style={s.playIcon}>{isPlaying ? '❙❙' : '▶'}</Text>
+                }
+              </TouchableOpacity>
 
-            <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipForward() }} activeOpacity={0.7}>
-              <Text style={s.skipIcon}>⟶</Text>
-              <Text style={s.skipLabel}>30s</Text>
-            </TouchableOpacity>
-          </View>
+              <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipForward() }} activeOpacity={0.7}>
+                <Text style={s.skipIcon}>⟶</Text>
+                <Text style={s.skipLabel}>30s</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={s.controls}>
+              <View style={[s.playBtn, s.playBtnDisabled]}>
+                <Text style={s.playIconDisabled}>▶</Text>
+              </View>
+            </View>
+          )}
+
+          {!hasAudio && (
+            <View style={s.noAudioBanner}>
+              <Text style={s.noAudioText}>{t.pdAudioSoon}</Text>
+            </View>
+          )}
 
           {/* Sélecteur vitesse */}
-          <View style={s.rateRow}>
+          {hasAudio && <View style={s.rateRow}>
             {RATES.map(r => (
               <TouchableOpacity
                 key={r}
@@ -434,7 +462,7 @@ export default function PodcastDetailScreen() {
                 <Text style={[s.rateText, player.playbackRate === r && s.rateTextActive]}>{r}×</Text>
               </TouchableOpacity>
             ))}
-          </View>
+          </View>}
 
           {player.error && isCurrentTrack && (
             <View style={s.errorBanner}>
@@ -457,7 +485,7 @@ export default function PodcastDetailScreen() {
               </View>
             ) : (
               <Text style={[s.downloadText, downloaded && s.downloadTextDone]}>
-                {downloaded ? '✓ Disponible hors ligne — appuyer pour libérer' : '↓ Sauvegarder hors ligne'}
+                {downloaded ? t.pdAvailableOffline : t.pdSaveOffline}
               </Text>
             )}
           </TouchableOpacity>}
@@ -474,15 +502,14 @@ export default function PodcastDetailScreen() {
               </TouchableOpacity>
 
               <Text style={s.overlayIcon}>🔒</Text>
-              <Text style={s.overlayTitle}>Extrait terminé</Text>
+              <Text style={s.overlayTitle}>{t.pdPreviewOver}</Text>
               <Text style={s.overlayBody}>
-                Cet épisode complet est accessible aux membres avec un score de contribution P2P de{' '}
-                <Text style={{ color: colors.gold2, fontWeight: '700' }}>{requiredContrib}%</Text>.
+                {t.pdPreviewBody.replace('{{n}}', String(requiredContrib))}
               </Text>
 
               <View style={s.overlayProgressWrap}>
                 <View style={s.overlayProgressRow}>
-                  <Text style={s.overlayProgressLabel}>TON SCORE</Text>
+                  <Text style={s.overlayProgressLabel}>{t.pdYourScore}</Text>
                   <Text style={s.overlayProgressValue}>{myScore}% / {requiredContrib}%</Text>
                 </View>
                 <View style={s.overlayBar}>
@@ -498,7 +525,7 @@ export default function PodcastDetailScreen() {
                 onPress={() => dismissOverlay(() => { router.back(); router.push('/(tabs)/ai' as any) })}
                 activeOpacity={0.85}
               >
-                <Text style={s.overlayCtaText}>⚡ Contribuer au réseau</Text>
+                <Text style={s.overlayCtaText}>{t.pdContribute}</Text>
               </TouchableOpacity>
 
               {/* Gems alternative */}
@@ -511,7 +538,7 @@ export default function PodcastDetailScreen() {
                 >
                   {unlockingGems
                     ? <ActivityIndicator color={colors.bg} size="small" />
-                    : <Text style={s.overlayGemsBtnText}>{`💎 Débloquer (${GEMS_COST.podcast} 💎) — solde ${gems} 💎`}</Text>
+                    : <Text style={s.overlayGemsBtnText}>{t.pdUnlockGems.replace('{{cost}}', String(GEMS_COST.podcast)).replace('{{balance}}', String(gems))}</Text>
                   }
                 </TouchableOpacity>
               ) : (
@@ -520,7 +547,7 @@ export default function PodcastDetailScreen() {
                   onPress={() => dismissOverlay(() => router.push('/shop' as any))}
                   activeOpacity={0.85}
                 >
-                  <Text style={s.overlayGemsBtnText}>💎 Acheter des gems →</Text>
+                  <Text style={s.overlayGemsBtnText}>{t.pdBuyGems}</Text>
                 </TouchableOpacity>
               )}
 
@@ -528,7 +555,7 @@ export default function PodcastDetailScreen() {
                 style={s.overlaySecondaryBtn}
                 onPress={() => dismissOverlay(() => router.back())}
               >
-                <Text style={s.overlaySecondaryText}>← Retour aux podcasts</Text>
+                <Text style={s.overlaySecondaryText}>{t.pdBackToPodcasts}</Text>
               </TouchableOpacity>
             </View>
           </Animated.View>
@@ -579,7 +606,11 @@ const s = StyleSheet.create({
   skipIcon: { fontSize: 22, color: colors.muted },
   skipLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
   playBtn: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
+  playBtnDisabled: { backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.border },
   playIcon: { color: '#0A0A0A', fontSize: 22, fontWeight: '900' },
+  playIconDisabled: { color: colors.dim, fontSize: 22, fontWeight: '900' },
+  noAudioBanner: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 28, backgroundColor: colors.bg2, width: '100%' },
+  noAudioText: { fontSize: 13, color: colors.muted, textAlign: 'center' as const, letterSpacing: 0.3 },
   rateRow: { flexDirection: 'row', gap: 8, marginBottom: 28 },
   rateBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 100, borderWidth: 1, borderColor: colors.border },
   rateBtnActive: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.1)' },

@@ -9,15 +9,15 @@ import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 /**
- * Interroge l'API GitHub pour détecter une nouvelle version.
+ * Interroge le backend MVN (api.marcusvance.com) pour détecter une nouvelle version.
+ * (Avant : API GitHub — abandonné car le repo est privé, donc l'API publique 404.)
+ * Le backend renvoie un JSON compatible : { tag_name, assets:[{name, browser_download_url}] }.
  * Retourne UpdateInfo si une version plus récente existe, null sinon.
  */
 object UpdateChecker {
 
-    private const val TAG          = "MvnUpdate"
-    private const val GITHUB_OWNER = "marvinemmy"
-    private const val GITHUB_REPO  = "marcus-vance-network"
-    private const val API_URL      = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
+    private const val TAG     = "MvnUpdate"
+    private const val API_URL = "https://api.marcusvance.com/api/app/latest"
 
     data class UpdateInfo(
         val tagName: String,   // ex: "v1.8.0"

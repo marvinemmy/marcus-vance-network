@@ -5,6 +5,7 @@ import {
 } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import { supabase } from '../../lib/supabase'
+import { useLang } from '../../lib/LanguageContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -16,6 +17,7 @@ const colors = {
 type Status = 'idle' | 'checking' | 'success' | 'error'
 
 export default function LicenseKeyScreen() {
+  const { t } = useLang()
   const [key, setKey] = useState('')
   const [status, setStatus] = useState<Status>('idle')
   const [nodeId, setNodeId] = useState('')
@@ -49,13 +51,13 @@ export default function LicenseKeyScreen() {
 
   async function handleActivate() {
     const trimmed = key.trim().toUpperCase()
-    if (!trimmed) { setErrorMsg('Entrez votre clé de licence.'); return }
+    if (!trimmed) { setErrorMsg(t.licErrEmpty); return }
     setStatus('checking')
     setErrorMsg('')
 
     try {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Non connecté')
+      if (!user) throw new Error(t.licErrNotConnected)
 
       const { data: lic, error } = await supabase
         .from('license_keys')
@@ -63,26 +65,32 @@ export default function LicenseKeyScreen() {
         .eq('key', trimmed)
         .single()
 
-      if (error || !lic) throw new Error('Clé invalide ou inexistante')
+      if (error || !lic) throw new Error(t.licErrInvalid)
       if ((lic.activations_count ?? 0) >= (lic.max_activations ?? 1)) {
-        throw new Error('Cette clé a atteint sa limite d\'activations')
+        throw new Error(t.licErrLimit)
       }
 
       const nid = `MV-${user.id.slice(0, 4).toUpperCase()}-${user.id.slice(4, 8).toUpperCase()}-NODE`
 
-      await supabase.from('license_activations').insert({
-        license_key_id: lic.id,
+      // Le serveur (/api/license/activate) attend la VRAIE clé de licence dans
+      // `key`, pas l'id interne. Le shim mappe `license_key_id` → `key`, donc on
+      // y met la clé saisie (trimmed), pas `lic.id`.
+      const { error: actErr } = await supabase.from('license_activations').insert({
+        license_key_id: trimmed,
         user_id: user.id,
         node_id: nid,
         created_at: new Date().toISOString(),
       })
+      if (actErr) throw new Error(actErr.message ?? t.licErrActivationFailed)
 
-      await supabase.from('profiles').upsert({
+      const { error: profErr } = await supabase.from('profiles').upsert({
         id: user.id,
         license_key: trimmed,
         node_id: nid,
       })
+      if (profErr) throw new Error(profErr.message ?? t.licErrActivationFailed)
 
+      // N'afficher le succès qu'après confirmation serveur des deux appels.
       setNodeId(nid)
       setStatus('success')
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
@@ -90,7 +98,7 @@ export default function LicenseKeyScreen() {
       setTimeout(() => supabase.auth.refreshSession(), 1500)
     } catch (e: any) {
       setStatus('error')
-      setErrorMsg(e.message ?? 'Activation échouée. Réessayez.')
+      setErrorMsg(e.message ?? t.licErrGeneric)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
     }
   }
@@ -114,11 +122,11 @@ export default function LicenseKeyScreen() {
             <Animated.View style={[s.nodeOrb, { transform: [{ scale: pulseAnim }] }]}>
               <View style={s.nodeOrbInner} />
             </Animated.View>
-            <Text style={s.nodeLabel}>NŒUD ACTIF</Text>
+            <Text style={s.nodeLabel}>{t.licNodeActive}</Text>
             <Text style={s.nodeIdText}>{nodeId}</Text>
           </Animated.View>
-          <Text style={s.successTitle}>Bienvenue dans le réseau</Text>
-          <Text style={s.successBody}>Votre nœud est maintenant enregistré et actif. Votre contribution au réseau P2P débloque progressivement l'accès au contenu.</Text>
+          <Text style={s.successTitle}>{t.licSuccessTitle}</Text>
+          <Text style={s.successBody}>{t.licSuccessBody}</Text>
         </View>
       </View>
     )
@@ -128,15 +136,15 @@ export default function LicenseKeyScreen() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.root}>
       <View style={s.inner}>
         <Text style={s.logo}>MARCUS VANCE</Text>
-        <Text style={s.title}>Activer la licence</Text>
-        <Text style={s.body}>Entrez votre clé pour activer votre nœud P2P et accéder à la plateforme.</Text>
+        <Text style={s.title}>{t.licTitle}</Text>
+        <Text style={s.body}>{t.licBody}</Text>
 
         <View style={s.nodePreview}>
-          <Text style={s.nodePreviewLabel}>NŒUD P2P</Text>
+          <Text style={s.nodePreviewLabel}>{t.licNodeP2P}</Text>
           <View style={s.nodePreviewRow}>
             <View style={[s.dot, status === 'checking' && s.dotChecking]} />
             <Text style={s.nodePreviewStatus}>
-              {status === 'checking' ? 'Vérification en cours…' : status === 'error' ? 'Activation échouée' : 'En attente d\'activation'}
+              {status === 'checking' ? t.licStatusChecking : status === 'error' ? t.licStatusError : t.licStatusWaiting}
             </Text>
           </View>
         </View>
@@ -144,7 +152,7 @@ export default function LicenseKeyScreen() {
         <View style={s.inputWrap}>
           <TextInput
             style={[s.input, status === 'error' && s.inputError]}
-            placeholder="MV-XXXX-XXXX-XXXX"
+            placeholder={t.licPlaceholder}
             placeholderTextColor={colors.dim}
             value={key}
             onChangeText={v => {
@@ -167,12 +175,12 @@ export default function LicenseKeyScreen() {
         >
           {status === 'checking'
             ? <ActivityIndicator color="#0A0A0A" />
-            : <Text style={s.btnText}>Activer le nœud →</Text>
+            : <Text style={s.btnText}>{t.licActivateBtn}</Text>
           }
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => supabase.auth.signOut()} style={s.link}>
-          <Text style={s.linkText}>Se déconnecter</Text>
+          <Text style={s.linkText}>{t.licSignOut}</Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>

@@ -6,7 +6,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { supabase } from '../../lib/supabase'
-import { useLang } from '../../lib/i18n'
+import { useLang } from '../../lib/LanguageContext'
+import type { T } from '../../lib/i18n'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 
 const colors = {
@@ -16,10 +17,10 @@ const colors = {
   success: palette.positive, error: palette.negative,
 }
 
-const COUNTRIES = ['France', 'Belgique', 'Suisse', 'Canada', 'Maroc', 'Sénégal', "Côte d'Ivoire", 'Autre']
+const COUNTRY_KEYS: (keyof T)[] = ['cpCountry_fr', 'cpCountry_be', 'cpCountry_ch', 'cpCountry_ca', 'cpCountry_ma', 'cpCountry_sn', 'cpCountry_ci', 'cpCountry_other']
 
 export default function CompleteProfileScreen() {
-  const t = useLang()
+  const { t } = useLang()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [phone, setPhone] = useState('')
@@ -86,7 +87,7 @@ export default function CompleteProfileScreen() {
               value={firstName}
               onChangeText={v => { setFirstName(v); setErrors(e => ({ ...e, firstName: '' })) }}
               error={errors.firstName}
-              placeholder="Marcus"
+              placeholder={t.cpFirstNamePlaceholder}
               autoCapitalize="words"
             />
             <Field
@@ -94,7 +95,7 @@ export default function CompleteProfileScreen() {
               value={lastName}
               onChangeText={v => { setLastName(v); setErrors(e => ({ ...e, lastName: '' })) }}
               error={errors.lastName}
-              placeholder="Vance"
+              placeholder={t.cpLastNamePlaceholder}
               autoCapitalize="words"
             />
             <Field
@@ -102,7 +103,7 @@ export default function CompleteProfileScreen() {
               value={phone}
               onChangeText={v => { setPhone(v); setErrors(e => ({ ...e, phone: '' })) }}
               error={errors.phone}
-              placeholder="+33 6 12 34 56 78"
+              placeholder={t.cpPhonePlaceholder}
               keyboardType="phone-pad"
               autoCapitalize="none"
             />
@@ -111,22 +112,25 @@ export default function CompleteProfileScreen() {
               {t.country} *{errors.country ? <Text style={s.errorInline}> — {errors.country}</Text> : null}
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.countryScroll}>
-              {COUNTRIES.map(c => (
-                <TouchableOpacity
-                  key={c}
-                  style={[s.countryChip, country === c && s.countryChipActive]}
-                  onPress={() => { setCountry(c); setErrors(e => ({ ...e, country: '' })) }}
-                >
-                  <Text style={[s.countryChipText, country === c && s.countryChipTextActive]}>{c}</Text>
-                </TouchableOpacity>
-              ))}
+              {COUNTRY_KEYS.map(cKey => {
+                const c = t[cKey] as string
+                return (
+                  <TouchableOpacity
+                    key={cKey}
+                    style={[s.countryChip, country === c && s.countryChipActive]}
+                    onPress={() => { setCountry(c); setErrors(e => ({ ...e, country: '' })) }}
+                  >
+                    <Text style={[s.countryChipText, country === c && s.countryChipTextActive]}>{c}</Text>
+                  </TouchableOpacity>
+                )
+              })}
             </ScrollView>
 
             <Field
               label={t.cpAddressOptional}
               value={address}
               onChangeText={setAddress}
-              placeholder="12 rue de la Paix, Paris"
+              placeholder={t.cpAddressPlaceholder}
               autoCapitalize="sentences"
             />
           </View>

@@ -26,10 +26,8 @@ jobs:
 
       - name: Expo prebuild (Android)
         env:
-          EXPO_PUBLIC_API_URL: https://marcus-vance-api.onrender.com
+          EXPO_PUBLIC_API_URL: https://api.marcusvance.com
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
-          EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5bXFpbHdlZGR3ZHNxcW95cWFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwODg0OTAsImV4cCI6MjA5MzY2NDQ5MH0.3ksk68jBcs-ysvehVrxV0NwX__770xPKCQyjSrrLMZI
           EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
         run: npx expo prebuild --platform android --no-install
 
@@ -58,9 +56,9 @@ jobs:
               }
               release {
                   storeFile file('release.keystore')
-                  storePassword 'mvn-release-2026'
+                  storePassword System.getenv('KEYSTORE_PASSWORD')
                   keyAlias 'marcus-vance-key'
-                  keyPassword 'mvn-release-2026'
+                  keyPassword System.getenv('KEYSTORE_PASSWORD')
               }
           }
           '''
@@ -104,6 +102,30 @@ jobs:
           set_prop org.gradle.parallel "true"
           set_prop org.gradle.daemon "true"
           set_prop newArchEnabled "false"
+          # APK le plus léger possible : R8 (minify) + suppression des ressources inutilisées.
+          # (arm64-only est forcé via -PreactNativeArchitectures sur gradlew ; Hermes déjà actif.)
+          set_prop android.enableMinifyInReleaseBuilds "true"
+          set_prop android.enableShrinkResourcesInReleaseBuilds "true"
+
+      - name: ProGuard keep rules (avoid R8 stripping native modules)
+        run: |
+          F=android/app/proguard-rules.pro
+          echo '# Filet de sécurité R8 — zeroconf/jmdns (P2P), Stripe, Expo natifs' >> $F
+          echo '-keep class com.balthazargronon.RCTZeroconf.** { *; }' >> $F
+          echo '-keep class javax.jmdns.** { *; }' >> $F
+          echo '-dontwarn javax.jmdns.**' >> $F
+          echo '-keep class com.stripe.android.** { *; }' >> $F
+          echo '-keep class com.reactnativestripesdk.** { *; }' >> $F
+          echo '-dontwarn com.stripe.android.**' >> $F
+          echo '-keep class expo.modules.** { *; }' >> $F
+          echo '-keepclassmembers class * { @com.facebook.proguard.annotations.DoNotStrip *; }' >> $F
+          echo '-keepclassmembers class * { @com.facebook.react.bridge.ReactMethod *; }' >> $F
+          echo '# AutoValue/JavaPoet referencent des classes d annotation absentes au runtime (R8 missing classes)' >> $F
+          echo '-dontwarn javax.lang.model.**' >> $F
+          echo '-dontwarn javax.annotation.**' >> $F
+          echo '-dontwarn autovalue.**' >> $F
+          echo '-dontwarn com.google.auto.value.**' >> $F
+          echo '-dontwarn com.squareup.javapoet.**' >> $F
 
       - name: Install Android NDK
         run: |
@@ -122,11 +144,10 @@ jobs:
       - name: Build release APK
         working-directory: android
         env:
-          EXPO_PUBLIC_API_URL: https://marcus-vance-api.onrender.com
+          EXPO_PUBLIC_API_URL: https://api.marcusvance.com
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
-          EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ5bXFpbHdlZGR3ZHNxcW95cWFxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwODg0OTAsImV4cCI6MjA5MzY2NDQ5MH0.3ksk68jBcs-ysvehVrxV0NwX__770xPKCQyjSrrLMZI
           EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 
       - name: Upload APK artifact
@@ -142,7 +163,7 @@ jobs:
           ELISE_ADMIN_TOKEN: ${{ secrets.ELISE_ADMIN_TOKEN }}
           RENDER_API_URL: ${{ secrets.RENDER_API_URL }}
         run: |
-          SERVER="${RENDER_API_URL:-https://marcus-vance-api.onrender.com}"
+          SERVER="${RENDER_API_URL:-https://api.marcusvance.com}"
           if [ -z "$ELISE_ADMIN_TOKEN" ]; then
             echo "ELISE_ADMIN_TOKEN absent — skip upload"
             exit 0

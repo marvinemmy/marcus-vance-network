@@ -13,7 +13,7 @@ import { useVoiceChat } from '../../lib/useVoiceChat'
 import { useMdnsDiscovery } from '../../lib/useMdnsDiscovery'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
-  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  border: palette.border, fg: palette.fg, fg2: palette.fg2, muted: palette.muted, dim: palette.dim,
   gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
   success: palette.positive, error: palette.negative,
 }
@@ -24,20 +24,22 @@ async function getGroqReply(
   history: Array<{ role: string; content: string }>,
   systemPrompt: string,
 ): Promise<string> {
-  const data = await api('/api/ai/groq', {
+  const lastUser = [...history].reverse().find(m => m.role === 'user')
+  const data = await api('/api/ai/chat', {
     method: 'POST',
     body: JSON.stringify({
-      messages: history,
+      message: lastUser?.content ?? '',
+      history,
       system: systemPrompt,
       max_tokens: 350,
     }),
   })
-  return data.content?.trim() ?? ''
+  return (data.reply ?? data.message ?? data.content)?.trim() ?? ''
 }
 
 const APP_URL    = process.env.EXPO_PUBLIC_APP_URL ?? 'https://marcusvance.com'
 const API_URL    = process.env.EXPO_PUBLIC_API_URL ?? APP_URL
-const RENDER_URL = 'https://marcus-vance-api.onrender.com'
+const RENDER_URL = 'https://api.marcusvance.com'
 
 function getMarcusReply(question: string): string {
   const q = question.toLowerCase()
@@ -76,8 +78,13 @@ export default function AIScreen() {
 
   const QUICK_PROMPTS = useMemo(() => [t.aiQuick1, t.aiQuick2, t.aiQuick3, t.aiQuick4], [t])
 
+  const INITIAL_MESSAGE: Message = useMemo(
+    () => ({ id: '0', role: 'assistant', content: t.aiWelcome, ts: Date.now() }),
+    [t],
+  )
+
   const [messages, setMessages] = useState<Message[]>(() => ([{
-    id: '0', role: 'assistant', content: t.aiWelcome, ts: Date.now(),
+    ...INITIAL_MESSAGE, ts: Date.now(),
   }]))
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -137,9 +144,8 @@ export default function AIScreen() {
 
   async function fetchSuggestions() {
     try {
-      const base = lanUrl ?? API_URL
-      const res = await fetch(`${base}/api/ai/learning-path`)
-      const data = await res.json()
+      // Passe par le helper api() : auth (Bearer) + timeout, comme le reste de l'app.
+      const data = await api('/api/ai/learning-path')
       if (data.next_courses) setSuggestions(data.next_courses)
     } catch {
       // suggestions are optional
@@ -164,7 +170,7 @@ export default function AIScreen() {
         },
       ]
     )
-  }, [])
+  }, [INITIAL_MESSAGE])
 
   async function sendWithContent(content: string) {
     if (!content.trim() || loading) return

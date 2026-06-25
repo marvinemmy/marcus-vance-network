@@ -15,7 +15,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 350
     permissions:
       contents: write
 
@@ -51,9 +51,13 @@ jobs:
         with:
           path: |
             ~/.gradle/wrapper
-            ~/.gradle/caches/modules-2
-          key: gradle-v9-ndk27-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
-          restore-keys: gradle-v9-ndk27-
+            ~/.gradle/caches
+            android/.gradle
+            android/app/.cxx
+          key: gradle-v10-ndk27-${{ hashFiles('android/**/*.gradle*', 'android/gradle.properties') }}
+          restore-keys: |
+            gradle-v10-ndk27-
+            gradle-v9-ndk27-
 
       - name: Configure Gradle init script (Stripe version lock)
         run: |
@@ -88,24 +92,26 @@ jobs:
       - name: Build Release APK
         env:
           GRADLE_OPTS: "-Xmx4096m -XX:MaxMetaspaceSize=512m"
-          EXPO_PUBLIC_API_URL: ${{ secrets.EXPO_PUBLIC_API_URL || 'https://marcus-vance-api.onrender.com' }}
-          EXPO_PUBLIC_APP_URL: ${{ secrets.EXPO_PUBLIC_APP_URL || 'https://marcusvance.com' }}
+          EXPO_PUBLIC_API_URL: 'https://api.marcusvance.com'
+          EXPO_PUBLIC_APP_URL: 'https://marcusvance.com'
           EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_live_51PoGTXRobXDNv4TLXjbuQ33od3ddUaHm7UhCeUw7HKTrQ0MBtFsZEiwcdCI5MORDblLv8wvmUqjl3v5f9g4sPqAn00BTrHqhgP' }}
         run: |
           cd android
           chmod +x gradlew
 
-          # ── Build (NDK 27 supporte std::format via libc++ 18) ─────────────────
-          echo "=== assembleRelease (NDK 27.2.12479018) ==="
+          # ── Build RELEASE NON-MINIFIÉ + NON-SIGNÉ (bundle JS embarqué → standalone
+          #    OK ; minify/R8 désactivé pour la vitesse ; signé localement après. ──
+          echo "=== assembleRelease (no minify, unsigned) ==="
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon -x lint \
+          ./gradlew assembleRelease --no-daemon --console=plain \
+            -x lint -x lintVitalRelease -x lintVitalAnalyzeRelease \
             -Pandroid.injected.cmake.build.parallel.jobs=2 \
-            --max-workers 2 2>&1 | tee /tmp/build.log | tail -50
+            --max-workers 2 2>&1 | tee /tmp/build.log
 
           echo "=== Erreurs (si échec) ==="
           grep -E '^> Task .* FAILED|error:|Error' /tmp/build.log | grep -v '^[[:space:]]*#' | head -40 || true
 
-          APK="app/build/outputs/apk/release/app-release.apk"
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
           if [ ! -f "$APK" ]; then
             echo "APK non trouvé — cherche ailleurs:"
             find app/build/outputs -name "*.apk" 2>/dev/null || echo "Aucun APK"
@@ -120,7 +126,7 @@ jobs:
       - name: Rename APK
         run: |
           VERSION="${{ github.event.inputs.version_name }}"
-          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          APK_PATH="android/app/build/outputs/apk/release/app-release-unsigned.apk"
           cp "$APK_PATH" "marcus-v${VERSION}.apk"
           cp "$APK_PATH" "marcus-vance-latest.apk"
           ls -lh marcus-*.apk
@@ -175,7 +181,7 @@ jobs:
           RENDER_API_URL: ${{ secrets.RENDER_API_URL }}
         run: |
           VERSION="${{ github.event.inputs.version_name }}"
-          SERVER="${RENDER_API_URL:-https://marcus-vance-api.onrender.com}"
+          SERVER="${RENDER_API_URL:-https://api.marcusvance.com}"
           if [ -z "$ELISE_ADMIN_TOKEN" ]; then
             echo "ELISE_ADMIN_TOKEN absent — skip upload"
             exit 0

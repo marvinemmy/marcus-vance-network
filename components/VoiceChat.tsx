@@ -11,21 +11,13 @@ import {
   ActivityIndicator, Animated, Easing, Platform,
 } from 'react-native'
 import { useVoiceChat, VoiceState } from '@/lib/useVoiceChat'
+import { useLang } from '../lib/LanguageContext'
 
 interface Props {
   jwtToken?: string | null
   lang?: string
   onTranscript?: (text: string) => void
   onResponse?:   (text: string) => void
-}
-
-const STATE_LABELS: Record<VoiceState, string> = {
-  idle:       'Maintenir pour parler',
-  recording:  'En écoute…',
-  sending:    'Envoi…',
-  processing: 'Traitement…',
-  playing:    'Élise répond…',
-  error:      'Erreur — réessayez',
 }
 
 const STATE_COLORS: Record<VoiceState, string> = {
@@ -38,8 +30,18 @@ const STATE_COLORS: Record<VoiceState, string> = {
 }
 
 export default function VoiceChat({ jwtToken, lang = 'fr', onTranscript, onResponse }: Props) {
+  const { t } = useLang()
   const { state, transcript, response, streamTokens, error, startRecording, stopAndSend, cancel } =
     useVoiceChat(jwtToken)
+
+  const STATE_LABELS: Record<VoiceState, string> = {
+    idle:       t.vcStateIdle,
+    recording:  t.vcStateRecording,
+    sending:    t.vcStateSending,
+    processing: t.vcStateProcessing,
+    playing:    t.vcStatePlaying,
+    error:      t.vcStateError,
+  }
 
   const isRecording  = state === 'recording'
   const isBusy       = state === 'sending' || state === 'processing'
@@ -84,7 +86,7 @@ export default function VoiceChat({ jwtToken, lang = 'fr', onTranscript, onRespo
       {/* Affichage de la transcription */}
       {transcript ? (
         <View style={styles.bubble}>
-          <Text style={styles.bubbleLabel}>Vous</Text>
+          <Text style={styles.bubbleLabel}>{t.vcYou}</Text>
           <Text style={styles.bubbleText}>{transcript}</Text>
         </View>
       ) : null}
@@ -92,7 +94,7 @@ export default function VoiceChat({ jwtToken, lang = 'fr', onTranscript, onRespo
       {/* Tokens LLM en streaming */}
       {streamTokens ? (
         <View style={[styles.bubble, styles.bubbleElise]}>
-          <Text style={styles.bubbleLabel}>Élise</Text>
+          <Text style={styles.bubbleLabel}>{t.vcElise}</Text>
           <Text style={styles.bubbleText}>{streamTokens}</Text>
         </View>
       ) : null}
@@ -100,7 +102,7 @@ export default function VoiceChat({ jwtToken, lang = 'fr', onTranscript, onRespo
       {/* Réponse finale */}
       {!streamTokens && response ? (
         <View style={[styles.bubble, styles.bubbleElise]}>
-          <Text style={styles.bubbleLabel}>Élise</Text>
+          <Text style={styles.bubbleLabel}>{t.vcElise}</Text>
           <Text style={styles.bubbleText}>{response}</Text>
         </View>
       ) : null}
@@ -137,7 +139,7 @@ export default function VoiceChat({ jwtToken, lang = 'fr', onTranscript, onRespo
       {/* Bouton annuler (visible si occupé ou en lecture) */}
       {(isBusy || isPlaying) ? (
         <TouchableOpacity onPress={cancel} style={styles.cancelBtn}>
-          <Text style={styles.cancelText}>Annuler</Text>
+          <Text style={styles.cancelText}>{t.cancel}</Text>
         </TouchableOpacity>
       ) : null}
     </View>

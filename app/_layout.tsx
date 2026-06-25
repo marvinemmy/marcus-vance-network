@@ -11,6 +11,7 @@ import { useFonts,
 } from '@expo-google-fonts/inter'
 
 import { AudioPlayerProvider } from '../lib/audio-player'
+import { CreditsProvider } from '../lib/CreditsContext'
 import { supabase, api } from '../lib/supabase'
 import { colors } from '../lib/theme'
 import { trackAppOpen, trackLocation, updateLastSeen, updateStreak, trackInstall } from '../lib/analytics'
@@ -41,10 +42,15 @@ export default function RootLayout() {
   const fadeAnim = useRef(new Animated.Value(1)).current
   const { state: consentState, optedIn, accept: acceptP2P, decline: declineP2P } = useP2PConsent()
   const [showConsentModal, setShowConsentModal] = useState(false)
+  const [minElapsed, setMinElapsed] = useState(false)  // splash incompressible (~2 s)
 
   useEffect(() => {
     // Configure foreground notification display before anything else
     setupNotificationHandlers()
+
+    // Splash incompressible : l'écran de chargement reste affiché au moins ~2 s,
+    // même si l'auth se résout instantanément (l'animation a le temps de jouer).
+    const minTimer = setTimeout(() => setMinElapsed(true), 2000)
 
     checkForOtaUpdate()
     fallbackRef.current = setTimeout(() => setState(s => s === 'loading' ? 'unauthed' : s), 6000)
@@ -87,6 +93,7 @@ export default function RootLayout() {
     }
     init()
     return () => {
+      clearTimeout(minTimer)
       if (fallbackRef.current) clearTimeout(fallbackRef.current)
       if (otaRetryRef.current) clearTimeout(otaRetryRef.current)
       subscription.unsubscribe()
@@ -142,7 +149,7 @@ export default function RootLayout() {
     return () => sub?.remove()
   }, [])
 
-  if (state === 'loading') {
+  if (state === 'loading' || !minElapsed) {
     return (
       <SplashScreen fadeAnim={fadeAnim} />
     )
@@ -160,6 +167,7 @@ export default function RootLayout() {
           onDecline={() => { declineP2P(); setShowConsentModal(false) }}
         />
         <AudioPlayerProvider>
+        <CreditsProvider>
           <StatusBar style="light" />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
             {state === 'unauthed'          && <Stack.Screen name="(auth)" />}
@@ -176,11 +184,13 @@ export default function RootLayout() {
             <Stack.Screen name="terms" />
             <Stack.Screen name="reset-password" options={{ headerShown: false }} />
             <Stack.Screen name="credits-history" />
+            <Stack.Screen name="inbox" />
             <Stack.Screen name="p2p-stats" />
             <Stack.Screen name="blog" />
             <Stack.Screen name="blog/[slug]" />
             <Stack.Screen name="faq" />
           </Stack>
+        </CreditsProvider>
         </AudioPlayerProvider>
       </ErrorBoundary>
       </LanguageProvider>
@@ -206,10 +216,28 @@ function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
   const tagOpacity   = useRef(new Animated.Value(0)).current
   const progressW    = useRef(new Animated.Value(0)).current
   const shimmer      = useRef(new Animated.Value(-1)).current
+  const glowPulse    = useRef(new Animated.Value(0)).current   // halo qui respire (fond animé)
+  const tilt         = useRef(new Animated.Value(0)).current    // bascule 3D du loup origami
 
   useEffect(() => {
     Animated.loop(
       Animated.timing(shimmer, { toValue: 1, duration: 2000, useNativeDriver: true })
+    ).start()
+
+    // Fond animé : halo doré qui respire
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowPulse, { toValue: 1, duration: 2200, useNativeDriver: true }),
+        Animated.timing(glowPulse, { toValue: 0, duration: 2200, useNativeDriver: true }),
+      ])
+    ).start()
+
+    // Loup origami : léger basculement gauche/droite => illusion 3D
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(tilt, { toValue: 1,  duration: 2600, useNativeDriver: true }),
+        Animated.timing(tilt, { toValue: -1, duration: 2600, useNativeDriver: true }),
+      ])
     ).start()
 
     Animated.sequence([
@@ -255,20 +283,30 @@ function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
     <Animated.View style={[ss.splash, { opacity: fadeAnim }]}>
       <StatusBar style="light" />
 
-      <View style={ss.bgGlow} />
+      <Animated.View style={[ss.bgGlow, {
+        opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
+        transform: [
+          { translateX: -200 }, { translateY: -200 },
+          { scale: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.18] }) },
+        ],
+      }]} />
 
-      <Animated.View style={[ss.ring4, { transform: [{ scale: ring4Scale }], opacity: ring4Opacity }]} />
-      <Animated.View style={[ss.ring3, { transform: [{ scale: ring3Scale }], opacity: ring3Opacity }]} />
-      <Animated.View style={[ss.ring2, { transform: [{ scale: ring2Scale }], opacity: ring2Opacity }]} />
-      <Animated.View style={[ss.ring1, { transform: [{ scale: ring1Scale }], opacity: ring1Opacity }]} />
+      <Animated.View style={[ss.ring4, { transform: [{ scale: ring4Scale }, { scale: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }], opacity: ring4Opacity }]} />
+      <Animated.View style={[ss.ring3, { transform: [{ scale: ring3Scale }, { scale: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }], opacity: ring3Opacity }]} />
+      <Animated.View style={[ss.ring2, { transform: [{ scale: ring2Scale }, { scale: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) }], opacity: ring2Opacity }]} />
+      <Animated.View style={[ss.ring1, { transform: [{ scale: ring1Scale }, { scale: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.08] }) }], opacity: ring1Opacity }]} />
 
       {/* Logo image avec pulse */}
       <Animated.View style={[ss.logoWrap, { transform: [{ scale: logoScale }], opacity: logoOpacity }]}>
-        <Animated.View style={{ transform: [{ scale: logoPulse }] }}>
+        <Animated.View style={{ transform: [
+          { perspective: 900 },
+          { rotateY: tilt.interpolate({ inputRange: [-1, 1], outputRange: ['-13deg', '13deg'] }) },
+          { scale: logoPulse },
+        ] }}>
           <Image source={require('../assets/icon.png')} style={ss.logoImage} resizeMode="cover" />
         </Animated.View>
         <Animated.View style={[ss.logoShimmer, {
-          transform: [{ translateX: shimmer.interpolate({ inputRange: [-1, 1], outputRange: [-130, 130] }) }]
+          transform: [{ translateX: shimmer.interpolate({ inputRange: [-1, 1], outputRange: [-160, 160] }) }]
         }]} />
       </Animated.View>
 
@@ -302,15 +340,17 @@ const ss = StyleSheet.create({
   ring1: { position: 'absolute', width: 140, height: 140, borderRadius: 70,  borderWidth: 1, borderColor: 'rgba(196,150,58,0.20)' },
 
   logoWrap: {
-    width: 120, height: 120, borderRadius: 28,
-    borderWidth: 1.5, borderColor: 'rgba(224,184,106,0.35)',
+    width: 150, height: 150, borderRadius: 34,
+    borderWidth: 1, borderColor: 'rgba(224,184,106,0.25)',
     alignItems: 'center', justifyContent: 'center',
     overflow: 'hidden',
+    shadowColor: '#C4963A', shadowOpacity: 0.55, shadowRadius: 26,
+    shadowOffset: { width: 0, height: 0 }, elevation: 18,
   },
-  logoImage: { width: 120, height: 120, borderRadius: 28 },
+  logoImage: { width: 150, height: 150, borderRadius: 34 },
   logoShimmer: {
-    position: 'absolute', top: 0, bottom: 0, width: 50,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    position: 'absolute', top: 0, bottom: 0, width: 60,
+    backgroundColor: 'rgba(255,255,255,0.07)',
     transform: [{ skewX: '-20deg' }],
   },
 

@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef } from 'react'
 import { View, Text, StyleSheet, Animated } from 'react-native'
 import { useNetwork } from '../lib/useNetwork'
+import { useLang } from '../lib/LanguageContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -10,6 +11,7 @@ const colors = {
 }
 
 export default function OfflineBanner() {
+  const { t } = useLang()
   const isOnline = useNetwork()
   const slideAnim = useRef(new Animated.Value(-48)).current
   const opacityAnim = useRef(new Animated.Value(0)).current
@@ -31,7 +33,7 @@ export default function OfflineBanner() {
   return (
     <Animated.View style={[s.bar, { transform: [{ translateY: slideAnim }], opacity: opacityAnim }]}>
       <View style={s.pulseDot} />
-      <Text style={s.text}>Hors ligne — contenu mis en cache affiché</Text>
+      <Text style={s.text}>{t.offlineBanner}</Text>
     </Animated.View>
   )
 }
