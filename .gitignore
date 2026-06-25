@@ -55,6 +55,21 @@ src/p2p/data/*.log
 # Build logs
 *.log
 
+# Build artefacts (APK/AAB, ~300 Mo) — JAMAIS committer
+build_out/
+*.apk
+*.aab
+*.idsig
+
+# Screenshots d'audit / scratch à la racine
+_aud_*.png
+_t_*.png
+
+# État runtime du nœud P2P (histogramme d'usage, statut) — l'identité (node_id/hw)
+# déjà trackée n'est pas retirée ici (changement de comportement à trancher à part)
+src/p2p/data/usage_profile.json
+src/p2p/data/*.log
+
 # Python
 __pycache__/
 *.pyc
