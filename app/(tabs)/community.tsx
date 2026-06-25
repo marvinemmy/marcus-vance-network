@@ -2,7 +2,7 @@
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   RefreshControl, ActivityIndicator, TextInput,
-  KeyboardAvoidingView, Platform, FlatList, Alert, Modal,
+  KeyboardAvoidingView, Platform, FlatList, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
@@ -111,7 +111,6 @@ export default function CommunityScreen() {
   const [loading, setLoading] = useState(true)
   const [activeSalon, setActiveSalon] = useState('general')
   const [messages, setMessages] = useState<Message[]>([])
-  const [isMockMode, setIsMockMode] = useState(false)
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -135,14 +134,12 @@ export default function CommunityScreen() {
     try {
       const res = await api(`/api/community/messages?salon=${salon}`)
       const list: Message[] = Array.isArray(res) ? res : []
-      setMessages(list)   // vraie liste (même vide) — plus de faux mock
+      setMessages(list)   // vraie liste (même vide)
       // Synchronise l'état "liké" depuis le serveur (source de vérité par utilisateur).
       setLikedIds(new Set(list.filter(m => (m as Message & { liked?: boolean }).liked).map(m => m.id)))
-      setIsMockMode(false)
       return
     } catch {}
     setMessages([])
-    setIsMockMode(false)
   }, [])
 
   useEffect(() => {
@@ -352,10 +349,7 @@ export default function CommunityScreen() {
       {/* Header */}
       <View style={s.topBar}>
         <Text style={s.topBarTitle}>COMMUNAUTÉ</Text>
-        {isMockMode
-          ? <View style={s.previewBadge}><Text style={s.previewBadgeText}>APERÇU</Text></View>
-          : <Text style={s.memberCount}>👥 Membres actifs</Text>
-        }
+        <Text style={s.memberCount}>👥 Membres actifs</Text>
       </View>
 
       {/* Salons bar */}
@@ -406,35 +400,27 @@ export default function CommunityScreen() {
           renderItem={renderMessage}
         />
 
-        {/* Mock mode notice */}
-        {isMockMode && (
-          <View style={s.mockNotice}>
-            <Text style={s.mockNoticeText}>ℹ Aperçu — accès complet requis pour envoyer des messages à la communauté.</Text>
-          </View>
-        )}
-
         {/* Input bar */}
         <View style={s.inputBar}>
           <View style={{ flex: 1 }}>
             <TextInput
-              style={[s.input, isMockMode && { opacity: 0.5 }]}
+              style={s.input}
               value={draft}
               onChangeText={setDraft}
-              placeholder={isMockMode ? 'Communauté en cours de lancement…' : `Message dans #${currentSalon.label}…`}
+              placeholder={`Message dans #${currentSalon.label}…`}
               placeholderTextColor={colors.dim}
               multiline
               maxLength={500}
               returnKeyType="default"
-              editable={!isMockMode}
             />
             {draft.length > 400 && (
               <Text style={s.charCounter}>{draft.length}/500</Text>
             )}
           </View>
           <TouchableOpacity
-            style={[s.sendBtn, (!draft.trim() || sending || isMockMode) && { opacity: 0.4 }]}
+            style={[s.sendBtn, (!draft.trim() || sending) && { opacity: 0.4 }]}
             onPress={handleSend}
-            disabled={!draft.trim() || sending || isMockMode}
+            disabled={!draft.trim() || sending}
           >
             <Text style={s.sendBtnIcon}>↑</Text>
           </TouchableOpacity>
@@ -472,8 +458,6 @@ const s = StyleSheet.create({
   memberCount: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, letterSpacing: 0.5 },
   lockBadge: { backgroundColor: 'rgba(100,100,100,0.15)', borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
   lockBadgeText: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 1 },
-  previewBadge: { backgroundColor: 'rgba(196,150,58,0.1)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
-  previewBadgeText: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold2, letterSpacing: 1 },
 
   salonBar: { maxHeight: 50, borderBottomWidth: 1, borderBottomColor: colors.border },
   salonBarContent: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 8, gap: 6 },
@@ -515,7 +499,5 @@ const s = StyleSheet.create({
   input: { flex: 1, fontSize: 14, color: colors.fg, maxHeight: 100, lineHeight: 20, paddingTop: 8, paddingBottom: 8 },
   sendBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.gold2, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
   sendBtnIcon: { color: '#0A0A0A', fontSize: 16, fontWeight: '900' },
-  mockNotice: { backgroundColor: 'rgba(196,150,58,0.06)', borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.2)', paddingHorizontal: 16, paddingVertical: 8 },
-  mockNoticeText: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, letterSpacing: 0.3, textAlign: 'center' },
   charCounter: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, textAlign: 'right', paddingRight: 4, paddingBottom: 2 },
 })
