@@ -134,7 +134,10 @@ export default function CommunityScreen() {
   const loadMessages = useCallback(async (salon: string) => {
     try {
       const res = await api(`/api/community/messages?salon=${salon}`)
-      setMessages(Array.isArray(res) ? res : [])   // vraie liste (même vide) — plus de faux mock
+      const list: Message[] = Array.isArray(res) ? res : []
+      setMessages(list)   // vraie liste (même vide) — plus de faux mock
+      // Synchronise l'état "liké" depuis le serveur (source de vérité par utilisateur).
+      setLikedIds(new Set(list.filter(m => (m as Message & { liked?: boolean }).liked).map(m => m.id)))
       setIsMockMode(false)
       return
     } catch {}
@@ -203,15 +206,39 @@ export default function CommunityScreen() {
 
   const handleLike = useCallback((msgId: string) => {
     Haptics.selectionAsync()
+    const wasLiked = likedIds.has(msgId)
+    // Optimiste : toggle le coeur + ajuste le compteur immédiatement.
     setLikedIds(prev => {
       const next = new Set(prev)
-      if (next.has(msgId)) next.delete(msgId)
-      else next.add(msgId)
+      if (wasLiked) next.delete(msgId); else next.add(msgId)
       return next
     })
     setMessages(prev => prev.map(m =>
-      m.id === msgId ? { ...m, likes: m.likes + (likedIds.has(msgId) ? -1 : 1) } : m
+      m.id === msgId ? { ...m, likes: Math.max(0, m.likes + (wasLiked ? -1 : 1)) } : m
     ))
+    // Persiste côté serveur ; on réconcilie avec la réponse (likes/liked).
+    api(`/api/community/messages/${msgId}/like`, { method: 'POST' })
+      .then((r: { liked?: boolean; likes?: number }) => {
+        if (typeof r?.likes === 'number') {
+          setMessages(prev => prev.map(m => m.id === msgId ? { ...m, likes: r.likes! } : m))
+        }
+        setLikedIds(prev => {
+          const next = new Set(prev)
+          if (r?.liked) next.add(msgId); else next.delete(msgId)
+          return next
+        })
+      })
+      .catch(() => {
+        // Échec : on revient à l'état d'avant le toggle.
+        setLikedIds(prev => {
+          const next = new Set(prev)
+          if (wasLiked) next.add(msgId); else next.delete(msgId)
+          return next
+        })
+        setMessages(prev => prev.map(m =>
+          m.id === msgId ? { ...m, likes: Math.max(0, m.likes + (wasLiked ? 1 : -1)) } : m
+        ))
+      })
   }, [likedIds])
 
   const handleLongPress = useCallback((msg: Message) => {
@@ -295,7 +322,7 @@ export default function CommunityScreen() {
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Text style={[s.likeBtnText, likedIds.has(msg.id) && s.likeBtnActive]}>
-            {likedIds.has(msg.id) ? '♥' : '♡'} {msg.likes + (likedIds.has(msg.id) ? 1 : 0)}
+            {likedIds.has(msg.id) ? '♥' : '♡'} {msg.likes}
           </Text>
         </TouchableOpacity>
       </TouchableOpacity>
