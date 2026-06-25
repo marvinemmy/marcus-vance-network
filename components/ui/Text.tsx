@@ -1,5 +1,5 @@
 import { Text as RNText, TextStyle, StyleProp } from 'react-native'
-import { fontSize, fontFamily, fontWeight, lineHeight, palette } from '../../lib/design'
+import { fontSize, fontFamily, lineHeight, palette } from '../../lib/design'
 
 type Variant =
   | 'display2' | 'display1'

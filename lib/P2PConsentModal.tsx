@@ -1,6 +1,6 @@
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { useLang } from './LanguageContext'
-import { palette, sp, radius, fontSize, fontFamily } from './design'
+import { palette, sp, radius, fontSize } from './design'
 import type { P2PConsentState } from './useP2PConsent'
 
 const c = {

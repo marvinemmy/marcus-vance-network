@@ -1,5 +1,5 @@
 ﻿import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { palette, sp, radius, fontSize, fontFamily } from '../lib/design'
+import { palette, fontSize } from '../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,

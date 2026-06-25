@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics'
 import { db } from '../../lib/api-client'
 import { useLang } from '../../lib/LanguageContext'
 import type { T } from '../../lib/i18n'
-import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+import { palette, fontSize, fontFamily } from '../../lib/design'
 
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,

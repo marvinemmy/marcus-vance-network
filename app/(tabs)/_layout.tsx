@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { Tabs, router } from 'expo-router'
+import { Tabs } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'

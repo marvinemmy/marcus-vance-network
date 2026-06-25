@@ -8,7 +8,7 @@
 import React, { useCallback } from 'react'
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  ActivityIndicator, Animated, Easing, Platform,
+  ActivityIndicator, Animated, Easing,
 } from 'react-native'
 import { useVoiceChat, VoiceState } from '@/lib/useVoiceChat'
 import { useLang } from '../lib/LanguageContext'

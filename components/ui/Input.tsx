@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { TextInput, View, Text, TouchableOpacity, StyleSheet, TextInputProps, StyleProp, ViewStyle } from 'react-native'
 import { palette, radius, sp, fontSize, fontFamily } from '../../lib/design'
 

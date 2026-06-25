@@ -1,12 +1,12 @@
 ﻿import { useState, useRef, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, Alert, ActivityIndicator, Animated,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Animated,
 } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import { db } from '../../lib/api-client'
 import { useLang } from '../../lib/LanguageContext'
-import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+import { palette, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,

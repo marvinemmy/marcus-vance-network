@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect, useRef, ReactNode } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react'
 
 // Safe import — if expo-audio native module isn't linked, fall back to no-op
 let useExpoPlayer: any = null
