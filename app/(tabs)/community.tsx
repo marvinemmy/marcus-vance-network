@@ -186,10 +186,20 @@ export default function CommunityScreen() {
         body: JSON.stringify({ salon: activeSalon, content: text }),
       })
       await loadMessages(activeSalon)
-    } catch {}
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    } catch {
+      // Échec d'envoi : on retire le message temporaire et on rend le brouillon
+      // (avant : haptic « Succès » même en échec → le message « disparaissait » sans le dire).
+      setMessages(prev => prev.filter(m => m.id !== tempMsg.id))
+      setDraft(text)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      Alert.alert(
+        (t as any).error ?? 'Erreur',
+        (t as any).communitySendError ?? "Message non envoyé. Vérifie ta connexion et réessaie.",
+      )
+    }
     setSending(false)
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-  }, [draft, sending, activeSalon, profile, loadMessages])
+  }, [draft, sending, activeSalon, profile, loadMessages, t])
 
   const handleLike = useCallback((msgId: string) => {
     Haptics.selectionAsync()

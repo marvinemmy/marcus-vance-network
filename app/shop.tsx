@@ -102,7 +102,7 @@ export default function ShopScreen() {
             <Text style={s.unlimitedSub}>{t.unlimitedLifetimeDesc}</Text>
             <View style={s.featureList}>
               {[
-                '877 ' + t.coursesUnlockedNow,
+                t.coursesUnlockedNow,
                 t.navPodcasts + ' premium inclus',
                 t.lifetimeAccess,
                 t.newContentIncluded,

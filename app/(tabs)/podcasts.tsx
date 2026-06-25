@@ -8,6 +8,7 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { podcastsApi, creditsApi, api } from '../../lib/supabase'
+import { useCredits } from '../../lib/CreditsContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -108,7 +109,7 @@ export default function PodcastsScreen() {
   const [loading, setLoading]   = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [fetchError, setFetchError] = useState(false)
-  const [credits, setCredits]   = useState<number | null>(null)
+  const { credits, refresh: refreshCredits } = useCredits() // solde partagé (source unique)
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
   const favScales = useRef<Record<string, Animated.Value>>({})
 
@@ -118,8 +119,8 @@ export default function PodcastsScreen() {
   }
 
   const loadCredits = useCallback(async () => {
-    try { const r = await creditsApi.getBalance(); setCredits(r.balance) } catch {}
-  }, [])
+    await refreshCredits()
+  }, [refreshCredits])
 
   const loadFavorites = useCallback(async () => {
     try {
@@ -243,6 +244,8 @@ export default function PodcastsScreen() {
     return (
       <TouchableOpacity
         style={s.card}
+        accessibilityRole="button"
+        accessibilityLabel={`Podcast : ${item.title}`}
         onPress={() => {
           Haptics.selectionAsync()
           router.push({ pathname: '/podcast-series/[series]', params: { series: item.title } })

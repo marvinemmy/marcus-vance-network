@@ -86,6 +86,8 @@ export default function BlogTabScreen() {
       return (
         <TouchableOpacity
           style={[s.featuredCard, { borderColor: accent + '40' }]}
+          accessibilityRole="button"
+          accessibilityLabel={`${item.category} — ${item.title}`}
           onPress={() => {
             Haptics.selectionAsync()
             router.push({ pathname: '/blog/[slug]', params: { slug: item.slug } } as any)
@@ -118,14 +120,16 @@ export default function BlogTabScreen() {
     return (
       <TouchableOpacity
         style={s.articleCard}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.category} — ${item.title}`}
         onPress={() => {
           Haptics.selectionAsync()
           router.push({ pathname: '/blog/[slug]', params: { slug: item.slug } } as any)
         }}
         activeOpacity={0.8}
       >
-        <View style={[s.articleIcon, { backgroundColor: accent + '18' }]}>
-          <Text style={s.articleIconText}>{item.category_icon}</Text>
+        <View style={[s.articleIcon, { backgroundColor: accent + '26', borderColor: accent + '55' }]}>
+          <Text style={s.articleIconText}>{item.category_icon || '📄'}</Text>
         </View>
         <View style={s.articleBody}>
           <Text style={[s.articleCat, { color: accent }]}>{item.category?.toUpperCase()}</Text>
@@ -207,8 +211,8 @@ const s = StyleSheet.create({
     backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border,
     borderRadius: 14, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14,
   },
-  articleIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  articleIconText: { fontSize: 20 },
+  articleIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0, borderWidth: 1 },
+  articleIconText: { fontSize: 22 },
   articleBody: { flex: 1, gap: 3 },
   articleCat: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 2 },
   articleTitle: { fontSize: 14, fontWeight: '800', color: colors.fg, letterSpacing: -0.2, lineHeight: 19 },

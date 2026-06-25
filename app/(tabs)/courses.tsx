@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { supabase, creditsApi, gemsApi, GEMS_COST, api } from '../../lib/supabase'
+import { useCredits } from '../../lib/CreditsContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 // backward compat alias
 const colors = {
@@ -115,7 +116,7 @@ export default function CoursesScreen() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [fetchError, setFetchError] = useState(false)
-  const [credits, setCredits] = useState<number>(0)
+  const { credits, refresh: refreshCredits } = useCredits() // solde partagé (source unique)
   const [gems, setGems] = useState<number>(0)
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
   const [unlockModal, setUnlockModal] = useState<UnlockModal | null>(null)
@@ -179,12 +180,9 @@ export default function CoursesScreen() {
 
   const loadCredits = useCallback(async () => {
     try {
-      const [credRes, gemsRes] = await Promise.allSettled([
-        creditsApi.getBalance(),
-        gemsApi.getBalance(),
-      ])
-      if (credRes.status === 'fulfilled' && credRes.value?.balance != null) setCredits(credRes.value.balance)
-      if (gemsRes.status === 'fulfilled' && gemsRes.value?.balance != null) setGems(gemsRes.value.balance)
+      await refreshCredits() // crédits via le contexte partagé
+      const gemsRes = await gemsApi.getBalance().catch(() => null)
+      if (gemsRes?.balance != null) setGems(gemsRes.balance)
     } catch {}
   }, [])
 
@@ -318,7 +316,7 @@ export default function CoursesScreen() {
     try {
       const res = await creditsApi.unlock(unlockModal.course.id, 'course', unlockModal.course.credit_cost ?? 0)
       if (res.ok) {
-        setCredits(res.balance ?? credits - (unlockModal.course.credit_cost ?? 0))
+        refreshCredits()
         setCourses(prev => prev.map(c =>
           c.id === unlockModal.course.id ? { ...c, is_accessible: true } : c
         ))
@@ -399,6 +397,8 @@ export default function CoursesScreen() {
     return (
       <TouchableOpacity
         style={[s.card, !accessible && s.cardLocked]}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title}${accessible ? '' : ' — verrouillé'}`}
         onPress={() => handleCoursePress(item)}
         activeOpacity={0.85}
       >

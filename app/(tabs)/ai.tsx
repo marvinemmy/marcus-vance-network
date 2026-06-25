@@ -13,7 +13,7 @@ import { useVoiceChat } from '../../lib/useVoiceChat'
 import { useMdnsDiscovery } from '../../lib/useMdnsDiscovery'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
-  border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
+  border: palette.border, fg: palette.fg, fg2: palette.fg2, muted: palette.muted, dim: palette.dim,
   gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
   success: palette.positive, error: palette.negative,
 }
@@ -144,9 +144,8 @@ export default function AIScreen() {
 
   async function fetchSuggestions() {
     try {
-      const base = lanUrl ?? API_URL
-      const res = await fetch(`${base}/api/ai/learning-path`)
-      const data = await res.json()
+      // Passe par le helper api() : auth (Bearer) + timeout, comme le reste de l'app.
+      const data = await api('/api/ai/learning-path')
       if (data.next_courses) setSuggestions(data.next_courses)
     } catch {
       // suggestions are optional

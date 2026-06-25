@@ -241,11 +241,22 @@ export default function PodcastDetailScreen() {
       isPlaying ? await player.pause() : await player.resume()
     } else {
       const localUri = downloaded ? await getLocalUri(episode.id) : null
+      const playUri = localUri ?? episode.audio_url
+      // Garde-fou : pas de fichier audio → message clair au lieu d'un player muet
+      // (le « j'appuie sur lecture et rien ne se passe » qui déçoit l'utilisateur).
+      if (!playUri || !playUri.trim()) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+        Alert.alert(
+          (t as any).podcastUnavailableTitle ?? 'Audio indisponible',
+          (t as any).podcastUnavailableBody ?? "Le fichier audio de cet épisode n'est pas encore disponible. Réessaie bientôt.",
+        )
+        return
+      }
       await player.play({
         id: episode.id,
         title: episode.episode_title,
         series: episode.series_title,
-        uri: localUri ?? episode.audio_url,
+        uri: playUri,
         durationSec: episode.duration_sec ?? undefined,
       })
       // Restauration du timestamp (épisodes complets uniquement)

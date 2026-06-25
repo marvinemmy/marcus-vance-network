@@ -6,6 +6,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as ImagePicker from 'expo-image-picker'
+import * as FileSystem from 'expo-file-system'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
@@ -25,6 +26,7 @@ const colors = {
   success: palette.positive, error: palette.negative,
 }
 import { getStreak } from '../../lib/analytics'
+import { useCredits } from '../../lib/CreditsContext'
 import OfflineBanner from '../../components/OfflineBanner'
 import { useLang } from '../../lib/LanguageContext'
 import { LANG_LABELS, LANG_FLAGS, SUPPORTED_LANGS, type Lang } from '../../lib/i18n'
@@ -81,6 +83,19 @@ const LEAGUE_COLORS: Record<string, string> = {
 export default function ProfileScreen() {
   const { t, lang, setLang } = useLang()
   const { profile, email, userId, loading, refresh, displayName, initials, contribution } = useProfile()
+
+  // % de remplissage du profil : part des champs clés renseignés (photo, nom, tél, pays, ville).
+  const profileCompletion = (() => {
+    const checks = [
+      !!profile?.avatar_url,
+      !!profile?.first_name,
+      !!profile?.last_name,
+      !!profile?.phone,
+      !!profile?.country,
+      !!(profile?.address || (profile as any)?.city),
+    ]
+    return Math.round((checks.filter(Boolean).length / checks.length) * 100)
+  })()
   const contrib = useContribution()
   const { optedIn: p2pOptedIn, toggle: toggleP2P } = useP2PConsent()
   const { buyWithStripe } = useStripePurchase()
@@ -101,7 +116,7 @@ export default function ProfileScreen() {
   const [tooltipBadge, setTooltipBadge] = useState<BadgeTooltip>(null)
   const [notifPrefs, setNotifPrefs] = useState<Record<string, boolean> | null>(null)
   const [showLangPicker, setShowLangPicker] = useState(false)
-  const [credits, setCredits] = useState(0)
+  const { credits, refresh: refreshCredits } = useCredits() // solde partagé (source unique)
   const [inboxUnread, setInboxUnread] = useState(0)
   const [earnRate, setEarnRate] = useState<{ credits_per_p2p_hour: number; total_content_credits: number } | null>(null)
   const [gems, setGems] = useState(0)
@@ -118,14 +133,11 @@ export default function ProfileScreen() {
 
   const loadCredits = useCallback(async () => {
     try {
-      const [bal, rate] = await Promise.allSettled([
-        creditsApi.getBalance(),
-        api('/api/credits/rate'),
-      ])
-      if (bal.status === 'fulfilled') setCredits(typeof bal.value === 'number' ? bal.value : (bal.value?.balance ?? 0))
-      if (rate.status === 'fulfilled' && rate.value) setEarnRate(rate.value)
+      await refreshCredits() // solde via le contexte partagé
+      const rate = await api('/api/credits/rate').catch(() => null)
+      if (rate) setEarnRate(rate)
     } catch {}
-  }, [])
+  }, [refreshCredits])
 
   const loadInbox = useCallback(async () => {
     try { setInboxUnread(await inboxApi.unreadCount()) } catch {}
@@ -283,11 +295,14 @@ export default function ProfileScreen() {
     if (!userId) return
     setUploadingAvatar(true)
     try {
-      const res = await fetch(uri)
-      const blob = await res.blob()
-      const ext = uri.split('.').pop() ?? 'jpg'
+      // Hermes/RN ne sait pas créer un Blob depuis un ArrayBuffer (cf. fetch(uri).blob()).
+      // On lit le fichier en base64 → Uint8Array et on uploade le binaire directement.
+      const b64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 })
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0))
+      const rawExt = (uri.split('.').pop() ?? 'jpg').toLowerCase()
+      const ext = rawExt === 'jpg' ? 'jpeg' : rawExt
       const path = `avatars/${userId}.${ext}`
-      const upload = await supabase.storage.from('profiles').upload(path, blob, { upsert: true, contentType: `image/${ext}` })
+      const upload = await supabase.storage.from('profiles').upload(path, bytes, { upsert: true, contentType: `image/${ext}` })
       if (upload?.error) throw upload.error
       // Défensif : si /api/upload renvoie une forme inattendue, retomber sur `path`.
       const storedPath = upload?.data?.path ?? path
@@ -403,6 +418,25 @@ export default function ProfileScreen() {
           </TouchableOpacity>
           <Text style={s.avatarName}>{displayName || email}</Text>
           <Text style={s.avatarPlan}>{profile?.plan?.toUpperCase() ?? 'MEMBER'}</Text>
+
+          {/* Complétion du profil — n'apparaît que si incomplet (incite à ajouter photo, etc.) */}
+          {profileCompletion < 100 && (
+            <View
+              style={s.completionWrap}
+              accessibilityRole="progressbar"
+              accessibilityLabel={`Profil complété à ${profileCompletion}%`}
+            >
+              <View style={s.completionHeader}>
+                <Text style={s.completionLabel}>
+                  {(t as any).profileCompletion ?? 'Complétez votre profil'}
+                </Text>
+                <Text style={s.completionPct}>{profileCompletion}%</Text>
+              </View>
+              <View style={s.completionTrack}>
+                <View style={[s.completionFill, { width: `${profileCompletion}%` }]} />
+              </View>
+            </View>
+          )}
         </View>
 
         {/* XP Bar + League */}
@@ -1202,6 +1236,12 @@ const s = StyleSheet.create({
   cameraIcon: { fontSize: fontSize.caption },
   avatarName: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.3, marginBottom: sp[1] },
   avatarPlan: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.brandLight },
+  completionWrap: { width: '78%', marginTop: sp[4] },
+  completionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: sp[1] },
+  completionLabel: { fontSize: fontSize.xs, color: palette.fg2, fontFamily: fontFamily.sans },
+  completionPct: { fontSize: fontSize.xs, color: palette.brandLight, fontFamily: fontFamily.sansBold },
+  completionTrack: { height: 6, borderRadius: 3, backgroundColor: palette.border, overflow: 'hidden' },
+  completionFill: { height: '100%', borderRadius: 3, backgroundColor: palette.brand },
   group: { marginTop: sp[6], paddingHorizontal: sp[6] },
   groupLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted, marginBottom: sp[2] + 2 },
   card: { borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, backgroundColor: palette.surface1, overflow: 'hidden' },

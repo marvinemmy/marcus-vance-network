@@ -259,7 +259,7 @@ export default function LeagueTabScreen() {
       </View>
       <View style={s.colHeader}>
         <Text style={[s.colHeaderText, { width: 44 }]}>{t.leagueRank.toUpperCase()}</Text>
-        <Text style={[s.colHeaderText, { flex: 1 }]}>NAME</Text>
+        <Text style={[s.colHeaderText, { flex: 1 }]}>{((t as any).leagueName ?? 'Nom').toUpperCase()}</Text>
         <Text style={s.colHeaderText}>{t.leagueXPWeek.toUpperCase()}</Text>
       </View>
     </>

@@ -7,6 +7,7 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as ImagePicker from 'expo-image-picker'
 import { supabase } from '../../lib/supabase'
+import { resetStreak } from '../../lib/analytics'
 import { palette, sp, radius, fontSize, fontFamily, elevation } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
 import type { T } from '../../lib/i18n'
@@ -67,9 +68,8 @@ function validate(f: {
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = t.regValEmailInvalid
   if (!f.password)          e.password  = t.regValPwdReq
   else if (f.password.length < 8) e.password = t.regValPwdShort
-  if (!f.phone.trim())      e.phone     = t.regValPhone
-  if (!f.country.trim())    e.country   = t.regValCountry
-  if (!f.city.trim())       e.city      = t.regValCity
+  // Téléphone / pays / ville rendus OPTIONNELS : réduit la friction d'inscription
+  // (10 champs requis → moins d'abandon). Validés seulement s'ils sont renseignés.
   if (!f.language)          e.language  = t.regValLanguage
   if (!f.securityQuestion)  e.securityQuestion = t.regValSecQ
   else if (f.securityQuestion === t.regSecQCustom && !f.customQuestion.trim()) e.securityQuestion = t.regValSecQCustom
@@ -200,6 +200,10 @@ export default function RegisterScreen() {
     } catch (err) {
       // profile patch is non-blocking; ignore failure
     }
+
+    // Nouveau compte → on repart d'un streak vierge (sinon il hérite du streak
+    // APPAREIL d'un compte précédent : « 2 jours de suite » sur un compte neuf).
+    await resetStreak()
 
     setLoading(false)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)

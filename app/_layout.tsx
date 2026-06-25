@@ -11,6 +11,7 @@ import { useFonts,
 } from '@expo-google-fonts/inter'
 
 import { AudioPlayerProvider } from '../lib/audio-player'
+import { CreditsProvider } from '../lib/CreditsContext'
 import { supabase, api } from '../lib/supabase'
 import { colors } from '../lib/theme'
 import { trackAppOpen, trackLocation, updateLastSeen, updateStreak, trackInstall } from '../lib/analytics'
@@ -166,6 +167,7 @@ export default function RootLayout() {
           onDecline={() => { declineP2P(); setShowConsentModal(false) }}
         />
         <AudioPlayerProvider>
+        <CreditsProvider>
           <StatusBar style="light" />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
             {state === 'unauthed'          && <Stack.Screen name="(auth)" />}
@@ -188,6 +190,7 @@ export default function RootLayout() {
             <Stack.Screen name="blog/[slug]" />
             <Stack.Screen name="faq" />
           </Stack>
+        </CreditsProvider>
         </AudioPlayerProvider>
       </ErrorBoundary>
       </LanguageProvider>

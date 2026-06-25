@@ -121,11 +121,11 @@ if ($SkipUpload) {
 } else {
     Write-Host "[4/4] Upload APK vers lnsgroup.dev..." -ForegroundColor Cyan
 
-    $GCP_DEST = "elise@34.9.153.144:/home/elise/Elise/downloads/marcus-vance-latest.apk"
+    $GCP_DEST = "root@72.62.88.145:/home/elise/Elise/downloads/marcus-vance-latest.apk"
     $SSH_KEY  = "C:\Users\User\.ssh\elise_gcp"
     # ── SCP vers GCP avec version horodatée ──────────────────────────────────
     $VERSION  = (Get-Date).ToString("yyyyMMdd_HHmm")
-    $GCP_VERSIONED = "elise@34.9.153.144:/home/elise/Elise/downloads/marcus-vance-v$VERSION.apk"
+    $GCP_VERSIONED = "root@72.62.88.145:/home/elise/Elise/downloads/marcus-vance-v$VERSION.apk"
 
     Write-Host "      SCP vers GCP (latest + archive v$VERSION)..." -ForegroundColor Cyan
 
