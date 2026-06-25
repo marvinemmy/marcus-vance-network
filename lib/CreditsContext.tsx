@@ -4,7 +4,7 @@
 // Maintenant tous lisent le même contexte, rafraîchi au retour au premier plan.
 import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react'
 import { AppState } from 'react-native'
-import { creditsApi, gemsApi } from './supabase'
+import { creditsApi, gemsApi } from './api-client'
 
 type CreditsState = {
   credits: number

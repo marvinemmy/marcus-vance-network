@@ -18,7 +18,7 @@ import { AppState, AppStateStatus } from 'react-native'
 import * as Device from 'expo-device'
 import * as Battery from 'expo-battery'
 import NetInfo from '@react-native-community/netinfo'
-import { api } from './supabase'
+import { api } from './api-client'
 
 const TICK_MS            = 60_000    // 1-minute tick
 const REPORT_INTERVAL_MS = 5 * 60_000 // report every 5 min

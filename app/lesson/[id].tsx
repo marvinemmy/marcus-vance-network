@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
-import { supabase, quizzesApi, api } from '../../lib/supabase'
+import { db, quizzesApi, api } from '../../lib/api-client'
 import { useFederated } from '../../lib/useFederated'
 import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
@@ -177,7 +177,7 @@ export default function LessonScreen() {
     async function load() {
       const [lessonData, { data: { user } }] = await Promise.all([
         api(`/api/lessons/${id}`),
-        supabase.auth.getUser(),
+        db.auth.getUser(),
       ])
       setLesson(lessonData)
 

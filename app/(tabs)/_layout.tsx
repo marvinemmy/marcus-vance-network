@@ -10,7 +10,7 @@ import MiniPlayer from '../../components/MiniPlayer'
 import WalkthroughModal from '../../components/WalkthroughModal'
 import TabTour from '../../components/TabTour'
 import { registerWalkthrough, WALKTHROUGH_SEEN_KEY } from '../../lib/walkthrough'
-import { inboxApi } from '../../lib/supabase'
+import { inboxApi } from '../../lib/api-client'
 import { useLang } from '../../lib/LanguageContext'
 
 const TABS = [

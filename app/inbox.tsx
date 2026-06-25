@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { inboxApi, type InboxMessage } from '../lib/supabase'
+import { inboxApi, type InboxMessage } from '../lib/api-client'
 import { colors } from '../lib/theme'
 
 function fmtDate(iso: string): string {

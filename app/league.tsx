@@ -5,7 +5,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
-import { api } from '../lib/supabase'
+import { api } from '../lib/api-client'
 import { colors } from '../lib/theme'
 import { useLang } from '../lib/LanguageContext'
 import { SkeletonLeague } from '../components/SkeletonLoader'

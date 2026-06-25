@@ -5,7 +5,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
-import { supabase } from '../../lib/supabase'
+import { db } from '../../lib/api-client'
 import { useLang } from '../../lib/LanguageContext'
 import type { T } from '../../lib/i18n'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
@@ -46,11 +46,11 @@ export default function CompleteProfileScreen() {
     }
     setSaving(true)
     try {
-      const { data: authData, error: authErr } = await supabase.auth.getUser()
+      const { data: authData, error: authErr } = await db.auth.getUser()
       if (authErr || !authData?.user) { setSaving(false); return }
       const user = authData.user
 
-      const { error } = await supabase.from('profiles').upsert({
+      const { error } = await db.from('profiles').upsert({
         id: user.id,
         first_name: firstName.trim(),
         last_name: lastName.trim(),
@@ -63,7 +63,7 @@ export default function CompleteProfileScreen() {
         Alert.alert(t.cpError, error.message)
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-        await supabase.auth.refreshSession()
+        await db.auth.refreshSession()
       }
     } catch (err: any) {
       setSaving(false)
@@ -142,7 +142,7 @@ export default function CompleteProfileScreen() {
             }
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={async () => { await supabase.auth.signOut() }} style={s.signOutLink}>
+          <TouchableOpacity onPress={async () => { await db.auth.signOut() }} style={s.signOutLink}>
             <Text style={s.signOutText}>{t.cpSignOut}</Text>
           </TouchableOpacity>
         </ScrollView>

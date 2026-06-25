@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
-import { api } from '../../lib/supabase'
+import { api } from '../../lib/api-client'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,

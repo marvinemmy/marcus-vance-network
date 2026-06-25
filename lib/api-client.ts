@@ -1,6 +1,10 @@
 /**
- * supabase.ts — Client API interne (remplace Supabase)
- * Compatible avec @supabase/supabase-js pour minimiser les changements.
+ * api-client.ts — Client de l'API maison (api.marcusvance.com).
+ *
+ * Ce fichier N'UTILISE PAS Supabase. Il expose une façade `db` dont l'API
+ * fluente (`.from().select().eq()...`) IMITE l'ancienne interface
+ * @supabase/supabase-js, uniquement pour limiter les changements aux call sites
+ * historiques. Toutes les requêtes partent en REST vers le backend FastAPI maison.
  */
 
 import * as SecureStore from 'expo-secure-store'
@@ -574,9 +578,9 @@ export const inboxApi = {
 
 // ── Export ─────────────────────────────────────────────────────────────────────
 
-export const supabase = {
+export const db = {
   auth,
   from,
   storage: { from: storageFrom },
 }
-export default supabase
+export default db

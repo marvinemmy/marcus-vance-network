@@ -1,17 +1,22 @@
 """
-supabase_sync.py — Synchronise le score P2P local vers Supabase.
+backend_sync.py — Synchronise le score P2P local vers le backend distant.
+
+NOTE : ce script vise une instance Supabase RÉELLE (API auth/REST `/auth/v1`,
+`/rest/v1`), distincte du reste de l'app qui passe désormais par l'API maison
+(api.marcusvance.com). Il est conservé tel quel ; seul son nom de fichier a
+changé (anciennement supabase_sync.py) pour lever toute ambiguïté.
 
 Le nœud P2P accumule des crédits dans data/credits.json (sur le PC).
 Ce script lit le solde, le normalise en score 0–100, et le pousse
-dans Supabase profiles.contribution_score toutes les SYNC_INTERVAL secondes.
+dans profiles.contribution_score toutes les SYNC_INTERVAL secondes.
 
-L'app mobile lit contribution_score depuis Supabase → le contenu se débloque.
+L'app mobile lit contribution_score → le contenu se débloque.
 
 Usage :
-    python supabase_sync.py --login                  # sauvegarder les credentials une fois
-    python supabase_sync.py                          # lancer le démon de sync
-    python supabase_sync.py --once                   # sync unique (cron-friendly)
-    python supabase_sync.py --status                 # afficher le statut actuel
+    python backend_sync.py --login                  # sauvegarder les credentials une fois
+    python backend_sync.py                          # lancer le démon de sync
+    python backend_sync.py --once                   # sync unique (cron-friendly)
+    python backend_sync.py --status                 # afficher le statut actuel
 
 Optionnel : pip install httpx>=0.27.0  (fallback urllib si absent)
 """
@@ -27,7 +32,7 @@ import urllib.error
 from pathlib import Path
 from datetime import datetime, timezone
 
-# Ajout au sys.path si supabase_sync.py est lancé directement depuis src/p2p/
+# Ajout au sys.path si backend_sync.py est lancé directement depuis src/p2p/
 sys.path.insert(0, str(Path(__file__).parent))
 
 try:
@@ -402,7 +407,7 @@ def main():
 
     creds = load_creds()
     if not creds.get("access_token"):
-        print("ERROR: Aucun credential trouvé. Lancez d'abord : python supabase_sync.py --login")
+        print("ERROR: Aucun credential trouvé. Lancez d'abord : python backend_sync.py --login")
         sys.exit(1)
 
     if args.once:

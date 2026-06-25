@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Alert } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { supabase } from '../../lib/supabase'
+import { db } from '../../lib/api-client'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -27,7 +27,7 @@ export default function ForgotPasswordScreen() {
       return Alert.alert(t.forgotPwdInvalidEmail, t.email)
     }
     setLoading(true)
-    const { ok, question, error } = await supabase.auth.forgotPassword(email.trim().toLowerCase())
+    const { ok, question, error } = await db.auth.forgotPassword(email.trim().toLowerCase())
     setLoading(false)
 
     if (error) {

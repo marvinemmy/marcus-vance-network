@@ -5,7 +5,7 @@
  *
  * Intégrations :
  *   - detectDevice()  → p2p-heartbeat.ts  (info matériel + multiplicateur)
- *   - api()           → supabase.ts        (enregistrement HTTP + crédits)
+ *   - api()           → api-client.ts (enregistrement HTTP + crédits)
  *   - SecureStore     → UUID nœud + UUID licence (persistés entre sessions)
  *
  * Tâches supportées (sans modèle IA) :
@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as SecureStore from 'expo-secure-store'
 import * as FileSystem from 'expo-file-system'
 import NetInfo from '@react-native-community/netinfo'
-import { api } from './supabase'
+import { api } from './api-client'
 import { detectDevice, getConnectivityState, reportTaskLoad } from './p2p-heartbeat'
 import {
   getPublicKeyBase64, initSession, hasSession,
@@ -253,7 +253,7 @@ export function useNodeService(enabled: boolean) {
       }
     } catch { /* assume WiFi if NetInfo fails */ }
 
-    // [C1] Append JWT for server-side auth — token stored by supabase.ts / auth flow
+    // [C1] Append JWT for server-side auth — token stored by api-client.ts / auth flow
     let wsUrl = WS_URL
     try {
       const jwt = await SecureStore.getItemAsync('elise_access_token')

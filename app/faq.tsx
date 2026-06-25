@@ -5,7 +5,7 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { colors } from '../lib/theme'
 import { useLang } from '../lib/LanguageContext'
-import { api } from '../lib/supabase'
+import { api } from '../lib/api-client'
 
 type FAQ = { q: string; a: string }
 

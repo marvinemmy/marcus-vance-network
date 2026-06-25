@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
-import { podcastsApi, creditsApi, gemsApi, GEMS_COST } from '../../lib/supabase'
+import { podcastsApi, creditsApi, gemsApi, GEMS_COST } from '../../lib/api-client'
 import { useCredits } from '../../lib/CreditsContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {

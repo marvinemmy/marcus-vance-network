@@ -6,7 +6,7 @@ import {
 import { router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
-import { api } from '../lib/supabase'
+import { api } from '../lib/api-client'
 import { colors } from '../lib/theme'
 
 type Article = {

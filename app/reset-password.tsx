@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingVi
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { router, useLocalSearchParams } from 'expo-router'
-import { supabase } from '../lib/supabase'
+import { db } from '../lib/api-client'
 import { useLang } from '../lib/LanguageContext'
 import { palette } from '../lib/design'
 
@@ -40,7 +40,7 @@ export default function ResetPasswordScreen() {
       return
     }
     setStatus('loading')
-    const { error: err } = await supabase.auth.resetPasswordWithSecurityAnswer(email, answer.trim(), password)
+    const { error: err } = await db.auth.resetPasswordWithSecurityAnswer(email, answer.trim(), password)
     if (err) {
       setError(err.message)
       setStatus('error')

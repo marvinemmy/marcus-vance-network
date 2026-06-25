@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import * as SecureStore from 'expo-secure-store'
 import { type Lang, type T, TRANSLATIONS, SUPPORTED_LANGS } from './i18n'
-import { api } from './supabase'
+import { api } from './api-client'
 
 const STORAGE_KEY = 'mv_lang'
 

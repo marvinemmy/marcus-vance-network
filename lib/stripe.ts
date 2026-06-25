@@ -4,7 +4,7 @@
  * Supporte Google Pay nativement via @stripe/stripe-react-native
  */
 import { useStripe } from '@stripe/stripe-react-native'
-import { api } from './supabase'
+import { api } from './api-client'
 import { trackFunnelEvent, trackPurchaseComplete } from './analytics'
 
 export const STRIPE_PUBLISHABLE_KEY =

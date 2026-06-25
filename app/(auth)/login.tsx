@@ -6,7 +6,7 @@ import {
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
-import { supabase } from '../../lib/supabase'
+import { db } from '../../lib/api-client'
 import { palette, sp, radius, fontSize, fontFamily, elevation } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
 import { LANG_LABELS, LANG_FLAGS, SUPPORTED_LANGS, type Lang } from '../../lib/i18n'
@@ -29,7 +29,7 @@ export default function LoginScreen() {
       return Alert.alert(t.loginFieldsRequired, `${t.email} & ${t.password}`)
     }
     setLoading(true)
-    const { error } = await supabase.auth.signInWithPassword({
+    const { error } = await db.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
     })

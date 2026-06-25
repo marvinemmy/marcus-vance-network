@@ -3,7 +3,7 @@
  * Lancé au démarrage — fire-and-forget, ne bloque jamais l'UI.
  */
 import * as FileSystem from 'expo-file-system'
-import { api } from './supabase'
+import { api } from './api-client'
 import { isDownloaded, downloadAudio } from './downloads'
 import { getCached, setCached, setOffline } from './cache'
 

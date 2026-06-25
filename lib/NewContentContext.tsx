@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import * as SecureStore from 'expo-secure-store'
-import { supabase } from './supabase'
+import { db } from './api-client'
 
 type Ctx = {
   coursesBadge: number
@@ -29,11 +29,11 @@ export function NewContentProvider({ children }: { children: React.ReactNode }) 
         ])
         const [cRes, pRes] = await Promise.all([
           lastCourses
-            ? supabase.from('courses').select('id', { count: 'exact', head: true }).gt('created_at', lastCourses)
-            : supabase.from('courses').select('id', { count: 'exact', head: true }),
+            ? db.from('courses').select('id', { count: 'exact', head: true }).gt('created_at', lastCourses)
+            : db.from('courses').select('id', { count: 'exact', head: true }),
           lastPodcasts
-            ? supabase.from('podcasts').select('id', { count: 'exact', head: true }).gt('created_at', lastPodcasts)
-            : supabase.from('podcasts').select('id', { count: 'exact', head: true }),
+            ? db.from('podcasts').select('id', { count: 'exact', head: true }).gt('created_at', lastPodcasts)
+            : db.from('podcasts').select('id', { count: 'exact', head: true }),
         ])
         if (!lastCourses) {
           await SecureStore.setItemAsync('mv_last_courses_visit', new Date().toISOString())

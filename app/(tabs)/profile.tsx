@@ -10,7 +10,7 @@ import * as FileSystem from 'expo-file-system'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
-import { supabase, api, creditsApi, gemsApi, unlimitedApi, inboxApi, UNLIMITED_PRICE_USD, GEM_LOTS } from '../../lib/supabase'
+import { db, api, creditsApi, gemsApi, unlimitedApi, inboxApi, UNLIMITED_PRICE_USD, GEM_LOTS } from '../../lib/api-client'
 import { openWalkthrough } from '../../lib/walkthrough'
 import { useStripePurchase } from '../../lib/stripe'
 import { getDownloadedSize } from '../../lib/downloads'
@@ -204,7 +204,7 @@ export default function ProfileScreen() {
   // L'auth de cette app est un FastAPI maison : il n'existe AUCUN endpoint de
   // changement direct de mot de passe. La seule réinitialisation supportée passe
   // par la question de sécurité (flux /(auth)/forgot-password). On y redirige
-  // donc au lieu d'appeler supabase.auth.updateUser({ password }) qui était un
+  // donc au lieu d'appeler db.auth.updateUser({ password }) qui était un
   // no-op (le shim ignore `password` et ne PATCH que les données de profil).
 
   async function saveDnd(from: number, to: number) {
@@ -227,10 +227,10 @@ export default function ProfileScreen() {
     loadCredits()
     loadGems()
     loadInbox()
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
+    db.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
       if (user.created_at) setMemberSinceDate(memberSince(user.created_at))
-      const { data: prog } = await supabase
+      const { data: prog } = await db
         .from('lesson_progress').select('lesson_id').eq('user_id', user.id)
       setLessonsCount(Array.isArray(prog) ? prog.length : 0)
     })
@@ -264,7 +264,7 @@ export default function ProfileScreen() {
   async function saveEdits() {
     if (!userId) return
     setSaving(true)
-    const { error } = await supabase.from('profiles').upsert({
+    const { error } = await db.from('profiles').upsert({
       id: userId,
       first_name: draft.first_name?.trim() || null,
       last_name: draft.last_name?.trim() || null,
@@ -302,12 +302,12 @@ export default function ProfileScreen() {
       const rawExt = (uri.split('.').pop() ?? 'jpg').toLowerCase()
       const ext = rawExt === 'jpg' ? 'jpeg' : rawExt
       const path = `avatars/${userId}.${ext}`
-      const upload = await supabase.storage.from('profiles').upload(path, bytes, { upsert: true, contentType: `image/${ext}` })
+      const upload = await db.storage.from('profiles').upload(path, bytes, { upsert: true, contentType: `image/${ext}` })
       if (upload?.error) throw upload.error
       // Défensif : si /api/upload renvoie une forme inattendue, retomber sur `path`.
       const storedPath = upload?.data?.path ?? path
-      const publicUrl = supabase.storage.from('profiles').getPublicUrl(storedPath)?.data?.publicUrl ?? storedPath
-      await supabase.from('profiles').upsert({ id: userId, avatar_url: publicUrl })
+      const publicUrl = db.storage.from('profiles').getPublicUrl(storedPath)?.data?.publicUrl ?? storedPath
+      await db.from('profiles').upsert({ id: userId, avatar_url: publicUrl })
       await refresh()
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     } catch (e: any) {
@@ -339,7 +339,7 @@ export default function ProfileScreen() {
         onPress: async () => {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
           await clearAllCaches()
-          await supabase.auth.signOut()
+          await db.auth.signOut()
           router.replace('/(auth)/login' as any)
         },
       },

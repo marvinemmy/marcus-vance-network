@@ -4,7 +4,7 @@ import {
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator, Animated,
 } from 'react-native'
 import * as Haptics from 'expo-haptics'
-import { supabase } from '../../lib/supabase'
+import { db } from '../../lib/api-client'
 import { useLang } from '../../lib/LanguageContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {
@@ -56,10 +56,10 @@ export default function LicenseKeyScreen() {
     setErrorMsg('')
 
     try {
-      const { data: { user } } = await supabase.auth.getUser()
+      const { data: { user } } = await db.auth.getUser()
       if (!user) throw new Error(t.licErrNotConnected)
 
-      const { data: lic, error } = await supabase
+      const { data: lic, error } = await db
         .from('license_keys')
         .select('id, max_activations, activations_count')
         .eq('key', trimmed)
@@ -75,7 +75,7 @@ export default function LicenseKeyScreen() {
       // Le serveur (/api/license/activate) attend la VRAIE clé de licence dans
       // `key`, pas l'id interne. Le shim mappe `license_key_id` → `key`, donc on
       // y met la clé saisie (trimmed), pas `lic.id`.
-      const { error: actErr } = await supabase.from('license_activations').insert({
+      const { error: actErr } = await db.from('license_activations').insert({
         license_key_id: trimmed,
         user_id: user.id,
         node_id: nid,
@@ -83,7 +83,7 @@ export default function LicenseKeyScreen() {
       })
       if (actErr) throw new Error(actErr.message ?? t.licErrActivationFailed)
 
-      const { error: profErr } = await supabase.from('profiles').upsert({
+      const { error: profErr } = await db.from('profiles').upsert({
         id: user.id,
         license_key: trimmed,
         node_id: nid,
@@ -95,7 +95,7 @@ export default function LicenseKeyScreen() {
       setStatus('success')
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       // Refresh session so _layout.tsx re-evaluates auth state and navigates forward
-      setTimeout(() => supabase.auth.refreshSession(), 1500)
+      setTimeout(() => db.auth.refreshSession(), 1500)
     } catch (e: any) {
       setStatus('error')
       setErrorMsg(e.message ?? t.licErrGeneric)
@@ -179,7 +179,7 @@ export default function LicenseKeyScreen() {
           }
         </TouchableOpacity>
 
-        <TouchableOpacity onPress={() => supabase.auth.signOut()} style={s.link}>
+        <TouchableOpacity onPress={() => db.auth.signOut()} style={s.link}>
           <Text style={s.linkText}>{t.licSignOut}</Text>
         </TouchableOpacity>
       </View>

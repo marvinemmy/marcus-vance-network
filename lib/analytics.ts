@@ -1,5 +1,5 @@
-import { supabase } from './supabase'
-import { api } from './supabase'
+import { db } from './api-client'
+import { api } from './api-client'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
 import * as SecureStore from 'expo-secure-store'
@@ -12,7 +12,7 @@ const IS_ANDROID = Device.osName === 'Android'
 
 export async function trackAppOpen(userId: string) {
   try {
-    await supabase.from('app_sessions').insert({
+    await db.from('app_sessions').insert({
       user_id: userId,
       device_model: Device.modelName,
       device_os: Device.osName,
@@ -29,7 +29,7 @@ export async function trackLocation(userId: string) {
     if (!res.ok) return
     const data = await res.json()
     if (!data.city && !data.country_name) return
-    await supabase.from('user_locations').upsert({
+    await db.from('user_locations').upsert({
       user_id: userId,
       city: data.city ?? null,
       country: data.country_name ?? null,
@@ -41,7 +41,7 @@ export async function trackLocation(userId: string) {
 
 export async function trackDownloadEvent(userId: string, itemId: string, itemType: 'podcast' | 'course') {
   try {
-    await supabase.from('download_events').insert({
+    await db.from('download_events').insert({
       user_id: userId,
       item_id: itemId,
       item_type: itemType,
@@ -52,7 +52,7 @@ export async function trackDownloadEvent(userId: string, itemId: string, itemTyp
 
 export async function trackContentView(userId: string, itemId: string, itemType: 'podcast' | 'course' | 'lesson') {
   try {
-    await supabase.from('content_views').insert({
+    await db.from('content_views').insert({
       user_id: userId,
       item_id: itemId,
       item_type: itemType,
@@ -75,7 +75,7 @@ export async function registerPushToken(userId: string) {
     const projectId = Constants.expoConfig?.extra?.eas?.projectId
     if (!projectId) return
     const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data
-    await supabase.from('device_tokens').upsert({
+    await db.from('device_tokens').upsert({
       user_id: userId,
       token,
       platform: Device.osName ?? 'android',
@@ -90,7 +90,7 @@ export async function registerPushToken(userId: string) {
 
 export async function updateLastSeen(userId: string) {
   try {
-    await supabase.from('device_tokens')
+    await db.from('device_tokens')
       .update({ last_seen_at: new Date().toISOString() })
       .eq('user_id', userId)
       .eq('active', true)
@@ -99,7 +99,7 @@ export async function updateLastSeen(userId: string) {
 
 export async function markTokenInactive(token: string) {
   try {
-    await supabase.from('device_tokens')
+    await db.from('device_tokens')
       .update({ active: false, uninstalled_at: new Date().toISOString() })
       .eq('token', token)
   } catch {}

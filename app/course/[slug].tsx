@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
-import { supabase, api, creditsApi } from '../../lib/supabase'
+import { db, api, creditsApi } from '../../lib/api-client'
 import { useFederated } from '../../lib/useFederated'
 import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
@@ -114,7 +114,7 @@ export default function CourseDetailScreen() {
   const load = useCallback(async () => {
     const [courseResult, authResult] = await Promise.allSettled([
       api(`/api/courses/${slug}`),
-      supabase.auth.getUser(),
+      db.auth.getUser(),
     ])
 
     const courseData = courseResult.status === 'fulfilled' ? courseResult.value : null

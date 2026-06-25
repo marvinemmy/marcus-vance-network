@@ -6,7 +6,7 @@ import {
 import { router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
-import { supabase, api } from '../../lib/supabase'
+import { db, api } from '../../lib/api-client'
 import { palette, sp, radius, fontSize, fontFamily, elevation } from '../../lib/design'
 import { useContribution } from '../../lib/useContribution'
 import { getStreak } from '../../lib/analytics'
@@ -91,21 +91,21 @@ export default function HomeScreen() {
   const { refresh: refreshContrib } = contrib
 
   const loadData = useCallback(async () => {
-    const { data: authData, error: authErr } = await supabase.auth.getUser()
+    const { data: authData, error: authErr } = await db.auth.getUser()
     if (authErr || !authData.user) return
     const user = authData.user
 
     const [profileRes, progressRes, lastProgressRes, unlocksRes] = await Promise.all([
-      supabase.from('profiles').select('first_name').eq('id', user.id).single(),
+      db.from('profiles').select('first_name').eq('id', user.id).single(),
       // count only — avoids transferring all rows (grows with usage)
-      supabase.from('lesson_progress').select('lesson_id', { count: 'exact', head: true }).eq('user_id', user.id),
-      supabase.from('lesson_progress')
+      db.from('lesson_progress').select('lesson_id', { count: 'exact', head: true }).eq('user_id', user.id),
+      db.from('lesson_progress')
         .select('lesson_id, completed_at')
         .eq('user_id', user.id)
         .order('completed_at', { ascending: false })
         .limit(1)
         .single(),
-      supabase.from('unlocks').select('item_id').eq('user_id', user.id).eq('item_type', 'course').limit(500),
+      db.from('unlocks').select('item_id').eq('user_id', user.id).eq('item_type', 'course').limit(500),
     ]).catch(() => [null, null, null, null] as const)
 
     if (profileRes?.data?.first_name) setFirstName(profileRes.data.first_name)

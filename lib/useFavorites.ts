@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
-import { supabase } from './supabase'
+import { db } from './api-client'
 
 type ItemType = 'podcast' | 'course'
 
@@ -9,11 +9,11 @@ export function useFavorites(itemType: ItemType) {
 
   useEffect(() => {
     async function load() {
-      const { data: authData, error: authErr } = await supabase.auth.getUser()
+      const { data: authData, error: authErr } = await db.auth.getUser()
       if (authErr || !authData?.user) return
       const user = authData.user
       setUserId(user.id)
-      const { data } = await supabase
+      const { data } = await db
         .from('favorites')
         .select('item_id')
         .eq('user_id', user.id)
@@ -32,10 +32,10 @@ export function useFavorites(itemType: ItemType) {
       return next
     })
     if (isFav) {
-      await supabase.from('favorites').delete()
+      await db.from('favorites').delete()
         .eq('user_id', userId).eq('item_id', itemId).eq('item_type', itemType)
     } else {
-      await supabase.from('favorites').insert({
+      await db.from('favorites').insert({
         user_id: userId, item_id: itemId, item_type: itemType,
         created_at: new Date().toISOString(),
       })

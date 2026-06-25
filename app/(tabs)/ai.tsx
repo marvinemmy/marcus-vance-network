@@ -18,7 +18,7 @@ const colors = {
   success: palette.positive, error: palette.negative,
 }
 
-import { api } from '../../lib/supabase'
+import { api } from '../../lib/api-client'
 
 async function getGroqReply(
   history: Array<{ role: string; content: string }>,

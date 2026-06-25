@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { supabase } from './supabase'
+import { db } from './api-client'
 import { useLang } from './LanguageContext'
 import type { T } from './i18n'
 
@@ -53,10 +53,10 @@ export function useContribution() {
   })
 
   const refresh = useCallback(async () => {
-    const { data: authData, error: authErr } = await supabase.auth.getUser()
+    const { data: authData, error: authErr } = await db.auth.getUser()
     if (authErr || !authData?.user) return
     const user = authData.user
-    const { data: profile } = await supabase
+    const { data: profile } = await db
       .from('profiles')
       .select('contribution_score, node_id, license_key')
       .eq('id', user.id)

@@ -12,7 +12,7 @@ import { useFonts,
 
 import { AudioPlayerProvider } from '../lib/audio-player'
 import { CreditsProvider } from '../lib/CreditsContext'
-import { supabase, api } from '../lib/supabase'
+import { db, api } from '../lib/api-client'
 import { colors } from '../lib/theme'
 import { trackAppOpen, trackLocation, updateLastSeen, updateStreak, trackInstall } from '../lib/analytics'
 import { setupNotificationHandlers, registerForPushNotifications, updatePushTokenLastSeen } from '../lib/notificationsApi'
@@ -57,7 +57,7 @@ export default function RootLayout() {
 
     // Must be registered before init() so that login from auth screens triggers state updates.
     // If registered inside init() after the early return, _listeners is empty on first login.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, s) => {
+    const { data: { subscription } } = db.auth.onAuthStateChange(async (event, s) => {
       if (!s) { setState('unauthed'); return }
       await resolveAuthState(s.user.id)
       if (event === 'SIGNED_IN') {
@@ -68,7 +68,7 @@ export default function RootLayout() {
 
     async function init() {
       try {
-        const { data: { session } } = await supabase.auth.getSession()
+        const { data: { session } } = await db.auth.getSession()
 
         if (!session) {
           setState('unauthed')

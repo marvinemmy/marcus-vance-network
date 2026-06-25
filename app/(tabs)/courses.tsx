@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { supabase, creditsApi, gemsApi, GEMS_COST, api } from '../../lib/supabase'
+import { db, creditsApi, gemsApi, GEMS_COST, api } from '../../lib/api-client'
 import { useCredits } from '../../lib/CreditsContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 // backward compat alias

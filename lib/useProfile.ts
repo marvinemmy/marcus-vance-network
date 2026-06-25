@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { supabase } from './supabase'
+import { db } from './api-client'
 
 export type Profile = {
   id: string
@@ -22,12 +22,12 @@ export function useProfile() {
   const [loading, setLoading] = useState(true)
 
   const refresh = useCallback(async () => {
-    const { data: authData, error: authErr } = await supabase.auth.getUser()
+    const { data: authData, error: authErr } = await db.auth.getUser()
     if (authErr || !authData?.user) { setLoading(false); return }
     const user = authData.user
     setEmail(user.email ?? '')
     setUserId(user.id)
-    const { data } = await supabase
+    const { data } = await db
       .from('profiles')
       .select('id, first_name, last_name, phone, country, address, plan, license_key, node_id, avatar_url, contribution_score')
       .eq('id', user.id)

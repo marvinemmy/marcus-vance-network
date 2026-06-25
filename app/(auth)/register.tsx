@@ -6,7 +6,7 @@ import {
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as ImagePicker from 'expo-image-picker'
-import { supabase } from '../../lib/supabase'
+import { db } from '../../lib/api-client'
 import { resetStreak } from '../../lib/analytics'
 import { palette, sp, radius, fontSize, fontFamily, elevation } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
@@ -153,15 +153,15 @@ export default function RegisterScreen() {
 
     setLoading(true)
 
-    // Le shim supabase.auth.signUp envoie tout (email, password + extra) à la
+    // Le shim db.auth.signUp envoie tout (email, password + extra) à la
     // RACINE du payload /auth/register. RegisterRequest attend les champs profil
     // à la racine (first_name, language, …) — PAS sous options.data (qui serait
     // ignoré). On passe donc les champs profil directement à la racine.
     // TODO avatar upload : avatarUri est une URI locale (file://) jamais uploadée.
     //   L'upload nécessite le JWT (présent seulement après signUp) + un Blob via
-    //   supabase.storage.from('profiles').upload(). À faire en post-inscription,
+    //   db.storage.from('profiles').upload(). À faire en post-inscription,
     //   comme dans profile.tsx > uploadAvatar(). Pour l'instant non persisté.
-    const { data, error } = await supabase.auth.signUp({
+    const { data, error } = await db.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
       first_name: firstName.trim(),
@@ -189,7 +189,7 @@ export default function RegisterScreen() {
     // Filet de sécurité : re-pousse le profil (dont `language`) via PATCH /api/profile.
     // Garantit la persistance même si le contrat racine de /auth/register évolue.
     try {
-      await supabase.from('profiles').update({
+      await db.from('profiles').update({
         first_name: firstName.trim(),
         last_name:  lastName.trim(),
         phone:      `${phoneCode}${phone.trim().replace(/\D/g, '')}`,
