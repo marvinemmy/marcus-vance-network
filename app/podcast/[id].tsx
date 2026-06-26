@@ -9,6 +9,7 @@ import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastById } from '../../lib/podcasts-cdn'
 import { api, gemsApi, GEMS_COST } from '../../lib/api-client'
+import { getLocalPos, saveServerPos, fetchServerPos, COMPLETED_RATIO } from '../../lib/podcast-progress'
 import { useAudioPlayer, formatTime } from '../../lib/audio-player'
 import { useFavorites } from '../../lib/useFavorites'
 import { isDownloaded, downloadAudio, deleteDownload, getLocalUri } from '../../lib/downloads'
@@ -134,7 +135,8 @@ export default function PodcastDetailScreen() {
 
   const overlayAnim = useRef(new Animated.Value(0)).current
   const lastSavedRef = useRef(0)
-  const posKey = `podcast_pos_${id}`
+  const completedSentRef = useRef(false)
+  useEffect(() => { completedSentRef.current = false }, [id])  // reset entre épisodes
 
   // FedAvg : signaler l'écoute quand ≥80% de l'épisode est écouté
   const [nodeUuid, setNodeUuid] = useState<string | null>(null)
@@ -224,14 +226,25 @@ export default function PodcastDetailScreen() {
     }
   }, [isPreview, isCurrentTrack, player.positionSec, showUnlockOverlay])
 
-  // Sauvegarde position toutes les ~10s (épisodes complets uniquement)
+  // Sauvegarde position toutes les ~5s (épisodes complets uniquement).
+  // Write-through serveur (source de vérité, cross-device) + repli local hors-ligne :
+  // saveServerPos écrit le local d'abord puis tente le POST, sans jamais lever.
   useEffect(() => {
-    if (!isCurrentTrack || isPreview || player.positionSec < 10) return
+    if (!isCurrentTrack || isPreview || !id || player.positionSec < 10) return
+    const dur = player.durationSec || episode?.duration_sec || 0
+    // POST final à l'achèvement (>= 90 %), une seule fois par épisode.
+    if (dur > 0 && player.positionSec / dur >= COMPLETED_RATIO) {
+      if (completedSentRef.current) return
+      completedSentRef.current = true
+      lastSavedRef.current = Date.now()
+      saveServerPos(id, player.positionSec, dur)
+      return
+    }
     const now = Date.now()
-    if (now - lastSavedRef.current < 10000) return
+    if (now - lastSavedRef.current < 5000) return
     lastSavedRef.current = now
-    SecureStore.setItemAsync(posKey, String(Math.floor(player.positionSec))).catch(() => {})
-  }, [player.positionSec, isCurrentTrack, isPreview, posKey])
+    saveServerPos(id, player.positionSec, dur)
+  }, [player.positionSec, player.durationSec, isCurrentTrack, isPreview, id, episode])
 
   const handlePlayPause = useCallback(async () => {
     if (!episode) return
@@ -259,20 +272,21 @@ export default function PodcastDetailScreen() {
         uri: playUri,
         durationSec: episode.duration_sec ?? undefined,
       })
-      // Restauration du timestamp (épisodes complets uniquement)
-      if (!isPreview) {
-        const saved = await SecureStore.getItemAsync(posKey).catch(() => null)
-        if (saved) {
-          const sec = parseInt(saved, 10)
-          if (sec > 10) setTimeout(() => player.seekTo(sec), 900)
-        }
+      // Restauration du timestamp (épisodes complets uniquement).
+      // Source de vérité = serveur (cross-device) ; on prend le max(serveur, local)
+      // pour ne jamais reculer, et on retombe sur le local si le réseau échoue.
+      if (!isPreview && id) {
+        const local = await getLocalPos(id)
+        const server = await fetchServerPos(id)  // null si réseau/auth KO
+        const sec = Math.max(local, server ?? 0)
+        if (sec > 10) setTimeout(() => player.seekTo(sec), 900)
       }
       // Auto-cache en background : télécharge silencieusement après lancement du stream
       if (!downloaded && !isPreview && episode.audio_url) {
         downloadAudio(episode.id, episode.audio_url).then(() => setDownloaded(true)).catch(() => {})
       }
     }
-  }, [episode, isCurrentTrack, isPlaying, downloaded, player, isPreview, showUnlockOverlay])
+  }, [episode, isCurrentTrack, isPlaying, downloaded, player, isPreview, showUnlockOverlay, id])
 
   const progressBarWidth = SCREEN_W - 56
   const panResponder = PanResponder.create({
@@ -308,6 +322,8 @@ export default function PodcastDetailScreen() {
     try {
       await downloadAudio(episode.id, episode.audio_url, setDlProgress)
       setDownloaded(true)
+      // Retour d'achèvement explicite (le DL silencieux/auto reste muet ailleurs).
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     } catch {
       Alert.alert(t.pdFailTitle, t.pdCheckConnection)
     } finally { setDownloading(false); setDlProgress(0) }

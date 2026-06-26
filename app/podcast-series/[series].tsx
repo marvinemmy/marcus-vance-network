@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useCallback } from 'react'
+﻿import { useEffect, useState, useCallback, useMemo } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
   Modal, ActivityIndicator, Pressable, Image,
@@ -6,8 +6,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import * as Haptics from 'expo-haptics'
+import * as SecureStore from 'expo-secure-store'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { podcastsApi, creditsApi, gemsApi, GEMS_COST } from '../../lib/api-client'
+import { fetchAllServerProgress } from '../../lib/podcast-progress'
 import { useCredits } from '../../lib/CreditsContext'
 import { palette, fontSize, fontFamily } from '../../lib/design'
 const colors = {
@@ -57,6 +59,30 @@ type UnlockModal = {
   visible: boolean
 }
 
+// Progression d'écoute = position en secondes. Source de vérité = serveur
+// (`/api/podcasts/progress`, cross-device) ; repli sur la position locale
+// (SecureStore `podcast_pos_<id>`) si réseau/auth indisponible.
+type Progress = { posSec: number }
+const COMPLETED_RATIO = 0.9
+const STARTED_MIN_SEC = 10
+
+function isCompleted(ep: Episode, p?: Progress): boolean {
+  if (!p || !ep.duration_sec) return false
+  return p.posSec / ep.duration_sec >= COMPLETED_RATIO
+}
+function isInProgress(ep: Episode, p?: Progress): boolean {
+  if (!p || p.posSec < STARTED_MIN_SEC) return false
+  return !isCompleted(ep, p)
+}
+
+type SortKey = 'episode' | 'recent' | 'duration' | 'unheard'
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: 'episode',  label: 'Épisode'    },
+  { key: 'recent',   label: 'Récents'    },
+  { key: 'duration', label: 'Durée'      },
+  { key: 'unheard',  label: 'Non écoutés' },
+]
+
 export default function PodcastSeriesScreen() {
   const { series: seriesTitle } = useLocalSearchParams<{ series: string }>()
   const { t } = useLang()
@@ -70,6 +96,8 @@ export default function PodcastSeriesScreen() {
   const [unlocking, setUnlocking] = useState(false)
   const [unlockingGems, setUnlockingGems] = useState(false)
   const [unlockError, setUnlockError] = useState<string | null>(null)
+  const [progress, setProgress] = useState<Record<string, Progress>>({})
+  const [sortKey, setSortKey] = useState<SortKey>('episode')
 
   const palette = SERIES_PALETTES[hashIndex(seriesTitle ?? '', SERIES_PALETTES.length)]
   const artworkUrl = episodes.find(e => e.artwork_url ?? e.thumbnail_url)?.artwork_url
@@ -108,6 +136,32 @@ export default function PodcastSeriesScreen() {
         .sort((a, b) => a.episode_number - b.episode_number)
       setEpisodes(inSeries)
 
+      // Progression : serveur (source de vérité, cross-device) fusionné avec le
+      // local (repli hors-ligne). On part du local puis le serveur l'emporte quand
+      // il a une donnée. Tout est best-effort, échec silencieux.
+      const localEntries = await Promise.all(inSeries.map(async ep => {
+        try {
+          const raw = await SecureStore.getItemAsync(`podcast_pos_${ep.id}`)
+          const sec = raw ? parseInt(raw, 10) : 0
+          return sec > 0 ? [ep.id, { posSec: sec }] as const : null
+        } catch { return null }
+      }))
+      const map: Record<string, Progress> = {}
+      for (const e of localEntries) if (e) map[e[0]] = e[1]
+
+      // GET /api/podcasts/progress une fois → écrase le local quand présent.
+      const serverProg = await fetchAllServerProgress()  // {} si réseau/auth KO
+      for (const ep of inSeries) {
+        const sp = serverProg[ep.id]
+        if (!sp) continue
+        // Un épisode marqué terminé côté serveur reste terminé même si la position
+        // brute retombe sous le seuil (durée connue → on épingle à la durée).
+        const dur = sp.duration_sec || ep.duration_sec || 0
+        const posSec = sp.completed_at && dur > 0 ? dur : sp.position_sec
+        map[ep.id] = { posSec }
+      }
+      setProgress(map)
+
       const gemsRes = await gemsApi.getBalance().catch(() => ({ balance: 0 }))
       setGems(gemsRes.balance ?? 0)
     } catch {}
@@ -121,11 +175,60 @@ export default function PodcastSeriesScreen() {
 
   const creditCostOf = (ep: Episode) => ep.credit_cost ?? ep.min_contribution ?? 0
 
-  const handleEpisodePress = (ep: Episode, index: number) => {
+  // Épisode « en cours » à épingler (le plus avancé non terminé), si l'info existe.
+  const inProgressEp = useMemo(() => {
+    const candidates = episodes.filter(ep => isInProgress(ep, progress[ep.id]))
+    if (candidates.length === 0) return null
+    return candidates.reduce((a, b) => (progress[b.id].posSec > progress[a.id].posSec ? b : a))
+  }, [episodes, progress])
+
+  // Stats d'écoute de la série (affichées seulement si calculables).
+  const listenStats = useMemo(() => {
+    if (Object.keys(progress).length === 0) return null
+    const done = episodes.filter(ep => isCompleted(ep, progress[ep.id])).length
+    const remainingSec = episodes.reduce((sum, ep) => {
+      if (!ep.duration_sec) return sum
+      if (isCompleted(ep, progress[ep.id])) return sum
+      const pos = progress[ep.id]?.posSec ?? 0
+      return sum + Math.max(0, ep.duration_sec - pos)
+    }, 0)
+    return { done, total: episodes.length, remainingSec }
+  }, [episodes, progress])
+
+  // Tri (persistant en state local). « Récents » = numéro décroissant (pas de date dispo).
+  const sortedEpisodes = useMemo(() => {
+    const list = [...episodes]
+    switch (sortKey) {
+      case 'recent':
+        return list.sort((a, b) => b.episode_number - a.episode_number)
+      case 'duration':
+        return list.sort((a, b) => (b.duration_sec ?? 0) - (a.duration_sec ?? 0))
+      case 'unheard':
+        return list.sort((a, b) => {
+          const ca = isCompleted(a, progress[a.id]) ? 1 : 0
+          const cb = isCompleted(b, progress[b.id]) ? 1 : 0
+          return ca - cb || a.episode_number - b.episode_number
+        })
+      default:
+        return list.sort((a, b) => a.episode_number - b.episode_number)
+    }
+  }, [episodes, sortKey, progress])
+
+  const fmtRemaining = (sec: number) => {
+    const m = Math.round(sec / 60)
+    return m >= 60 ? `~${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `~${m} ${t.podcastsMin}`
+  }
+
+  // « 1er épisode » = aperçu gratuit. Indépendant du tri (on garde le n° le plus bas).
+  const firstEpId = useMemo(() => {
+    if (episodes.length === 0) return null
+    return episodes.reduce((a, b) => (b.episode_number < a.episode_number ? b : a)).id
+  }, [episodes])
+
+  const handleEpisodePress = (ep: Episode, isFirst: boolean) => {
     Haptics.selectionAsync()
     const accessible = ep.is_accessible === true || creditCostOf(ep) === 0
     const cost = creditCostOf(ep)
-    const isFirst = index === 0
 
     // Episode 1 always gets a free 2-min preview
     if (isFirst && !accessible) {
@@ -190,33 +293,42 @@ export default function PodcastSeriesScreen() {
     }
   }
 
-  const renderEpisode = ({ item, index }: { item: Episode; index: number }) => {
+  const renderEpisode = ({ item }: { item: Episode; index: number }) => {
     const cost = creditCostOf(item)
     const accessible = item.is_accessible === true || cost === 0
     const enoughCredits = credits >= cost
+    const isFirst = item.id === firstEpId
+    const p = progress[item.id]
+    const completed = isCompleted(item, p)
+    const inProgress = isInProgress(item, p)
 
     return (
       <TouchableOpacity
-        style={[s.epItem, !accessible && index > 0 && s.epLocked]}
+        style={[s.epItem, !accessible && !isFirst && s.epLocked]}
         accessibilityRole="button"
-        accessibilityLabel={`${item.title}${(accessible || index === 0) ? '' : ' — verrouillé'}`}
-        onPress={() => handleEpisodePress(item, index)}
+        accessibilityLabel={`${item.title}${(accessible || isFirst) ? '' : ' — verrouillé'}${completed ? ' — écouté' : ''}`}
+        onPress={() => handleEpisodePress(item, isFirst)}
         activeOpacity={0.8}
       >
-        <View style={[s.epNum, { backgroundColor: (accessible || index === 0) ? palette.bg : 'rgba(255,255,255,0.04)' }]}>
+        <View style={[s.epNum, { backgroundColor: (accessible || isFirst) ? palette.bg : 'rgba(255,255,255,0.04)' }]}>
           {item.artwork_url ?? item.thumbnail_url ? (
             <Image
               source={{ uri: (item.artwork_url ?? item.thumbnail_url)! }}
               style={s.epArt}
               resizeMode="cover"
             />
-          ) : (accessible || index === 0)
+          ) : (accessible || isFirst)
             ? <Text style={[s.epNumText, { color: palette.color }]}>{item.episode_number}</Text>
             : <Text style={s.lockIcon}>🔒</Text>
           }
-          {!accessible && index > 0 && (
+          {!accessible && !isFirst && (
             <View style={s.epLockOverlay}>
               <Text style={{ fontSize: 14 }}>🔒</Text>
+            </View>
+          )}
+          {completed && (
+            <View style={s.epDoneBadge}>
+              <Text style={s.epDoneBadgeText}>✓</Text>
             </View>
           )}
         </View>
@@ -229,7 +341,17 @@ export default function PodcastSeriesScreen() {
             {item.duration_sec ? (
               <Text style={s.epMetaText}>{fmt(item.duration_sec)}</Text>
             ) : null}
-            {index === 0 && !accessible && (
+            {completed && (
+              <View style={s.heardChip}>
+                <Text style={s.heardChipText}>✓ Écouté</Text>
+              </View>
+            )}
+            {inProgress && (
+              <View style={s.progressChip}>
+                <Text style={s.progressChipText}>▸ En cours</Text>
+              </View>
+            )}
+            {isFirst && !accessible && (
               <View style={s.previewChip}>
                 <Text style={s.previewChipText}>▶ {t.podcastsPreview}</Text>
               </View>
@@ -244,7 +366,7 @@ export default function PodcastSeriesScreen() {
           </View>
         </View>
 
-        {(accessible || index === 0)
+        {(accessible || isFirst)
           ? <Text style={[s.playIcon, { color: palette.color }]}>▶</Text>
           : cost > 0 && !enoughCredits
             ? <Text style={s.missingCredits}>+{cost - credits}</Text>
@@ -276,6 +398,12 @@ export default function PodcastSeriesScreen() {
             <Text style={s.headerEpCount}>
               {episodes.length} {episodes.length === 1 ? t.podcastsEpisode.toLowerCase() : t.podcastsEpisodes}
             </Text>
+            {listenStats && (listenStats.done > 0 || listenStats.remainingSec > 0) && (
+              <Text style={s.headerListenStats}>
+                {listenStats.done}/{listenStats.total} écoutés
+                {listenStats.remainingSec > 0 ? ` · ${fmtRemaining(listenStats.remainingSec)} restant` : ''}
+              </Text>
+            )}
           </View>
         </View>
         {episodes[0]?.description ? (
@@ -299,13 +427,52 @@ export default function PodcastSeriesScreen() {
         </View>
       ) : (
         <FlatList
-          data={episodes}
+          data={sortedEpisodes}
           keyExtractor={ep => ep.id}
           contentContainerStyle={s.list}
           ItemSeparatorComponent={() => <View style={s.sep} />}
           renderItem={renderEpisode}
           ListHeaderComponent={
-            <Text style={s.listHeader}>{t.podcastsSeriesEpisodes}</Text>
+            <View>
+              {/* Reprendre l'écoute — épingle l'épisode en cours en haut */}
+              {inProgressEp && (
+                <TouchableOpacity
+                  style={s.resumeCard}
+                  onPress={() => handleEpisodePress(inProgressEp, inProgressEp.id === firstEpId)}
+                  activeOpacity={0.85}
+                >
+                  <View style={[s.resumeIcon, { borderColor: palette.color + '40' }]}>
+                    <Text style={{ color: palette.color, fontSize: 16 }}>▸</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.resumeLabel}>REPRENDRE</Text>
+                    <Text style={s.resumeTitle} numberOfLines={1}>{inProgressEp.episode_title}</Text>
+                  </View>
+                  <Text style={[s.playIcon, { color: palette.color }]}>▶</Text>
+                </TouchableOpacity>
+              )}
+
+              {/* Tri (persistant en state local) */}
+              {episodes.length > 1 && (
+                <View style={s.sortRow}>
+                  {SORTS.map(srt => {
+                    const active = sortKey === srt.key
+                    return (
+                      <TouchableOpacity
+                        key={srt.key}
+                        style={[s.sortBtn, active && { borderColor: palette.color + '80', backgroundColor: palette.color + '14' }]}
+                        onPress={() => { Haptics.selectionAsync(); setSortKey(srt.key) }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[s.sortText, active && { color: palette.color }]}>{srt.label}</Text>
+                      </TouchableOpacity>
+                    )
+                  })}
+                </View>
+              )}
+
+              <Text style={s.listHeader}>{t.podcastsSeriesEpisodes}</Text>
+            </View>
           }
         />
       )}
@@ -407,6 +574,7 @@ const s = StyleSheet.create({
   headerCat: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2 },
   headerTitle: { fontSize: 18, fontWeight: '900', color: colors.fg, letterSpacing: -0.5 },
   headerEpCount: { fontSize: 12, color: colors.muted },
+  headerListenStats: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, letterSpacing: 0.5, marginTop: 3 },
   creditsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   creditsLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
   creditsBadge: { borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
@@ -417,6 +585,15 @@ const s = StyleSheet.create({
   list: { paddingHorizontal: 20, paddingBottom: 40 },
   listHeader: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted, marginTop: 20, marginBottom: 12 },
   sep: { height: 1, backgroundColor: colors.border },
+
+  resumeCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg1 },
+  resumeIcon: { width: 40, height: 40, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  resumeLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted, marginBottom: 2 },
+  resumeTitle: { fontSize: 14, fontWeight: '700', color: colors.fg, letterSpacing: -0.2 },
+
+  sortRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 },
+  sortBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 100, borderWidth: 1, borderColor: colors.border },
+  sortText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted, textTransform: 'uppercase' },
 
   epItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, gap: 14 },
   epLocked: { opacity: 0.85 },
