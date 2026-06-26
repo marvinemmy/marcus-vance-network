@@ -6,12 +6,27 @@ Améliorations v2 :
   - Limite de taille sur le corps des requêtes POST (64 KB)
   - Rate limiting par IP pour les soumissions de tâches (10 req/min)
 
-Auth: définir MVN_API_SECRET dans l'env pour activer l'authentification Bearer.
-Exemple: MVN_API_SECRET=your-secret curl -H "Authorization: Bearer your-secret" http://localhost:9000/api/credits
-Endpoints publics (pas d'auth requise) : /api/health, /api/stats
-Endpoints protégés (Bearer requis si MVN_API_SECRET est défini) : /api/credits, /api/task, /api/peers
+── Authentification (durcie — audit AUDIT-360) ──────────────────────────────
+Modèle « fail-closed » sur les endpoints d'écriture/sensibles :
+
+  - Appels en **loopback** (127.0.0.1 / ::1) : autorisés sans token. C'est le
+    design actuel (l'API n'écoute qu'en 127.0.0.1 par défaut, cf. config.API_HOST).
+  - Appels **non-loopback** (LAN/Internet) : un token Bearer valide est OBLIGATOIRE.
+      * Le token est comparé à temps constant (hmac.compare_digest).
+      * Si MVN_API_SECRET n'est PAS configuré → l'appel distant est REFUSÉ (401).
+        On ne « tombe » jamais en accès ouvert : pas de secret = pas d'accès distant.
+
+Le secret vient EXCLUSIVEMENT de l'environnement (MVN_API_SECRET), jamais en dur.
+Exemple : MVN_API_SECRET=xxx curl -H "Authorization: Bearer xxx" http://host:9000/api/credits
+
+Endpoints publics (aucune auth, lecture seule, non sensibles) :
+    /api/health, /api/stats, /api/capabilities, /api/chunks, /api/chunk/{cid}
+Endpoints protégés (loopback OU Bearer valide) :
+    GET  /api/peers, /api/credits
+    POST /api/task, /api/infer, /api/chunk/store
 """
 
+import hmac
 import json
 import threading
 import time
@@ -47,15 +62,43 @@ _rate_lock     = threading.Lock()
 MAX_BODY_SIZE = 65_536    # 64 KB
 
 
+# IP loopback reconnues comme « locales » (pas d'auth requise).
+_LOOPBACK_IPS = frozenset({"127.0.0.1", "::1", "::ffff:127.0.0.1"})
+
+
+def _is_loopback(ip: str) -> bool:
+    """True si l'IP cliente est en loopback (appel local sur la machine)."""
+    return ip in _LOOPBACK_IPS or ip.startswith("127.")
+
+
+def _bearer_ok(auth_header: str) -> bool:
+    """Valide un en-tête Authorization: Bearer <token> à temps constant.
+
+    Refuse si aucun secret n'est configuré (fail-closed) ou si le format/jeton
+    est invalide. La comparaison utilise hmac.compare_digest pour éviter les
+    attaques temporelles.
+    """
+    if not API_SECRET:
+        return False
+    if not auth_header.startswith("Bearer "):
+        return False
+    token = auth_header[7:]
+    return hmac.compare_digest(token, API_SECRET)
+
+
 def check_auth(handler):
     """
-    Décorateur pour vérifier le Bearer token si MVN_API_SECRET est défini.
-    Si API_SECRET est vide, l'accès est autorisé sans authentification (rétrocompatible).
+    Décorateur d'authentification « fail-closed » sur endpoint sensible.
+
+    - Appel loopback (127.0.0.1 / ::1) : autorisé sans token (design local).
+    - Appel distant : Bearer token valide OBLIGATOIRE (hmac.compare_digest).
+      Si MVN_API_SECRET n'est pas configuré, tout appel distant est REFUSÉ —
+      on n'ouvre jamais l'accès par défaut.
     """
     def wrapper(self, *args, **kwargs):
-        if API_SECRET:
-            auth_header = self.headers.get('Authorization', '')
-            if not auth_header.startswith('Bearer ') or auth_header[7:] != API_SECRET:
+        ip = self.client_address[0]
+        if not _is_loopback(ip):
+            if not _bearer_ok(self.headers.get("Authorization", "")):
                 self.send_error(401, "Unauthorized")
                 return
         handler(self, *args, **kwargs)
@@ -283,8 +326,9 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
             "ts":          time.time(),
         })
 
+    @check_auth
     def _infer(self) -> None:
-        """POST /api/infer — Inférence Élise locale."""
+        """POST /api/infer — Inférence Élise locale (loopback OU Bearer valide)."""
         ip = self.client_address[0]
         if _is_rate_limited(ip):
             _json_response(self, {"error": "Rate limit dépassé"}, 429)
@@ -385,8 +429,9 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
             # Fallback JSON avec hex-encoded data
             _json_response(self, {"cid": cid, "size": len(data), "data": data.hex()})
 
+    @check_auth
     def _chunk_store(self) -> None:
-        """POST /api/chunk/store — Stocke un chunk envoyé en JSON {cid, data}."""
+        """POST /api/chunk/store — Stocke un chunk JSON {cid, data} (loopback OU Bearer valide)."""
         import hashlib
         from config import CHUNKS_DIR, MAX_CHUNK_STORAGE_MB
 
