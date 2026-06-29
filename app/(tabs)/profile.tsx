@@ -84,18 +84,6 @@ export default function ProfileScreen() {
   const { t, lang, setLang } = useLang()
   const { profile, email, userId, loading, refresh, displayName, initials, contribution } = useProfile()
 
-  // % de remplissage du profil : part des champs clés renseignés (photo, nom, tél, pays, ville).
-  const profileCompletion = (() => {
-    const checks = [
-      !!profile?.avatar_url,
-      !!profile?.first_name,
-      !!profile?.last_name,
-      !!profile?.phone,
-      !!profile?.country,
-      !!(profile?.address || (profile as any)?.city),
-    ]
-    return Math.round((checks.filter(Boolean).length / checks.length) * 100)
-  })()
   const contrib = useContribution()
   const { optedIn: p2pOptedIn, toggle: toggleP2P } = useP2PConsent()
   const { buyWithStripe } = useStripePurchase()
@@ -110,6 +98,26 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [draft, setDraft] = useState<Record<string, string>>({})
+
+  // % de remplissage du profil : part des champs clés renseignés (photo, nom, tél, pays, adresse).
+  // En mode édition, on s'appuie sur le brouillon (`draft`) pour que le % réagisse
+  // IMMÉDIATEMENT à la saisie, avant même la sauvegarde ; sinon on lit le profil enregistré.
+  // (déclaré après `editing`/`draft` pour éviter une lecture en zone morte temporelle).
+  const fieldValue = (key: string, fallback?: string) =>
+    (editing && draft[key] !== undefined ? draft[key] : (fallback ?? '')).trim()
+  const profileFields = [
+    { key: 'avatar', filled: !!profile?.avatar_url, label: 'photo' },
+    { key: 'first_name', filled: !!fieldValue('first_name', profile?.first_name ?? ''), label: 'prénom' },
+    { key: 'last_name', filled: !!fieldValue('last_name', profile?.last_name ?? ''), label: 'nom' },
+    { key: 'phone', filled: !!fieldValue('phone', profile?.phone ?? ''), label: 'téléphone' },
+    { key: 'country', filled: !!fieldValue('country', profile?.country ?? ''), label: 'pays' },
+    { key: 'address', filled: !!(fieldValue('address', profile?.address ?? '') || (profile as any)?.city), label: 'adresse' },
+  ]
+  const profileCompletion = Math.round(
+    (profileFields.filter(f => f.filled).length / profileFields.length) * 100
+  )
+  const missingFields = profileFields.filter(f => !f.filled).map(f => f.label)
+
   const [badges, setBadges] = useState<Badge[]>([])
   const [xpData, setXpData] = useState<XPData | null>(null)
   const [completedCourses, setCompletedCourses] = useState<CourseProgress[]>([])
@@ -370,6 +378,7 @@ export default function ProfileScreen() {
   ]
 
   const earnedCount = displayBadges.filter(b => b.earned).length
+  const nextBadge = displayBadges.find(b => !b.earned) ?? null
   const leagueColor = xpData ? (LEAGUE_COLORS[xpData.league] ?? colors.gold2) : colors.gold2
   const xpPct = xpData && xpData.xp_to_next > 0 ? Math.min(100, Math.round((xpData.xp / xpData.xp_to_next) * 100)) : 0
 
@@ -438,6 +447,11 @@ export default function ProfileScreen() {
               <View style={s.completionTrack}>
                 <View style={[s.completionFill, { width: `${profileCompletion}%` }]} />
               </View>
+              {missingFields.length > 0 && (
+                <Text style={s.completionMissing} numberOfLines={2}>
+                  À compléter : {missingFields.join(', ')}
+                </Text>
+              )}
             </View>
           )}
         </View>
@@ -717,6 +731,16 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             ))}
           </View>
+          {/* Prochaine étape : badge non débloqué le plus proche */}
+          {nextBadge && (
+            <View style={s.nextBadgeCard}>
+              <Text style={s.nextBadgeIcon}>{nextBadge.icon !== '○' ? nextBadge.icon : '🏅'}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={s.nextBadgeLabel}>Prochaine étape : {nextBadge.label}</Text>
+                <Text style={s.nextBadgeDesc}>{nextBadge.description}</Text>
+              </View>
+            </View>
+          )}
         </View>
 
         {/* Navigation rapide */}
@@ -796,8 +820,8 @@ export default function ProfileScreen() {
         <View style={s.group}>
           <Text style={s.groupLabel}>{t.profileAccount.toUpperCase()}</Text>
           <View style={s.card}>
-            <EditRow label={t.firstName} value={editing ? draft.first_name : (profile?.first_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, first_name: v }))} />
-            <EditRow label={t.lastName} value={editing ? draft.last_name : (profile?.last_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, last_name: v }))} />
+            <EditRow label={t.firstName} value={editing ? draft.first_name : (profile?.first_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, first_name: v }))} placeholder="Ex. Marie" />
+            <EditRow label={t.lastName} value={editing ? draft.last_name : (profile?.last_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, last_name: v }))} placeholder="Ex. Dupont" />
             <StaticRow label={t.email} value={email} />
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
@@ -806,9 +830,9 @@ export default function ProfileScreen() {
               <Text style={rs.label}>{t.password}</Text>
               <Text style={rs.actionText}>Modifier →</Text>
             </TouchableOpacity>
-            <EditRow label={t.phone} value={editing ? draft.phone : (profile?.phone ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, phone: v }))} keyboardType="phone-pad" />
-            <EditRow label={t.country} value={editing ? draft.country : (profile?.country ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, country: v }))} />
-            <EditRow label={t.address} value={editing ? draft.address : (profile?.address ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, address: v }))} last />
+            <EditRow label={t.phone} value={editing ? draft.phone : (profile?.phone ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, phone: v }))} keyboardType="phone-pad" placeholder="Ex. +33 6 12 34 56 78" />
+            <EditRow label={t.country} value={editing ? draft.country : (profile?.country ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, country: v }))} placeholder="Ex. France" />
+            <EditRow label={t.address} value={editing ? draft.address : (profile?.address ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, address: v }))} placeholder="N°, rue, code postal, ville" last />
           </View>
         </View>
 
@@ -1182,15 +1206,15 @@ export default function ProfileScreen() {
   )
 }
 
-function EditRow({ label, value, editing, onChange, last, keyboardType }: {
+function EditRow({ label, value, editing, onChange, last, keyboardType, placeholder }: {
   label: string; value: string; editing: boolean;
-  onChange: (v: string) => void; last?: boolean; keyboardType?: any
+  onChange: (v: string) => void; last?: boolean; keyboardType?: any; placeholder?: string
 }) {
   return (
     <View style={[rs.row, !last && rs.rowBorder]}>
       <Text style={rs.label}>{label}</Text>
       {editing
-        ? <TextInput style={rs.input} value={value} onChangeText={onChange} placeholderTextColor={colors.dim} keyboardType={keyboardType} autoCapitalize="words" />
+        ? <TextInput style={rs.input} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={colors.dim} keyboardType={keyboardType} autoCapitalize="words" />
         : <Text style={rs.value} numberOfLines={1}>{value || '—'}</Text>
       }
     </View>
@@ -1245,6 +1269,7 @@ const s = StyleSheet.create({
   completionPct: { fontSize: fontSize.xs, color: palette.brandLight, fontFamily: fontFamily.sansBold },
   completionTrack: { height: 6, borderRadius: 3, backgroundColor: palette.border, overflow: 'hidden' },
   completionFill: { height: '100%', borderRadius: 3, backgroundColor: palette.brand },
+  completionMissing: { fontSize: fontSize.micro, color: palette.dim, fontFamily: fontFamily.sans, marginTop: sp[1], textAlign: 'center' },
   group: { marginTop: sp[6], paddingHorizontal: sp[6] },
   groupLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted, marginBottom: sp[2] + 2 },
   card: { borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, backgroundColor: palette.surface1, overflow: 'hidden' },
@@ -1337,6 +1362,10 @@ const s = StyleSheet.create({
   badgeIcon: { fontSize: 24 },
   badgeLabel: { fontSize: fontSize.caption, fontFamily: fontFamily.sansBold, color: palette.fg, textAlign: 'center', marginTop: 2 },
   badgeDesc: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim, letterSpacing: 0.2, textAlign: 'center', lineHeight: 11 },
+  nextBadgeCard: { flexDirection: 'row', alignItems: 'center', gap: sp[3], marginTop: sp[3], borderWidth: 1, borderColor: palette.brand + '25', borderRadius: radius.md, backgroundColor: palette.brandFaint, padding: sp[3] + 1 },
+  nextBadgeIcon: { fontSize: 26, opacity: 0.85 },
+  nextBadgeLabel: { fontSize: fontSize.xs, fontFamily: fontFamily.sansBold, color: palette.brandLight },
+  nextBadgeDesc: { fontSize: fontSize.caption, color: palette.muted, fontFamily: fontFamily.sans, marginTop: 1 },
 
   notifRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: sp[3] + 1, paddingHorizontal: sp[4] },
   notifLabel: { fontSize: fontSize.md, color: palette.fg, flex: 1, fontFamily: fontFamily.sans },

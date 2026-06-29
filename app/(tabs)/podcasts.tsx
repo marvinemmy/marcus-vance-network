@@ -96,6 +96,22 @@ function initials(title: string): string {
   return title.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || title[0]?.toUpperCase() || 'MV'
 }
 
+// Repli artwork : palette stable dérivée du titre (séries sans catégorie connue)
+const FALLBACK_ACCENTS: { color: string; bg: string; border: string }[] = [
+  { color: '#60A5FA', bg: 'rgba(59,130,246,0.1)',  border: 'rgba(59,130,246,0.35)' },
+  { color: '#A78BFA', bg: 'rgba(139,92,246,0.1)',  border: 'rgba(139,92,246,0.35)' },
+  { color: '#34D399', bg: 'rgba(16,185,129,0.1)',  border: 'rgba(16,185,129,0.35)' },
+  { color: '#FCD34D', bg: 'rgba(245,158,11,0.1)',  border: 'rgba(245,158,11,0.35)' },
+  { color: '#F472B6', bg: 'rgba(236,72,153,0.1)',  border: 'rgba(236,72,153,0.35)' },
+  { color: '#86EFAC', bg: 'rgba(74,222,128,0.1)',  border: 'rgba(74,222,128,0.35)' },
+]
+
+function stableAccent(key: string): { color: string; bg: string; border: string } {
+  let h = 0
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0
+  return FALLBACK_ACCENTS[Math.abs(h) % FALLBACK_ACCENTS.length]
+}
+
 function fmtDuration(sec: number | null): string {
   if (!sec) return ''
   const m = Math.floor(sec / 60)
@@ -237,7 +253,7 @@ export default function PodcastsScreen() {
 
   const renderSeries = useCallback(({ item }: { item: Series }) => {
     const cat      = item.category ?? ''
-    const catTheme = CAT_COLORS[cat] ?? { color: colors.gold2, bg: 'rgba(196,150,58,0.1)', border: 'rgba(196,150,58,0.3)' }
+    const catTheme = CAT_COLORS[cat] ?? stableAccent(item.title)
     const isFav    = favorites.has(item.title)
 
     return (
@@ -274,11 +290,13 @@ export default function PodcastsScreen() {
           )}
           <Text style={s.title} numberOfLines={2}>{item.title}</Text>
           <View style={s.meta}>
-            <Text style={s.metaText}>
-              {item.episodes.length > 1 ? `${item.episodes.length} ${t.podcastsEpisodes}` : ''}
-              {item.episodes.length > 1 && item.totalDurationSec > 0 ? ' · ' : ''}
-              {item.totalDurationSec > 0 ? fmtDuration(item.totalDurationSec) : ''}
-            </Text>
+            {(() => {
+              const parts: string[] = []
+              if (item.episodes.length > 1) parts.push(`${item.episodes.length} ${t.podcastsEpisodes}`)
+              if (item.totalDurationSec > 0) parts.push(fmtDuration(item.totalDurationSec))
+              const metaLine = parts.join(' · ')
+              return metaLine ? <Text style={s.metaText}>{metaLine}</Text> : null
+            })()}
             {/* Extrait gratuit (2 min) */}
             <View style={s.freeChip}>
               <Text style={s.freeChipText}>▶ {t.podcastsPreview}</Text>
@@ -377,7 +395,6 @@ export default function PodcastsScreen() {
           contentContainerStyle={s.list}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
-          getItemLayout={(_d, index) => ({ length: 120, offset: 120 * index, index })}
           renderItem={renderSeries}
           ListHeaderComponent={favoriteSeries.length > 0 ? (
             <View style={s.favSection}>

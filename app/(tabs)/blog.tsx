@@ -38,6 +38,19 @@ const CAT_COLORS: Record<string, string> = {
   Content: '#EC4899',
 }
 
+// Repli stable (cohérent podcasts.tsx) : couleur dérivée du titre + initiales,
+// quand ni icône de catégorie ni accent connu ne sont disponibles.
+const FALLBACK_ACCENTS = ['#60A5FA', '#A78BFA', '#34D399', '#FCD34D', '#F472B6', '#86EFAC']
+function stableAccent(key: string): string {
+  let h = 0
+  for (let i = 0; i < (key?.length ?? 0); i++) h = (h * 31 + key.charCodeAt(i)) | 0
+  return FALLBACK_ACCENTS[Math.abs(h) % FALLBACK_ACCENTS.length]
+}
+function initials(title: string): string {
+  if (!title) return 'MV'
+  return title.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'MV'
+}
+
 export default function BlogTabScreen() {
   const { t } = useLang()
   const [articles, setArticles] = useState<Article[]>([])
@@ -79,7 +92,7 @@ export default function BlogTabScreen() {
   }
 
   function renderItem({ item, index }: { item: Article; index: number }) {
-    const accent = CAT_COLORS[item.category] ?? item.accent_color ?? colors.gold2
+    const accent = CAT_COLORS[item.category] ?? item.accent_color ?? stableAccent(item.title)
     const isFeatured = index === 0
 
     if (isFeatured) {
@@ -97,8 +110,8 @@ export default function BlogTabScreen() {
           <View style={[s.featuredAccentStrip, { backgroundColor: accent }]} />
           <View style={s.featuredInner}>
             <View style={s.catRow}>
-              <Text style={s.catIcon}>{item.category_icon}</Text>
-              <Text style={[s.catLabel, { color: accent }]}>{item.category?.toUpperCase()}</Text>
+              {!!item.category_icon && <Text style={s.catIcon}>{item.category_icon}</Text>}
+              {!!item.category && <Text style={[s.catLabel, { color: accent }]}>{item.category.toUpperCase()}</Text>}
               {(item.reading_time_min ?? 0) > 0 && (
                 <>
                   <Text style={s.dot}>·</Text>
@@ -108,10 +121,17 @@ export default function BlogTabScreen() {
             </View>
             <Text style={s.featuredTitle}>{item.title}</Text>
             {item.excerpt ? <Text style={s.featuredExcerpt} numberOfLines={2}>{item.excerpt}</Text> : null}
-            <View style={s.metaRow}>
-              <Text style={s.metaDate}>{timeAgo(item.published_at)}</Text>
-              {item.author_name ? <Text style={s.metaAuthor}>{item.author_name}</Text> : null}
-            </View>
+            {(() => {
+              const dateStr = timeAgo(item.published_at)
+              const author = item.author_name?.trim() || ''
+              if (!dateStr && !author) return null
+              return (
+                <View style={s.metaRow}>
+                  {!!dateStr && <Text style={s.metaDate}>{dateStr}</Text>}
+                  {!!author && <Text style={s.metaAuthor}>{author}</Text>}
+                </View>
+              )
+            })()}
           </View>
         </TouchableOpacity>
       )
@@ -129,12 +149,19 @@ export default function BlogTabScreen() {
         activeOpacity={0.8}
       >
         <View style={[s.articleIcon, { backgroundColor: accent + '26', borderColor: accent + '55' }]}>
-          <Text style={s.articleIconText}>{item.category_icon || '📄'}</Text>
+          {item.category_icon
+            ? <Text style={s.articleIconText}>{item.category_icon}</Text>
+            : <Text style={[s.articleIconInitials, { color: accent }]}>{initials(item.title)}</Text>}
         </View>
         <View style={s.articleBody}>
-          <Text style={[s.articleCat, { color: accent }]}>{item.category?.toUpperCase()}</Text>
+          {!!item.category && <Text style={[s.articleCat, { color: accent }]}>{item.category.toUpperCase()}</Text>}
           <Text style={s.articleTitle} numberOfLines={2}>{item.title}</Text>
-          <Text style={s.articleMeta}>{timeAgo(item.published_at)}{(item.reading_time_min ?? 0) > 0 ? ` · ${item.reading_time_min} min` : ''}</Text>
+          {(() => {
+            const dateStr = timeAgo(item.published_at)
+            const readStr = (item.reading_time_min ?? 0) > 0 ? `${item.reading_time_min} min` : ''
+            const meta = [dateStr, readStr].filter(Boolean).join(' · ')
+            return meta ? <Text style={s.articleMeta}>{meta}</Text> : null
+          })()}
         </View>
         <Text style={s.articleArrow}>→</Text>
       </TouchableOpacity>
@@ -213,6 +240,7 @@ const s = StyleSheet.create({
   },
   articleIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0, borderWidth: 1 },
   articleIconText: { fontSize: 22 },
+  articleIconInitials: { fontSize: 16, fontWeight: '900', letterSpacing: 0.5 },
   articleBody: { flex: 1, gap: 3 },
   articleCat: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 2 },
   articleTitle: { fontSize: 14, fontWeight: '800', color: colors.fg, letterSpacing: -0.2, lineHeight: 19 },

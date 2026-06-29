@@ -310,6 +310,7 @@ export default function LessonScreen() {
   }
 
   async function submitLessonRating(rating: number) {
+    const prev = lessonRating
     setLessonRating(rating)
     Haptics.selectionAsync()
     try {
@@ -319,7 +320,18 @@ export default function LessonScreen() {
       })
       setRatingSubmitted(true)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    } catch {}
+    } catch (e: any) {
+      // 409 = déjà noté : on considère la note prise en compte (pas d'échec silencieux).
+      const status = e?.status ?? e?.response?.status
+      const msg = String(e?.message ?? '')
+      if (status === 409 || msg.includes('409') || /already|déjà/i.test(msg)) {
+        setRatingSubmitted(true)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+      } else {
+        setLessonRating(prev)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      }
+    }
   }
 
   const { blocks, readTime } = useMemo(() => {
@@ -470,11 +482,18 @@ export default function LessonScreen() {
                 <View style={s.ratingSection}>
                   <Text style={s.ratingLabel}>{t.rateThisLesson}</Text>
                   {ratingSubmitted ? (
-                    <Text style={s.ratingThanks}>{t.ratingThanks}</Text>
+                    <>
+                      <StarRating rating={lessonRating} size={28} readonly />
+                      <Text style={s.ratingThanks}>{t.ratingThanks}</Text>
+                    </>
                   ) : (
                     <StarRating rating={lessonRating} onRate={submitLessonRating} size={28} />
                   )}
                 </View>
+                {/* Refaire le quiz même après réussite */}
+                <TouchableOpacity style={[s.retryBtn, { alignSelf: 'stretch' }]} onPress={retryQuiz} activeOpacity={0.85}>
+                  <Text style={s.retryBtnText}>{t.quizRetry}</Text>
+                </TouchableOpacity>
               </View>
             )}
 
@@ -528,6 +547,11 @@ export default function LessonScreen() {
                     : <Text style={s.submitBtnText}>{t.quizSubmit}</Text>
                   }
                 </TouchableOpacity>
+                {!allAnswered && (
+                  <Text style={s.submitHint}>
+                    {`${Object.keys(selected).length}/${quizzes.length} — ${t.quizRequired}`}
+                  </Text>
+                )}
               </>
             )}
 
@@ -698,6 +722,7 @@ const s = StyleSheet.create({
   submitBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingVertical: 16, alignItems: 'center' },
   submitBtnDisabled: { opacity: 0.4 },
   submitBtnText: { fontWeight: '800', fontSize: 15, color: '#0A0A0A' },
+  submitHint: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 0.5, color: colors.muted, textAlign: 'center', marginTop: -6 },
 
   quizFailed: { backgroundColor: 'rgba(239,68,68,0.07)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.2)', borderRadius: 14, padding: 16, gap: 4 },
   quizFailedTitle: { fontSize: 14, fontWeight: '700', color: '#F87171' },

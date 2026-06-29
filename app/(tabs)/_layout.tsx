@@ -15,6 +15,7 @@ import { useLang } from '../../lib/LanguageContext'
 
 const TABS = [
   { name: 'index',     icon: '⌂',  labelKey: 'navHome',      label: 'Accueil' },
+  { name: 'search',    icon: '⌕',  labelKey: 'navSearch',    label: 'Recherche' },
   { name: 'courses',   icon: '▤',  labelKey: 'navCourses',   label: 'Cours' },
   { name: 'podcasts',  icon: '◉',  labelKey: 'navPodcasts',  label: 'Podcasts' },
   { name: 'blog',      icon: '✦',  labelKey: 'navBlog',      label: 'Blog' },
@@ -114,6 +115,7 @@ export default function TabsLayout() {
       <TabTour visible={showTour} onClose={() => setShowTour(false)} />
       <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
         <Tabs.Screen name="index"     options={{ tabBarIcon: ({ focused }: any) => <TabItem name="index"     focused={focused} /> }} />
+        <Tabs.Screen name="search"    options={{ tabBarIcon: ({ focused }: any) => <TabItem name="search"    focused={focused} /> }} />
         <Tabs.Screen name="courses"   options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses"   focused={focused} badge={badge} /> }} />
         <Tabs.Screen name="podcasts"  options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="podcasts"  focused={focused} badge={badge} /> }} />
         <Tabs.Screen name="blog"      options={{ tabBarIcon: ({ focused }: any) => <TabItem name="blog"      focused={focused} /> }} />
@@ -122,10 +124,12 @@ export default function TabsLayout() {
         {/* Ressources masqué : aucun backend/contenu pour l'instant (route conservée) */}
         <Tabs.Screen name="resources" options={{ href: null }} />
         <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile"   focused={focused} /> }} />
-        <Tabs.Screen name="community" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="community" focused={focused} /> }} />
+        {/* Communauté MASQUÉE : un paywall $29 était affiché alors qu'AUCUN backend n'existe
+            = promesse non tenue (arnaque ressentie). Route conservée mais retirée de la nav ;
+            l'écran montre désormais un état "Bientôt disponible" honnête (cf. community.tsx). */}
+        <Tabs.Screen name="community" options={{ href: null }} />
         <Tabs.Screen name="events"    options={{ tabBarIcon: ({ focused }: any) => <TabItem name="events"    focused={focused} /> }} />
         <Tabs.Screen name="ai"        options={{ href: null }} />
-        <Tabs.Screen name="search"    options={{ href: null }} />
         <Tabs.Screen name="league"    options={{ href: null }} />
       </Tabs>
     </NewContentProvider>

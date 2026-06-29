@@ -32,8 +32,9 @@ const CAT_COLORS: Record<string, string> = {
 }
 
 function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const days = Math.floor(diff / 86400000)
+  const ts = iso ? new Date(iso).getTime() : NaN
+  if (!Number.isFinite(ts)) return ''
+  const days = Math.max(0, Math.floor((Date.now() - ts) / 86400000))
   if (days === 0) return "Aujourd'hui"
   if (days === 1) return 'Hier'
   if (days < 7) return `Il y a ${days} jours`

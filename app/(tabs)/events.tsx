@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics'
 import { api } from '../../lib/api-client'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
+import EmptyState from '../../components/EmptyState'
 
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -76,10 +77,17 @@ export default function EventsScreen() {
         <Image source={{ uri: item.image_url }} style={s.cardImg} resizeMode="cover" />
       ) : null}
       <View style={s.cardBody}>
-        <View style={s.metaRow}>
-          {!!fmtDate(item.starts_at) && <Text style={s.date}>{fmtDate(item.starts_at)}</Text>}
-          {!!item.location && <Text style={s.loc}>· {item.location}</Text>}
-        </View>
+        {(() => {
+          const dateStr = fmtDate(item.starts_at)
+          const locStr = item.location?.trim() || ''
+          if (!dateStr && !locStr) return null
+          return (
+            <View style={s.metaRow}>
+              {!!dateStr && <Text style={s.date}>{dateStr}</Text>}
+              {!!locStr && <Text style={s.loc}>{dateStr ? `· ${locStr}` : locStr}</Text>}
+            </View>
+          )
+        })()}
         <Text style={s.cardTitle}>{item.title}</Text>
         {item.description ? <Text style={s.cardDesc} numberOfLines={3}>{item.description}</Text> : null}
         <TouchableOpacity style={s.notifyBtn} onPress={() => notifyMe(item.title)} disabled={joining} activeOpacity={0.85}>
@@ -105,13 +113,14 @@ export default function EventsScreen() {
           contentContainerStyle={items.length === 0 ? s.emptyWrap : { padding: sp[5], paddingBottom: 40, gap: sp[4] }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
           ListEmptyComponent={
-            <View style={s.empty}>
-              <Text style={s.emptyIcon}>📅</Text>
-              <Text style={s.emptyText}>{t.eventsEmpty}</Text>
-              <TouchableOpacity style={s.notifyBtn} onPress={() => notifyMe('')} disabled={joining} activeOpacity={0.85}>
-                <Text style={s.notifyBtnText}>{t.eventsNotify}</Text>
-              </TouchableOpacity>
-            </View>
+            <EmptyState
+              icon="📅"
+              title={t.eventsTitle}
+              subtitle={t.eventsEmpty}
+              variant="empty"
+              actionLabel={t.eventsNotify}
+              onAction={() => notifyMe('')}
+            />
           }
         />
       )}

@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, TextInput, Animated,
-  StyleSheet, RefreshControl, Modal, Pressable, ActivityIndicator, Image,
+  StyleSheet, RefreshControl, Modal, Pressable, ActivityIndicator, Image, Keyboard,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -360,7 +360,7 @@ export default function CoursesScreen() {
 
   const handleCoursePress = (item: Course) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    const accessible = item.is_unlocked === true || (item.credit_cost ?? 0) === 0
+    const accessible = item.is_unlocked === true || item.is_accessible === true || (item.credit_cost ?? 0) === 0
     // On ouvre toujours le détail : description + curriculum consultables même verrouillé.
     // Si verrouillé, les leçons restent gated et un bouton "Débloquer" s'affiche dans le détail.
     router.push({ pathname: '/course/[slug]', params: {
@@ -381,7 +381,7 @@ export default function CoursesScreen() {
   }
 
   const renderItem = useCallback(({ item }: { item: Course }) => {
-    const accessible = item.is_unlocked === true || (item.credit_cost ?? 0) === 0
+    const accessible = item.is_unlocked === true || item.is_accessible === true || (item.credit_cost ?? 0) === 0
     const cost = item.credit_cost ?? 0
     const enoughCredits = credits >= cost
     const accent = item.thumbnail_color ?? CAT_ACCENT[item.category?.toLowerCase() ?? ''] ?? CAT_ACCENT[item.subcategory?.toLowerCase() ?? ''] ?? colors.gold2
@@ -568,6 +568,7 @@ export default function CoursesScreen() {
             value={query}
             onChangeText={setQuery}
             returnKeyType="search"
+            onSubmitEditing={() => Keyboard.dismiss()}
           />
           {query.length > 0 && (
             <TouchableOpacity onPress={() => setQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t.close}>
@@ -650,22 +651,27 @@ export default function CoursesScreen() {
         </View>
       )}
 
-      {/* Level chips */}
-      <View style={s.levelChips}>
-        {(['Débutant', 'Intermédiaire', 'Expert'] as const).map(lvl => {
-          const style = LEVEL_STYLES[lvl]
-          const isActive = activeLevel === lvl
-          return (
-            <TouchableOpacity
-              key={lvl}
-              style={[s.levelChip, isActive && { borderColor: style.color + '60', backgroundColor: style.bg }]}
-              onPress={() => { Haptics.selectionAsync(); setActiveLevel(isActive ? null : lvl) }}
-            >
-              <Text style={[s.levelChipText, isActive && { color: style.color }]}>{t[style.label_key]}</Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      {/* Chips de NIVEAU masqués : déclutter (QA #3) — on réduit la barre de filtres à
+          2 niveaux max (Catégorie → Sous-catégorie). Le filtrage par niveau reste possible
+          côté code (activeLevel) mais n'encombre plus l'UI en permanence. Bloc conservé pour
+          réintroduction éventuelle derrière un "Plus de filtres". */}
+      {false && (
+        <View style={s.levelChips}>
+          {(['Débutant', 'Intermédiaire', 'Expert'] as const).map(lvl => {
+            const style = LEVEL_STYLES[lvl]
+            const isActive = activeLevel === lvl
+            return (
+              <TouchableOpacity
+                key={lvl}
+                style={[s.levelChip, isActive && { borderColor: style.color + '60', backgroundColor: style.bg }]}
+                onPress={() => { Haptics.selectionAsync(); setActiveLevel(isActive ? null : lvl) }}
+              >
+                <Text style={[s.levelChipText, isActive && { color: style.color }]}>{t[style.label_key]}</Text>
+              </TouchableOpacity>
+            )
+          })}
+        </View>
+      )}
 
       {/* Clear filters */}
       {isFiltered && (
@@ -694,7 +700,6 @@ export default function CoursesScreen() {
           keyExtractor={item => item.id}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={filteredCourses.length === 0 ? s.emptyContainer : { paddingTop: 14, paddingBottom: 40 }}
-          getItemLayout={(_d, index) => ({ length: 200, offset: 200 * index, index })}
           renderItem={renderItem}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
           ListHeaderComponent={favHeader}
@@ -715,8 +720,8 @@ export default function CoursesScreen() {
               title={isFiltered ? t.search : t.coursesEmpty}
               subtitle={isFiltered ? (debouncedQuery ? `"${debouncedQuery}"` : t.coursesEmpty) : t.coursesEmpty}
               variant={isFiltered ? 'search' : 'empty'}
-              actionLabel={isFiltered ? t.coursesClearFilters : undefined}
-              onAction={isFiltered ? clearFilters : undefined}
+              actionLabel={isFiltered ? t.coursesClearFilters : t.retry}
+              onAction={isFiltered ? clearFilters : () => { setLoading(true); loadData(1, true).finally(() => setLoading(false)) }}
             />
           }
         />
