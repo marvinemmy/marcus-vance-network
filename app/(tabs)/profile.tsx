@@ -440,7 +440,7 @@ export default function ProfileScreen() {
             >
               <View style={s.completionHeader}>
                 <Text style={s.completionLabel}>
-                  {(t as any).profileCompletion ?? 'Complétez votre profil'}
+                  {t.profileCompletion}
                 </Text>
                 <Text style={s.completionPct}>{profileCompletion}%</Text>
               </View>
@@ -449,7 +449,7 @@ export default function ProfileScreen() {
               </View>
               {missingFields.length > 0 && (
                 <Text style={s.completionMissing} numberOfLines={2}>
-                  À compléter : {missingFields.join(', ')}
+                  {t.profileCompleteMissing} : {missingFields.join(', ')}
                 </Text>
               )}
             </View>

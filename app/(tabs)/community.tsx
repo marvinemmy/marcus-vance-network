@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { palette } from '../../lib/design'
+import { useLang } from '../../lib/LanguageContext'
 
 // Communauté : volontairement réduite à un état "Bientôt disponible" HONNÊTE.
 // L'ancienne version affichait un paywall (~29$) et des salons mockés alors qu'AUCUN backend
@@ -9,16 +10,14 @@ import { palette } from '../../lib/design'
 // pas en place. Le code précédent reste dans l'historique git pour être restauré le jour où
 // le backend existera.
 export default function CommunityScreen() {
+  const { t } = useLang()
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       <View style={s.center}>
         <Text style={s.icon}>◍</Text>
-        <Text style={s.title}>Communauté</Text>
-        <View style={s.badge}><Text style={s.badgeText}>Bientôt disponible</Text></View>
-        <Text style={s.body}>
-          La communauté Marcus Vance arrive prochainement : salons d'échange, entraide et
-          événements entre membres. On préfère te la livrer complète et soignée plutôt qu'à moitié.
-        </Text>
+        <Text style={s.title}>{t.communityTitle}</Text>
+        <View style={s.badge}><Text style={s.badgeText}>{t.communitySoonBadge}</Text></View>
+        <Text style={s.body}>{t.communityBody}</Text>
       </View>
     </SafeAreaView>
   )

@@ -10,7 +10,6 @@ import * as SecureStore from 'expo-secure-store'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 import { useLang } from '../../lib/i18n'
 import { useVoiceChat } from '../../lib/useVoiceChat'
-import { useMdnsDiscovery } from '../../lib/useMdnsDiscovery'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, fg2: palette.fg2, muted: palette.muted, dim: palette.dim,
@@ -20,7 +19,14 @@ const colors = {
 
 import { api } from '../../lib/api-client'
 
-async function getGroqReply(
+/**
+ * Appelle le vrai backend de chat texte (cerveau Élise) via le helper `api()`
+ * — auth Bearer incluse, donc le backend connaît l'utilisateur et son contexte.
+ * Endpoint backend attendu : POST /api/ai/chat → { reply | message | content }.
+ * Si l'endpoint n'existe pas / échoue, on lève → l'appelant bascule sur le
+ * fallback local (getMarcusReply) UNIQUEMENT en cas d'erreur réseau.
+ */
+async function getBackendReply(
   history: Array<{ role: string; content: string }>,
   systemPrompt: string,
 ): Promise<string> {
@@ -36,10 +42,6 @@ async function getGroqReply(
   })
   return (data.reply ?? data.message ?? data.content)?.trim() ?? ''
 }
-
-const APP_URL    = process.env.EXPO_PUBLIC_APP_URL ?? 'https://marcusvance.com'
-const API_URL    = process.env.EXPO_PUBLIC_API_URL ?? APP_URL
-const RENDER_URL = 'https://api.marcusvance.com'
 
 function getMarcusReply(question: string): string {
   const q = question.toLowerCase()
@@ -95,7 +97,6 @@ export default function AIScreen() {
   // ── Voice ─────────────────────────────────────────────────────────────────
   const [jwtToken, setJwtToken]   = useState<string | null>(null)
   const voiceUserAddedRef         = useRef(false)
-  const { lanUrl }                = useMdnsDiscovery()
   const voice                     = useVoiceChat(jwtToken)
 
   useEffect(() => {
@@ -181,37 +182,16 @@ export default function AIScreen() {
     setLoading(true)
 
     try {
-      // Essai API externe, fallback sur réponses locales
+      // 1) Vrai backend de chat (cerveau Élise) via api() — auth Bearer + contexte user.
+      // 2) Fallback local (getMarcusReply) UNIQUEMENT si le backend échoue/n'existe pas.
       let reply = ''
       try {
-        // LAN en premier si disponible, puis Render, puis APP_URL
-        for (const base of [lanUrl, RENDER_URL, APP_URL].filter(Boolean)) {
-          if (reply) break
-          try {
-            const res = await fetch(`${base}/api/ai/chat`, {
-              method: 'POST',
-              signal: AbortSignal.timeout(8000),
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                message: content.trim(),
-                history: currentMessages.slice(-6).map(m => ({ role: m.role, content: m.content })),
-              }),
-            })
-            if (res.ok) {
-              const data = await res.json()
-              reply = data.reply ?? data.message ?? ''
-            }
-          } catch {}
-        }
-      } catch {}
-
-      if (!reply) {
-        try {
-          reply = await getGroqReply(
-            currentMessages.slice(-8).map(m => ({ role: m.role, content: m.content })),
-            t.aiSystemPrompt,
-          )
-        } catch {}
+        reply = await getBackendReply(
+          currentMessages.slice(-8).map(m => ({ role: m.role, content: m.content })),
+          t.aiSystemPrompt,
+        )
+      } catch {
+        // réseau / endpoint absent → on tombe sur le fallback ci-dessous
       }
 
       if (!reply) reply = getMarcusReply(content.trim())

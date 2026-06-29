@@ -171,6 +171,16 @@ export default function SearchScreen() {
 
       {showHints && (
         <ScrollView style={s.hintsScroll} showsVerticalScrollIndicator={false}>
+          {/* Invite initiale (aucune recherche récente) */}
+          {recentSearches.length === 0 && (
+            <EmptyState
+              icon="🔎"
+              title="Commencez à chercher"
+              subtitle="Tapez au moins 2 caractères pour trouver des cours, podcasts et séries."
+              variant="empty"
+            />
+          )}
+
           {/* Recent searches */}
           {recentSearches.length > 0 && (
             <View style={s.section}>
@@ -209,9 +219,11 @@ export default function SearchScreen() {
             </View>
           </View>
 
-          <View style={s.tipCard}>
-            <Text style={s.tipText}>Tapez au moins 2 caractères pour lancer la recherche dans les cours et podcasts.</Text>
-          </View>
+          {recentSearches.length > 0 && (
+            <View style={s.tipCard}>
+              <Text style={s.tipText}>Tapez au moins 2 caractères pour lancer la recherche dans les cours et podcasts.</Text>
+            </View>
+          )}
         </ScrollView>
       )}
     </SafeAreaView>

@@ -262,6 +262,7 @@ export default function CourseDetailScreen() {
   }
 
   async function submitRating(rating: number) {
+    const prev = userRating
     setUserRating(rating)
     Haptics.selectionAsync()
     try {
@@ -271,7 +272,19 @@ export default function CourseDetailScreen() {
       })
       setRatingSubmitted(true)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    } catch {}
+    } catch (e: any) {
+      // 409 = déjà noté côté serveur : on considère la note comme prise en compte
+      // (le backend conserve la 1ʳᵉ note ou met à jour selon sa politique).
+      const status = e?.status ?? e?.response?.status
+      const msg = String(e?.message ?? '')
+      if (status === 409 || msg.includes('409') || /already|déjà/i.test(msg)) {
+        setRatingSubmitted(true)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+      } else {
+        setUserRating(prev)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      }
+    }
   }
 
   async function submitReview() {
@@ -514,7 +527,10 @@ export default function CourseDetailScreen() {
               <View style={s.ratingWrap}>
                 <Text style={s.ratingLabel}>{t.rateCourseLabel}</Text>
                 {ratingSubmitted ? (
-                  <Text style={s.ratingThanks}>{t.ratingThanks}</Text>
+                  <>
+                    <StarRating rating={userRating} size={30} readonly />
+                    <Text style={s.ratingThanks}>{t.ratingThanks}</Text>
+                  </>
                 ) : (
                   <StarRating rating={userRating} onRate={submitRating} size={30} />
                 )}

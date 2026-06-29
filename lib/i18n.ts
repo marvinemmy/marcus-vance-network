@@ -530,6 +530,10 @@ export type T = {
   // Reset password (compléments)
   resetPwdSecQSub: string; resetPwdRestartBody: string; resetPwdAnswerRequired: string
   resetPwdSecQLabel: string; resetPwdAnswerPlaceholder: string
+  // Profile completion (barre de complétude du profil)
+  profileCompletion: string; profileCompleteMissing: string
+  // Community screen ("Bientôt disponible")
+  communityTitle: string; communitySoonBadge: string; communityBody: string
 }
 
 const fr: T = {
@@ -988,6 +992,9 @@ const fr: T = {
   forgotPwdSecQBody: 'Entrez votre email. Nous afficherons votre question de sécurité pour réinitialiser votre mot de passe. Aucun email ne sera envoyé.', forgotPwdContinue: 'Continuer →', forgotPwdNoSecQTitle: 'Récupération impossible', forgotPwdNoSecQBody: "Aucune question de sécurité n'est associée à ce compte. La récupération automatique n'est pas possible — contactez le support.",
   resetPwdSecQSub: 'Répondez à votre question de sécurité, puis choisissez un nouveau mot de passe.', resetPwdRestartBody: "Recommencez depuis l'écran « Mot de passe oublié ».", resetPwdAnswerRequired: 'Réponse à la question de sécurité requise.',
   resetPwdSecQLabel: 'QUESTION DE SÉCURITÉ', resetPwdAnswerPlaceholder: 'Votre réponse',
+  profileCompletion: 'Complétez votre profil', profileCompleteMissing: 'À compléter',
+  communityTitle: 'Communauté', communitySoonBadge: 'Bientôt disponible',
+  communityBody: "La communauté Marcus Vance arrive prochainement : salons d'échange, entraide et événements entre membres. On préfère te la livrer complète et soignée plutôt qu'à moitié.",
 }
 
 const en: T = {
@@ -1446,6 +1453,9 @@ const en: T = {
   forgotPwdSecQBody: 'Enter your email. We will show your security question to reset your password. No email will be sent.', forgotPwdContinue: 'Continue →', forgotPwdNoSecQTitle: 'Recovery not possible', forgotPwdNoSecQBody: 'No security question is associated with this account. Automatic recovery is not possible — contact support.',
   resetPwdSecQSub: 'Answer your security question, then choose a new password.', resetPwdRestartBody: 'Start again from the "Forgot password" screen.', resetPwdAnswerRequired: 'Security question answer required.',
   resetPwdSecQLabel: 'SECURITY QUESTION', resetPwdAnswerPlaceholder: 'Your answer',
+  profileCompletion: 'Complete your profile', profileCompleteMissing: 'To complete',
+  communityTitle: 'Community', communitySoonBadge: 'Coming soon',
+  communityBody: 'The Marcus Vance community is coming soon: discussion rooms, mutual support and member events. We would rather deliver it complete and polished than half-finished.',
 }
 
 const es: T = {
@@ -1892,6 +1902,9 @@ const es: T = {
   forgotPwdSecQBody: 'Introduce tu email. Mostraremos tu pregunta de seguridad para restablecer tu contraseña. No se enviará ningún email.', forgotPwdContinue: 'Continuar →', forgotPwdNoSecQTitle: 'Recuperación imposible', forgotPwdNoSecQBody: 'No hay ninguna pregunta de seguridad asociada a esta cuenta. La recuperación automática no es posible — contacta con soporte.',
   resetPwdSecQSub: 'Responde tu pregunta de seguridad y luego elige una nueva contraseña.', resetPwdRestartBody: 'Vuelve a empezar desde la pantalla «Contraseña olvidada».', resetPwdAnswerRequired: 'Se requiere la respuesta a la pregunta de seguridad.',
   resetPwdSecQLabel: 'PREGUNTA DE SEGURIDAD', resetPwdAnswerPlaceholder: 'Tu respuesta',
+  profileCompletion: 'Completa tu perfil', profileCompleteMissing: 'Por completar',
+  communityTitle: 'Comunidad', communitySoonBadge: 'Próximamente',
+  communityBody: 'La comunidad Marcus Vance llegará pronto: salas de conversación, apoyo mutuo y eventos entre miembros. Preferimos entregártela completa y cuidada antes que a medias.',
 }
 
 const it: T = {
@@ -2338,6 +2351,9 @@ const it: T = {
   forgotPwdSecQBody: 'Inserisci la tua email. Mostreremo la tua domanda di sicurezza per reimpostare la password. Nessuna email verrà inviata.', forgotPwdContinue: 'Continua →', forgotPwdNoSecQTitle: 'Recupero impossibile', forgotPwdNoSecQBody: 'Nessuna domanda di sicurezza è associata a questo account. Il recupero automatico non è possibile — contatta il supporto.',
   resetPwdSecQSub: 'Rispondi alla tua domanda di sicurezza, poi scegli una nuova password.', resetPwdRestartBody: 'Ricomincia dalla schermata «Password dimenticata».', resetPwdAnswerRequired: 'Risposta alla domanda di sicurezza richiesta.',
   resetPwdSecQLabel: 'DOMANDA DI SICUREZZA', resetPwdAnswerPlaceholder: 'La tua risposta',
+  profileCompletion: 'Completa il tuo profilo', profileCompleteMissing: 'Da completare',
+  communityTitle: 'Comunità', communitySoonBadge: 'Presto disponibile',
+  communityBody: 'La comunità Marcus Vance arriverà presto: sale di discussione, supporto reciproco ed eventi tra membri. Preferiamo offrirtela completa e curata piuttosto che a metà.',
 }
 
 const pt: T = {
@@ -2784,6 +2800,9 @@ const pt: T = {
   forgotPwdSecQBody: 'Digite seu email. Mostraremos sua pergunta de segurança para redefinir sua senha. Nenhum email será enviado.', forgotPwdContinue: 'Continuar →', forgotPwdNoSecQTitle: 'Recuperação impossível', forgotPwdNoSecQBody: 'Nenhuma pergunta de segurança está associada a esta conta. A recuperação automática não é possível — contate o suporte.',
   resetPwdSecQSub: 'Responda à sua pergunta de segurança e escolha uma nova senha.', resetPwdRestartBody: 'Recomece pela tela «Esqueceu a senha».', resetPwdAnswerRequired: 'Resposta à pergunta de segurança obrigatória.',
   resetPwdSecQLabel: 'PERGUNTA DE SEGURANÇA', resetPwdAnswerPlaceholder: 'Sua resposta',
+  profileCompletion: 'Complete o seu perfil', profileCompleteMissing: 'A completar',
+  communityTitle: 'Comunidade', communitySoonBadge: 'Em breve',
+  communityBody: 'A comunidade Marcus Vance chega em breve: salas de conversa, entreajuda e eventos entre membros. Preferimos entregá-la completa e cuidada do que pela metade.',
 }
 
 const ru: T = {
@@ -3230,6 +3249,9 @@ const ru: T = {
   forgotPwdSecQBody: 'Введите email. Мы покажем ваш контрольный вопрос для сброса пароля. Письмо не отправляется.', forgotPwdContinue: 'Продолжить →', forgotPwdNoSecQTitle: 'Восстановление невозможно', forgotPwdNoSecQBody: 'С этим аккаунтом не связан контрольный вопрос. Автоматическое восстановление невозможно — обратитесь в поддержку.',
   resetPwdSecQSub: 'Ответьте на контрольный вопрос, затем выберите новый пароль.', resetPwdRestartBody: 'Начните заново с экрана «Забыли пароль».', resetPwdAnswerRequired: 'Требуется ответ на контрольный вопрос.',
   resetPwdSecQLabel: 'КОНТРОЛЬНЫЙ ВОПРОС', resetPwdAnswerPlaceholder: 'Ваш ответ',
+  profileCompletion: 'Заполните профиль', profileCompleteMissing: 'Осталось заполнить',
+  communityTitle: 'Сообщество', communitySoonBadge: 'Скоро',
+  communityBody: 'Сообщество Marcus Vance скоро появится: комнаты для общения, взаимопомощь и мероприятия для участников. Мы предпочитаем выпустить его полностью готовым и продуманным, а не наполовину.',
 }
 
 const de: T = {
@@ -3676,6 +3698,9 @@ const de: T = {
   forgotPwdSecQBody: 'Geben Sie Ihre E-Mail ein. Wir zeigen Ihre Sicherheitsfrage an, um Ihr Passwort zurückzusetzen. Es wird keine E-Mail gesendet.', forgotPwdContinue: 'Weiter →', forgotPwdNoSecQTitle: 'Wiederherstellung nicht möglich', forgotPwdNoSecQBody: 'Diesem Konto ist keine Sicherheitsfrage zugeordnet. Eine automatische Wiederherstellung ist nicht möglich — kontaktieren Sie den Support.',
   resetPwdSecQSub: 'Beantworten Sie Ihre Sicherheitsfrage und wählen Sie dann ein neues Passwort.', resetPwdRestartBody: 'Beginnen Sie erneut über den Bildschirm „Passwort vergessen".', resetPwdAnswerRequired: 'Antwort auf die Sicherheitsfrage erforderlich.',
   resetPwdSecQLabel: 'SICHERHEITSFRAGE', resetPwdAnswerPlaceholder: 'Ihre Antwort',
+  profileCompletion: 'Vervollständigen Sie Ihr Profil', profileCompleteMissing: 'Zu vervollständigen',
+  communityTitle: 'Community', communitySoonBadge: 'Bald verfügbar',
+  communityBody: 'Die Marcus-Vance-Community kommt bald: Austauschräume, gegenseitige Hilfe und Events zwischen Mitgliedern. Wir liefern sie lieber vollständig und ausgereift als nur halbfertig.',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de }

@@ -17,6 +17,7 @@ import { colors } from '../lib/theme'
 import { trackAppOpen, trackLocation, updateLastSeen, updateStreak, trackInstall } from '../lib/analytics'
 import { setupNotificationHandlers, registerForPushNotifications, updatePushTokenLastSeen } from '../lib/notificationsApi'
 import ErrorBoundary from '../components/ErrorBoundary'
+import UpdateBanner from '../components/UpdateBanner'
 import { LanguageProvider } from '../lib/LanguageContext'
 import { startHeartbeat, stopHeartbeat } from '../lib/p2p-heartbeat'
 import { syncOfflineContent } from '../lib/offlineSync'
@@ -45,6 +46,12 @@ export default function RootLayout() {
   const [minElapsed, setMinElapsed] = useState(false)  // splash incompressible (~2 s)
 
   useEffect(() => {
+    // Crash-reporting global (import paresseux + try-catch : ne jamais bloquer le boot)
+    try {
+      const { initCrashReporter } = require('../lib/crashReporter')
+      initCrashReporter()
+    } catch {}
+
     // Configure foreground notification display before anything else
     setupNotificationHandlers()
 
@@ -169,6 +176,8 @@ export default function RootLayout() {
         <AudioPlayerProvider>
         <CreditsProvider>
           <StatusBar style="light" />
+          {/* Bandeau MAJ hors-store (best-effort, ne bloque jamais le rendu) */}
+          <UpdateBanner />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
             {state === 'unauthed'          && <Stack.Screen name="(auth)" />}
             {state === 'no_license'        && <Stack.Screen name="(auth)/license-key" />}

@@ -129,7 +129,15 @@ export default function TabsLayout() {
             l'écran montre désormais un état "Bientôt disponible" honnête (cf. community.tsx). */}
         <Tabs.Screen name="community" options={{ href: null }} />
         <Tabs.Screen name="events"    options={{ tabBarIcon: ({ focused }: any) => <TabItem name="events"    focused={focused} /> }} />
+        {/* IA (Marcus Intelligence) masquée — DÉCISION PRODUIT à confirmer par Marvin :
+            offre/tarif de l'assistant IA non finalisés (coût d'inférence par message, quota
+            gratuit vs payant). L'écran et le backend (/api/ai/chat, /api/ai/learning-path)
+            existent et répondent ; route conservée, retirée de la nav en attendant l'arbitrage. */}
         <Tabs.Screen name="ai"        options={{ href: null }} />
+        {/* Ligue masquée — DÉCISION PRODUIT à confirmer par Marvin : le classement hebdomadaire
+            n'a d'intérêt qu'avec une base d'utilisateurs actifs (sinon ligue vide / peu motivante).
+            L'écran et le backend (/api/league) existent ; à révéler quand l'audience le justifie.
+            Route conservée, retirée de la nav en attendant. */}
         <Tabs.Screen name="league"    options={{ href: null }} />
       </Tabs>
     </NewContentProvider>

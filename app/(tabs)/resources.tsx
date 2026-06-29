@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, TextInput,
-  StyleSheet, RefreshControl, ActivityIndicator, Image,
+  StyleSheet, RefreshControl, ActivityIndicator, Image, Linking,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -26,6 +26,19 @@ type Resource = {
   thumbnail_bg: string | null
   thumbnail_url: string | null
   tags: string[]
+  // URL du fichier téléchargeable (feature-detect : on n'affiche le bouton que si présent).
+  // Backend : exposer un de ces champs sur la ressource pour activer le téléchargement.
+  file_url?: string | null
+  drive_url?: string | null
+  download_url?: string | null
+  pdf_url?: string | null
+  url?: string | null
+}
+
+// Retourne la première URL de fichier disponible sur la ressource, sinon null.
+function resourceFileUrl(item: Resource): string | null {
+  const candidate = item.file_url ?? item.drive_url ?? item.download_url ?? item.pdf_url ?? item.url
+  return typeof candidate === 'string' && /^https?:\/\//i.test(candidate) ? candidate : null
 }
 
 type CategoryMeta = { category: string; count: number }
@@ -123,6 +136,7 @@ export default function ResourcesScreen() {
     const icon = guessIcon(item)
     const difficulty = getDifficulty(item)
     const visibleTags = item.tags.slice(0, 3)
+    const fileUrl = resourceFileUrl(item)
 
     return (
       <TouchableOpacity
@@ -164,6 +178,21 @@ export default function ResourcesScreen() {
               </TouchableOpacity>
             ))}
           </View>
+          {/* Bouton téléchargement — affiché seulement si la ressource a une URL de fichier. */}
+          {fileUrl ? (
+            <TouchableOpacity
+              style={[s.downloadBtn, { borderColor: accent + '55', backgroundColor: accent + '12' }]}
+              onPress={e => {
+                e.stopPropagation?.()
+                Haptics.selectionAsync()
+                Linking.openURL(fileUrl).catch(() => {})
+              }}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              activeOpacity={0.8}
+            >
+              <Text style={[s.downloadBtnText, { color: accent }]}>📄  Télécharger / Ouvrir</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
         <Text style={s.arrow}>→</Text>
       </TouchableOpacity>
@@ -321,6 +350,8 @@ const s = StyleSheet.create({
   tagChipActive: { borderColor: palette.brandLight, backgroundColor: palette.brandFaint },
   tagChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 0.3, color: palette.dim },
   tagChipTextActive: { color: palette.brandLight },
+  downloadBtn: { alignSelf: 'flex-start', marginTop: sp[2], paddingHorizontal: sp[3], paddingVertical: sp[1] + 3, borderWidth: 1, borderRadius: radius.full },
+  downloadBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5 },
 
   empty: { alignItems: 'center', paddingTop: sp[15] ?? 60, gap: sp[3] },
   emptyIcon: { fontSize: 36 },

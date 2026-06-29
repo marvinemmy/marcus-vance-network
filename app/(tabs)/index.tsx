@@ -1,9 +1,9 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
   RefreshControl, FlatList, Image,
 } from 'react-native'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { db, api } from '../../lib/api-client'
@@ -63,6 +63,24 @@ const CAT_COLORS: Record<string, string> = {
 
 function catColor(cat?: string | null) {
   return CAT_COLORS[cat?.toLowerCase() ?? ''] ?? palette.brandLight
+}
+
+// Repli visuel : initiales + couleur stable dérivée du titre (même motif que
+// podcasts.tsx / blog.tsx) pour les cartes sans image dédiée.
+const FALLBACK_ACCENTS: string[] = [
+  '#60A5FA', '#A78BFA', '#34D399', '#FCD34D', '#F472B6', '#86EFAC',
+]
+
+function stableAccent(key: string): string {
+  let h = 0
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0
+  return FALLBACK_ACCENTS[Math.abs(h) % FALLBACK_ACCENTS.length]
+}
+
+function initials(title?: string | null): string {
+  if (!title) return 'MV'
+  return title.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase()
+    || title[0]?.toUpperCase() || 'MV'
 }
 
 function relativeTime(iso: string, t: T): string {
@@ -168,6 +186,18 @@ export default function HomeScreen() {
     getStreak().then(setStreak).catch(() => {})
   }, [loadData])
 
+  // Rafraîchit les stats (leçons complétées, streak…) quand on revient sur
+  // l'écran — sinon le compteur restait figé après avoir terminé une leçon
+  // ailleurs. On saute le tout premier focus, déjà couvert par le montage.
+  const didMountFocus = useRef(false)
+  useFocusEffect(
+    useCallback(() => {
+      if (!didMountFocus.current) { didMountFocus.current = true; return }
+      loadData().catch(() => {})
+      getStreak().then(setStreak).catch(() => {})
+    }, [loadData])
+  )
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     try { await loadData() } catch {} finally { setRefreshing(false) }
@@ -269,10 +299,14 @@ export default function HomeScreen() {
               >
                 <View style={s.continueDot} />
                 <View style={s.continueText}>
-                  <Text style={s.continueCategory}>{lastLesson.courseCategory?.toUpperCase()}</Text>
+                  {lastLesson.courseCategory ? (
+                    <Text style={s.continueCategory}>{lastLesson.courseCategory.toUpperCase()}</Text>
+                  ) : null}
                   <Text style={s.continueTitle} numberOfLines={1}>{lastLesson.courseTitle}</Text>
                   <Text style={s.continueLesson} numberOfLines={1}>
-                    {lastLesson.lessonTitle} · {relativeTime(lastLesson.completedAt, t)}
+                    {lastLesson.lessonTitle
+                      ? `${lastLesson.lessonTitle} · ${relativeTime(lastLesson.completedAt, t)}`
+                      : relativeTime(lastLesson.completedAt, t)}
                   </Text>
                 </View>
                 <Text style={s.arrow}>→</Text>
@@ -347,7 +381,8 @@ export default function HomeScreen() {
               onMore={() => router.push('/(tabs)/courses' as any)}
             >
               {featuredCourses.map((c, idx) => {
-                const accent = catColor(c.category)
+                // Couleur stable : catégorie connue sinon repli dérivé du titre
+                const accent = c.category ? catColor(c.category) : stableAccent(c.title)
                 return (
                   <TouchableOpacity
                     key={c.id}
@@ -359,8 +394,13 @@ export default function HomeScreen() {
                     activeOpacity={0.8}
                   >
                     <View style={[s.courseAccent, { backgroundColor: accent }]} />
+                    <View style={[s.courseThumb, { backgroundColor: accent + '18' }]}>
+                      <Text style={[s.courseThumbText, { color: accent }]}>{initials(c.title)}</Text>
+                    </View>
                     <View style={s.courseBody}>
-                      <Text style={[s.courseCat, { color: accent }]}>{c.category?.toUpperCase()}</Text>
+                      {c.category ? (
+                        <Text style={[s.courseCat, { color: accent }]}>{c.category.toUpperCase()}</Text>
+                      ) : null}
                       <Text style={s.courseTitle} numberOfLines={2}>{c.title}</Text>
                       {c.excerpt ? <Text style={s.courseExcerpt} numberOfLines={1}>{c.excerpt}</Text> : null}
                     </View>
@@ -386,9 +426,8 @@ export default function HomeScreen() {
                 contentContainerStyle={{ gap: sp[2] + 2, paddingRight: sp[2] }}
                 renderItem={({ item }) => {
                   const locked = (item.min_contribution ?? 0) > score
-                  const accent = catColor(item.category)
-                  const initials = (item.series_title ?? 'MV')
-                    .split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase()
+                  // Couleur stable : catégorie connue sinon repli dérivé du titre de série
+                  const accent = item.category ? catColor(item.category) : stableAccent(item.series_title ?? item.id)
                   const mins = item.duration_sec ? Math.floor(item.duration_sec / 60) : null
                   return (
                     <TouchableOpacity
@@ -406,7 +445,7 @@ export default function HomeScreen() {
                         {item.artwork_url ? (
                           <Image source={{ uri: item.artwork_url }} style={ep.artworkImg} resizeMode="cover" />
                         ) : (
-                          <Text style={[ep.artworkText, { color: locked ? palette.dim : accent }]}>{initials}</Text>
+                          <Text style={[ep.artworkText, { color: locked ? palette.dim : accent }]}>{initials(item.series_title)}</Text>
                         )}
                         {locked && (
                           <View style={ep.lockOverlay}>
@@ -414,7 +453,7 @@ export default function HomeScreen() {
                           </View>
                         )}
                       </View>
-                      <Text style={ep.series} numberOfLines={1}>{item.series_title}</Text>
+                      {item.series_title ? <Text style={ep.series} numberOfLines={1}>{item.series_title}</Text> : null}
                       <Text style={ep.title} numberOfLines={2}>{item.episode_title}</Text>
                       <Text style={ep.meta}>Ep. {item.episode_number}{mins ? ` · ${mins} ${t.podcastsMin}` : ''}</Text>
                       {locked && <Text style={ep.previewLabel}>▶ {t.podcastsPreview}</Text>}
@@ -646,6 +685,8 @@ const s = StyleSheet.create({
   },
   courseCardFeatured: { borderColor: palette.brand + '30', backgroundColor: palette.brandFaint, padding: sp[5] },
   courseAccent: { width: 3, height: 44, borderRadius: 2, flexShrink: 0 },
+  courseThumb:  { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  courseThumbText: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBlack, letterSpacing: -0.5 },
   courseBody:   { flex: 1, gap: 3 },
   courseCat:    { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2 },
   courseTitle:  { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.3 },
