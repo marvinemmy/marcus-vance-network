@@ -209,3 +209,50 @@ class TestTokenRefreshIdempotent:
         assert ok is True
         expected = bs.credits_to_score(250.0)
         assert [p["contribution_score"] for p in sent] == [expected, expected]
+
+
+# ── 401 PERMANENT : pas de boucle infinie (anti-épuisement ressources) ─────
+
+class TestPermanent401DoesNotLoop:
+
+    def test_401_permanent_ne_boucle_pas_et_retourne_false(self, tmp_path):
+        """Un 401 DÉFINITIF (refresh OK mais token toujours rejeté) borne le
+        nombre d'appels HTTP (≤ 2) puis renvoie échec — pas de récursion infinie."""
+        credits_file = _write_credits(tmp_path, 250.0)
+        calls = {"n": 0}
+
+        # TOUJOURS 401, même après refresh — simule un token définitivement invalide.
+        def _patch(url, headers, data):
+            calls["n"] += 1
+            return {"status_code": 401, "text": "permanent", "json": {}}
+
+        # refresh_token "réussit" (renvoie des creds) mais ça n'aide pas → 401 persiste.
+        with patch.object(bs, "CREDITS_FILE", credits_file), \
+             patch.object(bs, "_http_patch", _patch), \
+             patch.object(bs, "refresh_token", lambda c: {**c, "access_token": "tok-new"}):
+            ok = bs.push_score(dict(_FAKE_CREDS), bs.credits_to_score(250.0), "node-1")
+
+        assert ok is False
+        # Borné : 1 appel initial + 1 seul re-essai après refresh = 2 (jamais plus).
+        assert calls["n"] == 2
+        # Crédits intacts : rejoués à la prochaine sync.
+        assert json.loads(credits_file.read_text(encoding="utf-8"))["balance"] == 250.0
+
+    def test_401_transitoire_reussit_toujours(self, tmp_path):
+        """Un 401 TRANSITOIRE (refresh puis 204) doit toujours réussir : la borne
+        ne casse pas le cas nominal du refresh de token."""
+        credits_file = _write_credits(tmp_path, 100.0)
+        calls = {"n": 0}
+
+        def _patch(url, headers, data):
+            calls["n"] += 1
+            # 1er appel 401, le re-essai après refresh réussit.
+            return {"status_code": 401 if calls["n"] == 1 else 204, "text": "", "json": {}}
+
+        with patch.object(bs, "CREDITS_FILE", credits_file), \
+             patch.object(bs, "_http_patch", _patch), \
+             patch.object(bs, "refresh_token", lambda c: {**c, "access_token": "tok-new"}):
+            ok = bs.push_score(dict(_FAKE_CREDS), bs.credits_to_score(100.0), "node-1")
+
+        assert ok is True
+        assert calls["n"] == 2  # un essai + un re-essai réussi

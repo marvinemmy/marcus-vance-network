@@ -255,8 +255,16 @@ def _push_hw_fingerprint(creds: dict) -> None:
         pass  # silencieux — colonne peut ne pas exister encore
 
 
-def push_score(creds: dict, score: int, node_id: str) -> bool:
-    """Met à jour contribution_score et node_id dans Supabase profiles."""
+def push_score(creds: dict, score: int, node_id: str, _retried: bool = False) -> bool:
+    """Met à jour contribution_score et node_id dans Supabase profiles.
+
+    Sur 401, on tente UN refresh de token + UN SEUL re-essai (`_retried` est un
+    paramètre interne, pas une API publique). Si le 401 PERSISTE après ce
+    re-essai (token définitivement invalide), on ABANDONNE proprement plutôt
+    que de boucler indéfiniment (refresh → retry → 401 → refresh …). Aucun
+    crédit n'est perdu : le PATCH pousse un SNAPSHOT absolu du solde, jamais muté
+    par un échec → la prochaine sync repoussera simplement le solde courant.
+    """
     headers = {
         "apikey":        SUPABASE_ANON_KEY,
         "Authorization": f"Bearer {creds['access_token']}",
@@ -274,12 +282,17 @@ def push_score(creds: dict, score: int, node_id: str) -> bool:
     if r["status_code"] in (200, 204):
         return True
 
-    # Token expiré → essayer de rafraîchir
+    # Token expiré → tenter UN refresh + UN re-essai (jamais davantage).
     if r["status_code"] == 401:
+        if _retried:
+            # On a déjà rafraîchi+rejoué une fois et c'est toujours 401 :
+            # token définitivement invalide → on abandonne sans boucler.
+            print("[sync] 401 persistant après refresh — abandon (relogin requis ?)")
+            return False
         new_creds = refresh_token(creds)
         if new_creds:
             creds.update(new_creds)
-            return push_score(creds, score, node_id)
+            return push_score(creds, score, node_id, _retried=True)
 
     print(f"[sync] Erreur Supabase {r['status_code']} : {r['text'][:200]}")
     return False
