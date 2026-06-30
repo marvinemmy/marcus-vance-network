@@ -127,6 +127,26 @@ SUPABASE_ANON_KEY = os.getenv("EXPO_PUBLIC_SUPABASE_ANON_KEY", "")
 SYNC_INTERVAL     = int(os.getenv("MVN_SYNC_INTERVAL_SEC", "60"))  # secondes
 MAX_CREDITS       = float(os.getenv("MVN_MAX_CREDITS", "500"))      # 100% = 500 crédits
 
+SYNC_BACKOFF_BASE = float(os.getenv("MVN_SYNC_BACKOFF_BASE", "5"))   # secondes, délai initial
+SYNC_BACKOFF_MAX  = float(os.getenv("MVN_SYNC_BACKOFF_MAX",  "300")) # plafond du backoff (garde-fou)
+
+
+def sync_backoff(attempt: int) -> float:
+    """
+    Délai de backoff exponentiel avant une nouvelle tentative de sync.
+
+    Renvoie ``SYNC_BACKOFF_BASE * 2**(attempt - 1)``, borné à
+    ``SYNC_BACKOFF_MAX`` (garde-fou : une longue série d'échecs ne doit pas
+    produire une attente déraisonnable). Pour ``attempt <= 0`` (cas dégénéré),
+    renvoie le délai de base ``SYNC_BACKOFF_BASE``.
+
+    Fonction PURE : aucun effet de bord, testable isolément.
+    MÊME PATTERN que ``task_manager.retry_delay``.
+    """
+    if attempt <= 0:
+        return SYNC_BACKOFF_BASE
+    return min(SYNC_BACKOFF_BASE * (2 ** (attempt - 1)), SYNC_BACKOFF_MAX)
+
 
 # ── Credentials ────────────────────────────────────────────────────────────────
 
@@ -323,8 +343,15 @@ def sync_once(creds: dict) -> bool:
 
 
 def sync_once_with_retry(creds: dict, max_retries: int = 3) -> bool:
-    """Tente sync_once avec backoff exponentiel en cas d'échec réseau."""
-    delay = 5
+    """Tente sync_once avec backoff exponentiel borné en cas d'échec réseau.
+
+    Le délai d'attente est calculé par la fonction pure ``sync_backoff`` (même
+    pattern que ``task_manager.retry_delay``). Aucun crédit n'est jamais perdu :
+    la sync pousse un SNAPSHOT absolu du solde local (PATCH contribution_score),
+    elle ne transfère pas de crédits. Un échec ne mute pas credits.json ; la
+    prochaine tentative repousse simplement le solde courant (idempotent → ni
+    perte ni double-comptage).
+    """
     for attempt in range(1, max_retries + 1):
         try:
             ok = sync_once(creds)
@@ -332,14 +359,14 @@ def sync_once_with_retry(creds: dict, max_retries: int = 3) -> bool:
                 return True
             # Échec Supabase (non réseau) — pas la peine de retenter immédiatement
             if attempt < max_retries:
+                delay = sync_backoff(attempt)
                 print(f"[sync] Tentative {attempt}/{max_retries} échouée — retry dans {delay}s")
                 time.sleep(delay)
-                delay *= 2
         except Exception as exc:
             if attempt < max_retries:
+                delay = sync_backoff(attempt)
                 print(f"[sync] Erreur réseau ({exc}) — retry dans {delay}s")
                 time.sleep(delay)
-                delay *= 2
             else:
                 print(f"[sync] Erreur réseau après {max_retries} tentatives : {exc}")
     return False
