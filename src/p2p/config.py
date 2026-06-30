@@ -88,6 +88,12 @@ BOOTSTRAP_PEERS = [
     if p.strip()
 ]
 
+# Pairs-graine configurables (en plus de la découverte LAN).
+# Format : liste séparée par virgules, chaque entrée "host:port" ou
+# "node_id@host:port" (port par défaut = P2P_PORT). Ex. :
+#   MVN_SEED_PEERS="seed1@1.2.3.4:9001,5.6.7.8"
+SEED_PEERS = os.getenv("MVN_SEED_PEERS", "")
+
 # ── Crédits ────────────────────────────────────────────────────────────────
 CREDIT_PER_TASK          = int(os.environ.get("MVN_CREDIT_PER_TASK", 10))
 CREDIT_PER_CPU_MINUTE    = float(os.environ.get("MVN_CREDIT_PER_CPU_MIN", 2.5))

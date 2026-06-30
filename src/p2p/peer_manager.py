@@ -22,6 +22,7 @@ from typing import Optional
 from config import (
     PEERS_FILE, HEARTBEAT_INTERVAL, RECONNECT_INTERVAL,
     PEER_TIMEOUT, NODE_ID, P2P_PORT, PEER_EVICTION_HOURS,
+    SEED_PEERS,
 )
 from logger import get_logger
 from config import LOG_FILE
@@ -87,6 +88,7 @@ class PeerManager:
 
     def start(self) -> None:
         log.info("PeerManager démarré (node_id=%s)", NODE_ID)
+        self.bootstrap_seeds()
         self._hb_thread.start()
         self._rec_thread.start()
         self._ev_thread.start()
@@ -149,6 +151,54 @@ class PeerManager:
             "total_nodes":  len(peers),
             "active_nodes": online,
         }
+
+    # ── Bootstrap pairs-graine (seeds configurables) ──────────────────────
+
+    def bootstrap_seeds(self) -> int:
+        """Ajoute les pairs-graine déclarés via MVN_SEED_PEERS (config.SEED_PEERS).
+
+        Chaque entrée de la liste séparée par virgules est au format
+        "host:port" ou "node_id@host:port" ; le port par défaut est P2P_PORT.
+        Les entrées vides ou malformées sont ignorées sans lever. Idempotent :
+        add_peer met simplement le pair à jour s'il existe déjà.
+
+        Retourne le nombre de graines ajoutées (ou rafraîchies).
+        """
+        raw = SEED_PEERS or ""
+        added = 0
+        for entry in raw.split(","):
+            entry = entry.strip()
+            if not entry:
+                continue
+            try:
+                node_id = ""
+                if "@" in entry:
+                    node_id, _, addr = entry.partition("@")
+                    node_id = node_id.strip()
+                else:
+                    addr = entry
+
+                host, sep, port_str = addr.partition(":")
+                host = host.strip()
+                if not host:
+                    continue
+                if sep and port_str.strip():
+                    port = int(port_str.strip())
+                else:
+                    port = P2P_PORT
+
+                if not node_id:
+                    node_id = f"seed-{host}-{port}"
+
+                self.add_peer(node_id=node_id, host=host, port=port)
+                added += 1
+            except (ValueError, TypeError) as exc:
+                log.warning("Graine ignorée (malformée) : %r (%s)", entry, exc)
+                continue
+
+        if added:
+            log.info("Bootstrap : %d pair(s)-graine ajouté(s)", added)
+        return added
 
     # ── Persistance ───────────────────────────────────────────────────────
 
