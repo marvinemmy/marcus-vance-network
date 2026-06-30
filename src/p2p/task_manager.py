@@ -36,6 +36,23 @@ TASK_TIMEOUT = int(os.getenv("MVN_TASK_TIMEOUT",  "60"))  # secondes max par tâ
 MAX_RETRIES  = int(os.getenv("MVN_TASK_RETRIES",  "2"))   # tentatives avant abandon
 MAX_HISTORY  = int(os.getenv("MVN_TASK_HISTORY",  "500")) # tâches en mémoire
 RETRY_DELAY_BASE = float(os.getenv("MVN_TASK_RETRY_DELAY", "2.0"))  # secondes backoff initial
+RETRY_DELAY_MAX  = float(os.getenv("MVN_TASK_RETRY_MAX",   "60"))   # plafond du backoff (garde-fou)
+
+
+def retry_delay(retry_count: int) -> float:
+    """
+    Calcule le délai de backoff exponentiel avant une nouvelle tentative.
+
+    Renvoie ``RETRY_DELAY_BASE * 2**(retry_count - 1)``, borné à
+    ``RETRY_DELAY_MAX`` (garde-fou contre une attente déraisonnable si
+    ``MAX_RETRIES`` venait à augmenter). Pour ``retry_count <= 0`` (cas
+    dégénéré), renvoie le délai de base ``RETRY_DELAY_BASE``.
+
+    Fonction PURE : aucun effet de bord, testable isolément.
+    """
+    if retry_count <= 0:
+        return RETRY_DELAY_BASE
+    return min(RETRY_DELAY_BASE * (2 ** (retry_count - 1)), RETRY_DELAY_MAX)
 
 # ── Persistance SQLite ────────────────────────────────────────────────────
 TASKS_DB_PATH = DATA_DIR / "tasks.db"
@@ -328,7 +345,7 @@ class TaskManager:
                 task.finished_at  = None
                 task.error        = None
                 self._db_upsert_task(task)
-                delay = RETRY_DELAY_BASE * (2 ** (task.retry_count - 1))  # backoff exponentiel
+                delay = retry_delay(task.retry_count)  # backoff exponentiel (fonction pure)
                 log.warning("Tâche %s échouée, retry %d/%d dans %.1fs : %s",
                             task.task_id, task.retry_count, MAX_RETRIES, delay, exc)
                 time.sleep(delay)
