@@ -181,6 +181,7 @@ export default function LessonScreen() {
 
   useEffect(() => {
     async function load() {
+      try {
       const [lessonData, { data: { user } }] = await Promise.all([
         api(`/api/lessons/${id}`),
         db.auth.getUser(),
@@ -235,7 +236,13 @@ export default function LessonScreen() {
       } else {
         setQuizPhase('idle')
       }
-      setLoading(false)
+      } catch {
+        // Réseau/404/timeout : on SORT du spinner (sinon chargement infini — bug
+        // bloquant). L'écran « leçon introuvable » ou l'état vide prend le relais.
+        setQuizPhase('idle')
+      } finally {
+        setLoading(false)
+      }
     }
     load()
   }, [id, courseSlug])

@@ -42,10 +42,19 @@ def _compute_checksum(data: dict) -> str:
 
 
 def _verify_checksum(data: dict) -> bool:
-    """Retourne True si le checksum est valide (ou absent sur ancien fichier)."""
+    """Retourne True si le checksum est valide.
+
+    Un fichier SANS champ `checksum` est REJETÉ (solde remis à 0) : l'ancien
+    comportement « legacy accepté » permettait de forger un solde en écrivant
+    `credits.json` sans checksum. Le ledger local n'est qu'un cache ; l'autorité
+    des crédits est le serveur (earn_p2p_credits, borné) — perdre un solde local
+    non signé est sans gravité, l'accepter est une faille.
+    NB limite connue : la clé HMAC dérive de NODE_ID (lisible localement), donc le
+    propriétaire du nœud peut recalculer un checksum valide → la confiance réelle
+    ne doit JAMAIS reposer sur ce fichier, seulement sur le ledger serveur."""
     stored = data.get("checksum")
     if stored is None:
-        return True  # fichier legacy sans checksum — on accepte et on le signe à la prochaine save
+        return False
     return hmac.compare_digest(stored, _compute_checksum(data))
 
 log = get_logger("p2p.credits", LOG_FILE)
@@ -141,33 +150,35 @@ class CreditManager:
         minutes = max(0.0, float(minutes))
         requested = (minutes / 60.0) * CREDIT_PER_CONTRIBUTION_HOUR
 
+        # Check + ajout ATOMIQUES sous UN SEUL verrou (sinon TOCTOU : 4 workers
+        # lisent already=9 et accordent chacun 1 → 11/j). L'écriture passe par
+        # _add_locked qui NE re-prend PAS le verrou.
         with self._lock:
             already_today = self._contribution_credits_today_locked()
             remaining_cap = max(0.0, MAX_CONTRIBUTION_CREDITS_PER_DAY - already_today)
             granted = min(requested, remaining_cap)
-
-        if granted <= 0:
-            log.info("Plafond contribution atteint (%.2f/%.0f crédits aujourd'hui) — 0 crédité",
-                     already_today, MAX_CONTRIBUTION_CREDITS_PER_DAY)
-            return 0.0
-
-        return self._add(
-            granted, "earn",
-            f"{_CONTRIB_TAG} contribution {minutes:.1f} min "
-            f"({already_today + granted:.2f}/{MAX_CONTRIBUTION_CREDITS_PER_DAY:.0f}/j)",
-        )
+            if granted <= 0:
+                log.info("Plafond contribution atteint (%.2f/%.0f crédits aujourd'hui) — 0 crédité",
+                         already_today, MAX_CONTRIBUTION_CREDITS_PER_DAY)
+                return 0.0
+            return self._add_locked(
+                granted, "earn",
+                f"{_CONTRIB_TAG} contribution {minutes:.1f} min "
+                f"({already_today + granted:.2f}/{MAX_CONTRIBUTION_CREDITS_PER_DAY:.0f}/j)",
+            )
 
     def _contribution_credits_today_locked(self) -> float:
-        """Somme des crédits de CONTRIBUTION gagnés aujourd'hui (jour civil local).
-        À appeler avec self._lock déjà détenu. Identifie les transactions de
-        contribution par le marqueur `_CONTRIB_TAG` dans le motif."""
+        """Somme des crédits de CONTRIBUTION gagnés aujourd'hui, en jour civil UTC.
+        À appeler avec self._lock déjà détenu. UTC (pas heure locale) pour que le
+        plafond ne soit pas réinitialisable en changeant le fuseau/horloge système
+        — cohérent avec la fenêtre UTC du serveur (db/tasks.py)."""
         import datetime as _dt
-        today = _dt.date.today()
+        today = _dt.datetime.now(_dt.timezone.utc).date()
         total = 0.0
         for tx in self._history:
             if (tx.type == "earn" and tx.amount > 0
                     and tx.reason.startswith(_CONTRIB_TAG)
-                    and _dt.date.fromtimestamp(tx.ts) == today):
+                    and _dt.datetime.fromtimestamp(tx.ts, _dt.timezone.utc).date() == today):
                 total += tx.amount
         return total
 
@@ -262,27 +273,33 @@ class CreditManager:
 
     def _add(self, delta: float, ttype: str, reason: str) -> float:
         with self._lock:
-            self._balance += delta
-            if delta > 0:
-                self._total_earned += delta
-            else:
-                self._total_spent  += abs(delta)
+            return self._add_locked(delta, ttype, reason)
 
-            tx = Transaction(
-                ts=time.time(),
-                type=ttype,
-                amount=round(delta, 4),
-                reason=reason,
-                balance_after=round(self._balance, 4),
-            )
-            self._history.append(tx)
-            if len(self._history) > MAX_HISTORY:
-                self._history = self._history[-MAX_HISTORY:]
+    def _add_locked(self, delta: float, ttype: str, reason: str) -> float:
+        """Cœur de _add SANS acquérir le verrou (suppose self._lock déjà détenu).
+        Permet aux appelants qui font un check+ajout atomiques (plafond de
+        contribution) de tenir le verrou sur toute l'opération → pas de TOCTOU."""
+        self._balance += delta
+        if delta > 0:
+            self._total_earned += delta
+        else:
+            self._total_spent  += abs(delta)
 
-            action = "+" if delta >= 0 else ""
-            log.info("Credits %s%.2f (%s) solde=%.2f", action, delta, reason, self._balance)
-            self._save()
-            return self._balance
+        tx = Transaction(
+            ts=time.time(),
+            type=ttype,
+            amount=round(delta, 4),
+            reason=reason,
+            balance_after=round(self._balance, 4),
+        )
+        self._history.append(tx)
+        if len(self._history) > MAX_HISTORY:
+            self._history = self._history[-MAX_HISTORY:]
+
+        action = "+" if delta >= 0 else ""
+        log.info("Credits %s%.2f (%s) solde=%.2f", action, delta, reason, self._balance)
+        self._save()
+        return self._balance
 
     def _save(self) -> None:
         try:
