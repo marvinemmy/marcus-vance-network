@@ -95,8 +95,14 @@ android {
         applicationId 'com.marcusvance.app'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 11
-        versionName "1.8.12"
+        // versionCode dérivé de l'horodatage build (yyMMddHH) → STRICTEMENT croissant
+        // à chaque build, donc Android accepte toujours la mise à jour. L'ancien
+        // « 11 » codé en dur figeait la version : tous les builds paraissaient
+        // identiques et l'OTA/réinstall était refusée (INSTALL_FAILED_VERSION_DOWNGRADE).
+        // Le workflow CI ne patche PAS build.gradle (version_name ne sert qu'au nom de
+        // fichier/tag) → on gère la version ICI. yyMMddHH reste < 2.1e9 (limite int32).
+        versionCode (new Date().format('yyMMddHH') as int)
+        versionName "1.8.16"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
 
