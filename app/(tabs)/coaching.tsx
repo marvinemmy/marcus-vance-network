@@ -108,14 +108,10 @@ function LockedScreen({ onSubscribe }: { onSubscribe: (plan: string) => void }) 
           <View style={lk.planCta}><Text style={lk.planCtaText}>Démarrer le coaching →</Text></View>
         </TouchableOpacity>
 
-        <TouchableOpacity style={lk.planCard} onPress={() => onSubscribe('bundle')} activeOpacity={0.85}>
-          <Text style={lk.planName}>Coaching + Communauté</Text>
-          <Text style={lk.planPrice}>$69<Text style={lk.planPer}>/mois</Text></Text>
-          <Text style={lk.planDesc}>Coaching IA + accès communauté + live Q&A hebdomadaires</Text>
-          <View style={[lk.planCta, { backgroundColor: 'rgba(167,139,250,0.15)', borderColor: 'rgba(167,139,250,0.3)' }]}>
-            <Text style={[lk.planCtaText, { color: '#A78BFA' }]}>Pack complet →</Text>
-          </View>
-        </TouchableOpacity>
+        {/* Pack « Coaching + Communauté » retiré : la communauté et les live Q&A
+            ne sont pas encore livrés (community.tsx = « Bientôt »). Ne pas vendre
+            une fonctionnalité inexistante. À réintroduire quand le backend
+            communauté existe. */}
 
         <View style={lk.orRow}>
           <View style={lk.orLine} />
@@ -126,7 +122,7 @@ function LockedScreen({ onSubscribe }: { onSubscribe: (plan: string) => void }) 
         <TouchableOpacity style={[lk.planCard, { borderColor: 'rgba(196,150,58,0.4)' }]} onPress={() => onSubscribe('unlimited')} activeOpacity={0.85}>
           <Text style={lk.planName}>Accès Illimité</Text>
           <Text style={lk.planPrice}>$299<Text style={lk.planPer}> une fois</Text></Text>
-          <Text style={lk.planDesc}>Tous les cours et podcasts + communauté — accès permanent (coaching vendu séparément)</Text>
+          <Text style={lk.planDesc}>Tous les cours et podcasts — accès permanent (coaching vendu séparément)</Text>
           <View style={[lk.planCta, { backgroundColor: 'rgba(196,150,58,0.12)', borderColor: 'rgba(196,150,58,0.4)' }]}>
             <Text style={[lk.planCtaText, { color: colors.gold2 }]}>Accès illimité →</Text>
           </View>

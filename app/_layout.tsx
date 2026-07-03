@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { View, Text, Image, Animated, StyleSheet } from 'react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import * as SecureStore from 'expo-secure-store'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import * as Updates from 'expo-updates'
 import { StripeProvider } from '@stripe/stripe-react-native'
@@ -92,6 +93,9 @@ export default function RootLayout() {
         startHeartbeat()
         // Sync contenu débloqué pour accès hors ligne (fire-and-forget)
         syncOfflineContent()
+        // Rejoue d'éventuelles confirmations Stripe restées en attente (paiement
+        // réussi mais confirm non abouti lors d'une session précédente).
+        try { const { flushPendingConfirms } = require('../lib/pendingPurchases'); flushPendingConfirms() } catch {}
       } catch {
         setState('unauthed')
       } finally {
@@ -116,16 +120,25 @@ export default function RootLayout() {
   }, [state, consentState])
 
   async function resolveAuthState(_userId: string) {
+    let resolved: AuthState
     try {
       // Profile data lives on GCP server, not Supabase
       const profile = await api('/api/profile')
-      if (!profile?.license_key) setState('no_license')
-      else if (!profile?.first_name?.trim() || !profile?.last_name?.trim()) setState('incomplete_profile')
-      else setState('authed')
+      if (!profile?.license_key) resolved = 'no_license'
+      else if (!profile?.first_name?.trim() || !profile?.last_name?.trim()) resolved = 'incomplete_profile'
+      else resolved = 'authed'
+      // Mémorise le dernier état de gating RÉELLEMENT résolu (source serveur).
+      SecureStore.setItemAsync('last_auth_state', resolved).catch(() => {})
     } catch {
-      // Network error — grant access if token exists (avoid locking out user)
-      setState('authed')
+      // Erreur réseau : NE PAS promouvoir vers 'authed' (ce serait un bypass du
+      // gating côté client). On restaure le dernier état résolu connu : accès
+      // hors-ligne seulement si l'utilisateur était déjà 'authed'. Sans état
+      // connu, on reste sur l'écran licence (jamais d'accès complet à l'aveugle).
+      let last: AuthState | null = null
+      try { last = (await SecureStore.getItemAsync('last_auth_state')) as AuthState | null } catch {}
+      resolved = last === 'authed' || last === 'incomplete_profile' ? last : 'no_license'
     }
+    setState(resolved)
   }
 
   async function checkForOtaUpdate(retries = 2) {

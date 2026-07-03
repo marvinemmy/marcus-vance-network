@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAudioRecorder, useAudioPlayer, RecordingPresets, AudioModule } from 'expo-audio'
-import * as FileSystem from 'expo-file-system'
+import * as FileSystem from 'expo-file-system/legacy'
 
 const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'https://api.marcusvance.com').trim()
 const WS_VOICE = API_BASE
@@ -106,12 +106,10 @@ export function useVoiceChat(jwtToken?: string | null): VoiceChatResult {
       // Nettoyer le fichier temporaire
       FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {})
 
-      // Connecter WebSocket
-      let wsUrl = WS_VOICE
-      if (jwtToken) wsUrl = `${WS_VOICE}?token=${encodeURIComponent(jwtToken)}`
-
+      // Connecter WebSocket. Le token part dans le message `start`, PAS dans
+      // l'URL (une query-string fuit le JWT dans les logs du reverse-proxy).
       _closeWs()
-      const ws = new WebSocket(wsUrl)
+      const ws = new WebSocket(WS_VOICE)
       wsRef.current = ws
       mp3BufRef.current = []
 
@@ -119,7 +117,7 @@ export function useVoiceChat(jwtToken?: string | null): VoiceChatResult {
 
       ws.onopen = () => {
         // Protocole : start → audio bytes → end
-        ws.send(JSON.stringify({ type: 'start', lang }))
+        ws.send(JSON.stringify({ type: 'start', lang, ...(jwtToken ? { token: jwtToken } : {}) }))
         ws.send(binary.buffer as ArrayBuffer)
         ws.send(JSON.stringify({ type: 'end' }))
       }

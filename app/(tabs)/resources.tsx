@@ -122,11 +122,11 @@ export default function ResourcesScreen() {
   function getDifficulty(item: Resource): { label: string; color: string } | null {
     const txt = [...(item.tags ?? []), item.category ?? ''].join(' ').toLowerCase()
     if (txt.includes('débutant') || txt.includes('beginner') || txt.includes('starter'))
-      return { label: 'DÉBUTANT', color: '#4ADE80' }
+      return { label: t.resDiffBeginner, color: '#4ADE80' }
     if (txt.includes('avancé') || txt.includes('advanced') || txt.includes('expert'))
-      return { label: 'AVANCÉ', color: colors.error }
+      return { label: t.resDiffAdvanced, color: colors.error }
     if (txt.includes('intermédiaire') || txt.includes('intermediate'))
-      return { label: 'INTER.', color: colors.gold2 }
+      return { label: t.resDiffInter, color: colors.gold2 }
     return null
   }
 
@@ -190,7 +190,7 @@ export default function ResourcesScreen() {
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
               activeOpacity={0.8}
             >
-              <Text style={[s.downloadBtnText, { color: accent }]}>📄  Télécharger / Ouvrir</Text>
+              <Text style={[s.downloadBtnText, { color: accent }]}>📄  {t.resDownload}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -204,7 +204,7 @@ export default function ResourcesScreen() {
       {/* Header */}
       <View style={s.header}>
         <Text style={s.eyebrow}>MARCUS VANCE</Text>
-        <Text style={s.title}>Ressources</Text>
+        <Text style={s.title}>{t.navResources}</Text>
         <Text style={s.sub}>Listicles · Templates · Guides · Ebooks</Text>
       </View>
 
@@ -213,7 +213,7 @@ export default function ResourcesScreen() {
         <Text style={s.searchIcon}>🔍</Text>
         <TextInput
           style={s.search}
-          placeholder="Rechercher…"
+          placeholder={`${t.search}…`}
           placeholderTextColor={colors.dim}
           value={query}
           onChangeText={txt => { setQuery(txt); setPage(1) }}
@@ -242,7 +242,7 @@ export default function ResourcesScreen() {
                   onPress={() => { Haptics.selectionAsync(); setActiveCat(cat); setPage(1) }}
                 >
                   <Text style={[s.catBtnText, isActive && s.catBtnTextActive]}>
-                    {cat === 'all' ? 'TOUT' : cat.toUpperCase()}
+                    {cat === 'all' ? t.filterAll.toUpperCase() : cat.toUpperCase()}
                     {cnt != null ? ` ${cnt}` : ''}
                   </Text>
                 </TouchableOpacity>
@@ -273,7 +273,7 @@ export default function ResourcesScreen() {
           />
           {activeTag && (
             <Text style={s.filterCount}>
-              {filteredItems.length} résultat{filteredItems.length > 1 ? 's' : ''}
+              {t.resResultsCount.replace('{{n}}', String(filteredItems.length))}
             </Text>
           )}
         </View>
@@ -296,7 +296,7 @@ export default function ResourcesScreen() {
           ListEmptyComponent={
             <View style={s.empty}>
               <Text style={s.emptyIcon}>📭</Text>
-              <Text style={s.emptyText}>Aucune ressource trouvée</Text>
+              <Text style={s.emptyText}>{t.resEmpty}</Text>
             </View>
           }
         />

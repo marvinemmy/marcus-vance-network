@@ -43,29 +43,33 @@ async function getBackendReply(
   return (data.reply ?? data.message ?? data.content)?.trim() ?? ''
 }
 
+// Repli HORS-LIGNE (backend /api/ai/chat injoignable). Conseils GÉNÉRIQUES
+// uniquement — ne cite AUCUN titre de cours précis : le repli ne peut pas
+// vérifier le catalogue réel et risquerait de recommander un cours inexistant.
+// On oriente vers les sections de l'app (onglet Cours filtrable par thème).
 function getMarcusReply(question: string): string {
   const q = question.toLowerCase()
   if (q.includes('cours') && (q.includes('début') || q.includes('commenc') || q.includes('premier')))
-    return "Pour débuter, je recommande de commencer par **Marketing Digital — Les Fondamentaux** puis **Business en Ligne**. Ces deux cours posent les bases essentielles sans pré-requis. Complétez-les dans l'ordre pour une progression optimale."
+    return "Pour débuter, ouvrez l'onglet **Cours** et filtrez sur les fondamentaux (marketing, business en ligne). Commencez par un cours sans pré-requis, terminez-le avant de passer au suivant : la progression dans l'ordre est ce qui fait la différence."
   if (q.includes('p2p') || q.includes('contribution') || q.includes('nœud') || q.includes('réseau'))
-    return "Le réseau P2P fonctionne sur un système de contribution. Plus vous participez (cours suivis, téléchargements, activité), plus votre score monte. À 25% vous débloquez le contenu intermédiaire, à 50% le contenu avancé, à 75% le catalogue complet. Activez votre licence dans Profil pour commencer."
+    return "Le réseau P2P fonctionne sur un système de contribution. Plus vous participez (cours suivis, téléchargements, activité), plus votre score monte et plus vous débloquez de contenu. Activez votre licence dans **Profil** pour commencer."
   if (q.includes('podcast') || q.includes('audio') || q.includes('épisode'))
-    return "Les podcasts sont organisés en séries thématiques — Business, Marketing, Mindset, Funnels. Je recommande de commencer par **Marcus Intelligence** (ma série principale) pour avoir une vue d'ensemble de mes méthodes. Téléchargez les épisodes en Wi-Fi pour les écouter hors connexion."
+    return "Les podcasts sont organisés en séries thématiques (business, marketing, mindset, funnels). Parcourez l'onglet **Podcasts** et téléchargez les épisodes en Wi-Fi pour les écouter hors connexion."
   if (q.includes('télécharg') || q.includes('offline') || q.includes('hors ligne'))
-    return "Pour télécharger un podcast : ouvrez l'épisode → appuyez sur **↓ Télécharger**. Une fois téléchargé, il est disponible sans connexion. Vos téléchargements apparaissent avec le badge **Offline**. La taille totale est visible dans votre Profil."
+    return "Pour télécharger un podcast : ouvrez l'épisode → appuyez sur **↓ Télécharger**. Une fois téléchargé, il est disponible sans connexion, avec le badge **Offline**. La taille totale est visible dans votre Profil."
   if (q.includes('funnel') || q.includes('tunnel') || q.includes('vente'))
-    return "Un funnel efficace repose sur 4 étapes : Attirer (contenu gratuit) → Capturer (lead magnet + email) → Convertir (offre d'entrée) → Maximiser (upsells). Le cours **Funnels de Conversion — De 0 à 100K** détaille chaque étape avec des exemples concrets et des templates prêts à l'emploi."
+    return "Un funnel efficace repose sur 4 étapes : Attirer (contenu gratuit) → Capturer (lead magnet + email) → Convertir (offre d'entrée) → Maximiser (upsells). Cherchez « funnel » dans l'onglet **Cours** pour la méthode détaillée avec des exemples concrets."
   if (q.includes('profil') || q.includes('compte') || q.includes('paramètre'))
-    return "Dans votre Profil, vous pouvez modifier vos informations personnelles, changer votre photo, voir votre score de contribution P2P et gérer vos téléchargements. Appuyez sur **Modifier** pour éditer vos champs. N'oubliez pas de sauvegarder."
+    return "Dans votre Profil, vous pouvez modifier vos informations, changer votre photo, voir votre score de contribution P2P et gérer vos téléchargements. Appuyez sur **Modifier** pour éditer vos champs. N'oubliez pas de sauvegarder."
   if (q.includes('licence') || q.includes('activation') || q.includes('clé'))
-    return "La clé de licence est un code au format MV-XXXX-XXXX. Elle active votre nœud dans le réseau P2P et démarre votre score de contribution. Si vous n'avez pas encore de clé, contactez le support Marcus Vance. L'activation se fait dans Profil → Licence."
+    return "La clé de licence est un code au format MV-XXXX-XXXX. Elle active votre nœud dans le réseau P2P et démarre votre score de contribution. L'activation se fait dans **Profil → Licence**."
   if (q.includes('mindset') || q.includes('mental') || q.includes('psycholog'))
-    return "Le mindset est la base de tout. Les entrepreneurs qui réussissent partagent 3 traits : l'action malgré la peur, la capacité à apprendre de l'échec, et une vision long terme. Le cours **Mindset de l'Entrepreneur Performant** couvre exactement ces points avec des exercices pratiques."
+    return "Le mindset est la base de tout. Les entrepreneurs qui réussissent partagent 3 traits : l'action malgré la peur, la capacité à apprendre de l'échec, et une vision long terme. Cherchez « mindset » dans l'onglet **Cours** pour des exercices pratiques."
   if (q.includes('email') || q.includes('newsletter') || q.includes('liste'))
-    return "L'email marketing reste le canal avec le meilleur ROI — en moyenne 42€ pour 1€ investi. La clé : une liste qualifiée + une séquence de nurturing automatisée. Le cours **Email Marketing & Automation** vous donne les templates et la structure complète pour lancer votre premier funnel email."
+    return "L'email marketing reste le canal avec le meilleur ROI. La clé : une liste qualifiée + une séquence de nurturing automatisée. Cherchez « email » dans l'onglet **Cours** pour les templates et la structure complète."
   if (q.includes('instagram') || q.includes('tiktok') || q.includes('réseaux') || q.includes('social'))
-    return "Pour les réseaux sociaux, ma stratégie : 80% de contenu éducatif/valeur + 20% de promotion. Choisissez UNE plateforme en priorité selon votre audience. Pour les entrepreneurs B2C : Instagram ou TikTok. Pour le B2B : LinkedIn. Le cours **Content Marketing Avancé** détaille la méthode."
-  return "Bonne question. Pour aller au cœur du sujet : commencez par identifier le problème précis que vous voulez résoudre. Ensuite, les cours et ressources disponibles dans l'app vous donneront les outils concrets. Qu'est-ce qui vous bloque le plus en ce moment dans votre développement business ?"
+    return "Pour les réseaux sociaux, ma stratégie : 80% de contenu éducatif/valeur + 20% de promotion. Choisissez UNE plateforme prioritaire selon votre audience (B2C : Instagram/TikTok ; B2B : LinkedIn). Cherchez « content » dans l'onglet **Cours** pour la méthode."
+  return "Bonne question. Commencez par identifier le problème précis que vous voulez résoudre. Ensuite, les cours et ressources de l'app vous donneront les outils concrets. Qu'est-ce qui vous bloque le plus en ce moment dans votre développement business ?"
 }
 
 type Message = { id: string; role: 'user' | 'assistant'; content: string; ts: number }

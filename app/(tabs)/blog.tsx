@@ -172,7 +172,7 @@ export default function BlogTabScreen() {
     <SafeAreaView style={s.root} edges={['top']}>
       <View style={s.header}>
         <Text style={s.headerTitle}>Blog</Text>
-        <Text style={s.headerSub}>ARTICLES & ANALYSES</Text>
+        <Text style={s.headerSub}>{t.blogSubtitle}</Text>
       </View>
 
       {loading ? (
@@ -197,7 +197,7 @@ export default function BlogTabScreen() {
           ListEmptyComponent={
             <View style={s.emptyWrap}>
               <Text style={s.emptyIcon}>📝</Text>
-              <Text style={s.emptyText}>Aucun article disponible</Text>
+              <Text style={s.emptyText}>{t.blogEmpty}</Text>
               <TouchableOpacity onPress={onRefresh} style={s.emptyRetryBtn} activeOpacity={0.75}>
                 <Text style={s.emptyRetryText}>{t.retry}</Text>
               </TouchableOpacity>

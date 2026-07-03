@@ -17,12 +17,13 @@ const colors = {
 }
 import { useDebounce } from '../../lib/useDebounce'
 import EmptyState from '../../components/EmptyState'
+import { useLang } from '../../lib/LanguageContext'
 
 type CourseResult = { type: 'course'; id: string; slug: string; title: string; category: string }
 type PodcastResult = { type: 'podcast'; id: string; episode_title: string; series_title: string; episode_number: number }
 type Result = CourseResult | PodcastResult
 
-const SUGGESTIONS = ['Marketing', 'Mindset', 'Funnels', 'Content', 'Business', 'Ventes']
+const SUGGESTIONS = ['Marketing', 'Mindset', 'Funnels', 'Content', 'Business', 'Sales']
 const RECENT_KEY = 'mv_recent_searches'
 const MAX_RECENT = 5
 
@@ -47,6 +48,7 @@ async function clearAllRecent(): Promise<void> {
 }
 
 export default function SearchScreen() {
+  const { t } = useLang()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Result[]>([])
   const [loading, setLoading] = useState(false)
@@ -132,10 +134,10 @@ export default function SearchScreen() {
   return (
     <SafeAreaView style={s.root} edges={['top']}>
       <View style={s.header}>
-        <Text style={s.eyebrow}>RECHERCHE GLOBALE</Text>
+        <Text style={s.eyebrow}>{t.searchGlobal}</Text>
         <TextInput
           style={s.input}
-          placeholder="Cours, podcasts, séries…"
+          placeholder={t.searchPlaceholder}
           placeholderTextColor={colors.dim}
           value={query}
           onChangeText={setQuery}
@@ -159,10 +161,10 @@ export default function SearchScreen() {
           ListEmptyComponent={
             <EmptyState
               icon="🔍"
-              title="Aucun résultat"
-              subtitle={`Aucun contenu ne correspond à "${query}"`}
+              title={t.searchNoResults}
+              subtitle={t.searchNoResultsSub.replace('{{q}}', query)}
               variant="search"
-              actionLabel="Effacer"
+              actionLabel={t.searchClearBtn}
               onAction={() => setQuery('')}
             />
           }
@@ -175,8 +177,8 @@ export default function SearchScreen() {
           {recentSearches.length === 0 && (
             <EmptyState
               icon="🔎"
-              title="Commencez à chercher"
-              subtitle="Tapez au moins 2 caractères pour trouver des cours, podcasts et séries."
+              title={t.searchStart}
+              subtitle={t.searchStartSub}
               variant="empty"
             />
           )}
@@ -185,9 +187,9 @@ export default function SearchScreen() {
           {recentSearches.length > 0 && (
             <View style={s.section}>
               <View style={s.sectionHeader}>
-                <Text style={s.sectionLabel}>RECHERCHES RÉCENTES</Text>
+                <Text style={s.sectionLabel}>{t.searchRecent}</Text>
                 <TouchableOpacity onPress={clearRecent} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <Text style={s.clearText}>Effacer</Text>
+                  <Text style={s.clearText}>{t.searchClearBtn}</Text>
                 </TouchableOpacity>
               </View>
               <View style={s.recentList}>
@@ -209,7 +211,7 @@ export default function SearchScreen() {
 
           {/* Suggestions */}
           <View style={s.section}>
-            <Text style={s.sectionLabel}>SUGGESTIONS</Text>
+            <Text style={s.sectionLabel}>{t.searchSuggestions}</Text>
             <View style={s.tagsWrap}>
               {SUGGESTIONS.map(tag => (
                 <TouchableOpacity key={tag} style={s.tag} onPress={() => { Haptics.selectionAsync(); setQuery(tag) }}>
@@ -221,7 +223,7 @@ export default function SearchScreen() {
 
           {recentSearches.length > 0 && (
             <View style={s.tipCard}>
-              <Text style={s.tipText}>Tapez au moins 2 caractères pour lancer la recherche dans les cours et podcasts.</Text>
+              <Text style={s.tipText}>{t.searchTip}</Text>
             </View>
           )}
         </ScrollView>

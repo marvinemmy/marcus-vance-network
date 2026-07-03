@@ -246,7 +246,7 @@ export default function CourseDetailScreen() {
     if (totalDone === 0) return
     Alert.alert(
       t.confirmResetTitle,
-      `Supprimer les ${totalDone} leçon${totalDone > 1 ? 's' : ''} complétée${totalDone > 1 ? 's' : ''} de ce cours ?`,
+      t.courseResetConfirm.replace('{{n}}', String(totalDone)),
       [
         { text: t.cancel, style: 'cancel' },
         {
@@ -319,11 +319,10 @@ export default function CourseDetailScreen() {
     if (!next) return
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     setExpandedSections(prev => new Set([...prev, next.sectionId]))
-    if (next.lesson.content) {
-      router.push({ pathname: '/lesson/[id]', params: { id: next.lesson.id, courseSlug: slug } })
-    } else {
-      toggleLesson(next.lesson.id)
-    }
+    // On ouvre TOUJOURS l'écran leçon (il charge son propre contenu par id). Le
+    // détail cours ne renvoie pas `content`, donc gater dessus ne faisait que
+    // cocher la leçon sans jamais l'ouvrir — le ressenti « leçon vide ».
+    router.push({ pathname: '/lesson/[id]', params: { id: next.lesson.id, courseSlug: slug } })
   }
 
   async function doUnlock() {
@@ -350,7 +349,7 @@ export default function CourseDetailScreen() {
     return (
       <SafeAreaView style={s.root} edges={['top']}>
         <View style={s.topBar}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.backText}>← Retour</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => router.back()}><Text style={s.backText}>← {t.back}</Text></TouchableOpacity>
         </View>
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
       </SafeAreaView>
@@ -361,9 +360,9 @@ export default function CourseDetailScreen() {
     return (
       <SafeAreaView style={s.root} edges={['top']}>
         <View style={s.topBar}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.backText}>← Retour</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => router.back()}><Text style={s.backText}>← {t.back}</Text></TouchableOpacity>
         </View>
-        <Text style={s.notFound}>Cours introuvable.</Text>
+        <Text style={s.notFound}>{t.courseNotFound}</Text>
       </SafeAreaView>
     )
   }
@@ -374,11 +373,31 @@ export default function CourseDetailScreen() {
   const allExpanded = expandedSections.size === course.course_sections.length
   const nextLesson = getNextLesson()
 
+  // Cours sans AUCUNE leçon réelle (coquille atteinte en accès direct/cache alors
+  // que le catalogue les filtre) : on affiche « contenu à venir » et on NE propose
+  // PAS le déblocage — pour ne jamais faire payer des crédits pour un cours vide.
+  if (totalLessons === 0) {
+    return (
+      <SafeAreaView style={s.root} edges={['top']}>
+        <View style={s.topBar}>
+          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel={t.back}>
+            <Text style={s.backText}>← {t.back}</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
+          <Text style={{ fontSize: 40, marginBottom: 12 }}>📄</Text>
+          <Text style={[s.title, { textAlign: 'center', marginBottom: 8 }]}>{course.title}</Text>
+          <Text style={{ color: colors.dim, textAlign: 'center' }}>{t.lessonContentSoon}</Text>
+        </View>
+      </SafeAreaView>
+    )
+  }
+
   return (
     <SafeAreaView style={s.root} edges={['top']}>
       <View style={s.topBar}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="Retour">
-          <Text style={s.backText}>← Retour</Text>
+        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel={t.back}>
+          <Text style={s.backText}>← {t.back}</Text>
         </TouchableOpacity>
         <View style={s.topBarRight}>
           {completedLessons > 0 && (
@@ -521,7 +540,7 @@ export default function CourseDetailScreen() {
             <View style={s.completeBanner}>
               <Text style={s.completeIcon}>🏆</Text>
               <Text style={s.completeTitle}>{t.courseCompleted}</Text>
-              <Text style={s.completeSub}>Félicitations — {completedLessons} {t.courseCompletedSub}</Text>
+              <Text style={s.completeSub}>{t.courseCongrats} — {completedLessons} {t.courseCompletedSub}</Text>
 
               {/* Note 5 étoiles */}
               <View style={s.ratingWrap}>
@@ -549,7 +568,7 @@ export default function CourseDetailScreen() {
                 }}
                 activeOpacity={0.8}
               >
-                <Text style={s.shareBtnText}>🔗 Partager ma réussite</Text>
+                <Text style={s.shareBtnText}>🔗 {t.courseShareAchievement}</Text>
               </TouchableOpacity>
 
               {/* Avis texte */}
@@ -590,7 +609,7 @@ export default function CourseDetailScreen() {
         {/* Section controls */}
         {course.course_sections.length > 1 && (
           <View style={s.sectionControls}>
-            <Text style={s.sectionControlsLabel}>{course.course_sections.length} sections</Text>
+            <Text style={s.sectionControlsLabel}>{course.course_sections.length} {t.coursesSections}</Text>
             <TouchableOpacity onPress={toggleExpandAll}>
               <Text style={s.expandAllBtn}>{allExpanded ? t.closeAll : t.openAll}</Text>
             </TouchableOpacity>
@@ -614,7 +633,7 @@ export default function CourseDetailScreen() {
                     <Text style={[s.sectionTitle, allDone && s.sectionTitleDone]} numberOfLines={2}>{section.title}</Text>
                   </View>
                   <View style={s.sectionMetaRow}>
-                    <Text style={s.sectionMeta}>{sectionDone}/{section.lessons.length} leçons</Text>
+                    <Text style={s.sectionMeta}>{sectionDone}/{section.lessons.length} {t.coursesLessons}</Text>
                     {sectionPct > 0 && sectionPct < 100 && (
                       <Text style={[s.sectionMeta, { color: colors.gold2 }]}>· {sectionPct}%</Text>
                     )}
@@ -635,10 +654,13 @@ export default function CourseDetailScreen() {
                       isNext && s.lessonNext,
                     ]}
                     onPress={() => {
-                      if (!unlocked) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning); return }
-                      lesson.content
-                        ? router.push({ pathname: '/lesson/[id]', params: { id: lesson.id, courseSlug: slug } })
-                        : toggleLesson(lesson.id)
+                      if (!unlocked) {
+                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+                        Alert.alert('🔒', t.locked)
+                        return
+                      }
+                      // Toujours ouvrir la leçon (l'écran leçon charge son contenu par id).
+                      router.push({ pathname: '/lesson/[id]', params: { id: lesson.id, courseSlug: slug } })
                     }}
                     activeOpacity={0.7}
                   >
@@ -652,7 +674,7 @@ export default function CourseDetailScreen() {
                     <View style={s.lessonBody}>
                       <Text style={[s.lessonTitle, done && s.lessonTitleDone]}>{lesson.title}</Text>
                       <View style={s.lessonMetaRow}>
-                        {lesson.content ? <Text style={s.contentTag}>📄 Texte</Text> : null}
+                        {lesson.content ? <Text style={s.contentTag}>📄 {t.lessonText}</Text> : null}
                         {isNext ? <Text style={s.nextTag}>{t.nextLessonTag}</Text> : null}
                       </View>
                     </View>

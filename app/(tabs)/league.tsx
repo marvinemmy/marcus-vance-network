@@ -269,7 +269,7 @@ export default function LeagueTabScreen() {
 
   const TiersSection = (
     <View style={s.tiersSection}>
-      <Text style={s.tiersSectionTitle}>TOUTES LES LIGUES</Text>
+      <Text style={s.tiersSectionTitle}>{t.leagueAllLeagues}</Text>
       <View style={s.tiersList}>
         {LEAGUE_TIERS.map((tier, idx) => {
           const isCurrentTier = idx === currentTierIdx
@@ -290,7 +290,7 @@ export default function LeagueTabScreen() {
                   {tier.name}
                 </Text>
                 {isCurrentTier && (
-                  <Text style={[s.tierCurrentBadge, { color: tier.color }]}>← VOTRE LIGUE</Text>
+                  <Text style={[s.tierCurrentBadge, { color: tier.color }]}>{t.leagueYourLeague.toUpperCase()}</Text>
                 )}
               </View>
             </View>
@@ -314,8 +314,8 @@ export default function LeagueTabScreen() {
         >
           <EmptyState
             icon="🏆"
-            title="Classement bientôt disponible"
-            subtitle="Le classement hebdomadaire s'affichera dès que des participants seront actifs."
+            title={t.leagueEmptyTitle}
+            subtitle={t.leagueEmptySub}
             variant="empty"
           />
         </ScrollView>

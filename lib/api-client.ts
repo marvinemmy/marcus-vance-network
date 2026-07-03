@@ -8,23 +8,55 @@
  */
 
 import * as SecureStore from 'expo-secure-store'
+import * as FileSystem from 'expo-file-system/legacy'
 
 const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim() || 'https://api.marcusvance.com'
 
-// ── Token storage ──────────────────────────────────────────────────────────────
+// ── Token storage (résilient) ───────────────────────────────────────────────────
+//
+// Sur certains Android bas de gamme (ex. Oukitel), l'Android Keystore de
+// SecureStore échoue à PERSISTER en silence (l'écriture est avalée) → au
+// relancement le token a disparu et l'utilisateur doit se reconnecter à CHAQUE
+// ouverture. Pour garantir la persistance de session, on écrit AUSSI le token
+// dans un fichier privé de l'app (sandbox) et on lit ce repli si SecureStore est
+// vide. Le JWT expire de toute façon ; la persistance prime sur le chiffrement
+// keystore pour un token de session.
 
 const TOKEN_KEY = 'elise_access_token'
+const TOKEN_FILE = (FileSystem.documentDirectory ?? '') + '.mv_session'
+
+async function _fileGet(): Promise<string | null> {
+  try {
+    if (!TOKEN_FILE) return null
+    const info = await FileSystem.getInfoAsync(TOKEN_FILE)
+    if (!info.exists) return null
+    const v = (await FileSystem.readAsStringAsync(TOKEN_FILE)).trim()
+    return v || null
+  } catch { return null }
+}
+async function _fileSet(t: string) {
+  try { if (TOKEN_FILE) await FileSystem.writeAsStringAsync(TOKEN_FILE, t) } catch {}
+}
+async function _fileDel() {
+  try { if (TOKEN_FILE) await FileSystem.deleteAsync(TOKEN_FILE, { idempotent: true }) } catch {}
+}
 
 async function getToken(): Promise<string | null> {
-  try { return await SecureStore.getItemAsync(TOKEN_KEY) } catch { return null }
+  let t: string | null = null
+  try { t = await SecureStore.getItemAsync(TOKEN_KEY) } catch {}
+  if (t) return t
+  // Repli fichier — SecureStore n'a rien persisté sur cet appareil.
+  const f = await _fileGet()
+  if (f) { try { await SecureStore.setItemAsync(TOKEN_KEY, f) } catch {} }  // re-seed best-effort
+  return f
 }
 async function setToken(t: string) {
   try { await SecureStore.setItemAsync(TOKEN_KEY, t) } catch {}
+  await _fileSet(t)  // toujours mirrorer sur fichier (persistance garantie)
 }
 async function clearToken() {
-  try {
-    await SecureStore.deleteItemAsync(TOKEN_KEY)
-  } catch {}
+  try { await SecureStore.deleteItemAsync(TOKEN_KEY) } catch {}
+  await _fileDel()
 }
 
 // ── HTTP helper ────────────────────────────────────────────────────────────────
@@ -117,6 +149,14 @@ const auth = {
   async signOut() {
     await clearToken()
     _session = null
+    // Réinitialise le streak (stocké au niveau appareil) pour qu'il ne fuite pas
+    // vers le prochain compte connecté sur ce téléphone. Import paresseux : évite
+    // le cycle d'import analytics <-> api-client.
+    try { const { resetStreak } = require('./analytics'); await resetStreak() } catch {}
+    // Purge l'état de gating persisté + user caché (sinon un autre compte hérite
+    // du dernier état 'authed' résolu, cf. resolveAuthState dans _layout).
+    try { await SecureStore.deleteItemAsync('last_auth_state') } catch {}
+    try { await SecureStore.deleteItemAsync('mv_cached_user') } catch {}
     _notify('SIGNED_OUT', null)
     return { error: null }
   },

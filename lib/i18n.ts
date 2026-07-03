@@ -534,6 +534,19 @@ export type T = {
   profileCompletion: string; profileCompleteMissing: string
   // Community screen ("Bientôt disponible")
   communityTitle: string; communitySoonBadge: string; communityBody: string
+  // --- Audit i18n: chrome écrans (search/course/lesson/resources/blog/league/events) ---
+  searchGlobal: string; searchPlaceholder: string; searchNoResults: string; searchNoResultsSub: string
+  searchClearBtn: string; searchStart: string; searchStartSub: string; searchRecent: string
+  searchSuggestions: string; searchTip: string
+  courseNotFound: string; courseResetConfirm: string; courseCongrats: string; courseShareAchievement: string
+  lessonText: string; lessonTextVideo: string; lessonVideo: string; lessonOpenVideo: string
+  lessonNotFound: string; lessonNotFoundSub: string; lessonContentSoon: string; lessonContentSoonSub: string
+  lessonHint: string; lessonHintFallback: string
+  resDownload: string; resDiffBeginner: string; resDiffAdvanced: string; resDiffInter: string
+  resResultsCount: string; resEmpty: string
+  blogSubtitle: string; blogEmpty: string
+  leagueEmptyTitle: string; leagueEmptySub: string
+  eventsLive: string
 }
 
 const fr: T = {
@@ -995,6 +1008,18 @@ const fr: T = {
   profileCompletion: 'Complétez votre profil', profileCompleteMissing: 'À compléter',
   communityTitle: 'Communauté', communitySoonBadge: 'Bientôt disponible',
   communityBody: "La communauté Marcus Vance arrive prochainement : salons d'échange, entraide et événements entre membres. On préfère te la livrer complète et soignée plutôt qu'à moitié.",
+  searchGlobal: 'RECHERCHE GLOBALE', searchPlaceholder: 'Cours, podcasts, séries…', searchNoResults: 'Aucun résultat', searchNoResultsSub: 'Aucun contenu ne correspond à "{{q}}"',
+  searchClearBtn: 'Effacer', searchStart: 'Commencez à chercher', searchStartSub: 'Tapez au moins 2 caractères pour trouver des cours, podcasts et séries.', searchRecent: 'RECHERCHES RÉCENTES',
+  searchSuggestions: 'SUGGESTIONS', searchTip: 'Tapez au moins 2 caractères pour lancer la recherche dans les cours et podcasts.',
+  courseNotFound: 'Cours introuvable.', courseResetConfirm: 'Supprimer les {{n}} leçons complétées de ce cours ?', courseCongrats: 'Félicitations', courseShareAchievement: 'Partager ma réussite',
+  lessonText: 'Texte', lessonTextVideo: 'Texte + vidéo', lessonVideo: 'Vidéo', lessonOpenVideo: 'Ouvrir la vidéo',
+  lessonNotFound: 'Leçon introuvable', lessonNotFoundSub: "Cette leçon n'existe pas ou a été supprimée.", lessonContentSoon: 'Contenu à venir', lessonContentSoonSub: 'Le contenu de cette leçon sera disponible prochainement.',
+  lessonHint: 'INDICE — tentative {{n}}', lessonHintFallback: 'Relisez attentivement le contenu de la leçon ci-dessus.',
+  resDownload: 'Télécharger / Ouvrir', resDiffBeginner: 'DÉBUTANT', resDiffAdvanced: 'AVANCÉ', resDiffInter: 'INTER.',
+  resResultsCount: '{{n}} résultats', resEmpty: 'Aucune ressource trouvée',
+  blogSubtitle: 'ARTICLES & ANALYSES', blogEmpty: 'Aucun article disponible',
+  leagueEmptyTitle: 'Classement bientôt disponible', leagueEmptySub: "Le classement hebdomadaire s'affichera dès que des participants seront actifs.",
+  eventsLive: 'LIVE',
 }
 
 const en: T = {
@@ -1456,6 +1481,18 @@ const en: T = {
   profileCompletion: 'Complete your profile', profileCompleteMissing: 'To complete',
   communityTitle: 'Community', communitySoonBadge: 'Coming soon',
   communityBody: 'The Marcus Vance community is coming soon: discussion rooms, mutual support and member events. We would rather deliver it complete and polished than half-finished.',
+  searchGlobal: 'GLOBAL SEARCH', searchPlaceholder: 'Courses, podcasts, series…', searchNoResults: 'No results', searchNoResultsSub: 'No content matches "{{q}}"',
+  searchClearBtn: 'Clear', searchStart: 'Start searching', searchStartSub: 'Type at least 2 characters to find courses, podcasts and series.', searchRecent: 'RECENT SEARCHES',
+  searchSuggestions: 'SUGGESTIONS', searchTip: 'Type at least 2 characters to search courses and podcasts.',
+  courseNotFound: 'Course not found.', courseResetConfirm: 'Delete the {{n}} completed lessons of this course?', courseCongrats: 'Congratulations', courseShareAchievement: 'Share my achievement',
+  lessonText: 'Text', lessonTextVideo: 'Text + video', lessonVideo: 'Video', lessonOpenVideo: 'Open video',
+  lessonNotFound: 'Lesson not found', lessonNotFoundSub: 'This lesson does not exist or has been removed.', lessonContentSoon: 'Content coming soon', lessonContentSoonSub: 'The content of this lesson will be available soon.',
+  lessonHint: 'HINT — attempt {{n}}', lessonHintFallback: 'Carefully re-read the lesson content above.',
+  resDownload: 'Download / Open', resDiffBeginner: 'BEGINNER', resDiffAdvanced: 'ADVANCED', resDiffInter: 'INTER.',
+  resResultsCount: '{{n}} results', resEmpty: 'No resources found',
+  blogSubtitle: 'ARTICLES & ANALYSIS', blogEmpty: 'No articles available',
+  leagueEmptyTitle: 'Leaderboard coming soon', leagueEmptySub: 'The weekly leaderboard will appear as soon as participants are active.',
+  eventsLive: 'LIVE',
 }
 
 const es: T = {
@@ -1905,6 +1942,18 @@ const es: T = {
   profileCompletion: 'Completa tu perfil', profileCompleteMissing: 'Por completar',
   communityTitle: 'Comunidad', communitySoonBadge: 'Próximamente',
   communityBody: 'La comunidad Marcus Vance llegará pronto: salas de conversación, apoyo mutuo y eventos entre miembros. Preferimos entregártela completa y cuidada antes que a medias.',
+  searchGlobal: 'BÚSQUEDA GLOBAL', searchPlaceholder: 'Cursos, podcasts, series…', searchNoResults: 'Sin resultados', searchNoResultsSub: 'Ningún contenido coincide con "{{q}}"',
+  searchClearBtn: 'Borrar', searchStart: 'Empieza a buscar', searchStartSub: 'Escribe al menos 2 caracteres para encontrar cursos, podcasts y series.', searchRecent: 'BÚSQUEDAS RECIENTES',
+  searchSuggestions: 'SUGERENCIAS', searchTip: 'Escribe al menos 2 caracteres para buscar en cursos y podcasts.',
+  courseNotFound: 'Curso no encontrado.', courseResetConfirm: '¿Eliminar las {{n}} lecciones completadas de este curso?', courseCongrats: 'Felicidades', courseShareAchievement: 'Compartir mi logro',
+  lessonText: 'Texto', lessonTextVideo: 'Texto + vídeo', lessonVideo: 'Vídeo', lessonOpenVideo: 'Abrir vídeo',
+  lessonNotFound: 'Lección no encontrada', lessonNotFoundSub: 'Esta lección no existe o ha sido eliminada.', lessonContentSoon: 'Contenido próximamente', lessonContentSoonSub: 'El contenido de esta lección estará disponible pronto.',
+  lessonHint: 'PISTA — intento {{n}}', lessonHintFallback: 'Vuelve a leer con atención el contenido de la lección anterior.',
+  resDownload: 'Descargar / Abrir', resDiffBeginner: 'PRINCIPIANTE', resDiffAdvanced: 'AVANZADO', resDiffInter: 'INTER.',
+  resResultsCount: '{{n}} resultados', resEmpty: 'No se encontraron recursos',
+  blogSubtitle: 'ARTÍCULOS Y ANÁLISIS', blogEmpty: 'No hay artículos disponibles',
+  leagueEmptyTitle: 'Clasificación disponible pronto', leagueEmptySub: 'La clasificación semanal aparecerá en cuanto haya participantes activos.',
+  eventsLive: 'LIVE',
 }
 
 const it: T = {
@@ -2354,6 +2403,18 @@ const it: T = {
   profileCompletion: 'Completa il tuo profilo', profileCompleteMissing: 'Da completare',
   communityTitle: 'Comunità', communitySoonBadge: 'Presto disponibile',
   communityBody: 'La comunità Marcus Vance arriverà presto: sale di discussione, supporto reciproco ed eventi tra membri. Preferiamo offrirtela completa e curata piuttosto che a metà.',
+  searchGlobal: 'RICERCA GLOBALE', searchPlaceholder: 'Corsi, podcast, serie…', searchNoResults: 'Nessun risultato', searchNoResultsSub: 'Nessun contenuto corrisponde a "{{q}}"',
+  searchClearBtn: 'Cancella', searchStart: 'Inizia a cercare', searchStartSub: 'Digita almeno 2 caratteri per trovare corsi, podcast e serie.', searchRecent: 'RICERCHE RECENTI',
+  searchSuggestions: 'SUGGERIMENTI', searchTip: 'Digita almeno 2 caratteri per cercare tra corsi e podcast.',
+  courseNotFound: 'Corso non trovato.', courseResetConfirm: 'Eliminare le {{n}} lezioni completate di questo corso?', courseCongrats: 'Congratulazioni', courseShareAchievement: 'Condividi il mio successo',
+  lessonText: 'Testo', lessonTextVideo: 'Testo + video', lessonVideo: 'Video', lessonOpenVideo: 'Apri video',
+  lessonNotFound: 'Lezione non trovata', lessonNotFoundSub: 'Questa lezione non esiste o è stata rimossa.', lessonContentSoon: 'Contenuto in arrivo', lessonContentSoonSub: 'Il contenuto di questa lezione sarà presto disponibile.',
+  lessonHint: 'SUGGERIMENTO — tentativo {{n}}', lessonHintFallback: 'Rileggi attentamente il contenuto della lezione qui sopra.',
+  resDownload: 'Scarica / Apri', resDiffBeginner: 'BASE', resDiffAdvanced: 'AVANZATO', resDiffInter: 'INTER.',
+  resResultsCount: '{{n}} risultati', resEmpty: 'Nessuna risorsa trovata',
+  blogSubtitle: 'ARTICOLI E ANALISI', blogEmpty: 'Nessun articolo disponibile',
+  leagueEmptyTitle: 'Classifica presto disponibile', leagueEmptySub: 'La classifica settimanale apparirà non appena ci saranno partecipanti attivi.',
+  eventsLive: 'LIVE',
 }
 
 const pt: T = {
@@ -2803,6 +2864,18 @@ const pt: T = {
   profileCompletion: 'Complete o seu perfil', profileCompleteMissing: 'A completar',
   communityTitle: 'Comunidade', communitySoonBadge: 'Em breve',
   communityBody: 'A comunidade Marcus Vance chega em breve: salas de conversa, entreajuda e eventos entre membros. Preferimos entregá-la completa e cuidada do que pela metade.',
+  searchGlobal: 'BUSCA GLOBAL', searchPlaceholder: 'Cursos, podcasts, séries…', searchNoResults: 'Nenhum resultado', searchNoResultsSub: 'Nenhum conteúdo corresponde a "{{q}}"',
+  searchClearBtn: 'Limpar', searchStart: 'Comece a pesquisar', searchStartSub: 'Digite pelo menos 2 caracteres para encontrar cursos, podcasts e séries.', searchRecent: 'BUSCAS RECENTES',
+  searchSuggestions: 'SUGESTÕES', searchTip: 'Digite pelo menos 2 caracteres para pesquisar cursos e podcasts.',
+  courseNotFound: 'Curso não encontrado.', courseResetConfirm: 'Excluir as {{n}} lições concluídas deste curso?', courseCongrats: 'Parabéns', courseShareAchievement: 'Compartilhar minha conquista',
+  lessonText: 'Texto', lessonTextVideo: 'Texto + vídeo', lessonVideo: 'Vídeo', lessonOpenVideo: 'Abrir vídeo',
+  lessonNotFound: 'Lição não encontrada', lessonNotFoundSub: 'Esta lição não existe ou foi removida.', lessonContentSoon: 'Conteúdo em breve', lessonContentSoonSub: 'O conteúdo desta lição estará disponível em breve.',
+  lessonHint: 'DICA — tentativa {{n}}', lessonHintFallback: 'Releia com atenção o conteúdo da lição acima.',
+  resDownload: 'Baixar / Abrir', resDiffBeginner: 'INICIANTE', resDiffAdvanced: 'AVANÇADO', resDiffInter: 'INTER.',
+  resResultsCount: '{{n}} resultados', resEmpty: 'Nenhum recurso encontrado',
+  blogSubtitle: 'ARTIGOS E ANÁLISES', blogEmpty: 'Nenhum artigo disponível',
+  leagueEmptyTitle: 'Classificação em breve', leagueEmptySub: 'A classificação semanal aparecerá assim que houver participantes ativos.',
+  eventsLive: 'LIVE',
 }
 
 const ru: T = {
@@ -3252,6 +3325,18 @@ const ru: T = {
   profileCompletion: 'Заполните профиль', profileCompleteMissing: 'Осталось заполнить',
   communityTitle: 'Сообщество', communitySoonBadge: 'Скоро',
   communityBody: 'Сообщество Marcus Vance скоро появится: комнаты для общения, взаимопомощь и мероприятия для участников. Мы предпочитаем выпустить его полностью готовым и продуманным, а не наполовину.',
+  searchGlobal: 'ГЛОБАЛЬНЫЙ ПОИСК', searchPlaceholder: 'Курсы, подкасты, серии…', searchNoResults: 'Ничего не найдено', searchNoResultsSub: 'Ничего не найдено по запросу «{{q}}»',
+  searchClearBtn: 'Очистить', searchStart: 'Начните поиск', searchStartSub: 'Введите не менее 2 символов, чтобы найти курсы, подкасты и серии.', searchRecent: 'НЕДАВНИЕ ЗАПРОСЫ',
+  searchSuggestions: 'ПОДСКАЗКИ', searchTip: 'Введите не менее 2 символов для поиска по курсам и подкастам.',
+  courseNotFound: 'Курс не найден.', courseResetConfirm: 'Удалить {{n}} завершённых уроков этого курса?', courseCongrats: 'Поздравляем', courseShareAchievement: 'Поделиться достижением',
+  lessonText: 'Текст', lessonTextVideo: 'Текст + видео', lessonVideo: 'Видео', lessonOpenVideo: 'Открыть видео',
+  lessonNotFound: 'Урок не найден', lessonNotFoundSub: 'Этот урок не существует или был удалён.', lessonContentSoon: 'Контент скоро появится', lessonContentSoonSub: 'Содержание этого урока скоро будет доступно.',
+  lessonHint: 'ПОДСКАЗКА — попытка {{n}}', lessonHintFallback: 'Внимательно перечитайте содержание урока выше.',
+  resDownload: 'Скачать / Открыть', resDiffBeginner: 'НАЧИНАЮЩИЙ', resDiffAdvanced: 'ПРОДВИНУТЫЙ', resDiffInter: 'СРЕДНИЙ',
+  resResultsCount: 'Результатов: {{n}}', resEmpty: 'Ресурсы не найдены',
+  blogSubtitle: 'СТАТЬИ И АНАЛИТИКА', blogEmpty: 'Нет доступных статей',
+  leagueEmptyTitle: 'Рейтинг скоро появится', leagueEmptySub: 'Еженедельный рейтинг появится, как только участники станут активны.',
+  eventsLive: 'В ПРЯМОМ ЭФИРЕ',
 }
 
 const de: T = {
@@ -3701,6 +3786,18 @@ const de: T = {
   profileCompletion: 'Vervollständigen Sie Ihr Profil', profileCompleteMissing: 'Zu vervollständigen',
   communityTitle: 'Community', communitySoonBadge: 'Bald verfügbar',
   communityBody: 'Die Marcus-Vance-Community kommt bald: Austauschräume, gegenseitige Hilfe und Events zwischen Mitgliedern. Wir liefern sie lieber vollständig und ausgereift als nur halbfertig.',
+  searchGlobal: 'GLOBALE SUCHE', searchPlaceholder: 'Kurse, Podcasts, Serien…', searchNoResults: 'Keine Ergebnisse', searchNoResultsSub: 'Kein Inhalt entspricht „{{q}}“',
+  searchClearBtn: 'Löschen', searchStart: 'Suche starten', searchStartSub: 'Gib mindestens 2 Zeichen ein, um Kurse, Podcasts und Serien zu finden.', searchRecent: 'LETZTE SUCHEN',
+  searchSuggestions: 'VORSCHLÄGE', searchTip: 'Gib mindestens 2 Zeichen ein, um Kurse und Podcasts zu durchsuchen.',
+  courseNotFound: 'Kurs nicht gefunden.', courseResetConfirm: 'Die {{n}} abgeschlossenen Lektionen dieses Kurses löschen?', courseCongrats: 'Glückwunsch', courseShareAchievement: 'Meinen Erfolg teilen',
+  lessonText: 'Text', lessonTextVideo: 'Text + Video', lessonVideo: 'Video', lessonOpenVideo: 'Video öffnen',
+  lessonNotFound: 'Lektion nicht gefunden', lessonNotFoundSub: 'Diese Lektion existiert nicht oder wurde entfernt.', lessonContentSoon: 'Inhalt folgt in Kürze', lessonContentSoonSub: 'Der Inhalt dieser Lektion ist bald verfügbar.',
+  lessonHint: 'HINWEIS — Versuch {{n}}', lessonHintFallback: 'Lies den obigen Lektionsinhalt aufmerksam noch einmal.',
+  resDownload: 'Herunterladen / Öffnen', resDiffBeginner: 'ANFÄNGER', resDiffAdvanced: 'FORTGESCHRITTEN', resDiffInter: 'MITTEL',
+  resResultsCount: '{{n}} Ergebnisse', resEmpty: 'Keine Ressourcen gefunden',
+  blogSubtitle: 'ARTIKEL & ANALYSEN', blogEmpty: 'Keine Artikel verfügbar',
+  leagueEmptyTitle: 'Rangliste bald verfügbar', leagueEmptySub: 'Die wöchentliche Rangliste erscheint, sobald Teilnehmer aktiv sind.',
+  eventsLive: 'LIVE',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de }

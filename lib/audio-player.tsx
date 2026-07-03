@@ -3,10 +3,12 @@ import { createContext, useContext, useState, useCallback, useEffect, ReactNode 
 // Safe import — if expo-audio native module isn't linked, fall back to no-op
 let useExpoPlayer: any = null
 let useAudioPlayerStatus: any = null
+let setAudioModeAsync: any = null
 try {
   const expoAudio = require('expo-audio')
   useExpoPlayer = expoAudio.useAudioPlayer
   useAudioPlayerStatus = expoAudio.useAudioPlayerStatus
+  setAudioModeAsync = expoAudio.setAudioModeAsync
 } catch {}
 
 export type Track = {
@@ -52,6 +54,18 @@ function NativeAudioProvider({ children }: { children: ReactNode }) {
 
   const player = useExpoPlayer(null)
   const status = useAudioPlayerStatus(player)
+
+  // Lecture en ARRIÈRE-PLAN : sans ceci l'audio se coupe dès que l'app passe en
+  // fond ou est fermée. Configure le mode audio une fois au montage (Android a
+  // déjà FOREGROUND_SERVICE_MEDIA_PLAYBACK ; iOS a UIBackgroundModes=audio).
+  useEffect(() => {
+    if (!setAudioModeAsync) return
+    setAudioModeAsync({
+      playsInSilentMode: true,
+      shouldPlayInBackground: true,
+      interruptionMode: 'doNotMix',
+    }).catch(() => {})
+  }, [])
 
   const play = useCallback(async (newTrack: Track) => {
     setError(null)

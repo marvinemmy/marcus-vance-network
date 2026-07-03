@@ -6,6 +6,7 @@
 import { useStripe } from '@stripe/stripe-react-native'
 import { api } from './api-client'
 import { trackFunnelEvent, trackPurchaseComplete } from './analytics'
+import { enqueueConfirm, flushPendingConfirms } from './pendingPurchases'
 
 export const STRIPE_PUBLISHABLE_KEY =
   process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ''
@@ -84,18 +85,24 @@ export function useStripePurchase() {
       // 4. Confirmer côté serveur (accorder gems/unlimited) — idempotent via payment_intent_id
       // Extract pi_xxx from "pi_xxx_secret_yyy"
       const paymentIntentId = client_secret.split('_secret_')[0]
-      await api('/api/stripe/confirm', {
-        method: 'POST',
-        body: JSON.stringify({
-          payment_intent_id: paymentIntentId,
-          product_type: product.type,
-          ...(product.type === 'gems' ? { lot_index: product.lot_index } : {}),
-        }),
-      })
+      // Le paiement A RÉUSSI. On persiste l'intention de confirmation AVANT de la
+      // tenter : si le confirm échoue (réseau/app tuée), la file la rejouera au
+      // prochain lancement — l'utilisateur ne perd jamais ses gems.
+      const confirmPayload = {
+        payment_intent_id: paymentIntentId,
+        product_type: product.type,
+        ...(product.type === 'gems' ? { lot_index: product.lot_index } : {}),
+      }
+      await enqueueConfirm(confirmPayload)
+      // Tente immédiatement (et vide d'éventuelles confirmations en attente).
+      await flushPendingConfirms()
 
       // Tracking achat complété
       await trackPurchaseComplete(userId, productKey, product.price_usd)
 
+      // Le paiement ayant réussi, on renvoie toujours ok:true : le crédit est
+      // garanti (webhook serveur + rejeu de la file), même si ce confirm-ci a
+      // échoué pour cause réseau.
       return { ok: true }
     } catch (e: any) {
       return { ok: false, error: e.message ?? 'Erreur de paiement' }

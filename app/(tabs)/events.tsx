@@ -100,7 +100,7 @@ export default function EventsScreen() {
   return (
     <SafeAreaView style={s.root} edges={['top']}>
       <View style={s.header}>
-        <Text style={s.eyebrow}>LIVE</Text>
+        <Text style={s.eyebrow}>{t.eventsLive}</Text>
         <Text style={s.title}>{t.eventsTitle}</Text>
       </View>
       {loading ? (

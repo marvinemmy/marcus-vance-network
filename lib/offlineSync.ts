@@ -2,7 +2,7 @@
  * Sync offline : télécharge en background tous les podcasts/cours débloqués.
  * Lancé au démarrage — fire-and-forget, ne bloque jamais l'UI.
  */
-import * as FileSystem from 'expo-file-system'
+import * as FileSystem from 'expo-file-system/legacy'
 import { api } from './api-client'
 import { isDownloaded, downloadAudio } from './downloads'
 import { getCached, setCached, setOffline } from './cache'

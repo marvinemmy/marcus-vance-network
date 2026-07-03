@@ -361,7 +361,7 @@ export default function LessonScreen() {
         <View style={s.header}>
           <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity>
         </View>
-        <EmptyState icon="📄" title="Leçon introuvable" subtitle="Cette leçon n'existe pas ou a été supprimée." variant="empty" />
+        <EmptyState icon="📄" title={t.lessonNotFound} subtitle={t.lessonNotFoundSub} variant="empty" />
       </SafeAreaView>
     )
   }
@@ -405,8 +405,8 @@ export default function LessonScreen() {
         <View style={s.hero}>
           <Text style={s.title}>{lesson.title}</Text>
           <View style={s.metaRow}>
-            {hasVideo && <View style={[s.metaChip, s.videoChip]}><Text style={[s.metaChipText, s.videoChipText]}>▶ Vidéo</Text></View>}
-            {lesson.content && <View style={s.metaChip}><Text style={s.metaChipText}>{hasVideo ? '📄 Texte + vidéo' : '📄 Texte'}</Text></View>}
+            {hasVideo && <View style={[s.metaChip, s.videoChip]}><Text style={[s.metaChipText, s.videoChipText]}>▶ {t.lessonVideo}</Text></View>}
+            {lesson.content && <View style={s.metaChip}><Text style={s.metaChipText}>{hasVideo ? `📄 ${t.lessonTextVideo}` : `📄 ${t.lessonText}`}</Text></View>}
             {readTime > 0 && <View style={s.metaChip}><Text style={s.metaChipText}>⏱ {readTime} min</Text></View>}
             {hasQuizzes && (
               <View style={[s.metaChip, s.quizChip]}>
@@ -449,7 +449,7 @@ export default function LessonScreen() {
                       <View style={r.videoPlayBtn}><Text style={r.videoPlayIcon}>▶</Text></View>
                     </View>
                   </View>
-                  <Text style={r.videoLabel}>Ouvrir la vidéo →</Text>
+                  <Text style={r.videoLabel}>{t.lessonOpenVideo} →</Text>
                 </TouchableOpacity>
               )
               if (block.type === 'paragraph') return <RichText key={i} segments={block.segments} />
@@ -459,7 +459,7 @@ export default function LessonScreen() {
         ) : (
           !hasQuizzes && (
             <View style={s.noContent}>
-              <EmptyState icon="📄" title="Contenu à venir" subtitle="Le contenu de cette leçon sera disponible prochainement." variant="empty" />
+              <EmptyState icon="📄" title={t.lessonContentSoon} subtitle={t.lessonContentSoonSub} variant="empty" />
             </View>
           )
         )}
@@ -528,9 +528,9 @@ export default function LessonScreen() {
                     </View>
                     {showHints && (
                       <View style={s.hintBox}>
-                        <Text style={s.hintLabel}>💡 INDICE — tentative {attemptCount + 1}</Text>
+                        <Text style={s.hintLabel}>💡 {t.lessonHint.replace('{{n}}', String(attemptCount + 1))}</Text>
                         <Text style={s.hintText}>
-                          {quiz.explanation || 'Relisez attentivement le contenu de la leçon ci-dessus.'}
+                          {quiz.explanation || t.lessonHintFallback}
                         </Text>
                       </View>
                     )}

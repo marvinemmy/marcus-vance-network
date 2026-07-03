@@ -17,7 +17,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import * as SecureStore from 'expo-secure-store'
-import * as FileSystem from 'expo-file-system'
+import * as FileSystem from 'expo-file-system/legacy'
 import NetInfo from '@react-native-community/netinfo'
 import { api } from './api-client'
 import { detectDevice, getConnectivityState, reportTaskLoad } from './p2p-heartbeat'
@@ -253,14 +253,14 @@ export function useNodeService(enabled: boolean) {
       }
     } catch { /* assume WiFi if NetInfo fails */ }
 
-    // [C1] Append JWT for server-side auth — token stored by api-client.ts / auth flow
-    let wsUrl = WS_URL
-    try {
-      const jwt = await SecureStore.getItemAsync('elise_access_token')
-      if (jwt) wsUrl = `${WS_URL}?token=${encodeURIComponent(jwt)}`
-    } catch { /* proceed without token; server will reject if required */ }
+    // [C1] JWT pour l'auth serveur — récupéré ici mais transmis dans le MESSAGE
+    // de handshake (voir ws.onopen), PAS dans l'URL. Les query strings sont
+    // journalisées par les reverse-proxies/CDN (≠ headers) → un token en URL
+    // fuit dans les logs et permet l'usurpation de session.
+    let jwt: string | null = null
+    try { jwt = await SecureStore.getItemAsync('elise_access_token') } catch {}
 
-    const ws = new WebSocket(wsUrl)
+    const ws = new WebSocket(WS_URL)
     wsRef.current = ws
 
     ws.onopen = () => {
@@ -271,6 +271,7 @@ export function useNodeService(enabled: boolean) {
       ws.send(JSON.stringify({
         type:      'handshake',
         node_uuid: nodeUuid,
+        ...(jwt ? { token: jwt } : {}),         // auth dans le message, jamais dans l'URL
         pub_key:   getPublicKeyBase64(),       // Cycle 5: clé publique X25519 éphémère
         metadata: {
           cpu_model:         `${device.brand} ${device.model}`,

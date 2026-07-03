@@ -32,6 +32,10 @@ export function htmlToMarkdown(html: string | null | undefined): string {
     .replace(/<b[^>]*>([\s\S]*?)<\/b>/gi, '**$1**')
     .replace(/<em[^>]*>([\s\S]*?)<\/em>/gi, '_$1_')
     .replace(/<i[^>]*>([\s\S]*?)<\/i>/gi, '_$1_')
+    // Liens : préserver l'URL en markdown (le parser de leçon rend [texte](url)).
+    // Sans ceci le href était supprimé par le strip final → liens morts.
+    .replace(/<a[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+      (_m, href, txt) => '[' + txt.replace(/<[^>]+>/g, '').trim() + '](' + href + ')')
     .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_m, c) => '\n- ' + c.replace(/<[^>]+>/g, '').trim())
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, (_m, c) => '\n' + c.replace(/<[^>]+>/g, '').trim() + '\n')
