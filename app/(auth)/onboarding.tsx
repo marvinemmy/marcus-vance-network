@@ -2,6 +2,14 @@
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Dimensions } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
+import * as SecureStore from 'expo-secure-store'
+import { ONBOARDING_SEEN_KEY } from './index'
+
+// Mémorise que l'onboarding a été vu, PUIS navigue — l'index n'y renverra plus.
+function leaveOnboarding(dest: '/(auth)/login' | '/(auth)/register') {
+  SecureStore.setItemAsync(ONBOARDING_SEEN_KEY, '1').catch(() => {})
+  router.replace(dest)
+}
 import { palette, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -95,7 +103,7 @@ export default function OnboardingScreen() {
         <View style={s.topRight}>
           <LanguageSwitcher compact />
           {!isLast && (
-            <TouchableOpacity onPress={() => router.replace('/(auth)/login')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <TouchableOpacity onPress={() => leaveOnboarding('/(auth)/login')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Text style={s.skipText}>{t.onboardingSkip}</Text>
             </TouchableOpacity>
           )}
@@ -143,12 +151,12 @@ export default function OnboardingScreen() {
           <>
             <TouchableOpacity
               style={[s.btn, { backgroundColor: slide.accent }]}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.replace('/(auth)/register') }}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); leaveOnboarding('/(auth)/register') }}
               activeOpacity={0.85}
             >
               <Text style={s.btnText}>{t.onboardingCreateAccount}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={s.btnSecondary} onPress={() => router.replace('/(auth)/login')}>
+            <TouchableOpacity style={s.btnSecondary} onPress={() => leaveOnboarding('/(auth)/login')}>
               <Text style={s.btnSecondaryText}>{t.onboardingLogin}</Text>
             </TouchableOpacity>
             <View style={s.noCCRow}>

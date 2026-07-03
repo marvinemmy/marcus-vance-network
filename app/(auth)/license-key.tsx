@@ -1,7 +1,7 @@
 ﻿import { useState, useRef, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Animated,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Animated, Linking,
 } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import { db } from '../../lib/api-client'
@@ -179,6 +179,16 @@ export default function LicenseKeyScreen() {
           }
         </TouchableOpacity>
 
+        {/* Sortie du cul-de-sac : un utilisateur SANS clé avait pour seule option
+            « Se déconnecter ». On lui donne un vrai chemin pour en obtenir une.
+            i18n: TODO clés licNoKeyQuestion / licGetKey (app par défaut EN). */}
+        <TouchableOpacity
+          onPress={() => Linking.openURL('https://www.marcusvance.com/join').catch(() => {})}
+          style={s.link}
+        >
+          <Text style={s.getKeyText}>Don&apos;t have a key yet? Get access →</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity onPress={() => db.auth.signOut()} style={s.link}>
           <Text style={s.linkText}>{t.licSignOut}</Text>
         </TouchableOpacity>
@@ -208,6 +218,7 @@ const s = StyleSheet.create({
   btnText: { color: '#0A0A0A', fontWeight: '800', fontSize: 15 },
   link: { alignItems: 'center' },
   linkText: { color: colors.muted, fontSize: 13 },
+  getKeyText: { color: colors.gold2, fontSize: 13, fontWeight: '600' },
   nodeCard: { borderWidth: 1, borderRadius: 16, padding: 28, alignItems: 'center', gap: 12 },
   nodeOrb: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(74,222,128,0.15)', borderWidth: 2, borderColor: 'rgba(74,222,128,0.4)', alignItems: 'center', justifyContent: 'center' },
   nodeOrbInner: { width: 24, height: 24, borderRadius: 12, backgroundColor: '#4ADE80' },

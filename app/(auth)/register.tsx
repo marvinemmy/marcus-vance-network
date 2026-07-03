@@ -207,7 +207,10 @@ export default function RegisterScreen() {
 
     setLoading(false)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    router.replace('/(tabs)')
+    // Pas de navigation en dur : `signUp` a émis SIGNED_IN → le gating de
+    // _layout résout l'état réel (no_license / incomplete_profile / authed) et
+    // monte le bon écran. Un `replace('/(tabs)')` ici était contredit aussitôt
+    // (l'onglet n'est pas monté pour un compte sans licence).
   }
 
   return (
@@ -313,7 +316,7 @@ export default function RegisterScreen() {
           </TouchableOpacity>
           <View style={s.flex}>
             <Input
-              placeholder={`${t.phone} *`}
+              placeholder={t.phone}
               value={phone}
               onChangeText={v => { setPhone(v); clrErr('phone') }}
               keyboardType="phone-pad"
@@ -326,7 +329,7 @@ export default function RegisterScreen() {
         <View style={s.row}>
           <View style={s.half}>
             <Input
-              placeholder={`${t.country} *`}
+              placeholder={t.country}
               value={country}
               onChangeText={v => { setCountry(v); clrErr('country') }}
               autoCapitalize="words"
@@ -336,7 +339,7 @@ export default function RegisterScreen() {
           </View>
           <View style={s.half}>
             <Input
-              placeholder={`${t.regCityPlaceholder} *`}
+              placeholder={t.regCityPlaceholder}
               value={city}
               onChangeText={v => { setCity(v); clrErr('city') }}
               autoCapitalize="words"

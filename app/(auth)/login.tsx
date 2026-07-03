@@ -39,7 +39,9 @@ export default function LoginScreen() {
       Alert.alert(t.loginError, error.message)
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      router.replace('/(tabs)')
+      // Pas de navigation en dur : SIGNED_IN → le gating de _layout monte le bon
+      // écran selon l'état réel (authed / no_license / incomplete_profile). Un
+      // `replace('/(tabs)')` était trompeur pour un compte non authed.
     }
   }
 
