@@ -85,6 +85,8 @@ export default function LoginScreen() {
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
+            textContentType="emailAddress"
+            importantForAutofill="yes"
             returnKeyType="next"
           />
           <Input
@@ -92,6 +94,13 @@ export default function LoginScreen() {
             value={password}
             onChangeText={setPassword}
             secure
+            // Hints autofill : SANS eux, l'autofill Android remplit le champ visuel
+            // mais ne déclenche PAS onChangeText → le state reste vide → « Sign in »
+            // semble mort (validation « champs requis »). Avec eux, la valeur autofill
+            // est propagée au state React. (bug « re-login à chaque fois » côté user.)
+            autoComplete="current-password"
+            textContentType="password"
+            importantForAutofill="yes"
             returnKeyType="done"
             onSubmitEditing={handleLogin}
           />

@@ -405,7 +405,11 @@ export default function RegisterScreen() {
           <Text style={s.termsText}>
             {t.regTermsPrefix}
             <Text style={s.termsLink} onPress={() => { Haptics.selectionAsync(); router.push('/terms' as any) }}>
-              {t.regTermsLink}
+              {t.termsOfUse}
+            </Text>
+            {' & '}
+            <Text style={s.termsLink} onPress={() => { Haptics.selectionAsync(); router.push('/privacy' as any) }}>
+              {t.privacyPolicy}
             </Text>
           </Text>
         </TouchableOpacity>

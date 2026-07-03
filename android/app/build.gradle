@@ -102,7 +102,7 @@ android {
         // Le workflow CI ne patche PAS build.gradle (version_name ne sert qu'au nom de
         // fichier/tag) → on gère la version ICI. yyMMddHH reste < 2.1e9 (limite int32).
         versionCode (new Date().format('yyMMddHH') as int)
-        versionName "1.8.16"
+        versionName "1.8.18"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
 
