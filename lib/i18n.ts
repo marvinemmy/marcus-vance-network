@@ -31,6 +31,7 @@ export type T = {
   // Common
   back: string
   next: string
+  previous: string
   close: string
   loading: string
   save: string
@@ -590,6 +591,7 @@ export type T = {
 const fr: T = {
   back: 'Retour',
   next: 'Suivant',
+  previous: 'Précédent',
   close: 'Fermer',
   loading: 'Chargement…',
   save: 'Enregistrer',
@@ -1170,6 +1172,7 @@ const fr: T = {
 const en: T = {
   back: 'Back',
   next: 'Next',
+  previous: 'Previous',
   close: 'Close',
   loading: 'Loading…',
   save: 'Save',
@@ -1750,6 +1753,7 @@ const en: T = {
 const es: T = {
   back: 'Volver',
   next: 'Siguiente',
+  previous: 'Anterior',
   close: 'Cerrar',
   loading: 'Cargando…',
   save: 'Guardar',
@@ -2318,6 +2322,7 @@ const es: T = {
 const it: T = {
   back: 'Indietro',
   next: 'Avanti',
+  previous: 'Precedente',
   close: 'Chiudi',
   loading: 'Caricamento…',
   save: 'Salva',
@@ -2886,6 +2891,7 @@ const it: T = {
 const pt: T = {
   back: 'Voltar',
   next: 'Próximo',
+  previous: 'Anterior',
   close: 'Fechar',
   loading: 'Carregando…',
   save: 'Salvar',
@@ -3454,6 +3460,7 @@ const pt: T = {
 const ru: T = {
   back: 'Назад',
   next: 'Далее',
+  previous: 'Предыдущий',
   close: 'Закрыть',
   loading: 'Загрузка…',
   save: 'Сохранить',
@@ -4022,6 +4029,7 @@ const ru: T = {
 const de: T = {
   back: 'Zurück',
   next: 'Weiter',
+  previous: 'Vorherige',
   close: 'Schließen',
   loading: 'Lädt…',
   save: 'Speichern',

@@ -144,6 +144,12 @@ export default function LessonScreen() {
   const [completed, setCompleted] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [nextLesson, setNextLesson] = useState<{ id: string; title: string } | null>(null)
+  // Position dans le cours (« Leçon 3/8 ») + navigation libre prev/next.
+  const [lessonNav, setLessonNav] = useState<{
+    index: number; total: number
+    prev: { id: string; title: string } | null
+    next: { id: string; title: string } | null
+  }>({ index: -1, total: 0, prev: null, next: null })
 
   // FedAvg : signaux d'engagement après quiz réussi
   const [nodeUuid, setNodeUuid] = useState<string | null>(null)
@@ -218,8 +224,11 @@ export default function LessonScreen() {
               allLessons.push(...[...(sec.lessons ?? [])].sort((a: any, b: any) => a.sort_order - b.sort_order))
             }
             const idx = allLessons.findIndex((l: any) => l.id === id)
-            if (idx !== -1 && idx < allLessons.length - 1) {
-              setNextLesson({ id: allLessons[idx + 1].id, title: allLessons[idx + 1].title })
+            if (idx !== -1) {
+              const prev = idx > 0 ? { id: allLessons[idx - 1].id, title: allLessons[idx - 1].title } : null
+              const next = idx < allLessons.length - 1 ? { id: allLessons[idx + 1].id, title: allLessons[idx + 1].title } : null
+              setLessonNav({ index: idx, total: allLessons.length, prev, next })
+              if (next) setNextLesson(next)
             }
           } catch {}
         }
@@ -403,6 +412,14 @@ export default function LessonScreen() {
       >
         {/* Hero */}
         <View style={s.hero}>
+          {lessonNav.total > 0 && (
+            <View style={s.progressWrap}>
+              <View style={s.progressTrack}>
+                <View style={[s.progressFill, { width: `${Math.round(((lessonNav.index + 1) / lessonNav.total) * 100)}%` }]} />
+              </View>
+              <Text style={s.progressText}>{lessonNav.index + 1} / {lessonNav.total}</Text>
+            </View>
+          )}
           <Text style={s.title}>{lesson.title}</Text>
           <View style={s.metaRow}>
             {hasVideo && <View style={[s.metaChip, s.videoChip]}><Text style={[s.metaChipText, s.videoChipText]}>▶ {t.lessonVideo}</Text></View>}
@@ -637,6 +654,37 @@ export default function LessonScreen() {
             </View>
           </TouchableOpacity>
         )}
+
+        {/* Navigation libre dans le cours — toujours disponible (surtout : revenir
+            à la leçon précédente sans repasser par le détail du cours). */}
+        {lessonNav.total > 0 && (lessonNav.prev || lessonNav.next) && (
+          <View style={s.lessonNav}>
+            <TouchableOpacity
+              style={[s.navBtn, !lessonNav.prev && s.navBtnDisabled]}
+              disabled={!lessonNav.prev}
+              onPress={() => {
+                if (!lessonNav.prev) return
+                Haptics.selectionAsync()
+                router.replace({ pathname: '/lesson/[id]', params: { id: lessonNav.prev.id, courseSlug: courseSlug ?? '' } })
+              }}
+              activeOpacity={0.8}
+            >
+              <Text style={[s.navBtnText, !lessonNav.prev && s.navBtnTextDisabled]}>← {t.previous}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[s.navBtn, !lessonNav.next && s.navBtnDisabled]}
+              disabled={!lessonNav.next}
+              onPress={() => {
+                if (!lessonNav.next) return
+                Haptics.selectionAsync()
+                router.replace({ pathname: '/lesson/[id]', params: { id: lessonNav.next.id, courseSlug: courseSlug ?? '' } })
+              }}
+              activeOpacity={0.8}
+            >
+              <Text style={[s.navBtnText, !lessonNav.next && s.navBtnTextDisabled]}>{t.next} →</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   )
@@ -682,6 +730,10 @@ const s = StyleSheet.create({
   scroll: { paddingBottom: 60 },
   scrollGrow: { flexGrow: 1 },
   hero: { padding: 24, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 14 },
+  progressWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  progressTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.bg2, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 2, backgroundColor: colors.gold },
+  progressText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, color: colors.gold2, flexShrink: 0 },
   title: { fontSize: 24, fontWeight: '900', color: colors.fg, letterSpacing: -0.6, lineHeight: 30 },
   metaRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   metaChip: { borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 12, paddingVertical: 5 },
@@ -763,4 +815,10 @@ const s = StyleSheet.create({
   nextLessonLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: '#0A0A0A', opacity: 0.6, marginBottom: 4 },
   nextLessonTitle: { fontSize: 15, fontWeight: '800', color: '#0A0A0A', letterSpacing: -0.3 },
   nextLessonArrow: { fontSize: 20, color: '#0A0A0A', fontWeight: '900' },
+
+  lessonNav: { flexDirection: 'row', gap: 12, marginHorizontal: 24, marginBottom: 32, marginTop: 4 },
+  navBtn: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingVertical: 14, alignItems: 'center', backgroundColor: colors.bg1 },
+  navBtnDisabled: { opacity: 0.3 },
+  navBtnText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.gold2 },
+  navBtnTextDisabled: { color: colors.muted },
 })
