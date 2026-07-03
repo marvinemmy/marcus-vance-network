@@ -1162,11 +1162,20 @@ export default function ProfileScreen() {
               style={[s.reviewBtn, { width: '100%', alignItems: 'center', opacity: gems >= 10 ? 1 : 0.4 }]}
               disabled={gems < 10}
               onPress={async () => {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-                setGems(g => g - 10)
+                if (gems < 10) return
                 setShowStreakFreeze(false)
-                try { await api('/api/streak/freeze', { method: 'POST' }) } catch {}
-                Alert.alert('🧊 Freeze activé !', 'Votre streak est protégé pendant 24h.')
+                // On ne débite les gems et n'annonce le succès qu'APRÈS confirmation
+                // serveur — sinon on affichait « Freeze activé ! » (et -10 gems) même
+                // quand l'appel échouait, puis le solde réel revenait au refresh.
+                try {
+                  await api('/api/streak/freeze', { method: 'POST' })
+                  setGems(g => g - 10)
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+                  Alert.alert('🧊 Freeze activé !', 'Votre streak est protégé pendant 24h.')
+                } catch (e: any) {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+                  Alert.alert('Erreur', e?.message ?? "Le freeze n'a pas pu être activé. Réessayez.")
+                }
               }}
               activeOpacity={0.8}
             >

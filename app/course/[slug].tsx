@@ -325,7 +325,7 @@ export default function CourseDetailScreen() {
     router.push({ pathname: '/lesson/[id]', params: { id: next.lesson.id, courseSlug: slug } })
   }
 
-  async function doUnlock() {
+  async function performUnlock() {
     if (!course || unlocking) return
     setUnlocking(true)
     try {
@@ -334,6 +334,7 @@ export default function CourseDetailScreen() {
         setUnlocked(true)
         setCredits(res.balance ?? credits - unlockCost)
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        Alert.alert('✓', t.creditsUnlockSuccess)   // accusé de succès explicite
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
         Alert.alert('🔒', res.message ?? t.creditsNotEnough)
@@ -343,6 +344,21 @@ export default function CourseDetailScreen() {
     } finally {
       setUnlocking(false)
     }
+  }
+
+  // CONFIRMATION avant de dépenser des crédits — avant, un seul tap débitait
+  // le solde sans demander ni accuser réception (risque de dépense accidentelle).
+  function doUnlock() {
+    if (!course || unlocking) return
+    if (credits < unlockCost) { Alert.alert('🔒', t.creditsNotEnough); return }
+    Alert.alert(
+      t.unlock,
+      `🪙 ${unlockCost} — ${course.title}`,
+      [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.unlock, onPress: performUnlock },
+      ],
+    )
   }
 
   if (loading) {
