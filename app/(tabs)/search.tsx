@@ -53,6 +53,7 @@ export default function SearchScreen() {
   const [results, setResults] = useState<Result[]>([])
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
+  const [error, setError] = useState(false)
   const [recentSearches, setRecentSearches] = useState<string[]>([])
   const debouncedQ = useDebounce(query, 350)
 
@@ -66,6 +67,7 @@ export default function SearchScreen() {
     }
     setLoading(true)
     setSearched(true)
+    setError(false)
     try {
       const res = await api(`/api/search?q=${encodeURIComponent(q.trim())}`)
       setResults([
@@ -73,7 +75,10 @@ export default function SearchScreen() {
         ...(res.podcasts ?? []).map((p: any) => ({ type: 'podcast' as const, ...p })),
       ])
     } catch {
+      // Distinguer PANNE de « aucun résultat » : sinon une erreur réseau
+      // affichait l'empty state « aucun résultat pour … » (app qui semble vide).
       setResults([])
+      setError(true)
     }
     setLoading(false)
   }, [])
@@ -159,14 +164,25 @@ export default function SearchScreen() {
           ItemSeparatorComponent={() => <View style={s.sep} />}
           renderItem={renderResult}
           ListEmptyComponent={
-            <EmptyState
-              icon="🔍"
-              title={t.searchNoResults}
-              subtitle={t.searchNoResultsSub.replace('{{q}}', query)}
-              variant="search"
-              actionLabel={t.searchClearBtn}
-              onAction={() => setQuery('')}
-            />
+            error ? (
+              <EmptyState
+                icon="⚠️"
+                title={t.error}
+                subtitle={t.errUnknown}
+                variant="search"
+                actionLabel={t.retry}
+                onAction={() => search(query)}
+              />
+            ) : (
+              <EmptyState
+                icon="🔍"
+                title={t.searchNoResults}
+                subtitle={t.searchNoResultsSub.replace('{{q}}', query)}
+                variant="search"
+                actionLabel={t.searchClearBtn}
+                onAction={() => setQuery('')}
+              />
+            )
           }
         />
       )}
