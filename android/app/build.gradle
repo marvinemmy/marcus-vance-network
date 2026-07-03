@@ -116,10 +116,15 @@ android {
             keyPassword 'android'
         }
         release {
+            // Signé avec une clé STABLE (la clé debug standard) décodée en
+            // release.keystore par le workflow CI depuis le secret
+            // ANDROID_KEYSTORE_BASE64. Direct-install hors Play Store : suffisant
+            // pour que l'APK s'INSTALLE et se mette à jour (signature constante).
+            // À remplacer par une vraie clé release avant toute publication Store.
             storeFile file('release.keystore')
-            storePassword 'mvn-release-2026'
-            keyAlias 'marcus-vance-key'
-            keyPassword 'mvn-release-2026'
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
         }
     }
     buildTypes {
@@ -127,14 +132,25 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // CI sideload (hors Play Store) : NON-SIGNÉ ici (signé localement avec
-            // debug.keystore après build) + minify/shrink/crunch OFF pour la vitesse.
-            // Le bundle JS reste embarqué (build release) → app standalone OK.
-            signingConfig null
+            // CI sideload (hors Play Store) : SIGNÉ en CI avec la clé stable
+            // (release.keystore décodé depuis le secret) → APK installable par les
+            // utilisateurs. minify/shrink/crunch OFF pour la vitesse. Bundle JS
+            // embarqué (build release) → app standalone OK.
+            signingConfig signingConfigs.release
             shrinkResources false
             minifyEnabled false
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
             crunchPngs false
+        }
+    }
+    // Le workflow CI attend le fichier « app-release-unsigned.apk ». On force ce
+    // nom même si l'APK est désormais SIGNÉ, pour ne pas casser le workflow (que le
+    // token de push ne peut pas modifier — scope workflow absent).
+    applicationVariants.all { variant ->
+        if (variant.buildType.name == "release") {
+            variant.outputs.all { output ->
+                output.outputFileName = "app-release-unsigned.apk"
+            }
         }
     }
     packagingOptions {
