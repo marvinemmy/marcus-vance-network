@@ -1,215 +1,216 @@
 import { ScrollView, View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import { router } from 'expo-router'
 import { colors } from '../lib/theme'
+import { useLang } from '../lib/LanguageContext'
 
 export default function TermsScreen() {
+  const { t } = useLang()
   return (
     <View style={s.root}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()} style={s.backBtn} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel="Retour">
+        <TouchableOpacity onPress={() => router.back()} style={s.backBtn} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }} accessibilityRole="button" accessibilityLabel={t.back}>
           <Text style={s.backIcon}>←</Text>
         </TouchableOpacity>
-        <Text style={s.headerTitle}>Conditions d'utilisation</Text>
+        <Text style={s.headerTitle}>{t.termsTitle}</Text>
         <View style={{ width: 40 }} />
       </View>
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         <Text style={s.logo}>MARCUS VANCE</Text>
-        <Text style={s.date}>Dernière mise à jour : 10 juin 2026</Text>
+        <Text style={s.date}>{t.termsLastUpdated}</Text>
 
-        <Section title="1. Acceptation des conditions">
-          En créant un compte, en accédant ou en utilisant l'application Marcus Vance (ci-après
-          "l'Application"), vous reconnaissez avoir lu, compris et accepté sans réserve les présentes
-          Conditions d'Utilisation ainsi que notre Politique de Confidentialité.{'\n\n'}
-          Si vous n'acceptez pas ces conditions dans leur intégralité, vous devez cesser immédiatement
-          toute utilisation de l'Application. L'utilisation continue de l'Application vaut acceptation
-          de toute modification ultérieure des présentes conditions.
+        <Section title="1. Acceptance of Terms">
+          By creating an account, accessing or using the Marcus Vance application (the
+          "Application"), you acknowledge that you have read, understood and unreservedly accepted
+          these Terms of Use as well as our Privacy Policy.{'\n\n'}
+          If you do not accept these terms in their entirety, you must immediately stop using the
+          Application. Continued use of the Application constitutes acceptance of any subsequent
+          changes to these terms.
         </Section>
 
-        <Section title="2. Description du service">
-          Marcus Vance est une plateforme éducative premium proposant :{'\n\n'}
-          • Des cours en ligne structurés sur l'entrepreneuriat, la finance et le développement personnel{'\n'}
-          • Des podcasts exclusifs avec des intervenants de haut niveau{'\n'}
-          • Un réseau communautaire P2P (pair-à-pair) pour entrepreneurs{'\n'}
-          • Un système de contribution récompensant les membres actifs{'\n'}
-          • Des contenus régulièrement mis à jour par des experts reconnus{'\n\n'}
-          L'accès à certains contenus est conditionné à un abonnement premium ou à un score de
-          contribution suffisant. Lucky North Star LLC se réserve le droit de faire évoluer
-          les fonctionnalités de la plateforme sans préavis.
+        <Section title="2. Service Description">
+          Marcus Vance is a premium educational platform offering:{'\n\n'}
+          • Structured online courses on entrepreneurship, finance and personal development{'\n'}
+          • Exclusive podcasts featuring high-level speakers{'\n'}
+          • A P2P (peer-to-peer) community network for entrepreneurs{'\n'}
+          • A contribution system that rewards active members{'\n'}
+          • Content regularly updated by recognized experts{'\n\n'}
+          Access to certain content is subject to a premium subscription or a sufficient
+          contribution score. Lucky North Star LLC reserves the right to change the platform's
+          features without notice.
         </Section>
 
-        <Section title="3. Conditions d'accès et création de compte">
-          Pour créer un compte et utiliser l'Application, vous devez :{'\n\n'}
-          • Être âgé(e) d'au moins 18 ans{'\n'}
-          • Fournir des informations complètes, exactes et à jour{'\n'}
-          • Disposer d'une adresse email valide et active{'\n'}
-          • Posséder une clé de licence valide pour accéder aux contenus premium{'\n'}
-          • Accepter la collecte et le traitement de vos données personnelles{'\n\n'}
-          Vous êtes seul(e) responsable de la confidentialité de vos identifiants de connexion et
-          de toutes les activités effectuées depuis votre compte. Vous vous engagez à notifier
-          immédiatement Lucky North Star LLC de toute utilisation non autorisée de votre compte.{'\n\n'}
-          En cas de décès de l'utilisateur, le compte est automatiquement fermé et les accès révoqués.
+        <Section title="3. Access Conditions and Account Creation">
+          To create an account and use the Application, you must:{'\n\n'}
+          • Be at least 18 years old{'\n'}
+          • Provide complete, accurate and up-to-date information{'\n'}
+          • Have a valid and active email address{'\n'}
+          • Hold a valid license key to access premium content{'\n'}
+          • Consent to the collection and processing of your personal data{'\n\n'}
+          You are solely responsible for keeping your login credentials confidential and for all
+          activities carried out from your account. You agree to notify Lucky North Star LLC
+          immediately of any unauthorized use of your account.{'\n\n'}
+          In the event of the user's death, the account is automatically closed and access revoked.
         </Section>
 
-        <Section title="4. Propriété intellectuelle">
-          Tous les contenus présents sur l'Application (cours, vidéos, podcasts, textes, images,
-          graphiques, marques, logos, charte graphique et logiciels) sont la propriété exclusive de
-          Lucky North Star LLC ou font l'objet d'une licence accordée à Lucky North Star LLC par
-          leurs propriétaires respectifs.{'\n\n'}
-          Ces contenus sont protégés par les lois américaines et internationales relatives au droit
-          d'auteur, aux marques déposées et à la propriété intellectuelle.{'\n\n'}
-          Il vous est accordé une licence limitée, personnelle, non exclusive et non transférable
-          d'accès aux contenus, uniquement à des fins personnelles et non commerciales.{'\n\n'}
-          Toute reproduction, distribution, modification, adaptation, traduction, rediffusion,
-          publication, exploitation commerciale ou transfert des contenus, en tout ou en partie,
-          sans l'autorisation écrite préalable de Lucky North Star LLC est strictement interdite
-          et constitue une violation des droits de propriété intellectuelle exposant son auteur
-          à des poursuites civiles et pénales.
+        <Section title="4. Intellectual Property">
+          All content on the Application (courses, videos, podcasts, texts, images, graphics,
+          trademarks, logos, visual identity and software) is the exclusive property of
+          Lucky North Star LLC or is licensed to Lucky North Star LLC by its respective owners.{'\n\n'}
+          This content is protected by U.S. and international laws relating to copyright, registered
+          trademarks and intellectual property.{'\n\n'}
+          You are granted a limited, personal, non-exclusive and non-transferable license to access
+          the content, solely for personal and non-commercial purposes.{'\n\n'}
+          Any reproduction, distribution, modification, adaptation, translation, rebroadcasting,
+          publication, commercial exploitation or transfer of the content, in whole or in part,
+          without the prior written authorization of Lucky North Star LLC is strictly prohibited and
+          constitutes an infringement of intellectual property rights exposing the offender to civil
+          and criminal proceedings.
         </Section>
 
-        <Section title="5. Règles d'utilisation acceptable">
-          En utilisant l'Application, vous vous engagez à ne pas :{'\n\n'}
-          • Partager vos identifiants de connexion ou votre clé de licence avec des tiers{'\n'}
-          • Télécharger, reproduire ou redistribuer les contenus premium sans autorisation{'\n'}
-          • Utiliser l'Application à des fins illicites, frauduleuses ou contraires à l'ordre public{'\n'}
-          • Harceler, menacer, discriminer ou porter atteinte à d'autres membres{'\n'}
-          • Publier des contenus diffamatoires, obscènes, violents ou portant atteinte à des tiers{'\n'}
-          • Tenter de compromettre la sécurité, l'intégrité ou la disponibilité de la plateforme{'\n'}
-          • Procéder à de l'ingénierie inverse, du décompilage ou toute tentative d'extraction du code{'\n'}
-          • Usurper l'identité d'une autre personne ou d'un représentant de Lucky North Star LLC{'\n'}
-          • Utiliser des robots, scripts ou moyens automatisés pour accéder à l'Application{'\n'}
-          • Exploiter des contenus pour entraîner des modèles d'intelligence artificielle concurrents{'\n\n'}
-          Toute violation de ces règles peut entraîner la suspension immédiate ou la suppression
-          définitive de votre compte, sans préavis ni remboursement.
+        <Section title="5. Acceptable Use Rules">
+          By using the Application, you agree not to:{'\n\n'}
+          • Share your login credentials or license key with third parties{'\n'}
+          • Download, reproduce or redistribute premium content without authorization{'\n'}
+          • Use the Application for illegal, fraudulent or public-order-violating purposes{'\n'}
+          • Harass, threaten, discriminate against or harm other members{'\n'}
+          • Post defamatory, obscene, violent content or content harmful to third parties{'\n'}
+          • Attempt to compromise the security, integrity or availability of the platform{'\n'}
+          • Reverse engineer, decompile or attempt any extraction of the code{'\n'}
+          • Impersonate another person or a representative of Lucky North Star LLC{'\n'}
+          • Use bots, scripts or automated means to access the Application{'\n'}
+          • Exploit content to train competing artificial intelligence models{'\n\n'}
+          Any violation of these rules may result in the immediate suspension or permanent deletion
+          of your account, without notice or refund.
         </Section>
 
-        <Section title="6. Abonnements, licences et paiements">
-          L'accès aux contenus premium nécessite l'acquisition d'une clé de licence valide.{'\n\n'}
-          Conditions de paiement :{'\n'}
-          • Les frais sont facturés selon la fréquence choisie au moment de l'achat{'\n'}
-          • Les abonnements sont automatiquement renouvelés sauf résiliation explicite{'\n'}
-          • Vous autorisez Lucky North Star LLC à débiter votre moyen de paiement enregistré{'\n'}
-          • Les prix peuvent évoluer avec un préavis minimum de 30 jours par notification{'\n\n'}
-          Politique de remboursement :{'\n'}
-          • Vous disposez d'un délai de 30 jours à compter de l'achat pour demander un remboursement{'\n'}
-          • Les remboursements ne sont accordés que si le contenu n'a pas été substantiellement consommé{'\n'}
-          • Lucky North Star LLC se réserve le droit de refuser les demandes abusives répétées{'\n'}
-          • Les contenus téléchargés ou les accès utilisés au-delà de 20% ne donnent pas droit au remboursement{'\n'}
-          • Les articles en promotion ou offerts via des codes ne sont pas remboursables
+        <Section title="6. Subscriptions, Licenses and Payments">
+          Access to premium content requires the purchase of a valid license key.{'\n\n'}
+          Payment terms:{'\n'}
+          • Fees are charged according to the frequency chosen at the time of purchase{'\n'}
+          • Subscriptions renew automatically unless explicitly cancelled{'\n'}
+          • You authorize Lucky North Star LLC to charge your saved payment method{'\n'}
+          • Prices may change with a minimum of 30 days' notice by notification{'\n\n'}
+          Refund policy:{'\n'}
+          • You have 30 days from purchase to request a refund{'\n'}
+          • Refunds are granted only if the content has not been substantially consumed{'\n'}
+          • Lucky North Star LLC reserves the right to refuse repeated abusive requests{'\n'}
+          • Downloaded content or access used beyond 20% is not eligible for a refund{'\n'}
+          • Discounted items or items provided via codes are non-refundable
         </Section>
 
-        <Section title="7. Score de contribution et réseau P2P">
-          Le réseau P2P et certains contenus exclusifs sont accessibles via un score de contribution
-          accumulé en complétant des leçons, des podcasts et en participant activement à la communauté.{'\n\n'}
-          Règles du réseau :{'\n'}
-          • Les nœuds P2P doivent être utilisés exclusivement à des fins légales et conformes aux CGU{'\n'}
-          • Il est interdit d'utiliser les ressources réseau pour du minage de cryptomonnaies{'\n'}
-          • Lucky North Star LLC se réserve le droit de modifier les règles d'attribution du score{'\n'}
-          • Les scores de contribution ne peuvent être transférés ni convertis en espèces{'\n'}
-          • Lucky North Star LLC peut suspendre l'accès réseau en cas d'usage abusif
+        <Section title="7. Contribution Score and P2P Network">
+          The P2P network and certain exclusive content are accessible via a contribution score
+          accumulated by completing lessons and podcasts and by participating actively in the
+          community.{'\n\n'}
+          Network rules:{'\n'}
+          • P2P nodes must be used exclusively for legal purposes compliant with these Terms{'\n'}
+          • Using network resources for cryptocurrency mining is prohibited{'\n'}
+          • Lucky North Star LLC reserves the right to change the score attribution rules{'\n'}
+          • Contribution scores cannot be transferred or converted into cash{'\n'}
+          • Lucky North Star LLC may suspend network access in the event of abusive use
         </Section>
 
-        <Section title="8. Confidentialité et données personnelles">
-          Lucky North Star LLC accorde une importance primordiale à la protection de vos données
-          personnelles et s'engage à les traiter conformément aux réglementations applicables,
-          notamment le CCPA (California Consumer Privacy Act) pour les résidents californiens
-          et le RGPD (Règlement Général sur la Protection des Données) pour les résidents européens.{'\n\n'}
-          Données collectées :{'\n'}
-          • Informations d'identification (nom, prénom, email, téléphone, adresse){'\n'}
-          • Données d'utilisation (cours suivis, progression, temps de connexion){'\n'}
-          • Données techniques (type d'appareil, version OS, adresse IP){'\n'}
-          • Données de localisation approximative (IP-based){'\n\n'}
-          Vos droits :{'\n'}
-          • Droit d'accès à vos données personnelles{'\n'}
-          • Droit de rectification des informations inexactes{'\n'}
-          • Droit à l'effacement ("droit à l'oubli"){'\n'}
-          • Droit à la portabilité de vos données{'\n'}
-          • Droit d'opposition au traitement à des fins de prospection{'\n'}
-          • Droit de retrait de votre consentement à tout moment{'\n\n'}
-          Pour exercer vos droits, contactez-nous via le formulaire disponible sur marcusvance.com.{'\n'}
-          Nous ne vendons pas vos données personnelles à des tiers.
+        <Section title="8. Privacy and Personal Data">
+          Lucky North Star LLC places the utmost importance on protecting your personal data and
+          undertakes to process it in accordance with applicable regulations, in particular the CCPA
+          (California Consumer Privacy Act) for California residents and the GDPR (General Data
+          Protection Regulation) for European residents.{'\n\n'}
+          Data collected:{'\n'}
+          • Identification information (first name, last name, email, phone, address){'\n'}
+          • Usage data (courses taken, progress, connection time){'\n'}
+          • Technical data (device type, OS version, IP address){'\n'}
+          • Approximate location data (IP-based){'\n\n'}
+          Your rights:{'\n'}
+          • Right to access your personal data{'\n'}
+          • Right to rectify inaccurate information{'\n'}
+          • Right to erasure ("right to be forgotten"){'\n'}
+          • Right to data portability{'\n'}
+          • Right to object to processing for marketing purposes{'\n'}
+          • Right to withdraw your consent at any time{'\n\n'}
+          To exercise your rights, contact us via the form available at marcusvance.com.{'\n'}
+          We do not sell your personal data to third parties.
         </Section>
 
-        <Section title="9. Cookies et technologies de suivi">
-          L'Application utilise des technologies de suivi pour :{'\n\n'}
-          • Mémoriser vos préférences et votre session{'\n'}
-          • Analyser l'utilisation de la plateforme et améliorer l'expérience{'\n'}
-          • Mesurer l'efficacité de nos communications{'\n'}
-          • Prévenir la fraude et sécuriser la plateforme{'\n\n'}
-          Vous pouvez gérer vos préférences de cookies dans les paramètres de votre appareil.
-          La désactivation de certains cookies peut affecter le fonctionnement de l'Application.
+        <Section title="9. Cookies and Tracking Technologies">
+          The Application uses tracking technologies to:{'\n\n'}
+          • Remember your preferences and your session{'\n'}
+          • Analyze platform usage and improve the experience{'\n'}
+          • Measure the effectiveness of our communications{'\n'}
+          • Prevent fraud and secure the platform{'\n\n'}
+          You can manage your cookie preferences in your device settings. Disabling certain cookies
+          may affect how the Application works.
         </Section>
 
-        <Section title="10. Limitation de responsabilité">
-          L'Application est fournie "en l'état" et "selon disponibilité". Lucky North Star LLC
-          ne garantit pas l'absence d'interruptions, d'erreurs ou de pertes de données.{'\n\n'}
-          Lucky North Star LLC décline expressément toute responsabilité pour :{'\n'}
-          • Les dommages indirects, accessoires, punitifs ou consécutifs{'\n'}
-          • La perte de données, de revenus ou d'opportunités commerciales{'\n'}
-          • Le contenu publié par des tiers ou des intervenants externes{'\n'}
-          • Les préjudices liés à des pannes techniques, cyberattaques ou cas de force majeure{'\n'}
-          • Les décisions prises sur la base des informations fournies par l'Application{'\n\n'}
-          En tout état de cause, la responsabilité totale de Lucky North Star LLC ne pourra excéder
-          le montant que vous avez versé au cours des 12 derniers mois précédant l'incident.{'\n\n'}
-          Les utilisateurs accédant à des contenus relatifs à la santé, au bien-être ou à l'exercice
-          physique le font à leurs propres risques et sous leur entière responsabilité.
+        <Section title="10. Limitation of Liability">
+          The Application is provided "as is" and "as available". Lucky North Star LLC does not
+          guarantee the absence of interruptions, errors or data loss.{'\n\n'}
+          Lucky North Star LLC expressly disclaims all liability for:{'\n'}
+          • Indirect, incidental, punitive or consequential damages{'\n'}
+          • Loss of data, revenue or business opportunities{'\n'}
+          • Content published by third parties or external contributors{'\n'}
+          • Harm related to technical failures, cyberattacks or force majeure{'\n'}
+          • Decisions made based on information provided by the Application{'\n\n'}
+          In any event, the total liability of Lucky North Star LLC shall not exceed the amount you
+          paid during the 12 months preceding the incident.{'\n\n'}
+          Users accessing content related to health, wellness or physical exercise do so at their own
+          risk and under their own full responsibility.
         </Section>
 
-        <Section title="11. Indemnisation">
-          Vous acceptez de défendre, indemniser et tenir indemne Lucky North Star LLC, ses dirigeants,
-          employés, partenaires et prestataires contre toute réclamation, dommage, obligation, perte,
-          responsabilité ou dépense (y compris les honoraires d'avocat) découlant de :{'\n\n'}
-          • Votre utilisation de l'Application en violation des présentes conditions{'\n'}
-          • Tout contenu que vous publiez ou soumettez sur la plateforme{'\n'}
-          • Votre violation des droits d'un tiers (propriété intellectuelle, vie privée, etc.){'\n\n'}
-          Cette obligation d'indemnisation survive à la résiliation du présent accord.
+        <Section title="11. Indemnification">
+          You agree to defend, indemnify and hold harmless Lucky North Star LLC, its officers,
+          employees, partners and providers against any claim, damage, obligation, loss, liability or
+          expense (including attorney's fees) arising from:{'\n\n'}
+          • Your use of the Application in violation of these terms{'\n'}
+          • Any content you publish or submit on the platform{'\n'}
+          • Your violation of a third party's rights (intellectual property, privacy, etc.){'\n\n'}
+          This indemnification obligation survives the termination of this agreement.
         </Section>
 
-        <Section title="12. Résiliation du compte">
-          Lucky North Star LLC se réserve le droit de suspendre ou de supprimer définitivement
-          votre compte, sans préavis ni remboursement, en cas de :{'\n\n'}
-          • Violation des présentes Conditions d'Utilisation{'\n'}
-          • Utilisation frauduleuse ou abusive de la plateforme{'\n'}
-          • Non-paiement des sommes dues{'\n'}
-          • Décision judiciaire ou obligation légale{'\n\n'}
-          Vous pouvez demander la suppression de votre compte à tout moment en nous contactant
-          via le formulaire disponible sur marcusvance.com. La suppression de votre compte entraîne
-          la perte définitive de votre contenu, de votre score de contribution et de vos accès.
+        <Section title="12. Account Termination">
+          Lucky North Star LLC reserves the right to suspend or permanently delete your account,
+          without notice or refund, in the event of:{'\n\n'}
+          • Violation of these Terms of Use{'\n'}
+          • Fraudulent or abusive use of the platform{'\n'}
+          • Non-payment of amounts due{'\n'}
+          • A court decision or legal obligation{'\n\n'}
+          You may request the deletion of your account at any time by contacting us via the form
+          available at marcusvance.com. Deleting your account results in the permanent loss of your
+          content, your contribution score and your access.
         </Section>
 
-        <Section title="13. Règlement des litiges">
-          En cas de litige, nous vous invitons à nous contacter en premier lieu via le formulaire
-          de contact pour une résolution amiable.{'\n\n'}
-          À défaut d'accord amiable dans un délai de 60 jours :{'\n'}
-          • Pour les utilisateurs résidant aux États-Unis ou au Canada : les litiges seront
-            soumis à une arbitrage individuel contraignant ou à la juridiction des petites créances.
-            Vous renoncez à tout recours collectif (class action).{'\n'}
-          • Pour les utilisateurs résidant dans l'Union Européenne : les litiges peuvent être soumis
-            à la plateforme de résolution en ligne des litiges de la Commission Européenne.{'\n'}
-          • Pour tous les autres utilisateurs : les présentes conditions sont régies par le droit
-            de l'État du Delaware, États-Unis.
+        <Section title="13. Dispute Resolution">
+          In the event of a dispute, we invite you to contact us first via the contact form for an
+          amicable resolution.{'\n\n'}
+          Failing an amicable agreement within 60 days:{'\n'}
+          • For users residing in the United States or Canada: disputes will be submitted to binding
+            individual arbitration or to small claims court. You waive any class action.{'\n'}
+          • For users residing in the European Union: disputes may be submitted to the European
+            Commission's online dispute resolution platform.{'\n'}
+          • For all other users: these terms are governed by the laws of the State of Delaware,
+            United States.
         </Section>
 
-        <Section title="14. Modifications des conditions">
-          Lucky North Star LLC se réserve le droit de modifier les présentes conditions à tout moment.
-          Les modifications substantielles vous seront notifiées par email ou via une notification
-          dans l'Application au moins 30 jours avant leur entrée en vigueur.{'\n\n'}
-          Votre utilisation continue de l'Application après la date d'effet des modifications
-          vaut acceptation des nouvelles conditions. Si vous refusez les modifications, vous devez
-          cesser d'utiliser l'Application et demander la suppression de votre compte.
+        <Section title="14. Changes to the Terms">
+          Lucky North Star LLC reserves the right to modify these terms at any time. Substantial
+          changes will be notified to you by email or via an in-app notification at least 30 days
+          before they take effect.{'\n\n'}
+          Your continued use of the Application after the effective date of the changes constitutes
+          acceptance of the new terms. If you refuse the changes, you must stop using the Application
+          and request the deletion of your account.
         </Section>
 
         <Section title="15. Contact">
           Lucky North Star LLC{'\n'}
-          Site web : https://marcusvance.com{'\n\n'}
-          Pour toute question relative aux présentes conditions, à votre compte, à vos données
-          personnelles ou à une demande de suppression, contactez-nous exclusivement via le
-          formulaire de contact disponible sur marcusvance.com/contact.{'\n\n'}
-          Nous traitons toutes les demandes dans un délai maximum de 30 jours ouvrables.
+          Website: https://marcusvance.com{'\n\n'}
+          For any question regarding these terms, your account, your personal data or a deletion
+          request, contact us exclusively via the contact form available at
+          marcusvance.com/contact.{'\n\n'}
+          We process all requests within a maximum of 30 business days.
         </Section>
 
         <TouchableOpacity style={s.closeBtn} onPress={() => router.back()}>
-          <Text style={s.closeBtnTxt}>Retour à l'inscription →</Text>
+          <Text style={s.closeBtnTxt}>{t.termsBackToRegister}</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>

@@ -2,78 +2,80 @@ import { ScrollView, Text, TouchableOpacity, StyleSheet, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { colors } from '../lib/theme'
+import { useLang } from '../lib/LanguageContext'
 
 export default function PrivacyScreen() {
+  const { t } = useLang()
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       <View style={s.header}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={s.back}>← Retour</Text>
+          <Text style={s.back}>← {t.back}</Text>
         </TouchableOpacity>
-        <Text style={s.title}>Politique de confidentialité</Text>
+        <Text style={s.title}>{t.privacyTitle}</Text>
       </View>
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-        <Text style={s.updated}>Dernière mise à jour : juin 2026</Text>
+        <Text style={s.updated}>{t.privacyLastUpdated}</Text>
 
-        <Text style={s.h2}>1. Collecte des données</Text>
+        <Text style={s.h2}>1. Data Collection</Text>
         <Text style={s.p}>
-          Marcus Vance Network collecte uniquement les informations nécessaires au fonctionnement de l'application : adresse e-mail, nom, prénom, et données de progression dans les cours et podcasts. Aucune donnée sensible n'est collectée sans votre consentement explicite.
+          Marcus Vance Network collects only the information necessary for the application to work: email address, first name, last name, and progress data across courses and podcasts. No sensitive data is collected without your explicit consent.
         </Text>
 
-        <Text style={s.h2}>2. Utilisation des données</Text>
+        <Text style={s.h2}>2. Use of Data</Text>
         <Text style={s.p}>
-          Vos données sont utilisées exclusivement pour :{'\n'}
-          • Gérer votre compte et votre accès au contenu{'\n'}
-          • Personnaliser votre expérience d'apprentissage{'\n'}
-          • Envoyer des notifications push (avec votre consentement){'\n'}
-          • Calculer votre score de contribution P2P
+          Your data is used exclusively to:{'\n'}
+          • Manage your account and your access to content{'\n'}
+          • Personalize your learning experience{'\n'}
+          • Send push notifications (with your consent){'\n'}
+          • Calculate your P2P contribution score
         </Text>
 
-        <Text style={s.h2}>3. Partage des données</Text>
+        <Text style={s.h2}>3. Data Sharing</Text>
         <Text style={s.p}>
-          Nous ne vendons ni ne partageons vos données personnelles avec des tiers, sauf obligation légale. Les paiements sont traités par Stripe, soumis à leur propre politique de confidentialité.
+          We do not sell or share your personal data with third parties, except where legally required. Payments are processed by Stripe, subject to its own privacy policy.
         </Text>
 
-        <Text style={s.h2}>4. Sécurité</Text>
+        <Text style={s.h2}>4. Security</Text>
         <Text style={s.p}>
-          Vos données sont stockées sur des serveurs sécurisés (Google Cloud Platform). Les tokens d'authentification sont chiffrés sur votre appareil via le stockage sécurisé système.
+          Your data is stored on secure servers (Google Cloud Platform). Authentication tokens are encrypted on your device via the system secure storage.
         </Text>
 
-        <Text style={s.h2}>5. Données de paiement</Text>
+        <Text style={s.h2}>5. Payment Data</Text>
         <Text style={s.p}>
-          Marcus Vance Network ne stocke aucune information de carte bancaire. Tous les paiements sont gérés par Stripe (PCI-DSS Level 1). Seuls le montant, la date et le résultat de la transaction sont conservés.
+          Marcus Vance Network does not store any bank card information. All payments are handled by Stripe (PCI-DSS Level 1). Only the amount, date and result of the transaction are retained.
         </Text>
 
-        <Text style={s.h2}>6. Réseau P2P</Text>
+        <Text style={s.h2}>6. P2P Network</Text>
         <Text style={s.p}>
-          Si vous activez le nœud P2P, votre adresse IP peut être partiellement visible par d'autres nœuds du réseau. Vous pouvez désactiver cette fonctionnalité à tout moment depuis les paramètres.
+          If you enable the P2P node, your IP address may be partially visible to other nodes on the network. You can disable this feature at any time from the settings.
         </Text>
 
-        <Text style={s.h2}>7. Vos droits</Text>
+        <Text style={s.h2}>7. Your Rights</Text>
         <Text style={s.p}>
-          Conformément au RGPD, vous disposez des droits suivants :{'\n'}
-          • Accès à vos données personnelles{'\n'}
-          • Rectification des informations inexactes{'\n'}
-          • Suppression de votre compte et de vos données{'\n'}
-          • Portabilité de vos données{'\n\n'}
-          Pour exercer ces droits, contactez : support@marcusvance.com
+          In accordance with the GDPR, you have the following rights:{'\n'}
+          • Access to your personal data{'\n'}
+          • Rectification of inaccurate information{'\n'}
+          • Deletion of your account and your data{'\n'}
+          • Portability of your data{'\n\n'}
+          To exercise these rights, contact: support@marcusvance.com
         </Text>
 
-        <Text style={s.h2}>8. Cookies et traceurs</Text>
+        <Text style={s.h2}>8. Cookies and Trackers</Text>
         <Text style={s.p}>
-          L'application mobile n'utilise pas de cookies. Des identifiants anonymes sont utilisés uniquement pour améliorer les performances et corriger les bugs.
+          The mobile application does not use cookies. Anonymous identifiers are used only to improve performance and fix bugs.
         </Text>
 
-        <Text style={s.h2}>9. Modifications</Text>
+        <Text style={s.h2}>9. Changes</Text>
         <Text style={s.p}>
-          Nous pouvons mettre à jour cette politique. Toute modification significative sera notifiée via l'application. L'utilisation continue de l'app après modification constitue votre acceptation.
+          We may update this policy. Any significant change will be notified via the application. Continued use of the app after a change constitutes your acceptance.
         </Text>
 
         <Text style={s.h2}>10. Contact</Text>
         <Text style={s.p}>
           Marcus Vance Network{'\n'}
-          Email : support@marcusvance.com{'\n'}
-          Site : marcusvance.com
+          Email: support@marcusvance.com{'\n'}
+          Site: marcusvance.com
         </Text>
       </ScrollView>
     </SafeAreaView>

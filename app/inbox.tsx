@@ -8,29 +8,44 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { inboxApi, type InboxMessage } from '../lib/api-client'
 import { colors } from '../lib/theme'
+import { useLang } from '../lib/LanguageContext'
+import type { Lang } from '../lib/i18n'
+import EmptyState from '../components/EmptyState'
 
-function fmtDate(iso: string): string {
+function fmtDate(iso: string, lang: Lang): string {
   const d = new Date(iso)
-  return d.toLocaleDateString('fr-FR', {
+  return d.toLocaleDateString(lang, {
     day: 'numeric', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   })
 }
 
 export default function InboxScreen() {
+  const { t, lang } = useLang()
   const [messages, setMessages] = useState<InboxMessage[]>([])
   const [unread, setUnread] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const { messages, unread } = await inboxApi.list()
-    setMessages(messages)
-    setUnread(unread)
+    try {
+      const { messages, unread } = await inboxApi.list()
+      setMessages(messages)
+      setUnread(unread)
+      setError(false)
+    } catch {
+      setError(true)
+    }
   }, [])
 
   useEffect(() => {
+    load().finally(() => setLoading(false))
+  }, [load])
+
+  const reload = useCallback(() => {
+    setLoading(true)
     load().finally(() => setLoading(false))
   }, [load])
 
@@ -83,7 +98,7 @@ export default function InboxScreen() {
               {item.body}
             </Text>
           )}
-          <Text style={s.rowDate}>{fmtDate(item.created_at)}</Text>
+          <Text style={s.rowDate}>{fmtDate(item.created_at, lang)}</Text>
         </View>
       </TouchableOpacity>
     )
@@ -93,12 +108,12 @@ export default function InboxScreen() {
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       <View style={s.topBar}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={s.back}>← Retour</Text>
+          <Text style={s.back}>← {t.back}</Text>
         </TouchableOpacity>
-        <Text style={s.topBarTitle}>MESSAGES</Text>
+        <Text style={s.topBarTitle}>{t.inboxTitle.toUpperCase()}</Text>
         {unread > 0 ? (
           <TouchableOpacity onPress={markAllRead} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-            <Text style={s.markAll}>Tout lire</Text>
+            <Text style={s.markAll}>{t.inboxMarkAllRead}</Text>
           </TouchableOpacity>
         ) : (
           <View style={{ width: 60 }} />
@@ -107,6 +122,15 @@ export default function InboxScreen() {
 
       {loading ? (
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 80 }} />
+      ) : error ? (
+        <EmptyState
+          icon="⚠️"
+          title={t.loadErrorTitle}
+          subtitle={t.loadErrorSub}
+          actionLabel={t.retry}
+          onAction={reload}
+          variant="empty"
+        />
       ) : (
         <FlatList
           data={messages}
@@ -119,13 +143,12 @@ export default function InboxScreen() {
           }
           contentContainerStyle={{ paddingBottom: 60 }}
           ListEmptyComponent={
-            <View style={s.empty}>
-              <Text style={s.emptyIcon}>📬</Text>
-              <Text style={s.emptyText}>Aucun message pour l'instant.</Text>
-              <Text style={s.emptyHint}>
-                Vos notifications internes apparaîtront ici.
-              </Text>
-            </View>
+            <EmptyState
+              icon="📬"
+              title={t.inboxEmptyTitle}
+              subtitle={t.inboxEmptySub}
+              variant="empty"
+            />
           }
         />
       )}

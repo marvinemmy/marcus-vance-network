@@ -224,7 +224,7 @@ export default function LeagueScreen() {
       {/* Column headers */}
       <View style={s.colHeader}>
         <Text style={[s.colHeaderText, { width: 44 }]}>{t.leagueRank.toUpperCase()}</Text>
-        <Text style={[s.colHeaderText, { flex: 1 }]}>NAME</Text>
+        <Text style={[s.colHeaderText, { flex: 1 }]}>{t.leagueColName.toUpperCase()}</Text>
         <Text style={s.colHeaderText}>{t.leagueXPWeek.toUpperCase()}</Text>
       </View>
     </>
@@ -298,8 +298,8 @@ export default function LeagueScreen() {
         >
           <EmptyState
             icon="🏆"
-            title="Classement bientôt disponible"
-            subtitle="Le classement hebdomadaire s'affichera dès que des participants seront actifs."
+            title={t.leagueEmptyTitle}
+            subtitle={t.leagueEmptySub}
             variant="empty"
           />
         </ScrollView>

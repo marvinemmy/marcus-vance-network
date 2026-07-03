@@ -5,6 +5,8 @@ import {
 import { useLocalSearchParams, router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { api } from '../../lib/api-client'
+import { useLang } from '../../lib/LanguageContext'
+import type { Lang } from '../../lib/i18n'
 import { palette, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -32,13 +34,14 @@ const CAT_COLORS: Record<string, string> = {
   Sales: '#10B981', Mindset: '#8B5CF6', Content: '#EC4899',
 }
 
-function formatDate(iso: string): string {
+function formatDate(iso: string, lang: Lang): string {
   try {
-    return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    return new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })
   } catch { return iso }
 }
 
 export default function BlogArticleScreen() {
+  const { t, lang } = useLang()
   const { slug } = useLocalSearchParams<{ slug: string }>()
   const [article, setArticle] = useState<Article | null>(null)
   const [loading, setLoading] = useState(true)
@@ -61,10 +64,10 @@ export default function BlogArticleScreen() {
   if (error || !article) return (
     <SafeAreaView style={s.root} edges={['top']}>
       <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
-        <Text style={s.backText}>← Retour</Text>
+        <Text style={s.backText}>← {t.back}</Text>
       </TouchableOpacity>
       <View style={s.loader}>
-        <Text style={s.errorText}>Article introuvable.</Text>
+        <Text style={s.errorText}>{t.blogNotFound}</Text>
       </View>
     </SafeAreaView>
   )
@@ -78,14 +81,14 @@ export default function BlogArticleScreen() {
     <SafeAreaView style={s.root} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
         <TouchableOpacity style={s.backBtn} onPress={() => router.back()}>
-          <Text style={s.backText}>← Articles</Text>
+          <Text style={s.backText}>← {t.blogBackArticles}</Text>
         </TouchableOpacity>
 
         {/* Category chip */}
         <View style={s.catRow}>
           <Text style={s.catIcon}>{article.category_icon}</Text>
           <Text style={[s.catLabel, { color: accent }]}>{article.category?.toUpperCase()}</Text>
-          <Text style={s.readTime}>{article.reading_time_min} min de lecture</Text>
+          <Text style={s.readTime}>{t.blogReadTime.replace('{{n}}', String(article.reading_time_min))}</Text>
         </View>
 
         {/* Title */}
@@ -93,7 +96,7 @@ export default function BlogArticleScreen() {
 
         {/* Meta */}
         <View style={s.metaRow}>
-          <Text style={s.metaDate}>{formatDate(article.published_at)}</Text>
+          <Text style={s.metaDate}>{formatDate(article.published_at, lang)}</Text>
           {article.author_name ? (
             <>
               <Text style={s.metaDot}>·</Text>

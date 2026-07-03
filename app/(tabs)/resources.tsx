@@ -14,6 +14,7 @@ const colors = {
   gold: palette.brand, gold2: palette.brandLight,
 }
 import { useLang } from '../../lib/LanguageContext'
+import EmptyState from '../../components/EmptyState'
 
 type Resource = {
   id: string
@@ -71,6 +72,7 @@ export default function ResourcesScreen() {
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [activeTag, setActiveTag] = useState<string | null>(null)
@@ -88,7 +90,10 @@ export default function ResourcesScreen() {
       setItems(prev => append ? [...prev, ...newItems] : newItems)
       setHasMore(p < (res.pages ?? 1))
       if (res.categories?.length > 0) setCategories(res.categories)
-    } catch {}
+      setError(false)
+    } catch {
+      if (!append) setError(true)
+    }
   }, [activeCat, query])
 
   useEffect(() => {
@@ -282,6 +287,15 @@ export default function ResourcesScreen() {
       {/* Liste */}
       {loading ? (
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
+      ) : error ? (
+        <EmptyState
+          icon="⚠️"
+          title={t.loadErrorTitle}
+          subtitle={t.loadErrorSub}
+          actionLabel={t.retry}
+          onAction={() => { setLoading(true); load(1, activeCat, query, false).finally(() => setLoading(false)) }}
+          variant="empty"
+        />
       ) : (
         <FlatList
           data={filteredItems}
@@ -294,10 +308,12 @@ export default function ResourcesScreen() {
           onEndReachedThreshold={0.3}
           ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.gold2} style={{ marginVertical: 16 }} /> : null}
           ListEmptyComponent={
-            <View style={s.empty}>
-              <Text style={s.emptyIcon}>📭</Text>
-              <Text style={s.emptyText}>{t.resEmpty}</Text>
-            </View>
+            <EmptyState
+              icon="📭"
+              title={t.resEmpty}
+              subtitle={t.resEmptySub}
+              variant="empty"
+            />
           }
         />
       )}

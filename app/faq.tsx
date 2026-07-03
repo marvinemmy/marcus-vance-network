@@ -52,7 +52,7 @@ export default function FAQScreen() {
 
   const handleSend = async () => {
     if (!subject.trim() || !message.trim()) {
-      Alert.alert('Champs requis', 'Veuillez remplir l\'objet et votre message.')
+      Alert.alert(t.faqFieldsRequiredTitle, t.faqFieldsRequiredMsg)
       return
     }
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
@@ -66,7 +66,7 @@ export default function FAQScreen() {
       setSubject('')
       setMessage('')
     } catch {
-      Alert.alert('Erreur', 'Impossible d\'envoyer le message. Réessayez plus tard.')
+      Alert.alert(t.error, t.faqSendError)
     } finally {
       setSending(false)
     }
@@ -91,19 +91,19 @@ export default function FAQScreen() {
         </View>
 
         <View style={s.contactSection}>
-          <Text style={s.contactTitle}>VOUS N'AVEZ PAS TROUVÉ ?</Text>
-          <Text style={s.contactBody}>Envoyez-nous un message, nous vous répondrons rapidement.</Text>
+          <Text style={s.contactTitle}>{t.faqContactTitle}</Text>
+          <Text style={s.contactBody}>{t.faqContactBody}</Text>
 
           {sent ? (
             <View style={s.sentBox}>
               <Text style={s.sentIcon}>✓</Text>
-              <Text style={s.sentText}>Message envoyé ! Nous vous répondrons dans les 24h.</Text>
+              <Text style={s.sentText}>{t.faqSentMsg}</Text>
             </View>
           ) : (
             <View style={s.form}>
               <TextInput
                 style={s.input}
-                placeholder="Objet de votre demande"
+                placeholder={t.faqSubjectPlaceholder}
                 placeholderTextColor={colors.muted}
                 value={subject}
                 onChangeText={setSubject}
@@ -111,7 +111,7 @@ export default function FAQScreen() {
               />
               <TextInput
                 style={[s.input, s.textarea]}
-                placeholder="Décrivez votre problème ou votre question..."
+                placeholder={t.faqMessagePlaceholder}
                 placeholderTextColor={colors.muted}
                 value={message}
                 onChangeText={setMessage}
@@ -128,7 +128,7 @@ export default function FAQScreen() {
               >
                 {sending
                   ? <ActivityIndicator color="#0A0A0A" size="small" />
-                  : <Text style={s.sendBtnText}>Envoyer le message</Text>
+                  : <Text style={s.sendBtnText}>{t.faqSendBtn}</Text>
                 }
               </TouchableOpacity>
             </View>

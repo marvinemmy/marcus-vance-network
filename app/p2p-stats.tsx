@@ -9,6 +9,9 @@ import { api } from '../lib/api-client'
 import { colors } from '../lib/theme'
 import { P2PActivityChart } from '../components/P2PActivityChart'
 import { useNodeState } from '../lib/NodeServiceContext'
+import { useLang } from '../lib/LanguageContext'
+import type { Lang, T } from '../lib/i18n'
+import EmptyState from '../components/EmptyState'
 
 type DaySession = {
   day: string
@@ -37,9 +40,9 @@ function fmt(min: number): string {
   return m > 0 ? `${h}h ${m}min` : `${h}h`
 }
 
-function fmtDay(iso: string): string {
+function fmtDay(iso: string, lang: Lang): string {
   const d = new Date(iso)
-  return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
+  return d.toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
 function fmtRam(mb: number | null): string {
@@ -99,37 +102,37 @@ const hm = StyleSheet.create({
 })
 
 // ── Modal explication formule ─────────────────────────────────────────────────
-function FormulaModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+function FormulaModal({ visible, onClose, t }: { visible: boolean; onClose: () => void; t: T }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={fm.backdrop} onPress={onClose}>
         <Pressable style={fm.card} onPress={e => e.stopPropagation()}>
-          <Text style={fm.title}>⬡ COMMENT EST CALCULÉ LE SCORE ?</Text>
+          <Text style={fm.title}>⬡ {t.p2pFormulaTitle.toUpperCase()}</Text>
 
-          <Text style={fm.subtitle}>Formule de base</Text>
+          <Text style={fm.subtitle}>{t.p2pFormulaBase}</Text>
           <View style={fm.formulaBox}>
             <Text style={fm.formula}>score = min(100,</Text>
-            <Text style={fm.formula}>  min_pondérées_7j / 60</Text>
-            <Text style={fm.formula}>  × multiplicateur</Text>
+            <Text style={fm.formula}>  {t.p2pFormulaWeighted}</Text>
+            <Text style={fm.formula}>  {t.p2pFormulaMultiplier}</Text>
             <Text style={fm.formula}>  × 10)</Text>
           </View>
 
-          <Text style={fm.subtitle}>Minutes pondérées</Text>
-          <View style={fm.row}><Text style={fm.key}>Actif</Text><Text style={fm.val}>× 1.0</Text></View>
-          <View style={fm.row}><Text style={fm.key}>Veille</Text><Text style={fm.val}>× 0.3</Text></View>
+          <Text style={fm.subtitle}>{t.p2pWeightedMinutes}</Text>
+          <View style={fm.row}><Text style={fm.key}>{t.p2pActive}</Text><Text style={fm.val}>× 1.0</Text></View>
+          <View style={fm.row}><Text style={fm.key}>{t.p2pIdle}</Text><Text style={fm.val}>× 0.3</Text></View>
 
-          <Text style={fm.subtitle}>Multiplicateur appareil (RAM)</Text>
+          <Text style={fm.subtitle}>{t.p2pDeviceMultiplierRam}</Text>
           <View style={fm.row}><Text style={fm.key}>{'< 2 Go'}</Text><Text style={fm.val}>× 0.5</Text></View>
           <View style={fm.row}><Text style={fm.key}>2 – 4 Go</Text><Text style={fm.val}>× 0.8</Text></View>
           <View style={fm.row}><Text style={fm.key}>4 – 6 Go</Text><Text style={fm.val}>× 1.2</Text></View>
           <View style={fm.row}><Text style={fm.key}>6 – 8 Go</Text><Text style={fm.val}>× 1.6</Text></View>
           <View style={fm.row}><Text style={fm.key}>{'> 8 Go'}</Text><Text style={fm.val}>× 2.0</Text></View>
 
-          <Text style={fm.subtitle}>Débloquer les podcasts</Text>
-          <Text style={fm.hint}>Un score ≥ 60% débloque la plupart des épisodes complets. Certains épisodes premium requièrent 80%+.</Text>
+          <Text style={fm.subtitle}>{t.p2pUnlockPodcasts}</Text>
+          <Text style={fm.hint}>{t.p2pScoreHint}</Text>
 
           <TouchableOpacity style={fm.close} onPress={onClose}>
-            <Text style={fm.closeText}>Compris</Text>
+            <Text style={fm.closeText}>{t.p2pUnderstood}</Text>
           </TouchableOpacity>
         </Pressable>
       </Pressable>
@@ -154,9 +157,11 @@ const fm = StyleSheet.create({
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function P2PStatsScreen() {
+  const { t, lang } = useLang()
   const [stats, setStats] = useState<Stats | null>(null)
   const [history, setHistory] = useState<DaySession[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [formulaVisible, setFormulaVisible] = useState(false)
   const node = useNodeState()
@@ -168,20 +173,23 @@ export default function P2PStatsScreen() {
     colors.dim
 
   const nodeStatusLabel =
-    node.status === 'connected'   ? 'Connecté au réseau P2P' :
-    node.status === 'connecting'  ? 'Connexion en cours…' :
-    node.status === 'error'       ? (node.error ?? 'Erreur') :
-    'Inactif'
+    node.status === 'connected'   ? t.p2pConnected :
+    node.status === 'connecting'  ? t.p2pConnecting :
+    node.status === 'error'       ? (node.error ?? t.error) :
+    t.p2pInactive
 
   const load = useCallback(async () => {
-    try {
-      const [s, h] = await Promise.allSettled([
-        api('/api/p2p/stats'),
-        api('/api/p2p/history'),
-      ])
-      if (s.status === 'fulfilled') setStats(s.value)
-      if (h.status === 'fulfilled' && Array.isArray(h.value)) setHistory(h.value)
-    } catch {}
+    const [sr, hr] = await Promise.allSettled([
+      api('/api/p2p/stats'),
+      api('/api/p2p/history'),
+    ])
+    if (sr.status === 'rejected' && hr.status === 'rejected') {
+      setError(true)
+      return
+    }
+    setError(false)
+    if (sr.status === 'fulfilled') setStats(sr.value)
+    if (hr.status === 'fulfilled' && Array.isArray(hr.value)) setHistory(hr.value)
   }, [])
 
   useEffect(() => {
@@ -194,14 +202,38 @@ export default function P2PStatsScreen() {
     setRefreshing(false)
   }, [load])
 
+  const reload = useCallback(() => {
+    setLoading(true)
+    load().finally(() => setLoading(false))
+  }, [load])
+
   if (loading) {
     return (
       <SafeAreaView style={s.root} edges={['top', 'bottom']}>
         <View style={s.header}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
-          <Text style={s.headerTitle}>CONTRIBUTIONS P2P</Text>
+          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity>
+          <Text style={s.headerTitle}>{t.p2pStatsTitle.toUpperCase()}</Text>
         </View>
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
+      </SafeAreaView>
+    )
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={s.root} edges={['top', 'bottom']}>
+        <View style={s.header}>
+          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity>
+          <Text style={s.headerTitle}>{t.p2pStatsTitle.toUpperCase()}</Text>
+        </View>
+        <EmptyState
+          icon="⚠️"
+          title={t.loadErrorTitle}
+          subtitle={t.loadErrorSub}
+          actionLabel={t.retry}
+          onAction={reload}
+          variant="empty"
+        />
       </SafeAreaView>
     )
   }
@@ -212,11 +244,11 @@ export default function P2PStatsScreen() {
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← Retour</Text></TouchableOpacity>
-        <Text style={s.headerTitle}>CONTRIBUTIONS P2P</Text>
+        <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity>
+        <Text style={s.headerTitle}>{t.p2pStatsTitle.toUpperCase()}</Text>
       </View>
 
-      <FormulaModal visible={formulaVisible} onClose={() => setFormulaVisible(false)} />
+      <FormulaModal visible={formulaVisible} onClose={() => setFormulaVisible(false)} t={t} />
 
       <ScrollView
         contentContainerStyle={s.scroll}
@@ -227,7 +259,7 @@ export default function P2PStatsScreen() {
         <View style={s.nodeCard}>
           <View style={s.nodeTitleRow}>
             <View style={[s.nodeDot, { backgroundColor: nodeStatusColor }]} />
-            <Text style={s.sectionTitle}>NŒUD RÉSEAU P2P</Text>
+            <Text style={s.sectionTitle}>{t.p2pNodeNetwork.toUpperCase()}</Text>
           </View>
 
           <Text style={s.nodeStatusText}>{nodeStatusLabel}</Text>
@@ -235,18 +267,18 @@ export default function P2PStatsScreen() {
           <View style={s.nodeStatsRow}>
             <View style={s.nodeStatBox}>
               <Text style={s.nodeStatVal}>{node.tasksProcessed}</Text>
-              <Text style={s.nodeStatLbl}>Tâches traitées</Text>
+              <Text style={s.nodeStatLbl}>{t.p2pTasksProcessed}</Text>
             </View>
             <View style={s.nodeStatBox}>
               <Text style={s.nodeStatVal}>{Math.round(node.cpuSecondsTotal)}s</Text>
-              <Text style={s.nodeStatLbl}>CPU contribué</Text>
+              <Text style={s.nodeStatLbl}>{t.p2pCpuContributed}</Text>
             </View>
             {node.nodeUuid && (
               <View style={[s.nodeStatBox, { flex: 2 }]}>
                 <Text style={[s.nodeStatVal, { fontSize: 9, letterSpacing: 0.3 }]} numberOfLines={1}>
                   {node.nodeUuid.slice(0, 18)}…
                 </Text>
-                <Text style={s.nodeStatLbl}>ID nœud</Text>
+                <Text style={s.nodeStatLbl}>{t.p2pNodeId}</Text>
               </View>
             )}
           </View>
@@ -255,7 +287,7 @@ export default function P2PStatsScreen() {
         {/* Score card */}
         <View style={s.scoreCard}>
           <View style={s.scoreLabelRow}>
-            <Text style={s.scoreLabel}>SCORE DE CONTRIBUTION</Text>
+            <Text style={s.scoreLabel}>{t.homeContribScore.toUpperCase()}</Text>
             <TouchableOpacity onPress={() => setFormulaVisible(true)} style={s.infoBtn}>
               <Text style={s.infoBtnText}>ℹ</Text>
             </TouchableOpacity>
@@ -265,37 +297,37 @@ export default function P2PStatsScreen() {
             <View style={[s.scoreFill, { width: `${score}%` as any }]} />
           </View>
           <View style={s.creditsRow}>
-            <Text style={s.creditsLabel}>CRÉDITS P2P</Text>
+            <Text style={s.creditsLabel}>{t.txP2PCredits.toUpperCase()}</Text>
             <Text style={s.creditsValue}>◈ {stats?.credits_balance ?? 0}</Text>
           </View>
         </View>
 
         {/* 7 jours */}
         <View style={s.section}>
-          <Text style={s.sectionTitle}>7 DERNIERS JOURS</Text>
+          <Text style={s.sectionTitle}>{t.p2pLast7Days.toUpperCase()}</Text>
           <View style={s.statsGrid}>
             <View style={s.statBox}>
               <Text style={s.statVal}>{fmt(stats?.last_7_days.active_minutes ?? 0)}</Text>
-              <Text style={s.statLbl}>Actif</Text>
+              <Text style={s.statLbl}>{t.p2pActive}</Text>
             </View>
             <View style={s.statBox}>
               <Text style={s.statVal}>{fmt(stats?.last_7_days.idle_minutes ?? 0)}</Text>
-              <Text style={s.statLbl}>Veille</Text>
+              <Text style={s.statLbl}>{t.p2pIdle}</Text>
             </View>
             <View style={s.statBox}>
               <Text style={[s.statVal, { color: colors.gold2 }]}>{stats?.last_7_days.sessions ?? 0}</Text>
-              <Text style={s.statLbl}>Sessions</Text>
+              <Text style={s.statLbl}>{t.p2pSessions}</Text>
             </View>
             <View style={s.statBox}>
               <Text style={[s.statVal, { color: colors.gold }]}>{stats?.last_7_days.weighted_minutes ?? 0}</Text>
-              <Text style={s.statLbl}>Min pondérées</Text>
+              <Text style={s.statLbl}>{t.p2pWeightedMinShort}</Text>
             </View>
           </View>
         </View>
 
         {/* Heatmap 8 semaines */}
         <View style={s.section}>
-          <Text style={s.sectionTitle}>CALENDRIER DE CONTRIBUTION · 8 SEMAINES</Text>
+          <Text style={s.sectionTitle}>{t.p2pCalendar8w.toUpperCase()}</Text>
           <View style={s.chartCard}>
             <ContribHeatmap history={history} />
           </View>
@@ -303,7 +335,7 @@ export default function P2PStatsScreen() {
 
         {/* Activité horaire P2P */}
         <View style={s.section}>
-          <Text style={s.sectionTitle}>ACTIVITÉ HORAIRE · DISPONIBILITÉ RÉSEAU</Text>
+          <Text style={s.sectionTitle}>{t.p2pHourlyActivity.toUpperCase()}</Text>
           <View style={s.chartCard}>
             <P2PActivityChart />
           </View>
@@ -311,15 +343,15 @@ export default function P2PStatsScreen() {
 
         {/* All time */}
         <View style={s.section}>
-          <Text style={s.sectionTitle}>TOTAL CUMULÉ</Text>
+          <Text style={s.sectionTitle}>{t.p2pAllTime.toUpperCase()}</Text>
           <View style={s.statsGrid}>
             <View style={s.statBox}>
               <Text style={s.statVal}>{fmt(stats?.all_time.active_minutes ?? 0)}</Text>
-              <Text style={s.statLbl}>Temps actif</Text>
+              <Text style={s.statLbl}>{t.p2pActiveTime}</Text>
             </View>
             <View style={s.statBox}>
               <Text style={s.statVal}>{fmt(stats?.all_time.idle_minutes ?? 0)}</Text>
-              <Text style={s.statLbl}>Temps veille</Text>
+              <Text style={s.statLbl}>{t.p2pIdleTime}</Text>
             </View>
           </View>
         </View>
@@ -327,10 +359,10 @@ export default function P2PStatsScreen() {
         {/* Device */}
         {device && (
           <View style={s.section}>
-            <Text style={s.sectionTitle}>APPAREIL CONTRIBUTEUR</Text>
+            <Text style={s.sectionTitle}>{t.p2pContribDevice.toUpperCase()}</Text>
             <View style={s.deviceCard}>
               <View style={s.deviceRow}>
-                <Text style={s.deviceKey}>Modèle</Text>
+                <Text style={s.deviceKey}>{t.p2pDeviceModel}</Text>
                 <Text style={s.deviceVal}>{device.brand} {device.model}</Text>
               </View>
               <View style={s.deviceRow}>
@@ -338,11 +370,11 @@ export default function P2PStatsScreen() {
                 <Text style={s.deviceVal}>{fmtRam(device.memory_mb)}</Text>
               </View>
               <View style={s.deviceRow}>
-                <Text style={s.deviceKey}>Multiplicateur</Text>
+                <Text style={s.deviceKey}>{t.p2pMultiplier}</Text>
                 <Text style={[s.deviceVal, { color: colors.gold2 }]}>×{device.multiplier?.toFixed(1) ?? '1.0'}</Text>
               </View>
               <View style={[s.deviceRow, { borderBottomWidth: 0 }]}>
-                <Text style={s.deviceKey}>Puissance réseau</Text>
+                <Text style={s.deviceKey}>{t.p2pNetworkPower}</Text>
                 <View style={s.powerBar}>
                   <View style={[s.powerFill, { width: `${Math.min(100, ((device.multiplier ?? 1) / 3) * 100)}%` as any }]} />
                 </View>
@@ -354,11 +386,11 @@ export default function P2PStatsScreen() {
         {/* Historique quotidien */}
         {history.length > 0 && (
           <View style={s.section}>
-            <Text style={s.sectionTitle}>HISTORIQUE ({history.length} JOURS)</Text>
+            <Text style={s.sectionTitle}>{t.p2pHistoryDays.replace('{{n}}', String(history.length)).toUpperCase()}</Text>
             {history.map((day, i) => (
               <View key={i} style={s.dayRow}>
                 <View style={s.dayLeft}>
-                  <Text style={s.dayDate}>{fmtDay(day.day)}</Text>
+                  <Text style={s.dayDate}>{fmtDay(day.day, lang)}</Text>
                   <Text style={s.dayDevice}>
                     {day.device_brand ? `${day.device_brand} · ` : ''}{fmtRam(day.total_memory_mb)}
                   </Text>
@@ -383,8 +415,8 @@ export default function P2PStatsScreen() {
         {history.length === 0 && !loading && (
           <View style={s.empty}>
             <Text style={s.emptyIcon}>⬡</Text>
-            <Text style={s.emptyText}>Aucune session enregistrée encore.</Text>
-            <Text style={s.emptyHint}>Laissez l'app ouverte pour contribuer au réseau.</Text>
+            <Text style={s.emptyText}>{t.p2pEmptyTitle}</Text>
+            <Text style={s.emptyHint}>{t.p2pEmptySub}</Text>
           </View>
         )}
       </ScrollView>

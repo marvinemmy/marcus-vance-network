@@ -8,6 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { api } from '../lib/api-client'
 import { colors } from '../lib/theme'
+import { useLang } from '../lib/LanguageContext'
+import type { T } from '../lib/i18n'
 
 type Article = {
   id: string
@@ -31,20 +33,21 @@ const CAT_COLORS: Record<string, string> = {
   Content: '#EC4899',
 }
 
-function timeAgo(iso: string): string {
+function timeAgo(iso: string, t: T): string {
   const ts = iso ? new Date(iso).getTime() : NaN
   if (!Number.isFinite(ts)) return ''
   const days = Math.max(0, Math.floor((Date.now() - ts) / 86400000))
-  if (days === 0) return "Aujourd'hui"
-  if (days === 1) return 'Hier'
-  if (days < 7) return `Il y a ${days} jours`
+  if (days === 0) return t.blogToday
+  if (days === 1) return t.homeTimeYesterday
+  if (days < 7) return t.homeTimeDaysAgo.replace('{{n}}', String(days))
   const weeks = Math.floor(days / 7)
-  if (weeks < 4) return `Il y a ${weeks} sem.`
+  if (weeks < 4) return t.blogWeeksAgo.replace('{{n}}', String(weeks))
   const months = Math.floor(days / 30)
-  return `Il y a ${months} mois`
+  return t.blogMonthsAgo.replace('{{n}}', String(months))
 }
 
 export default function BlogScreen() {
+  const { t } = useLang()
   const [articles, setArticles] = useState<Article[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -56,7 +59,7 @@ export default function BlogScreen() {
       setArticles(data?.articles ?? [])
       setError(null)
     } catch (e: any) {
-      setError('Impossible de charger les articles.')
+      setError('load')
     }
   }, [])
 
@@ -95,7 +98,7 @@ export default function BlogScreen() {
             <Text style={s.featuredTitle}>{item.title}</Text>
             {item.excerpt ? <Text style={s.featuredExcerpt} numberOfLines={2}>{item.excerpt}</Text> : null}
             <View style={s.metaRow}>
-              <Text style={s.metaDate}>{timeAgo(item.published_at)}</Text>
+              <Text style={s.metaDate}>{timeAgo(item.published_at, t)}</Text>
               {item.author_name ? <Text style={s.metaAuthor}>{item.author_name}</Text> : null}
             </View>
           </View>
@@ -118,7 +121,7 @@ export default function BlogScreen() {
         <View style={s.articleBody}>
           <Text style={[s.articleCat, { color: accent }]}>{item.category?.toUpperCase()}</Text>
           <Text style={s.articleTitle} numberOfLines={2}>{item.title}</Text>
-          <Text style={s.articleMeta}>{timeAgo(item.published_at)} · {item.reading_time_min} min</Text>
+          <Text style={s.articleMeta}>{timeAgo(item.published_at, t)} · {item.reading_time_min} min</Text>
         </View>
         <Text style={s.articleArrow}>→</Text>
       </TouchableOpacity>
@@ -129,11 +132,11 @@ export default function BlogScreen() {
     <SafeAreaView style={s.root} edges={['top']}>
       <View style={s.header}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Text style={s.back}>← Retour</Text>
+          <Text style={s.back}>← {t.back}</Text>
         </TouchableOpacity>
         <View>
-          <Text style={s.headerTitle}>Blog</Text>
-          <Text style={s.headerSub}>Articles & analyses</Text>
+          <Text style={s.headerTitle}>{t.navBlog}</Text>
+          <Text style={s.headerSub}>{t.blogSubtitle}</Text>
         </View>
       </View>
 
@@ -143,9 +146,9 @@ export default function BlogScreen() {
         </View>
       ) : error ? (
         <View style={s.errorWrap}>
-          <Text style={s.errorText}>{error}</Text>
+          <Text style={s.errorText}>{t.blogLoadError}</Text>
           <TouchableOpacity style={s.retryBtn} onPress={() => { setLoading(true); loadArticles().finally(() => setLoading(false)) }}>
-            <Text style={s.retryText}>Réessayer</Text>
+            <Text style={s.retryText}>{t.retry}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -159,8 +162,8 @@ export default function BlogScreen() {
           ListEmptyComponent={
             <View style={s.emptyWrap}>
               <Text style={s.emptyIcon}>📝</Text>
-              <Text style={s.emptyText}>Aucun article pour l'instant.</Text>
-              <Text style={s.emptySub}>Les articles sont publiés chaque semaine.</Text>
+              <Text style={s.emptyText}>{t.blogEmpty}</Text>
+              <Text style={s.emptySub}>{t.blogEmptySub}</Text>
             </View>
           }
         />

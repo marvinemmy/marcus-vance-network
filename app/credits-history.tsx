@@ -7,6 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { api } from '../lib/api-client'
 import { colors } from '../lib/theme'
+import { useLang } from '../lib/LanguageContext'
+import type { Lang, T } from '../lib/i18n'
+import EmptyState from '../components/EmptyState'
 
 type TxEntry = {
   id: string
@@ -17,51 +20,64 @@ type TxEntry = {
   created_at: string
 }
 
-const REASON_LABELS: Record<string, string> = {
-  purchase: 'Achat Stripe',
-  gems_purchase: 'Achat Gems',
-  unlock_course: 'Déverrouillage cours',
-  unlock_podcast: 'Déverrouillage podcast',
-  p2p_contribution: 'Contribution P2P',
-  p2p_earn: 'Gains P2P',
-  refund: 'Remboursement',
-  bonus: 'Bonus',
-  admin: 'Ajustement admin',
+function reasonLabel(reason: string, t: T): string {
+  const map: Record<string, string> = {
+    purchase: t.txReasonPurchase,
+    gems_purchase: t.txReasonGemsPurchase,
+    unlock_course: t.txReasonUnlockCourse,
+    unlock_podcast: t.txReasonUnlockPodcast,
+    p2p_contribution: t.txReasonP2PContribution,
+    p2p_earn: t.txReasonP2PEarn,
+    refund: t.txReasonRefund,
+    bonus: t.txReasonBonus,
+    admin: t.txReasonAdmin,
+  }
+  return map[reason] ?? reason
 }
 
-function fmtDate(iso: string): string {
+function fmtDate(iso: string, lang: Lang): string {
   const d = new Date(iso)
-  return d.toLocaleDateString('fr-FR', {
+  return d.toLocaleDateString(lang, {
     day: 'numeric', month: 'short', year: 'numeric',
     hour: '2-digit', minute: '2-digit',
   })
 }
 
 export default function CreditsHistoryScreen() {
+  const { t, lang } = useLang()
   const [entries, setEntries] = useState<TxEntry[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [balance, setBalance] = useState(0)
   const [gems, setGems] = useState(0)
 
   const load = useCallback(async () => {
-    try {
-      const [creditsRes, histRes] = await Promise.allSettled([
-        api('/api/credits'),
-        api('/api/credits/history'),
-      ])
-      if (creditsRes.status === 'fulfilled' && creditsRes.value) {
-        setBalance(creditsRes.value.balance ?? 0)
-      }
-      if (histRes.status === 'fulfilled' && histRes.value) {
-        const h = histRes.value
-        setGems(h.gems_balance ?? 0)
-        setEntries(h.entries ?? [])
-      }
-    } catch {}
+    const [creditsRes, histRes] = await Promise.allSettled([
+      api('/api/credits'),
+      api('/api/credits/history'),
+    ])
+    if (creditsRes.status === 'rejected' && histRes.status === 'rejected') {
+      setError(true)
+      return
+    }
+    setError(false)
+    if (creditsRes.status === 'fulfilled' && creditsRes.value) {
+      setBalance(creditsRes.value.balance ?? 0)
+    }
+    if (histRes.status === 'fulfilled' && histRes.value) {
+      const h = histRes.value
+      setGems(h.gems_balance ?? 0)
+      setEntries(h.entries ?? [])
+    }
   }, [])
 
   useEffect(() => {
+    load().finally(() => setLoading(false))
+  }, [load])
+
+  const reload = useCallback(() => {
+    setLoading(true)
     load().finally(() => setLoading(false))
   }, [load])
 
@@ -73,7 +89,7 @@ export default function CreditsHistoryScreen() {
 
   const renderItem = ({ item }: { item: TxEntry }) => {
     const positive = item.delta > 0
-    const label = REASON_LABELS[item.reason] ?? item.reason
+    const label = reasonLabel(item.reason, t)
     const icon = item.type === 'gem' ? '💎' : '◈'
     const color = positive ? '#4ADE80' : '#F87171'
 
@@ -86,7 +102,7 @@ export default function CreditsHistoryScreen() {
             {item.item_id && (
               <Text style={s.rowItem} numberOfLines={1}>{item.item_id}</Text>
             )}
-            <Text style={s.rowDate}>{fmtDate(item.created_at)}</Text>
+            <Text style={s.rowDate}>{fmtDate(item.created_at, lang)}</Text>
           </View>
         </View>
         <Text style={[s.rowDelta, { color }]}>
@@ -100,7 +116,7 @@ export default function CreditsHistoryScreen() {
     <View style={s.header}>
       <View style={s.balanceRow}>
         <View style={s.balanceCard}>
-          <Text style={s.balanceLabel}>CRÉDITS P2P</Text>
+          <Text style={s.balanceLabel}>{t.txP2PCredits.toUpperCase()}</Text>
           <Text style={s.balanceValue}>◈ {balance}</Text>
         </View>
         <View style={[s.balanceCard, { borderColor: 'rgba(167,139,250,0.3)' }]}>
@@ -109,7 +125,7 @@ export default function CreditsHistoryScreen() {
         </View>
       </View>
       {entries.length > 0 && (
-        <Text style={s.sectionTitle}>HISTORIQUE · {entries.length} TRANSACTIONS</Text>
+        <Text style={s.sectionTitle}>{t.txHistoryCount.replace('{{n}}', String(entries.length)).toUpperCase()}</Text>
       )}
     </View>
   )
@@ -118,14 +134,23 @@ export default function CreditsHistoryScreen() {
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       <View style={s.topBar}>
         <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-          <Text style={s.back}>← Retour</Text>
+          <Text style={s.back}>← {t.back}</Text>
         </TouchableOpacity>
-        <Text style={s.topBarTitle}>MES TRANSACTIONS</Text>
+        <Text style={s.topBarTitle}>{t.txHistoryTitle.toUpperCase()}</Text>
         <View style={{ width: 60 }} />
       </View>
 
       {loading ? (
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 80 }} />
+      ) : error ? (
+        <EmptyState
+          icon="⚠️"
+          title={t.loadErrorTitle}
+          subtitle={t.loadErrorSub}
+          actionLabel={t.retry}
+          onAction={reload}
+          variant="empty"
+        />
       ) : (
         <FlatList
           data={entries}
@@ -138,13 +163,12 @@ export default function CreditsHistoryScreen() {
           }
           contentContainerStyle={{ paddingBottom: 60 }}
           ListEmptyComponent={
-            <View style={s.empty}>
-              <Text style={s.emptyIcon}>💳</Text>
-              <Text style={s.emptyText}>Aucune transaction pour l'instant.</Text>
-              <Text style={s.emptyHint}>
-                Vos achats de gems et gains P2P apparaîtront ici.
-              </Text>
-            </View>
+            <EmptyState
+              icon="💳"
+              title={t.txEmptyTitle}
+              subtitle={t.txEmptySub}
+              variant="empty"
+            />
           }
         />
       )}

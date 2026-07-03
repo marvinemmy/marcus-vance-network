@@ -15,6 +15,7 @@ const colors = {
 }
 import { useStripePurchase } from '../../lib/stripe'
 import { useLang } from '../../lib/LanguageContext'
+import type { T } from '../../lib/i18n'
 
 type Profile = { plan?: string; first_name?: string; xp?: number; streak_days?: number; lessons_count?: number }
 type Message = { role: 'user' | 'assistant'; content: string; ts: number }
@@ -22,10 +23,10 @@ type Tone = 'motivant' | 'analytique' | 'socratique'
 
 const PLAN_ACCESS = ['unlimited', 'coaching', 'coaching_community', 'bundle']
 
-const TONES: { key: Tone; icon: string; label: string }[] = [
-  { key: 'motivant',   icon: '🔥', label: 'Motivant' },
-  { key: 'analytique', icon: '📊', label: 'Analytique' },
-  { key: 'socratique', icon: '🤔', label: 'Socratique' },
+const TONES: { key: Tone; icon: string; labelKey: keyof T }[] = [
+  { key: 'motivant',   icon: '🔥', labelKey: 'coachToneMotivating' },
+  { key: 'analytique', icon: '📊', labelKey: 'coachToneAnalytical' },
+  { key: 'socratique', icon: '🤔', labelKey: 'coachToneSocratic' },
 ]
 
 function renderMarkdown(text: string): React.ReactNode[] {
@@ -58,34 +59,29 @@ function renderMarkdown(text: string): React.ReactNode[] {
   })
 }
 
-const STARTER_PROMPTS = [
-  'Aide-moi à définir mon offre de services',
-  'Comment passer à $5k/mois en freelance ?',
-  'Construire une audience sur LinkedIn en 90 jours',
-  'Plan de lancement produit numérique',
-  'Comment automatiser mes revenus ?',
-  'Quel business model me convient le mieux ?',
-]
+function starterPrompts(t: T): string[] {
+  return [
+    t.coachPrompt1, t.coachPrompt2, t.coachPrompt3,
+    t.coachPrompt4, t.coachPrompt5, t.coachPrompt6,
+  ]
+}
 
-function LockedScreen({ onSubscribe }: { onSubscribe: (plan: string) => void }) {
+function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void; t: T }) {
   return (
     <ScrollView contentContainerStyle={lk.scroll} showsVerticalScrollIndicator={false}>
       <View style={lk.hero}>
         <Text style={lk.heroIcon}>🧠</Text>
-        <Text style={lk.heroTitle}>Coaching IA Personnalisé</Text>
-        <Text style={lk.heroSub}>
-          Votre coach business disponible 24h/24. Analyse votre situation,
-          crée votre plan d'action et vous accompagne semaine après semaine.
-        </Text>
+        <Text style={lk.heroTitle}>{t.coachLockTitle}</Text>
+        <Text style={lk.heroSub}>{t.coachLockSub}</Text>
       </View>
 
       <View style={lk.features}>
         {[
-          { icon: '🎯', title: 'Plan d\'action personnalisé', desc: 'Basé sur votre profil, vos objectifs et votre niveau actuel' },
-          { icon: '📊', title: 'Suivi de progression hebdomadaire', desc: 'Check-in chaque semaine pour ajuster la stratégie' },
-          { icon: '⚡', title: 'Réponses illimitées 24h/24', desc: 'Posez toutes vos questions, obtenez des réponses actionnables immédiatement' },
-          { icon: '🔍', title: 'Analyse de votre business', desc: 'Revue de vos offres, tarifs, positionnement et tunnel de vente' },
-          { icon: '📱', title: 'Coaching en contexte', desc: 'Connaît votre historique de cours et d\'activité sur la plateforme' },
+          { icon: '🎯', title: t.coachFeat1Title, desc: t.coachFeat1Desc },
+          { icon: '📊', title: t.coachFeat2Title, desc: t.coachFeat2Desc },
+          { icon: '⚡', title: t.coachFeat3Title, desc: t.coachFeat3Desc },
+          { icon: '🔍', title: t.coachFeat4Title, desc: t.coachFeat4Desc },
+          { icon: '📱', title: t.coachFeat5Title, desc: t.coachFeat5Desc },
         ].map(f => (
           <View key={f.icon} style={lk.featureRow}>
             <Text style={lk.featureIcon}>{f.icon}</Text>
@@ -100,12 +96,12 @@ function LockedScreen({ onSubscribe }: { onSubscribe: (plan: string) => void }) 
       <View style={lk.plans}>
         <TouchableOpacity style={[lk.planCard, lk.planCardHighlight]} onPress={() => onSubscribe('coaching')} activeOpacity={0.85}>
           <View style={lk.planHeader}>
-            <Text style={lk.planName}>Coaching IA</Text>
-            <View style={lk.planBadge}><Text style={lk.planBadgeText}>RECOMMANDÉ</Text></View>
+            <Text style={lk.planName}>{t.coachPlanName}</Text>
+            <View style={lk.planBadge}><Text style={lk.planBadgeText}>{t.coachPlanRecommended.toUpperCase()}</Text></View>
           </View>
-          <Text style={lk.planPrice}>$49<Text style={lk.planPer}>/mois</Text></Text>
-          <Text style={lk.planDesc}>Coaching IA illimité + plan d'action + suivi hebdomadaire</Text>
-          <View style={lk.planCta}><Text style={lk.planCtaText}>Démarrer le coaching →</Text></View>
+          <Text style={lk.planPrice}>$49<Text style={lk.planPer}>{t.coachPlanPerMonth}</Text></Text>
+          <Text style={lk.planDesc}>{t.coachPlanDesc}</Text>
+          <View style={lk.planCta}><Text style={lk.planCtaText}>{t.coachPlanStart}</Text></View>
         </TouchableOpacity>
 
         {/* Pack « Coaching + Communauté » retiré : la communauté et les live Q&A
@@ -115,16 +111,16 @@ function LockedScreen({ onSubscribe }: { onSubscribe: (plan: string) => void }) 
 
         <View style={lk.orRow}>
           <View style={lk.orLine} />
-          <Text style={lk.orText}>OU</Text>
+          <Text style={lk.orText}>{t.coachOr.toUpperCase()}</Text>
           <View style={lk.orLine} />
         </View>
 
         <TouchableOpacity style={[lk.planCard, { borderColor: 'rgba(196,150,58,0.4)' }]} onPress={() => onSubscribe('unlimited')} activeOpacity={0.85}>
-          <Text style={lk.planName}>Accès Illimité</Text>
-          <Text style={lk.planPrice}>$299<Text style={lk.planPer}> une fois</Text></Text>
-          <Text style={lk.planDesc}>Tous les cours et podcasts — accès permanent (coaching vendu séparément)</Text>
+          <Text style={lk.planName}>{t.coachUnlimitedName}</Text>
+          <Text style={lk.planPrice}>$299<Text style={lk.planPer}>{t.coachUnlimitedPer}</Text></Text>
+          <Text style={lk.planDesc}>{t.coachUnlimitedDesc}</Text>
           <View style={[lk.planCta, { backgroundColor: 'rgba(196,150,58,0.12)', borderColor: 'rgba(196,150,58,0.4)' }]}>
-            <Text style={[lk.planCtaText, { color: colors.gold2 }]}>Accès illimité →</Text>
+            <Text style={[lk.planCtaText, { color: colors.gold2 }]}>{t.coachUnlimitedCta}</Text>
           </View>
         </TouchableOpacity>
       </View>
@@ -172,9 +168,9 @@ export default function CoachingScreen() {
   const handleSubscribe = async (planKey: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     const plans: Record<string, { price_usd: number; label: string }> = {
-      coaching:  { price_usd: 49,  label: 'Coaching IA $49/mois' },
-      bundle:    { price_usd: 69,  label: 'Coaching + Communauté $69/mois' },
-      unlimited: { price_usd: 299, label: 'Accès Illimité $299' },
+      coaching:  { price_usd: 49,  label: `${t.coachPlanName} $49${t.coachPlanPerMonth}` },
+      bundle:    { price_usd: 69,  label: 'Coaching + Community $69/month' },
+      unlimited: { price_usd: 299, label: `${t.coachUnlimitedName} $299` },
     }
     const plan = plans[planKey]
     if (!plan) return
@@ -186,7 +182,7 @@ export default function CoachingScreen() {
       Alert.alert(t.coachingActivatedTitle, t.coachingActivatedMsg)
       loadProfile()
     } else if (result.error !== 'cancelled') {
-      Alert.alert('Erreur', result.error)
+      Alert.alert(t.error, result.error)
     }
   }
 
@@ -235,7 +231,7 @@ export default function CoachingScreen() {
         <Text style={s.topBarTitle}>{t.coachingTitle}</Text>
         <View style={s.lockBadge}><Text style={s.lockBadgeText}>{t.coachingLocked}</Text></View>
       </View>
-      <LockedScreen onSubscribe={handleSubscribe} />
+      <LockedScreen onSubscribe={handleSubscribe} t={t} />
     </SafeAreaView>
   )
 
@@ -268,7 +264,7 @@ export default function CoachingScreen() {
             onPress={() => { Haptics.selectionAsync(); setTone(tn.key) }}
           >
             <Text style={s.toneIcon}>{tn.icon}</Text>
-            <Text style={[s.toneLabel, tone === tn.key && s.toneLabelActive]}>{tn.label}</Text>
+            <Text style={[s.toneLabel, tone === tn.key && s.toneLabelActive]}>{t[tn.labelKey] as string}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -291,7 +287,7 @@ export default function CoachingScreen() {
               <Text style={s.welcomeText}>{t.coachingWelcomeText}</Text>
               <Text style={s.welcomeSub}>{t.coachingWelcomeSub}</Text>
               <View style={s.prompts}>
-                {STARTER_PROMPTS.map(p => (
+                {starterPrompts(t).map(p => (
                   <TouchableOpacity key={p} style={s.promptChip} onPress={() => sendMessage(p)} activeOpacity={0.7}>
                     <Text style={s.promptText}>{p}</Text>
                   </TouchableOpacity>
@@ -329,7 +325,7 @@ export default function CoachingScreen() {
             style={s.input}
             value={input}
             onChangeText={setInput}
-            placeholder={t.coachingPlaceholder ?? 'Posez votre question...'}
+            placeholder={t.coachingPlaceholder}
             placeholderTextColor={colors.dim}
             multiline
             maxLength={1000}
