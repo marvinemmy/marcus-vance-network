@@ -100,6 +100,15 @@ CREDIT_PER_CPU_MINUTE    = float(os.environ.get("MVN_CREDIT_PER_CPU_MIN", 2.5))
 CREDIT_PER_GPU_MINUTE    = float(os.environ.get("MVN_CREDIT_PER_GPU_MIN", 15.0))
 CREDIT_PER_GB_BANDWIDTH  = float(os.environ.get("MVN_CREDIT_PER_GB_BW", 1.0))
 
+# ── RÈGLE EN DUR (demande Marvin 2026-07-03) ────────────────────────────────
+# Chaque nœud gagne 1 crédit par heure de contribution EFFECTIVE, plafonné à
+# 10 heures par jour → 10 crédits/jour MAX issus de la contribution.
+# VOLONTAIREMENT non surchargeable par variable d'environnement : c'est une
+# règle d'équité du réseau (anti-inflation, anti-triche), donc figée dans le code.
+CREDIT_PER_CONTRIBUTION_HOUR      = 1.0
+MAX_CONTRIBUTION_HOURS_PER_DAY    = 10
+MAX_CONTRIBUTION_CREDITS_PER_DAY  = CREDIT_PER_CONTRIBUTION_HOUR * MAX_CONTRIBUTION_HOURS_PER_DAY  # = 10.0
+
 # ── Localisation simulée (pour les stats géo) ──────────────────────────────
 GEO_COUNTRY  = os.environ.get("MVN_GEO_COUNTRY", "France")
 GEO_FLAG     = os.environ.get("MVN_GEO_FLAG", "🇫🇷")

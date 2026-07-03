@@ -23,6 +23,8 @@ from config import (
     CREDIT_PER_CPU_MINUTE,
     CREDIT_PER_GPU_MINUTE,
     CREDIT_PER_GB_BANDWIDTH,
+    CREDIT_PER_CONTRIBUTION_HOUR,
+    MAX_CONTRIBUTION_CREDITS_PER_DAY,
     NODE_ID,
 )
 from logger import get_logger
@@ -49,6 +51,11 @@ def _verify_checksum(data: dict) -> bool:
 log = get_logger("p2p.credits", LOG_FILE)
 
 MAX_HISTORY = 500   # entrées conservées dans l'historique
+
+# Marqueur stable identifiant une transaction de CONTRIBUTION (règle 1 crédit/h,
+# plafond 10/j). Sert à sommer le gagné du jour pour appliquer le plafond dur.
+# Ne jamais modifier : la reconnaissance du plafond dépend de ce préfixe.
+_CONTRIB_TAG = "[contrib]"
 
 
 # ── Modèle d'une transaction ──────────────────────────────────────────────
@@ -120,6 +127,49 @@ class CreditManager:
         """Crédite selon la bande passante fournie (en Go)."""
         amount = gb * CREDIT_PER_GB_BANDWIDTH
         return self._add(amount, "earn", f"Bande passante {gb:.3f} Go")
+
+    def earn_for_contribution(self, minutes: float) -> float:
+        """RÈGLE EN DUR : 1 crédit / heure de contribution effective, plafond
+        10 crédits/jour (= 10 h/jour). Demande Marvin 2026-07-03.
+
+        `minutes` = temps de contribution effective à créditer. Le montant
+        au-delà du plafond du jour est écrêté (jamais crédité), pas reporté.
+        Retourne le montant RÉELLEMENT crédité (0.0 si le plafond du jour est
+        atteint). Idempotent vis-à-vis du plafond : rappeler la méthode ne peut
+        pas dépasser 10 crédits de contribution sur une même journée civile.
+        """
+        minutes = max(0.0, float(minutes))
+        requested = (minutes / 60.0) * CREDIT_PER_CONTRIBUTION_HOUR
+
+        with self._lock:
+            already_today = self._contribution_credits_today_locked()
+            remaining_cap = max(0.0, MAX_CONTRIBUTION_CREDITS_PER_DAY - already_today)
+            granted = min(requested, remaining_cap)
+
+        if granted <= 0:
+            log.info("Plafond contribution atteint (%.2f/%.0f crédits aujourd'hui) — 0 crédité",
+                     already_today, MAX_CONTRIBUTION_CREDITS_PER_DAY)
+            return 0.0
+
+        return self._add(
+            granted, "earn",
+            f"{_CONTRIB_TAG} contribution {minutes:.1f} min "
+            f"({already_today + granted:.2f}/{MAX_CONTRIBUTION_CREDITS_PER_DAY:.0f}/j)",
+        )
+
+    def _contribution_credits_today_locked(self) -> float:
+        """Somme des crédits de CONTRIBUTION gagnés aujourd'hui (jour civil local).
+        À appeler avec self._lock déjà détenu. Identifie les transactions de
+        contribution par le marqueur `_CONTRIB_TAG` dans le motif."""
+        import datetime as _dt
+        today = _dt.date.today()
+        total = 0.0
+        for tx in self._history:
+            if (tx.type == "earn" and tx.amount > 0
+                    and tx.reason.startswith(_CONTRIB_TAG)
+                    and _dt.date.fromtimestamp(tx.ts) == today):
+                total += tx.amount
+        return total
 
     def spend(self, amount: float, reason: str = "") -> bool:
         """

@@ -49,17 +49,13 @@ log = get_logger("p2p.node", LOG_FILE)
 def _on_task_complete(task: Task, credits_earned: float, credit_mgr: CreditManager) -> None:
     """Appelé par le TaskManager à la fin de chaque tâche."""
     if credits_earned > 0:
-        credit_mgr.earn_for_task(task_id=task.task_id)
-        # Crédits supplémentaires selon le type
-        if task.type == "bandwidth":
-            gb = float(task.payload.get("gb", 0))
-            if gb > 0:
-                credit_mgr.earn_for_bandwidth(gb)
-        elif task.type in ("inference", "transcription"):
-            dur = task.duration_sec or 0
-            cpu_min = dur / 60
-            if cpu_min > 0:
-                credit_mgr.earn_for_cpu(cpu_min)
+        # RÈGLE EN DUR (Marvin 2026-07-03) : 1 crédit / heure de contribution
+        # EFFECTIVE (temps réel passé sur la tâche), plafond dur 10 crédits/jour.
+        # C'est le modèle de rémunération canonique du réseau. Le plafond est
+        # géré par earn_for_contribution() → au-delà de 10 h/j, écrêté à 0.
+        dur = task.duration_sec or 0
+        if dur > 0:
+            credit_mgr.earn_for_contribution(minutes=dur / 60.0)
 
 
 # ── Classe principale du nœud ─────────────────────────────────────────────
