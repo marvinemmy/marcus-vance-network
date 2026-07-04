@@ -103,7 +103,7 @@ export default function ShopScreen() {
             <View style={s.featureList}>
               {[
                 t.coursesUnlockedNow,
-                t.navPodcasts + ' premium inclus',
+                t.navPodcasts + ' ' + t.shopPremiumIncluded,
                 t.lifetimeAccess,
                 t.newContentIncluded,
               ].map((f, i) => (
@@ -178,25 +178,21 @@ export default function ShopScreen() {
 
         {/* ── Earn Free Credits ── */}
         <View style={s.earnSection}>
-          <Text style={s.earnTitle}>🪙 Gagnez des crédits gratuitement</Text>
-          <Text style={s.earnDesc}>
-            Activez le mode <Text style={{ color: '#E0B86A', fontWeight: '700' }}>réseau P2P</Text> dans votre profil.
-            Votre téléphone contribue au réseau de calcul (uniquement en WiFi) et vous gagnez des crédits à dépenser
-            pour débloquer podcasts et contenus premium — sans rien payer.
-          </Text>
+          <Text style={s.earnTitle}>🪙 {t.shopEarnTitle}</Text>
+          <Text style={s.earnDesc}>{t.shopEarnDesc}</Text>
           <TouchableOpacity
             style={s.earnBtn}
             onPress={() => router.push('/p2p-stats' as any)}
             activeOpacity={0.85}
           >
-            <Text style={s.earnBtnText}>Voir mes contributions P2P →</Text>
+            <Text style={s.earnBtnText}>{t.shopSeeContributions} →</Text>
           </TouchableOpacity>
         </View>
 
-        <Text style={s.legal}>Paiement sécurisé via Stripe · Google Pay · Apple Pay</Text>
-        <Text style={s.legal2}>Les gems sont non-remboursables après utilisation.</Text>
+        <Text style={s.legal}>{t.shopSecurePayment}</Text>
+        <Text style={s.legal2}>{t.shopGemsNonRefundable}</Text>
         <TouchableOpacity onPress={() => Linking.openURL('https://marcusvance.com/terms')} activeOpacity={0.7} style={s.cgvLink}>
-          <Text style={s.cgvText}>{t.termsTitle ?? 'Conditions générales de vente'} →</Text>
+          <Text style={s.cgvText}>{t.termsTitle} →</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

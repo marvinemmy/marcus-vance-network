@@ -386,6 +386,8 @@ export type T = {
   navHome: string; navCourses: string; navPodcasts: string; navCoaching: string; navProfile: string; navCommunity: string; navEvents: string
   walletTitle: string; walletCredits: string; gemsTitle: string; gemsAvailable: string; buyGemsBtn: string
   perCourse: string; perPodcastSeries: string; lifetimeAccess: string
+  shopPremiumIncluded: string; shopEarnTitle: string; shopEarnDesc: string
+  shopSeeContributions: string; shopSecurePayment: string; shopGemsNonRefundable: string
   unlimitedActivated: string; allCatalogForever: string; gemsStoreTitle: string; gemsStoreDesc: string
   unlimitedLifetimeTitle: string; unlimitedLifetimeDesc: string
   oneTimePayment: string; bestValueBadge: string; popularBadge: string
@@ -917,6 +919,8 @@ const fr: T = {
   navHome: 'Accueil', navCourses: 'Cours', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Profil', navCommunity: 'Communauté', navEvents: 'Événements',
   walletTitle: 'WALLET 🪙', walletCredits: 'crédits disponibles', gemsTitle: 'GEMS 💎', gemsAvailable: 'gems disponibles', buyGemsBtn: 'Acheter 💎',
   perCourse: 'par cours', perPodcastSeries: 'par série podcast', lifetimeAccess: 'illimité à vie',
+  shopPremiumIncluded: 'premium inclus', shopEarnTitle: 'Gagnez des crédits gratuitement', shopEarnDesc: 'Activez le mode réseau P2P dans votre profil. Votre téléphone contribue au réseau de calcul (uniquement en WiFi) et vous gagnez des crédits à dépenser pour débloquer podcasts et contenus premium — sans rien payer.',
+  shopSeeContributions: 'Voir mes contributions P2P', shopSecurePayment: 'Paiement sécurisé via Stripe · Google Pay · Apple Pay', shopGemsNonRefundable: 'Les gems sont non-remboursables après utilisation.',
   unlimitedActivated: 'Accès Illimité activé', allCatalogForever: 'Tout le catalogue débloqué à vie',
   gemsStoreTitle: 'Boutique Gems 💎', gemsStoreDesc: '1 💎 = $5 — débloquez du contenu immédiatement',
   unlimitedLifetimeTitle: 'Accès Illimité à Vie', unlimitedLifetimeDesc: 'Débloque tous les cours + podcasts — pour toujours',
@@ -1504,6 +1508,8 @@ const en: T = {
   navHome: 'Home', navCourses: 'Courses', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Profile', navCommunity: 'Community', navEvents: 'Events',
   walletTitle: 'WALLET 🪙', walletCredits: 'credits available', gemsTitle: 'GEMS 💎', gemsAvailable: 'gems available', buyGemsBtn: 'Buy 💎',
   perCourse: 'per course', perPodcastSeries: 'per podcast series', lifetimeAccess: 'lifetime access',
+  shopPremiumIncluded: 'premium included', shopEarnTitle: 'Earn free credits', shopEarnDesc: 'Enable P2P network mode in your profile. Your phone contributes to the compute network (WiFi only) and you earn credits to spend unlocking podcasts and premium content — for free.',
+  shopSeeContributions: 'View my P2P contributions', shopSecurePayment: 'Secure payment via Stripe · Google Pay · Apple Pay', shopGemsNonRefundable: 'Gems are non-refundable once used.',
   unlimitedActivated: 'Unlimited access activated', allCatalogForever: 'Entire catalog unlocked forever',
   gemsStoreTitle: 'Gems Store 💎', gemsStoreDesc: '1 💎 = $5 — unlock content instantly',
   unlimitedLifetimeTitle: 'Lifetime Unlimited Access', unlimitedLifetimeDesc: 'Unlocks all courses + podcasts — forever',
@@ -2079,6 +2085,8 @@ const es: T = {
   navHome: 'Inicio', navCourses: 'Cursos', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Perfil', navCommunity: 'Comunidad', navEvents: 'Eventos',
   walletTitle: 'BILLETERA 🪙', walletCredits: 'créditos disponibles', gemsTitle: 'GEMAS 💎', gemsAvailable: 'gemas disponibles', buyGemsBtn: 'Comprar 💎',
   perCourse: 'por curso', perPodcastSeries: 'por serie podcast', lifetimeAccess: 'acceso de por vida',
+  shopPremiumIncluded: 'premium incluido', shopEarnTitle: 'Gana créditos gratis', shopEarnDesc: 'Activa el modo red P2P en tu perfil. Tu teléfono contribuye a la red de cómputo (solo con WiFi) y ganas créditos para desbloquear podcasts y contenido premium — sin pagar nada.',
+  shopSeeContributions: 'Ver mis contribuciones P2P', shopSecurePayment: 'Pago seguro con Stripe · Google Pay · Apple Pay', shopGemsNonRefundable: 'Las gems no son reembolsables una vez usadas.',
   unlimitedActivated: 'Acceso ilimitado activado', allCatalogForever: 'Todo el catálogo desbloqueado de por vida',
   gemsStoreTitle: 'Tienda de Gemas 💎', gemsStoreDesc: '1 💎 = $5 — desbloquea contenido al instante',
   unlimitedLifetimeTitle: 'Acceso Ilimitado de por Vida', unlimitedLifetimeDesc: 'Desbloquea todos los cursos + podcasts — para siempre',
@@ -2654,6 +2662,8 @@ const it: T = {
   navHome: 'Home', navCourses: 'Corsi', navPodcasts: 'Podcast', navCoaching: 'Coaching', navProfile: 'Profilo', navCommunity: 'Comunità', navEvents: 'Eventi',
   walletTitle: 'PORTAFOGLIO 🪙', walletCredits: 'crediti disponibili', gemsTitle: 'GEMME 💎', gemsAvailable: 'gemme disponibili', buyGemsBtn: 'Acquista 💎',
   perCourse: 'per corso', perPodcastSeries: 'per serie podcast', lifetimeAccess: 'accesso a vita',
+  shopPremiumIncluded: 'premium incluso', shopEarnTitle: 'Guadagna crediti gratis', shopEarnDesc: 'Attiva la modalità rete P2P nel tuo profilo. Il tuo telefono contribuisce alla rete di calcolo (solo in WiFi) e guadagni crediti da spendere per sbloccare podcast e contenuti premium — senza pagare nulla.',
+  shopSeeContributions: 'Vedi i miei contributi P2P', shopSecurePayment: 'Pagamento sicuro con Stripe · Google Pay · Apple Pay', shopGemsNonRefundable: 'Le gemme non sono rimborsabili una volta usate.',
   unlimitedActivated: 'Accesso illimitato attivato', allCatalogForever: 'Tutto il catalogo sbloccato per sempre',
   gemsStoreTitle: 'Negozio Gemme 💎', gemsStoreDesc: '1 💎 = $5 — sblocca contenuti immediatamente',
   unlimitedLifetimeTitle: 'Accesso Illimitato a Vita', unlimitedLifetimeDesc: 'Sblocca tutti i corsi + podcast — per sempre',
@@ -3229,6 +3239,8 @@ const pt: T = {
   navHome: 'Início', navCourses: 'Cursos', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Perfil', navCommunity: 'Comunidade', navEvents: 'Eventos',
   walletTitle: 'CARTEIRA 🪙', walletCredits: 'créditos disponíveis', gemsTitle: 'GEMAS 💎', gemsAvailable: 'gemas disponíveis', buyGemsBtn: 'Comprar 💎',
   perCourse: 'por curso', perPodcastSeries: 'por série podcast', lifetimeAccess: 'acesso vitalício',
+  shopPremiumIncluded: 'premium incluído', shopEarnTitle: 'Ganhe créditos grátis', shopEarnDesc: 'Ative o modo rede P2P no seu perfil. Seu telefone contribui para a rede de computação (apenas em WiFi) e você ganha créditos para desbloquear podcasts e conteúdo premium — sem pagar nada.',
+  shopSeeContributions: 'Ver minhas contribuições P2P', shopSecurePayment: 'Pagamento seguro via Stripe · Google Pay · Apple Pay', shopGemsNonRefundable: 'As gems não são reembolsáveis após o uso.',
   unlimitedActivated: 'Acesso ilimitado ativado', allCatalogForever: 'Todo o catálogo desbloqueado para sempre',
   gemsStoreTitle: 'Loja de Gemas 💎', gemsStoreDesc: '1 💎 = $5 — desbloqueie conteúdo imediatamente',
   unlimitedLifetimeTitle: 'Acesso Ilimitado Vitalício', unlimitedLifetimeDesc: 'Desbloqueia todos os cursos + podcasts — para sempre',
@@ -3804,6 +3816,8 @@ const ru: T = {
   navHome: 'Главная', navCourses: 'Курсы', navPodcasts: 'Подкасты', navCoaching: 'Коучинг', navProfile: 'Профиль', navCommunity: 'Сообщество', navEvents: 'События',
   walletTitle: 'КОШЕЛЁК 🪙', walletCredits: 'доступно кредитов', gemsTitle: 'КРИСТАЛЛЫ 💎', gemsAvailable: 'доступно кристаллов', buyGemsBtn: 'Купить 💎',
   perCourse: 'за курс', perPodcastSeries: 'за серию подкаста', lifetimeAccess: 'пожизненный доступ',
+  shopPremiumIncluded: 'премиум включён', shopEarnTitle: 'Зарабатывайте кредиты бесплатно', shopEarnDesc: 'Включите режим P2P-сети в профиле. Ваш телефон участвует в вычислительной сети (только по WiFi), а вы зарабатываете кредиты для разблокировки подкастов и премиум-контента — бесплатно.',
+  shopSeeContributions: 'Мои вклады в P2P', shopSecurePayment: 'Безопасная оплата через Stripe · Google Pay · Apple Pay', shopGemsNonRefundable: 'Кристаллы не возвращаются после использования.',
   unlimitedActivated: 'Безлимитный доступ активирован', allCatalogForever: 'Весь каталог разблокирован навсегда',
   gemsStoreTitle: 'Магазин кристаллов 💎', gemsStoreDesc: '1 💎 = $5 — разблокируйте контент сразу',
   unlimitedLifetimeTitle: 'Пожизненный безлимитный доступ', unlimitedLifetimeDesc: 'Разблокирует все курсы + подкасты — навсегда',
@@ -4379,6 +4393,8 @@ const de: T = {
   navHome: 'Start', navCourses: 'Kurse', navPodcasts: 'Podcasts', navCoaching: 'Coaching', navProfile: 'Profil', navCommunity: 'Community', navEvents: 'Events',
   walletTitle: 'GELDBÖRSE 🪙', walletCredits: 'Guthaben verfügbar', gemsTitle: 'EDELSTEINE 💎', gemsAvailable: 'Edelsteine verfügbar', buyGemsBtn: 'Kaufen 💎',
   perCourse: 'pro Kurs', perPodcastSeries: 'pro Podcast-Serie', lifetimeAccess: 'lebenslanger Zugang',
+  shopPremiumIncluded: 'Premium inklusive', shopEarnTitle: 'Verdiene gratis Credits', shopEarnDesc: 'Aktiviere den P2P-Netzwerkmodus in deinem Profil. Dein Telefon trägt zum Rechennetzwerk bei (nur per WiFi) und du verdienst Credits, um Podcasts und Premium-Inhalte freizuschalten — kostenlos.',
+  shopSeeContributions: 'Meine P2P-Beiträge ansehen', shopSecurePayment: 'Sichere Zahlung via Stripe · Google Pay · Apple Pay', shopGemsNonRefundable: 'Gems sind nach Nutzung nicht erstattungsfähig.',
   unlimitedActivated: 'Unbegrenzter Zugang aktiviert', allCatalogForever: 'Gesamter Katalog lebenslang freigeschaltet',
   gemsStoreTitle: 'Gems-Shop 💎', gemsStoreDesc: '1 💎 = $5 — Inhalte sofort freischalten',
   unlimitedLifetimeTitle: 'Unbegrenzter lebenslanger Zugang', unlimitedLifetimeDesc: 'Schaltet alle Kurse + Podcasts frei — für immer',
