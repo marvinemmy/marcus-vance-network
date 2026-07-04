@@ -433,6 +433,11 @@ export type T = {
   // AI screen
   aiWelcome: string
   aiTyping: string
+  aiRecommended: string
+  aiInputPlaceholder: string
+  aiClearTitle: string
+  aiClearBody: string
+  aiClearConfirm: string
   aiVoiceSoonTitle: string; aiVoiceSoonBody: string
   aiQuickLabel: string
   aiQuick1: string; aiQuick2: string; aiQuick3: string; aiQuick4: string
@@ -957,6 +962,8 @@ const fr: T = {
   resetPwdTooShortBody: '8 caractères minimum.',
   aiWelcome: "Bonjour. Je suis le système Marcus Intelligence. Posez-moi vos questions sur les cours, votre progression, ou vos défis business.",
   aiTyping: 'Marcus réfléchit…',
+  aiRecommended: 'RECOMMANDÉ POUR VOUS', aiInputPlaceholder: 'Posez votre question…',
+  aiClearTitle: 'Effacer la conversation', aiClearBody: 'Voulez-vous supprimer tous les messages ?', aiClearConfirm: 'Effacer',
   aiVoiceSoonTitle: 'Bientôt', aiVoiceSoonBody: 'La saisie vocale sera disponible dans la prochaine mise à jour.',
   aiQuickLabel: 'QUESTIONS RAPIDES',
   aiQuick1: 'Quels cours me recommandes-tu pour débuter ?',
@@ -1539,6 +1546,8 @@ const en: T = {
   resetPwdTooShortBody: 'Minimum 8 characters.',
   aiWelcome: "Hello. I'm Marcus Intelligence. Ask me anything about the courses, your progress, or your business challenges.",
   aiTyping: 'Marcus is thinking…',
+  aiRecommended: 'RECOMMENDED FOR YOU', aiInputPlaceholder: 'Ask your question…',
+  aiClearTitle: 'Clear conversation', aiClearBody: 'Delete all messages?', aiClearConfirm: 'Clear',
   aiVoiceSoonTitle: 'Coming soon', aiVoiceSoonBody: 'Voice input will be available in the next update.',
   aiQuickLabel: 'QUICK QUESTIONS',
   aiQuick1: 'Which courses do you recommend for beginners?',
@@ -2109,6 +2118,8 @@ const es: T = {
   resetPwdTooShortBody: 'Mínimo 8 caracteres.',
   aiWelcome: "Hola. Soy Marcus Intelligence. Hazme preguntas sobre los cursos, tu progreso o tus desafíos de negocio.",
   aiTyping: 'Marcus está pensando…',
+  aiRecommended: 'RECOMENDADO PARA TI', aiInputPlaceholder: 'Haz tu pregunta…',
+  aiClearTitle: 'Borrar conversación', aiClearBody: '¿Eliminar todos los mensajes?', aiClearConfirm: 'Borrar',
   aiVoiceSoonTitle: 'Próximamente', aiVoiceSoonBody: 'La entrada de voz estará disponible en la próxima actualización.',
   aiQuickLabel: 'PREGUNTAS RÁPIDAS',
   aiQuick1: '¿Qué cursos me recomiendas para empezar?',
@@ -2679,6 +2690,8 @@ const it: T = {
   resetPwdTooShortBody: 'Minimo 8 caratteri.',
   aiWelcome: "Ciao. Sono Marcus Intelligence. Fammelo domande sui corsi, i tuoi progressi o le tue sfide di business.",
   aiTyping: 'Marcus sta pensando…',
+  aiRecommended: 'CONSIGLIATO PER TE', aiInputPlaceholder: 'Fai la tua domanda…',
+  aiClearTitle: 'Cancella conversazione', aiClearBody: 'Eliminare tutti i messaggi?', aiClearConfirm: 'Cancella',
   aiVoiceSoonTitle: 'Presto disponibile', aiVoiceSoonBody: "L'input vocale sarà disponibile nel prossimo aggiornamento.",
   aiQuickLabel: 'DOMANDE RAPIDE',
   aiQuick1: 'Quali corsi mi consigli per iniziare?',
@@ -3249,6 +3262,8 @@ const pt: T = {
   resetPwdTooShortBody: 'Mínimo de 8 caracteres.',
   aiWelcome: "Olá. Sou Marcus Intelligence. Faça-me perguntas sobre os cursos, seu progresso ou seus desafios de negócio.",
   aiTyping: 'Marcus está pensando…',
+  aiRecommended: 'RECOMENDADO PARA VOCÊ', aiInputPlaceholder: 'Faça sua pergunta…',
+  aiClearTitle: 'Limpar conversa', aiClearBody: 'Excluir todas as mensagens?', aiClearConfirm: 'Limpar',
   aiVoiceSoonTitle: 'Em breve', aiVoiceSoonBody: 'A entrada por voz estará disponível na próxima atualização.',
   aiQuickLabel: 'PERGUNTAS RÁPIDAS',
   aiQuick1: 'Quais cursos você me recomenda para começar?',
@@ -3819,6 +3834,8 @@ const ru: T = {
   resetPwdTooShortBody: 'Минимум 8 символов.',
   aiWelcome: "Здравствуйте. Я Marcus Intelligence. Задавайте мне вопросы о курсах, вашем прогрессе или бизнес-задачах.",
   aiTyping: 'Marcus думает…',
+  aiRecommended: 'РЕКОМЕНДОВАНО ВАМ', aiInputPlaceholder: 'Задайте свой вопрос…',
+  aiClearTitle: 'Очистить переписку', aiClearBody: 'Удалить все сообщения?', aiClearConfirm: 'Очистить',
   aiVoiceSoonTitle: 'Скоро', aiVoiceSoonBody: 'Голосовой ввод будет доступен в следующем обновлении.',
   aiQuickLabel: 'БЫСТРЫЕ ВОПРОСЫ',
   aiQuick1: 'Какие курсы вы рекомендуете для начинающих?',
@@ -4389,6 +4406,8 @@ const de: T = {
   resetPwdTooShortBody: 'Mindestens 8 Zeichen.',
   aiWelcome: "Hallo. Ich bin Marcus Intelligence. Stellen Sie mir Fragen zu Kursen, Ihrem Fortschritt oder Ihren Business-Herausforderungen.",
   aiTyping: 'Marcus denkt nach…',
+  aiRecommended: 'FÜR DICH EMPFOHLEN', aiInputPlaceholder: 'Stelle deine Frage…',
+  aiClearTitle: 'Unterhaltung löschen', aiClearBody: 'Alle Nachrichten löschen?', aiClearConfirm: 'Löschen',
   aiVoiceSoonTitle: 'Demnächst', aiVoiceSoonBody: 'Spracheingabe wird im nächsten Update verfügbar sein.',
   aiQuickLabel: 'SCHNELLFRAGEN',
   aiQuick1: 'Welche Kurse empfiehlst du für Anfänger?',

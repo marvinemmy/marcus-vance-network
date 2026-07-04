@@ -8,7 +8,7 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
-import { useLang } from '../../lib/i18n'
+import { useLang } from '../../lib/LanguageContext'
 import { useVoiceChat } from '../../lib/useVoiceChat'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -20,7 +20,7 @@ const colors = {
 import { api } from '../../lib/api-client'
 
 /**
- * Appelle le vrai backend de chat texte (cerveau Élise) via le helper `api()`
+ * Appelle le vrai backend de chat texte (Marcus Intelligence) via le helper `api()`
  * — auth Bearer incluse, donc le backend connaît l'utilisateur et son contexte.
  * Endpoint backend attendu : POST /api/ai/chat → { reply | message | content }.
  * Si l'endpoint n'existe pas / échoue, on lève → l'appelant bascule sur le
@@ -162,12 +162,12 @@ export default function AIScreen() {
   const clearChat = useCallback(() => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
     Alert.alert(
-      'Effacer la conversation',
-      'Voulez-vous supprimer tous les messages ?',
+      t.aiClearTitle,
+      t.aiClearBody,
       [
-        { text: 'Annuler', style: 'cancel' },
+        { text: t.cancel, style: 'cancel' },
         {
-          text: 'Effacer',
+          text: t.aiClearConfirm,
           style: 'destructive',
           onPress: () => {
             setMessages([{ ...INITIAL_MESSAGE, ts: Date.now() }])
@@ -286,7 +286,7 @@ export default function AIScreen() {
       {/* Recommended courses strip */}
       {!loadingSuggestions && suggestions.length > 0 && (
         <View style={s.suggestionsBar}>
-          <Text style={s.suggestionsLabel}>RECOMMANDÉ POUR VOUS</Text>
+          <Text style={s.suggestionsLabel}>{t.aiRecommended}</Text>
           <FlatList
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -344,8 +344,8 @@ export default function AIScreen() {
               <View style={[s.msgWrap, s.msgWrapAI]}>
                 <View style={s.avatarIcon}><Text style={s.avatarIconText}>◈</Text></View>
                 <View style={[s.bubble, s.bubbleAI, s.typingBubble]}>
-                  <ActivityIndicator size="small" color="#E53E3E" />
-                  <Text style={[s.typingText, { color: '#E53E3E' }]}>Enregistrement…</Text>
+                  <ActivityIndicator size="small" color={palette.negative} />
+                  <Text style={[s.typingText, { color: palette.negative }]}>{t.vcStateRecording}</Text>
                 </View>
               </View>
             ) : null
@@ -355,7 +355,7 @@ export default function AIScreen() {
         <View style={s.inputRow}>
           <TextInput
             style={s.input}
-            placeholder="Posez votre question…"
+            placeholder={t.aiInputPlaceholder}
             placeholderTextColor={colors.dim}
             value={input}
             onChangeText={setInput}
@@ -364,7 +364,7 @@ export default function AIScreen() {
             blurOnSubmit
             onSubmitEditing={sendMessage}
           />
-          {/* Mic button — push-to-talk vers Élise */}
+          {/* Mic button — push-to-talk vers Marcus Intelligence */}
           <TouchableOpacity
             style={[
               s.micBtn,
