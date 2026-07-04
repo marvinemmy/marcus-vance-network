@@ -25,9 +25,11 @@ class MainActivity : ReactActivity() {
     // écran-par-écran (émulateur cloud `assembleDebug`, device de test).
     // Anti-capture : actif en RELEASE (protège le contenu payant), désactivé en
     // DEBUG pour permettre le screencap / la revue écran-par-écran.
-    if (!BuildConfig.DEBUG) {
-      window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-    }
+    // TEMP 2026-07-04 — FLAG_SECURE DÉSACTIVÉ pour inspection écran on-device via ADB.
+    // ⚠️ À RÉACTIVER avant toute vraie release (protège le contenu payant).
+    // if (!BuildConfig.DEBUG) {
+    //   window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    // }
   }
 
   /**
