@@ -234,6 +234,22 @@ export default function PodcastsScreen() {
     Promise.all([loadData(), loadCredits(), loadFavorites()]).finally(() => setLoading(false))
   }, [loadData, loadCredits, loadFavorites])
 
+  // Persistance de la catégorie active entre sessions (l'utilisateur retrouve son filtre).
+  const catRestored = useRef(false)
+  useEffect(() => {
+    (async () => {
+      try {
+        const saved = await getOffline<string>('podcasts_cat_v1')
+        if (saved) setActiveCat(saved)
+      } catch {}
+      catRestored.current = true
+    })()
+  }, [])
+  useEffect(() => {
+    if (!catRestored.current) return
+    setOffline('podcasts_cat_v1', activeCat).catch(() => {})
+  }, [activeCat])
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     try { await Promise.all([loadData(true), loadCredits()]) } catch {} finally { setRefreshing(false) }

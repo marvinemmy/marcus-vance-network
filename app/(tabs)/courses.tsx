@@ -98,6 +98,9 @@ const LEVEL_STYLES: Record<string, { label_key: 'coursesBeginner' | 'coursesInte
 
 const PAGE_SIZE = 20
 
+// Clé de persistance des filtres/tri (snapshot sans TTL, cf. getOffline/setOffline).
+const FILTERS_KEY = 'courses_filters_v1'
+
 type UnlockModal = { course: Course; visible: boolean }
 
 export default function CoursesScreen() {
@@ -265,6 +268,29 @@ export default function CoursesScreen() {
     setLoading(true)
     Promise.all([loadData(1, true), loadCredits(), loadCategories(), loadFavorites()]).finally(() => setLoading(false))
   }, [loadData, loadCredits, loadCategories, loadFavorites])
+
+  // Persistance des filtres/tri/catégorie entre sessions : l'utilisateur retrouve
+  // son contexte (catégorie, sous-catégorie, tri, niveau, tag) au retour dans l'app.
+  const filtersRestored = useRef(false)
+  useEffect(() => {
+    (async () => {
+      try {
+        const saved = await getOffline<{ cat: string; subcat: string | null; sort: SortOption; level: string | null; tag: string | null }>(FILTERS_KEY)
+        if (saved) {
+          setActiveCat(saved.cat || 'all')
+          setActiveSubcat(saved.subcat ?? null)
+          setSort(saved.sort || 'az')
+          setActiveLevel(saved.level ?? null)
+          setActiveTag(saved.tag ?? null)
+        }
+      } catch {}
+      filtersRestored.current = true
+    })()
+  }, [])
+  useEffect(() => {
+    if (!filtersRestored.current) return
+    setOffline(FILTERS_KEY, { cat: activeCat, subcat: activeSubcat, sort, level: activeLevel, tag: activeTag }).catch(() => {})
+  }, [activeCat, activeSubcat, sort, activeLevel, activeTag])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
