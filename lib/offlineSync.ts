@@ -3,11 +3,20 @@
  * Lancé au démarrage — fire-and-forget, ne bloque jamais l'UI.
  */
 import * as FileSystem from 'expo-file-system/legacy'
+import NetInfo from '@react-native-community/netinfo'
 import { api } from './api-client'
 import { isDownloaded, downloadAudio } from './downloads'
 import { getCached, setCached, setOffline } from './cache'
 
 let _syncRunning = false
+
+/** Vrai uniquement sur WiFi connecté (jamais sur données mobiles). */
+async function isWifi(): Promise<boolean> {
+  try {
+    const net = await NetInfo.fetch()
+    return net.type === 'wifi' && net.isConnected === true
+  } catch { return false }
+}
 
 async function isOnline(): Promise<boolean> {
   try {
@@ -39,6 +48,10 @@ export async function syncOfflineContent() {
 /** Télécharge les MP3 des épisodes débloqués non encore en cache local */
 async function _syncPodcastAudio() {
   try {
+    // Le téléchargement audio est lourd : on ne le lance QUE sur WiFi, jamais sur
+    // données mobiles (sinon on consomme le forfait data de l'utilisateur sans son
+    // accord). Le cache texte des cours (léger) n'est pas concerné par cette garde.
+    if (!await isWifi()) return
     const episodes: any[] = await api('/api/podcasts/all')
     if (!Array.isArray(episodes)) return
 
