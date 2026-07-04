@@ -263,7 +263,7 @@ export default function HomeScreen() {
           <View style={s.heroBody}>
             <Text style={s.heroTag}>M A R C U S  V A N C E</Text>
             <Text style={s.heroGreeting}>{greeting},</Text>
-            <Text style={s.heroName}>{firstName || 'Explorer'}.</Text>
+            <Text style={s.heroName}>{firstName || t.homeExplorer}.</Text>
             {contrib.nodeId ? (
               <View style={s.nodeRow}>
                 <View style={s.nodePulse} />
@@ -327,7 +327,7 @@ export default function HomeScreen() {
                   <Text style={s.continueLesson}>
                     {stats?.totalCourses
                       ? t.homeCoursesAvailable.replace('{{n}}', String(stats.totalCourses))
-                      : 'Explorez le catalogue →'}
+                      : t.homeExploreCatalog}
                   </Text>
                 </View>
                 <Text style={s.arrow}>→</Text>
@@ -470,10 +470,10 @@ export default function HomeScreen() {
               {([
                 { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.coursesLessons}` : t.coursesLibrary, icon: '▶', route: '/(tabs)/courses', color: palette.info },
                 { label: t.navPodcasts, sub: t.coursesLibrary, icon: '◉', route: '/(tabs)/podcasts', color: palette.purple },
-                { label: t.navAI, sub: 'AI Advisor', icon: '◈', route: '/(tabs)/ai', color: '#A78BFA' },
+                { label: t.navAI, sub: t.homeAiSub, icon: '◈', route: '/(tabs)/ai', color: palette.purple },
                 { label: t.leagueTitle, sub: t.leagueRank, icon: '⬡', route: '/league', color: palette.brand },
-                { label: t.shopTitle ?? 'Boutique', sub: '💎 Gems · ⚡ Accès illimité', icon: '◆', route: '/shop', color: '#F59E0B' },
-                { label: 'Réseau P2P', sub: '🪙 Crédits gratuits', icon: '⬡', route: '/p2p-stats', color: palette.brandLight },
+                { label: t.shopTitle, sub: t.homeShopSub, icon: '◆', route: '/shop', color: palette.content },
+                { label: t.homeP2PTitle, sub: t.homeP2PSub, icon: '⬡', route: '/p2p-stats', color: palette.brandLight },
               ] as const).map(item => (
                 <TouchableOpacity
                   key={item.label}

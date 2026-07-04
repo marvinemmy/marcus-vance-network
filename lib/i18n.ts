@@ -329,6 +329,12 @@ export type T = {
   homeGoodAfternoon: string
   homeGoodEvening: string
   homeQuickAccess: string
+  homeExplorer: string
+  homeExploreCatalog: string
+  homeAiSub: string
+  homeShopSub: string
+  homeP2PTitle: string
+  homeP2PSub: string
   homeP2PNetwork: string
   homeP2PJoinTitle: string
   homeP2PJoinSub: string
@@ -868,6 +874,7 @@ const fr: T = {
   homeGoodAfternoon: 'Bon après-midi',
   homeGoodEvening: 'Bonsoir',
   homeQuickAccess: 'ACCÈS RAPIDE',
+  homeExplorer: 'Explorateur', homeExploreCatalog: 'Explorez le catalogue →', homeAiSub: 'Conseiller IA', homeShopSub: '💎 Gems · ⚡ Accès illimité', homeP2PTitle: 'Réseau P2P', homeP2PSub: '🪙 Crédits gratuits',
   homeP2PNetwork: 'RÉSEAU P2P',
   homeP2PJoinTitle: 'Rejoindre le réseau P2P',
   homeP2PJoinSub: 'Gagnez des crédits 🪙 en contribuant depuis votre téléphone — débloque podcasts et contenus premium gratuitement.',
@@ -1452,6 +1459,7 @@ const en: T = {
   homeGoodAfternoon: 'Good afternoon',
   homeGoodEvening: 'Good evening',
   homeQuickAccess: 'QUICK ACCESS',
+  homeExplorer: 'Explorer', homeExploreCatalog: 'Browse the catalog →', homeAiSub: 'AI Advisor', homeShopSub: '💎 Gems · ⚡ Unlimited access', homeP2PTitle: 'P2P Network', homeP2PSub: '🪙 Free credits',
   homeP2PNetwork: 'P2P NETWORK',
   homeP2PJoinTitle: 'Join the P2P network',
   homeP2PJoinSub: 'Earn credits 🪙 by contributing from your phone — unlock podcasts and premium content for free.',
@@ -2036,6 +2044,7 @@ const es: T = {
   homeGoodAfternoon: 'Buenas tardes',
   homeGoodEvening: 'Buenas noches',
   homeQuickAccess: 'ACCESO RÁPIDO',
+  homeExplorer: 'Explorador', homeExploreCatalog: 'Explora el catálogo →', homeAiSub: 'Asesor IA', homeShopSub: '💎 Gems · ⚡ Acceso ilimitado', homeP2PTitle: 'Red P2P', homeP2PSub: '🪙 Créditos gratis',
   homeP2PNetwork: 'RED P2P',
   homeP2PJoinTitle: 'Únete a la red P2P',
   homeP2PJoinSub: 'Gana créditos 🪙 contribuyendo desde tu teléfono — desbloquea podcasts y contenido premium gratis.',
@@ -2608,6 +2617,7 @@ const it: T = {
   homeGoodAfternoon: 'Buon pomeriggio',
   homeGoodEvening: 'Buonasera',
   homeQuickAccess: 'ACCESSO RAPIDO',
+  homeExplorer: 'Esploratore', homeExploreCatalog: 'Esplora il catalogo →', homeAiSub: 'Consulente IA', homeShopSub: '💎 Gems · ⚡ Accesso illimitato', homeP2PTitle: 'Rete P2P', homeP2PSub: '🪙 Crediti gratis',
   homeP2PNetwork: 'RETE P2P',
   homeP2PJoinTitle: 'Unisciti alla rete P2P',
   homeP2PJoinSub: 'Guadagna crediti 🪙 contribuendo dal tuo telefono — sblocca podcast e contenuti premium gratis.',
@@ -3180,6 +3190,7 @@ const pt: T = {
   homeGoodAfternoon: 'Boa tarde',
   homeGoodEvening: 'Boa noite',
   homeQuickAccess: 'ACESSO RÁPIDO',
+  homeExplorer: 'Explorador', homeExploreCatalog: 'Explore o catálogo →', homeAiSub: 'Consultor IA', homeShopSub: '💎 Gems · ⚡ Acesso ilimitado', homeP2PTitle: 'Rede P2P', homeP2PSub: '🪙 Créditos grátis',
   homeP2PNetwork: 'REDE P2P',
   homeP2PJoinTitle: 'Junte-se à rede P2P',
   homeP2PJoinSub: 'Ganhe créditos 🪙 contribuindo do seu telefone — desbloqueie podcasts e conteúdo premium de graça.',
@@ -3752,6 +3763,7 @@ const ru: T = {
   homeGoodAfternoon: 'Добрый день',
   homeGoodEvening: 'Добрый вечер',
   homeQuickAccess: 'БЫСТРЫЙ ДОСТУП',
+  homeExplorer: 'Исследователь', homeExploreCatalog: 'Открыть каталог →', homeAiSub: 'ИИ-советник', homeShopSub: '💎 Gems · ⚡ Безлимитный доступ', homeP2PTitle: 'P2P-сеть', homeP2PSub: '🪙 Бесплатные кредиты',
   homeP2PNetwork: 'P2P СЕТЬ',
   homeP2PJoinTitle: 'Присоединиться к сети P2P',
   homeP2PJoinSub: 'Зарабатывайте кредиты 🪙, внося вклад со своего телефона — разблокируйте подкасты и премиум-контент бесплатно.',
@@ -4324,6 +4336,7 @@ const de: T = {
   homeGoodAfternoon: 'Guten Nachmittag',
   homeGoodEvening: 'Guten Abend',
   homeQuickAccess: 'SCHNELLZUGRIFF',
+  homeExplorer: 'Entdecker', homeExploreCatalog: 'Katalog durchsuchen →', homeAiSub: 'KI-Berater', homeShopSub: '💎 Gems · ⚡ Unbegrenzter Zugang', homeP2PTitle: 'P2P-Netzwerk', homeP2PSub: '🪙 Gratis-Credits',
   homeP2PNetwork: 'P2P-NETZWERK',
   homeP2PJoinTitle: 'Dem P2P-Netzwerk beitreten',
   homeP2PJoinSub: 'Verdiene Credits 🪙, indem du von deinem Handy beiträgst — schalte Podcasts und Premium-Inhalte kostenlos frei.',
