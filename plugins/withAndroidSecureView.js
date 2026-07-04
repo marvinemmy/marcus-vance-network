@@ -5,7 +5,10 @@ module.exports = function withAndroidSecureView(config) {
     const { modResults } = mod
     const contents = modResults.contents
 
-    if (!contents.includes('FLAG_SECURE')) {
+    // TEMP 2026-07-04 — FLAG_SECURE désactivé pour un build de TEST (parcours
+    // nouvel-utilisateur screenshoté). À RÉACTIVER juste après (mettre false).
+    const DISABLE_SECURE_FOR_TEST = true
+    if (!DISABLE_SECURE_FOR_TEST && !contents.includes('FLAG_SECURE')) {
       modResults.contents = contents.replace(
         /super\.onCreate\(.*?\);/,
         (match) =>
