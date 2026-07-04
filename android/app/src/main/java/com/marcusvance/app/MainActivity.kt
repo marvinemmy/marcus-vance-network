@@ -19,10 +19,13 @@ class MainActivity : ReactActivity() {
     // This is required for expo-splash-screen.
     setTheme(R.style.AppTheme);
     super.onCreate(null)
-    // Anti-capture (FLAG_SECURE) RÉACTIVÉ pour la prod : empêche screenshots/enregistrement
-    // d'écran et masque l'app dans le sélecteur de tâches récentes (protège le contenu payant).
-    // Pour une revue écran-par-écran, commenter temporairement la ligne ci-dessous.
-    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    // Anti-capture (FLAG_SECURE) : empêche screenshots/enregistrement d'écran et masque
+    // l'app dans le sélecteur de tâches (protège le contenu payant). CONDITIONNEL :
+    // actif en RELEASE, désactivé en DEBUG pour permettre le screencap / la revue
+    // écran-par-écran (émulateur cloud `assembleDebug`, device de test).
+    if (!BuildConfig.DEBUG) {
+      window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
   }
 
   /**

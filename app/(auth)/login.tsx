@@ -120,18 +120,17 @@ export default function LoginScreen() {
             size="lg"
           />
 
-          <View style={s.divider}>
-            <View style={s.dividerLine} />
-            <Text style={s.dividerText}>{t.or}</Text>
-            <View style={s.dividerLine} />
-          </View>
-
-          <Button
-            label={t.registerBtn}
+          {/* Le compte est créé sur le SITE (funnel gated : il faut un compte web
+              pour accéder au téléchargement de l'APK). Quand l'utilisateur ouvre
+              l'app, il a DÉJÀ un compte → le LOGIN est la voie claire. « Créer un
+              compte » n'est plus une option co-égale (divider « ou » retiré) mais
+              un simple repli discret pour le cas rare d'un sideload hors-site. */}
+          <TouchableOpacity
             onPress={() => router.push('/(auth)/register')}
-            variant="secondary"
-            size="lg"
-          />
+            style={s.discoverBtn}
+          >
+            <Text style={s.discoverText}>{t.registerBtn}</Text>
+          </TouchableOpacity>
 
           <TouchableOpacity
             onPress={() => router.push('/(auth)/onboarding')}
