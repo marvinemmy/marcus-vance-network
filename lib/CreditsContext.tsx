@@ -4,7 +4,7 @@
 // Maintenant tous lisent le même contexte, rafraîchi au retour au premier plan.
 import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react'
 import { AppState } from 'react-native'
-import { creditsApi, gemsApi } from './api-client'
+import { api } from './api-client'
 
 type CreditsState = {
   credits: number
@@ -27,8 +27,12 @@ export function CreditsProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     setLoading(true)
+    // On appelle l'API directement (et pas creditsApi/gemsApi.getBalance qui avalent
+    // l'erreur réseau en `balance: 0`) : ainsi un échec réseau REJETTE la promesse →
+    // allSettled la marque 'rejected' → on NE touche PAS au solde et on garde le
+    // dernier connu, au lieu de le faire « tomber à 0 » hors-ligne.
     try {
-      const [c, g] = await Promise.allSettled([creditsApi.getBalance(), gemsApi.getBalance()])
+      const [c, g] = await Promise.allSettled([api('/api/credits'), api('/api/gems')])
       if (c.status === 'fulfilled' && typeof c.value?.balance === 'number') setCredits(c.value.balance)
       if (g.status === 'fulfilled' && typeof g.value?.balance === 'number') setGems(g.value.balance)
     } catch {}

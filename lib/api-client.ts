@@ -93,7 +93,21 @@ export async function api(path: string, options: RequestInit = {}): Promise<any>
     throw { status: 0, message: _friendlyError(0) }
   }
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw { status: res.status, message: _friendlyError(res.status, data.detail) }
+  if (!res.ok) {
+    // 401 sur un appel AUTHENTIFIÉ (hors endpoints /auth/*, qui portent le vrai
+    // « email/mdp incorrect ») = session expirée/invalide. On nettoie le token et
+    // on émet SIGNED_OUT pour renvoyer proprement vers l'écran de connexion, au lieu
+    // d'afficher « email ou mot de passe incorrect » sur un écran quelconque.
+    if (res.status === 401 && !path.startsWith('/auth/')) {
+      await clearToken()
+      _session = null
+      try { await SecureStore.deleteItemAsync('mv_cached_user') } catch {}
+      try { await SecureStore.deleteItemAsync('last_auth_state') } catch {}
+      _notify('SIGNED_OUT', null)
+      throw { status: 401, message: 'Session expirée. Veuillez vous reconnecter.' }
+    }
+    throw { status: res.status, message: _friendlyError(res.status, data.detail) }
+  }
   return data
 }
 
@@ -157,6 +171,11 @@ const auth = {
     // du dernier état 'authed' résolu, cf. resolveAuthState dans _layout).
     try { await SecureStore.deleteItemAsync('last_auth_state') } catch {}
     try { await SecureStore.deleteItemAsync('mv_cached_user') } catch {}
+    // Purge les repères « nouveau contenu » (mv_last_*_visit) : sinon le prochain
+    // compte connecté sur ce téléphone hérite des badges/repères de visite du
+    // compte précédent (fuite inter-comptes, cf. NewContentContext).
+    try { await SecureStore.deleteItemAsync('mv_last_courses_visit') } catch {}
+    try { await SecureStore.deleteItemAsync('mv_last_podcasts_visit') } catch {}
     _notify('SIGNED_OUT', null)
     return { error: null }
   },
