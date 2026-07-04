@@ -118,9 +118,9 @@ export default function ShopScreen() {
               <Text style={s.unlimitedPeriod}>{t.oneTimePayment}</Text>
             </View>
             <TouchableOpacity
-              style={[s.unlimitedBtn, loadingUnlimited && s.btnOff]}
+              style={[s.unlimitedBtn, (loadingUnlimited || loadingIdx !== null) && s.btnOff]}
               onPress={handleBuyUnlimited}
-              disabled={loadingUnlimited}
+              disabled={loadingUnlimited || loadingIdx !== null}
               activeOpacity={0.85}
             >
               {loadingUnlimited

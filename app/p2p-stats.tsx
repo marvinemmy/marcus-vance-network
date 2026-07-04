@@ -307,19 +307,19 @@ export default function P2PStatsScreen() {
           <Text style={s.sectionTitle}>{t.p2pLast7Days.toUpperCase()}</Text>
           <View style={s.statsGrid}>
             <View style={s.statBox}>
-              <Text style={s.statVal}>{fmt(stats?.last_7_days.active_minutes ?? 0)}</Text>
+              <Text style={s.statVal}>{fmt(stats?.last_7_days?.active_minutes ?? 0)}</Text>
               <Text style={s.statLbl}>{t.p2pActive}</Text>
             </View>
             <View style={s.statBox}>
-              <Text style={s.statVal}>{fmt(stats?.last_7_days.idle_minutes ?? 0)}</Text>
+              <Text style={s.statVal}>{fmt(stats?.last_7_days?.idle_minutes ?? 0)}</Text>
               <Text style={s.statLbl}>{t.p2pIdle}</Text>
             </View>
             <View style={s.statBox}>
-              <Text style={[s.statVal, { color: colors.gold2 }]}>{stats?.last_7_days.sessions ?? 0}</Text>
+              <Text style={[s.statVal, { color: colors.gold2 }]}>{stats?.last_7_days?.sessions ?? 0}</Text>
               <Text style={s.statLbl}>{t.p2pSessions}</Text>
             </View>
             <View style={s.statBox}>
-              <Text style={[s.statVal, { color: colors.gold }]}>{stats?.last_7_days.weighted_minutes ?? 0}</Text>
+              <Text style={[s.statVal, { color: colors.gold }]}>{stats?.last_7_days?.weighted_minutes ?? 0}</Text>
               <Text style={s.statLbl}>{t.p2pWeightedMinShort}</Text>
             </View>
           </View>
@@ -346,11 +346,11 @@ export default function P2PStatsScreen() {
           <Text style={s.sectionTitle}>{t.p2pAllTime.toUpperCase()}</Text>
           <View style={s.statsGrid}>
             <View style={s.statBox}>
-              <Text style={s.statVal}>{fmt(stats?.all_time.active_minutes ?? 0)}</Text>
+              <Text style={s.statVal}>{fmt(stats?.all_time?.active_minutes ?? 0)}</Text>
               <Text style={s.statLbl}>{t.p2pActiveTime}</Text>
             </View>
             <View style={s.statBox}>
-              <Text style={s.statVal}>{fmt(stats?.all_time.idle_minutes ?? 0)}</Text>
+              <Text style={s.statVal}>{fmt(stats?.all_time?.idle_minutes ?? 0)}</Text>
               <Text style={s.statLbl}>{t.p2pIdleTime}</Text>
             </View>
           </View>

@@ -43,6 +43,9 @@ export function useStripePurchase() {
         body: JSON.stringify({
           product_type: product.type,
           ...(product.type === 'gems' ? { lot_index: product.lot_index } : {}),
+          // Sans plan_key, le serveur ne sait pas quel abonnement facturer ($49/$69/$299)
+          // → prix débité indéterminé. On propage la clé de plan pour les souscriptions.
+          ...(product.type === 'subscription' ? { plan_key: product.plan_key } : {}),
         }),
       })
 
@@ -92,6 +95,7 @@ export function useStripePurchase() {
         payment_intent_id: paymentIntentId,
         product_type: product.type,
         ...(product.type === 'gems' ? { lot_index: product.lot_index } : {}),
+        ...(product.type === 'subscription' ? { plan_key: product.plan_key } : {}),
       }
       await enqueueConfirm(confirmPayload)
       // Tente immédiatement (et vide d'éventuelles confirmations en attente).

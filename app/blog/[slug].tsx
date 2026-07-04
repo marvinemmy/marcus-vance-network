@@ -48,7 +48,7 @@ export default function BlogArticleScreen() {
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    if (!slug) return
+    if (!slug) { setLoading(false); setError(true); return }
     api(`/api/articles/${slug}`)
       .then(data => setArticle(data))
       .catch(() => setError(true))

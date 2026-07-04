@@ -12,6 +12,7 @@ const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
   gold: palette.brand, gold2: palette.brandLight,
+  error: palette.negative, success: palette.positive, info: palette.info,
 }
 import { useLang } from '../../lib/LanguageContext'
 import EmptyState from '../../components/EmptyState'
