@@ -1,5 +1,5 @@
 /**
- * VoiceChat.tsx — Composant conversation vocale push-to-talk avec Élise.
+ * VoiceChat.tsx — Composant conversation vocale push-to-talk avec Marcus.
  *
  * Usage :
  *   <VoiceChat jwtToken={token} />
@@ -12,6 +12,7 @@ import {
 } from 'react-native'
 import { useVoiceChat, VoiceState } from '@/lib/useVoiceChat'
 import { useLang } from '../lib/LanguageContext'
+import { palette, radius, sp, fontSize, fontFamily } from '../lib/design'
 
 interface Props {
   jwtToken?: string | null
@@ -21,12 +22,12 @@ interface Props {
 }
 
 const STATE_COLORS: Record<VoiceState, string> = {
-  idle:       '#6C63FF',
-  recording:  '#E53E3E',
-  sending:    '#ED8936',
-  processing: '#3182CE',
-  playing:    '#38A169',
-  error:      '#E53E3E',
+  idle:       palette.brand,
+  recording:  palette.negative,
+  sending:    palette.warning,
+  processing: palette.info,
+  playing:    palette.positive,
+  error:      palette.negative,
 }
 
 export default function VoiceChat({ jwtToken, lang = 'fr', onTranscript, onResponse }: Props) {
@@ -93,16 +94,16 @@ export default function VoiceChat({ jwtToken, lang = 'fr', onTranscript, onRespo
 
       {/* Tokens LLM en streaming */}
       {streamTokens ? (
-        <View style={[styles.bubble, styles.bubbleElise]}>
-          <Text style={styles.bubbleLabel}>{t.vcElise}</Text>
+        <View style={[styles.bubble, styles.bubbleAssistant]}>
+          <Text style={styles.bubbleLabel}>{t.vcMarcus}</Text>
           <Text style={styles.bubbleText}>{streamTokens}</Text>
         </View>
       ) : null}
 
       {/* Réponse finale */}
       {!streamTokens && response ? (
-        <View style={[styles.bubble, styles.bubbleElise]}>
-          <Text style={styles.bubbleLabel}>{t.vcElise}</Text>
+        <View style={[styles.bubble, styles.bubbleAssistant]}>
+          <Text style={styles.bubbleLabel}>{t.vcMarcus}</Text>
           <Text style={styles.bubbleText}>{response}</Text>
         </View>
       ) : null}
@@ -160,50 +161,54 @@ function MicIcon({ active }: { active: boolean }) {
 const micStyles = StyleSheet.create({
   wrap:       { alignItems: 'center', justifyContent: 'center', width: 32, height: 44 },
   wrapActive: {},
-  body:       { width: 18, height: 26, borderRadius: 9, backgroundColor: '#fff', marginBottom: 2 },
-  bodyActive: { backgroundColor: '#FFE066' },
-  stand:      { width: 1.5, height: 8, backgroundColor: '#fff' },
-  base:       { width: 22, height: 2, borderRadius: 1, backgroundColor: '#fff' },
+  body:       { width: 18, height: 26, borderRadius: 9, backgroundColor: palette.fg, marginBottom: 2 },
+  bodyActive: { backgroundColor: palette.brandLight },
+  stand:      { width: 1.5, height: 8, backgroundColor: palette.fg },
+  base:       { width: 22, height: 2, borderRadius: 1, backgroundColor: palette.fg },
 })
 
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    paddingVertical: 24,
-    paddingHorizontal: 16,
+    paddingVertical: sp[6],
+    paddingHorizontal: sp[4],
   },
   bubble: {
-    backgroundColor: '#F3F0FF',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 10,
+    backgroundColor: palette.surface2,
+    borderWidth: 1,
+    borderColor: palette.border,
+    borderRadius: radius.md,
+    padding: sp[3],
+    marginBottom: sp[3],
     alignSelf: 'stretch',
     maxWidth: 460,
   },
-  bubbleElise: {
-    backgroundColor: '#EBF8F0',
+  bubbleAssistant: {
+    backgroundColor: palette.brandFaint,
+    borderColor: palette.brandDim,
   },
   bubbleLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#888',
-    marginBottom: 4,
+    fontSize: fontSize.mini,
+    fontFamily: fontFamily.sansBold,
+    color: palette.muted,
+    marginBottom: sp[1],
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   bubbleText: {
-    fontSize: 15,
-    color: '#1A1A2E',
+    fontSize: fontSize.md,
+    fontFamily: fontFamily.sans,
+    color: palette.fg,
     lineHeight: 22,
   },
   errorText: {
-    color: '#E53E3E',
-    fontSize: 13,
-    marginBottom: 12,
+    color: palette.negative,
+    fontSize: fontSize.xs,
+    marginBottom: sp[3],
     textAlign: 'center',
   },
   btnRow: {
-    marginVertical: 20,
+    marginVertical: sp[5],
   },
   micBtn: {
     width: 80,
@@ -218,20 +223,20 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
   },
   stateLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 4,
+    fontSize: fontSize.xs,
+    fontFamily: fontFamily.sansSemibold,
+    marginTop: sp[1],
   },
   cancelBtn: {
-    marginTop: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 8,
-    borderRadius: 20,
+    marginTop: sp[4],
+    paddingHorizontal: sp[6],
+    paddingVertical: sp[2],
+    borderRadius: radius.full,
     borderWidth: 1,
-    borderColor: '#CBD5E0',
+    borderColor: palette.borderMid,
   },
   cancelText: {
-    color: '#718096',
-    fontSize: 14,
+    color: palette.muted,
+    fontSize: fontSize.sm,
   },
 })

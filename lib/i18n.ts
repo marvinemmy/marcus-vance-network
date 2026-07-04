@@ -459,7 +459,7 @@ export type T = {
   vcStatePlaying: string
   vcStateError: string
   vcYou: string
-  vcElise: string
+  vcMarcus: string
   // Offline banner
   offlineBanner: string
   // Error boundary
@@ -985,7 +985,7 @@ const fr: T = {
   vcStatePlaying: 'Marcus répond…',
   vcStateError: 'Erreur — réessayez',
   vcYou: 'Vous',
-  vcElise: 'Marcus',
+  vcMarcus: 'Marcus',
   offlineBanner: 'Hors ligne — contenu mis en cache affiché',
   ebTitle: 'Une erreur est survenue',
   ebUnexpected: 'Erreur inattendue',
@@ -1569,7 +1569,7 @@ const en: T = {
   vcStatePlaying: 'Marcus is replying…',
   vcStateError: 'Error — try again',
   vcYou: 'You',
-  vcElise: 'Marcus',
+  vcMarcus: 'Marcus',
   offlineBanner: 'Offline — showing cached content',
   ebTitle: 'Something went wrong',
   ebUnexpected: 'Unexpected error',
@@ -2141,7 +2141,7 @@ const es: T = {
   vcStatePlaying: 'Marcus responde…',
   vcStateError: 'Error — inténtalo de nuevo',
   vcYou: 'Tú',
-  vcElise: 'Marcus',
+  vcMarcus: 'Marcus',
   offlineBanner: 'Sin conexión — mostrando contenido en caché',
   ebTitle: 'Algo salió mal',
   ebUnexpected: 'Error inesperado',
@@ -2713,7 +2713,7 @@ const it: T = {
   vcStatePlaying: 'Marcus risponde…',
   vcStateError: 'Errore — riprova',
   vcYou: 'Tu',
-  vcElise: 'Marcus',
+  vcMarcus: 'Marcus',
   offlineBanner: 'Offline — contenuti in cache visualizzati',
   ebTitle: 'Si è verificato un errore',
   ebUnexpected: 'Errore imprevisto',
@@ -3285,7 +3285,7 @@ const pt: T = {
   vcStatePlaying: 'Marcus está respondendo…',
   vcStateError: 'Erro — tente novamente',
   vcYou: 'Você',
-  vcElise: 'Marcus',
+  vcMarcus: 'Marcus',
   offlineBanner: 'Offline — exibindo conteúdo em cache',
   ebTitle: 'Ocorreu um erro',
   ebUnexpected: 'Erro inesperado',
@@ -3857,7 +3857,7 @@ const ru: T = {
   vcStatePlaying: 'Marcus отвечает…',
   vcStateError: 'Ошибка — попробуйте снова',
   vcYou: 'Вы',
-  vcElise: 'Marcus',
+  vcMarcus: 'Marcus',
   offlineBanner: 'Офлайн — показано кэшированное содержимое',
   ebTitle: 'Произошла ошибка',
   ebUnexpected: 'Непредвиденная ошибка',
@@ -4429,7 +4429,7 @@ const de: T = {
   vcStatePlaying: 'Marcus antwortet…',
   vcStateError: 'Fehler — erneut versuchen',
   vcYou: 'Du',
-  vcElise: 'Marcus',
+  vcMarcus: 'Marcus',
   offlineBanner: 'Offline — zwischengespeicherte Inhalte werden angezeigt',
   ebTitle: 'Ein Fehler ist aufgetreten',
   ebUnexpected: 'Unerwarteter Fehler',
