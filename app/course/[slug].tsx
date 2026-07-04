@@ -423,10 +423,10 @@ export default function CourseDetailScreen() {
         <View style={s.topBarRight}>
           {completedLessons > 0 && (
             <TouchableOpacity onPress={handleResetProgress} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Text style={s.resetText}>↺ Reset</Text>
+              <Text style={s.resetText}>↺ {t.resetProgress}</Text>
             </TouchableOpacity>
           )}
-          <Text style={s.topProgress} accessibilityLabel={`Progression ${progressPct}%`}>{progressPct}%</Text>
+          <Text style={s.topProgress} accessibilityLabel={`${t.progressLabel} ${progressPct}%`}>{progressPct}%</Text>
         </View>
       </View>
 

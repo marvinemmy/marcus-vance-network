@@ -493,6 +493,9 @@ export type T = {
   pdPreviewLimit: string
   pdPlay: string
   pdPause: string
+  podcastUnavailableTitle: string
+  podcastUnavailableBody: string
+  progressLabel: string
   pdAudioSoon: string
   pdRemoveTitle: string
   pdRemoveConfirm: string
@@ -1017,6 +1020,7 @@ const fr: T = {
   pdPreviewLimit: 'limite 2:00',
   pdPlay: 'Lecture',
   pdPause: 'Pause',
+  podcastUnavailableTitle: 'Audio indisponible', podcastUnavailableBody: "Le fichier audio de cet épisode n'est pas encore disponible. Réessaie bientôt.", progressLabel: 'Progression',
   pdAudioSoon: '🎧 Audio bientôt disponible',
   pdRemoveTitle: 'Supprimer',
   pdRemoveConfirm: 'Retirer cet épisode de votre appareil ?',
@@ -1603,6 +1607,7 @@ const en: T = {
   pdPreviewLimit: '2:00 limit',
   pdPlay: 'Play',
   pdPause: 'Pause',
+  podcastUnavailableTitle: 'Audio unavailable', podcastUnavailableBody: "This episode's audio file isn't available yet. Try again soon.", progressLabel: 'Progress',
   pdAudioSoon: '🎧 Audio coming soon',
   pdRemoveTitle: 'Delete',
   pdRemoveConfirm: 'Remove this episode from your device?',
@@ -2177,6 +2182,7 @@ const es: T = {
   pdPreviewLimit: 'límite 2:00',
   pdPlay: 'Reproducir',
   pdPause: 'Pausa',
+  podcastUnavailableTitle: 'Audio no disponible', podcastUnavailableBody: 'El audio de este episodio aún no está disponible. Inténtalo pronto.', progressLabel: 'Progreso',
   pdAudioSoon: '🎧 Audio próximamente',
   pdRemoveTitle: 'Eliminar',
   pdRemoveConfirm: '¿Quitar este episodio de tu dispositivo?',
@@ -2751,6 +2757,7 @@ const it: T = {
   pdPreviewLimit: 'limite 2:00',
   pdPlay: 'Riproduci',
   pdPause: 'Pausa',
+  podcastUnavailableTitle: 'Audio non disponibile', podcastUnavailableBody: "L'audio di questo episodio non è ancora disponibile. Riprova a breve.", progressLabel: 'Progresso',
   pdAudioSoon: '🎧 Audio presto disponibile',
   pdRemoveTitle: 'Elimina',
   pdRemoveConfirm: 'Rimuovere questo episodio dal dispositivo?',
@@ -3325,6 +3332,7 @@ const pt: T = {
   pdPreviewLimit: 'limite 2:00',
   pdPlay: 'Reproduzir',
   pdPause: 'Pausar',
+  podcastUnavailableTitle: 'Áudio indisponível', podcastUnavailableBody: 'O áudio deste episódio ainda não está disponível. Tente novamente em breve.', progressLabel: 'Progresso',
   pdAudioSoon: '🎧 Áudio em breve',
   pdRemoveTitle: 'Excluir',
   pdRemoveConfirm: 'Remover este episódio do seu dispositivo?',
@@ -3899,6 +3907,7 @@ const ru: T = {
   pdPreviewLimit: 'предел 2:00',
   pdPlay: 'Воспроизвести',
   pdPause: 'Пауза',
+  podcastUnavailableTitle: 'Аудио недоступно', podcastUnavailableBody: 'Аудио этого эпизода пока недоступно. Повторите попытку позже.', progressLabel: 'Прогресс',
   pdAudioSoon: '🎧 Аудио скоро будет доступно',
   pdRemoveTitle: 'Удалить',
   pdRemoveConfirm: 'Удалить этот эпизод с устройства?',
@@ -4473,6 +4482,7 @@ const de: T = {
   pdPreviewLimit: 'Limit 2:00',
   pdPlay: 'Abspielen',
   pdPause: 'Pause',
+  podcastUnavailableTitle: 'Audio nicht verfügbar', podcastUnavailableBody: 'Die Audiodatei dieser Folge ist noch nicht verfügbar. Versuche es bald erneut.', progressLabel: 'Fortschritt',
   pdAudioSoon: '🎧 Audio bald verfügbar',
   pdRemoveTitle: 'Löschen',
   pdRemoveConfirm: 'Diese Episode vom Gerät entfernen?',

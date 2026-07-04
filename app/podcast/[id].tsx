@@ -260,8 +260,8 @@ export default function PodcastDetailScreen() {
       if (!playUri || !playUri.trim()) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
         Alert.alert(
-          (t as any).podcastUnavailableTitle ?? 'Audio indisponible',
-          (t as any).podcastUnavailableBody ?? "Le fichier audio de cet épisode n'est pas encore disponible. Réessaie bientôt.",
+          t.podcastUnavailableTitle,
+          t.podcastUnavailableBody,
         )
         return
       }
@@ -443,7 +443,7 @@ export default function PodcastDetailScreen() {
                 accessibilityLabel={isPlaying ? t.pdPause : t.pdPlay}
               >
                 {player.loading && isCurrentTrack
-                  ? <ActivityIndicator color="#0A0A0A" size="small" />
+                  ? <ActivityIndicator color={palette.onBrand} size="small" />
                   : <Text style={s.playIcon}>{isPlaying ? '❙❙' : '▶'}</Text>
                 }
               </TouchableOpacity>
