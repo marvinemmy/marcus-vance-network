@@ -112,6 +112,9 @@ export default function ResetPasswordScreen() {
             value={password}
             onChangeText={setPassword}
             autoCapitalize="none"
+            autoComplete="new-password"
+            textContentType="newPassword"
+            importantForAutofill="yes"
           />
           <TouchableOpacity onPress={() => setShow(v => !v)} style={s.eyeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Text style={s.eye}>{show ? '🙈' : '👁'}</Text>
@@ -126,6 +129,9 @@ export default function ResetPasswordScreen() {
           value={confirm}
           onChangeText={setConfirm}
           autoCapitalize="none"
+          autoComplete="new-password"
+          textContentType="newPassword"
+          importantForAutofill="yes"
         />
 
         {confirm.length > 0 && password !== confirm && (

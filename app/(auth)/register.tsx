@@ -256,6 +256,9 @@ export default function RegisterScreen() {
               value={firstName}
               onChangeText={v => { setFirstName(v); clrErr('firstName') }}
               autoCapitalize="words"
+              autoComplete="name-given"
+              textContentType="givenName"
+              importantForAutofill="yes"
               returnKeyType="next"
               error={errors.firstName}
               containerStyle={s.halfInput}
@@ -267,6 +270,9 @@ export default function RegisterScreen() {
               value={lastName}
               onChangeText={v => { setLastName(v); clrErr('lastName') }}
               autoCapitalize="words"
+              autoComplete="name-family"
+              textContentType="familyName"
+              importantForAutofill="yes"
               returnKeyType="next"
               error={errors.lastName}
               containerStyle={s.halfInput}
@@ -281,6 +287,8 @@ export default function RegisterScreen() {
           autoCapitalize="none"
           keyboardType="email-address"
           autoComplete="email"
+          textContentType="emailAddress"
+          importantForAutofill="yes"
           error={errors.email}
         />
 
@@ -290,6 +298,9 @@ export default function RegisterScreen() {
             value={password}
             onChangeText={v => { setPassword(v); clrErr('password') }}
             secure
+            autoComplete="new-password"
+            textContentType="newPassword"
+            importantForAutofill="yes"
             error={errors.password}
           />
           {password.length > 0 && (
@@ -320,6 +331,9 @@ export default function RegisterScreen() {
               value={phone}
               onChangeText={v => { setPhone(v); clrErr('phone') }}
               keyboardType="phone-pad"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+              importantForAutofill="yes"
               error={errors.phone}
             />
           </View>

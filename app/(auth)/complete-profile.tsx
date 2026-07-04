@@ -89,6 +89,9 @@ export default function CompleteProfileScreen() {
               error={errors.firstName}
               placeholder={t.cpFirstNamePlaceholder}
               autoCapitalize="words"
+              autoComplete="name-given"
+              textContentType="givenName"
+              importantForAutofill="yes"
             />
             <Field
               label={`${t.lastName} *`}
@@ -97,6 +100,9 @@ export default function CompleteProfileScreen() {
               error={errors.lastName}
               placeholder={t.cpLastNamePlaceholder}
               autoCapitalize="words"
+              autoComplete="name-family"
+              textContentType="familyName"
+              importantForAutofill="yes"
             />
             <Field
               label={`${t.phone} *`}
@@ -106,6 +112,9 @@ export default function CompleteProfileScreen() {
               placeholder={t.cpPhonePlaceholder}
               keyboardType="phone-pad"
               autoCapitalize="none"
+              autoComplete="tel"
+              textContentType="telephoneNumber"
+              importantForAutofill="yes"
             />
 
             <Text style={s.label}>
@@ -153,9 +162,11 @@ export default function CompleteProfileScreen() {
 
 function Field({
   label, value, onChangeText, error, placeholder, keyboardType, autoCapitalize,
+  autoComplete, textContentType, importantForAutofill,
 }: {
   label: string; value: string; onChangeText: (v: string) => void
   error?: string; placeholder?: string; keyboardType?: any; autoCapitalize?: any
+  autoComplete?: any; textContentType?: any; importantForAutofill?: any
 }) {
   const [focused, setFocused] = useState(false)
   return (
@@ -169,6 +180,9 @@ function Field({
         placeholderTextColor={colors.dim}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize ?? 'sentences'}
+        autoComplete={autoComplete}
+        textContentType={textContentType}
+        importantForAutofill={importantForAutofill}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
       />

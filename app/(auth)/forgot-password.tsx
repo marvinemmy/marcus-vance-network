@@ -62,6 +62,9 @@ export default function ForgotPasswordScreen() {
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
+            autoComplete="email"
+            textContentType="emailAddress"
+            importantForAutofill="yes"
             autoFocus
             returnKeyType="next"
             onSubmitEditing={handleNext}
