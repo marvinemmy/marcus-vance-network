@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { View, Text, Image, Animated, StyleSheet } from 'react-native'
-import { Stack } from 'expo-router'
+import { Stack, router } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import * as SecureStore from 'expo-secure-store'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -118,6 +118,25 @@ export default function RootLayout() {
       setShowConsentModal(true)
     }
   }, [state, consentState])
+
+  // NAVIGATION IMPÉRATIVE sur changement d'état d'auth.
+  // Les <Stack.Screen> conditionnels (plus bas) rendent l'écran cible DISPONIBLE mais
+  // expo-router ne navigue PAS tout seul vers lui : après un login RÉUSSI, on restait
+  // bloqué sur (auth)/login (bug reproduit on-device 2026-07-04 : login accepté, aucune
+  // erreur, mais l'écran ne changeait pas). On force donc router.replace vers la route
+  // correspondant au nouvel état, une seule fois par transition.
+  const navigatedForRef = useRef<AuthState | null>(null)
+  useEffect(() => {
+    if (state === 'loading') return
+    if (navigatedForRef.current === state) return
+    navigatedForRef.current = state
+    const target =
+      state === 'authed'             ? '/(tabs)' :
+      state === 'no_license'         ? '/(auth)/license-key' :
+      state === 'incomplete_profile' ? '/(auth)/complete-profile' :
+      /* unauthed */                   '/(auth)'
+    try { router.replace(target as any) } catch {}
+  }, [state])
 
   async function resolveAuthState(_userId: string) {
     let resolved: AuthState

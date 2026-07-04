@@ -14,7 +14,7 @@ import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 
 const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0'
-const OTA_VERSION = 37
+const OTA_VERSION = 38
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('')
