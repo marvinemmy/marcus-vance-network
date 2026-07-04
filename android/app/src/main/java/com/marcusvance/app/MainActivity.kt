@@ -23,10 +23,9 @@ class MainActivity : ReactActivity() {
     // l'app dans le sélecteur de tâches (protège le contenu payant). CONDITIONNEL :
     // actif en RELEASE, désactivé en DEBUG pour permettre le screencap / la revue
     // écran-par-écran (émulateur cloud `assembleDebug`, device de test).
-    // TEMP 2026-07-04 — condition `false` = FLAG_SECURE désactivé pour UN build de
-    // test screenshotable (parcours nouvel-utilisateur sur le WP28). À REMETTRE à
-    // `!BuildConfig.DEBUG` juste après le test (release protégé).
-    if (false) {
+    // Anti-capture : actif en RELEASE (protège le contenu payant), désactivé en
+    // DEBUG pour permettre le screencap / la revue écran-par-écran.
+    if (!BuildConfig.DEBUG) {
       window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
   }
