@@ -186,9 +186,10 @@ export default function AIScreen() {
     setLoading(true)
 
     try {
-      // 1) Vrai backend de chat (cerveau Élise) via api() — auth Bearer + contexte user.
+      // 1) Vrai backend de chat via api() — auth Bearer + contexte user.
       // 2) Fallback local (getMarcusReply) UNIQUEMENT si le backend échoue/n'existe pas.
       let reply = ''
+      let usedFallback = false
       try {
         reply = await getBackendReply(
           currentMessages.slice(-8).map(m => ({ role: m.role, content: m.content })),
@@ -196,15 +197,20 @@ export default function AIScreen() {
         )
       } catch {
         // réseau / endpoint absent → on tombe sur le fallback ci-dessous
+        usedFallback = true
       }
 
-      if (!reply) reply = getMarcusReply(content.trim())
-      setMessages(prev => [...prev, { id: Date.now().toString() + 'a', role: 'assistant', content: reply, ts: Date.now() }])
+      if (!reply) { reply = getMarcusReply(content.trim()); usedFallback = true }
+      // Réponse locale (hors-ligne) : on la signale pour ne pas la faire passer pour
+      // une vraie réponse du backend (l'utilisateur sait que sa question n'a pas été
+      // traitée en ligne).
+      const finalReply = usedFallback ? `⚠️ ${t.offlineBanner}\n\n${reply}` : reply
+      setMessages(prev => [...prev, { id: Date.now().toString() + 'a', role: 'assistant', content: finalReply, ts: Date.now() }])
     } catch {
       setMessages(prev => [...prev, {
         id: Date.now().toString() + 'e',
         role: 'assistant',
-        content: getMarcusReply(content.trim()),
+        content: `⚠️ ${t.offlineBanner}\n\n${getMarcusReply(content.trim())}`,
         ts: Date.now(),
       }])
     } finally {
@@ -330,7 +336,7 @@ export default function AIScreen() {
                 <View style={[s.bubble, s.bubbleAI, s.typingBubble]}>
                   <ActivityIndicator size="small" color={colors.gold2} />
                   <Text style={s.typingText}>
-                    {voice.state === 'processing' ? 'Élise écoute…' : t.aiTyping}
+                    {voice.state === 'processing' ? t.vcStateProcessing : t.aiTyping}
                   </Text>
                 </View>
               </View>

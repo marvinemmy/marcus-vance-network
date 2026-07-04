@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState, useRef, useMemo } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  ActivityIndicator, Animated, Linking, Image,
+  ActivityIndicator, Animated, Linking, Image, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
@@ -290,6 +290,15 @@ export default function LessonScreen() {
       // Server expects ordered array of chosen indices, not a dict keyed by quiz id
       const orderedAnswers = quizzes.map(q => selected[q.id])
       const res = await quizzesApi.submitAttempt(id, orderedAnswers)
+      // submitAttempt renvoie { ok:false, message } sur échec réseau/serveur. On NE
+      // le traite PAS comme un quiz « échoué 0% » : on garde la phase de réponse et
+      // on affiche une bannière réseau — l'utilisateur peut réessayer sans perdre ses
+      // réponses.
+      if (res && res.ok === false) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+        Alert.alert(t.error, res.message || t.offlineBanner)
+        return
+      }
       setResults(res.details ?? [])
       setQuizScore(res.score ?? 0)
       if (res.passed) {
