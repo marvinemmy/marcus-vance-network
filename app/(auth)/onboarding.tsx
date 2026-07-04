@@ -149,15 +149,19 @@ export default function OnboardingScreen() {
       <View style={s.actions}>
         {isLast ? (
           <>
+            {/* Le compte est créé sur le SITE (funnel gated pour télécharger l'APK) :
+                à l'ouverture l'utilisateur a DÉJÀ un compte → LOGIN est l'action
+                PRIMAIRE. « Créer un compte » passe en secondaire discret (sideload
+                hors-site). Retour Marvin : proposer de créer un compte n'a pas de sens. */}
             <TouchableOpacity
               style={[s.btn, { backgroundColor: slide.accent }]}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); leaveOnboarding('/(auth)/register') }}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); leaveOnboarding('/(auth)/login') }}
               activeOpacity={0.85}
             >
-              <Text style={s.btnText}>{t.onboardingCreateAccount}</Text>
+              <Text style={s.btnText}>{t.onboardingLogin}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={s.btnSecondary} onPress={() => leaveOnboarding('/(auth)/login')}>
-              <Text style={s.btnSecondaryText}>{t.onboardingLogin}</Text>
+            <TouchableOpacity style={s.btnSecondary} onPress={() => leaveOnboarding('/(auth)/register')}>
+              <Text style={s.btnSecondaryText}>{t.onboardingCreateAccount}</Text>
             </TouchableOpacity>
             <View style={s.noCCRow}>
               <Text style={s.noCCText}>🔒 {t.noCC}</Text>
