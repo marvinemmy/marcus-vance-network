@@ -299,7 +299,12 @@ export default function CourseDetailScreen() {
       })
       setReviewSubmitted(true)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    } catch {}
+    } catch (e: any) {
+      // Échec d'envoi (réseau/serveur) : on le signale au lieu d'avaler l'erreur en
+      // silence — l'avis n'a pas été enregistré, l'utilisateur peut réessayer.
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      Alert.alert(t.error, e?.message || t.errUnknown)
+    }
     setSubmittingReview(false)
   }
 

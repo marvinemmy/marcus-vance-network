@@ -63,6 +63,7 @@ export default function CompleteProfileScreen() {
         Alert.alert(t.cpError, error.message)
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        Alert.alert(t.cpSuccessTitle, t.cpSuccessMsg)
         await db.auth.refreshSession()
       }
     } catch (err: any) {

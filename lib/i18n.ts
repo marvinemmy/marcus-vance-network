@@ -105,6 +105,8 @@ export type T = {
   cpCountryRequired: string
   cpAddressOptional: string
   cpError: string
+  cpSuccessTitle: string
+  cpSuccessMsg: string
   // Nav
   navHome: string
   navPodcasts: string
@@ -661,6 +663,7 @@ const fr: T = {
   cpCountryRequired: 'Pays requis',
   cpAddressOptional: 'Adresse (optionnel)',
   cpError: 'Erreur',
+  cpSuccessTitle: 'Profil enregistré', cpSuccessMsg: 'Vos informations ont bien été enregistrées.',
   navHome: 'Accueil',
   navPodcasts: 'Podcasts',
   navCourses: 'Cours',
@@ -1242,6 +1245,7 @@ const en: T = {
   cpCountryRequired: 'Country required',
   cpAddressOptional: 'Address (optional)',
   cpError: 'Error',
+  cpSuccessTitle: 'Profile saved', cpSuccessMsg: 'Your information has been saved.',
   navHome: 'Home',
   navPodcasts: 'Podcasts',
   navCourses: 'Courses',
@@ -1823,6 +1827,7 @@ const es: T = {
   cpCountryRequired: 'País requerido',
   cpAddressOptional: 'Dirección (opcional)',
   cpError: 'Error',
+  cpSuccessTitle: 'Perfil guardado', cpSuccessMsg: 'Tu información se ha guardado.',
   navHome: 'Inicio',
   navPodcasts: 'Podcasts',
   navCourses: 'Cursos',
@@ -2392,6 +2397,7 @@ const it: T = {
   cpCountryRequired: 'Paese richiesto',
   cpAddressOptional: 'Indirizzo (opzionale)',
   cpError: 'Errore',
+  cpSuccessTitle: 'Profilo salvato', cpSuccessMsg: 'Le tue informazioni sono state salvate.',
   navHome: 'Home',
   navPodcasts: 'Podcast',
   navCourses: 'Corsi',
@@ -2961,6 +2967,7 @@ const pt: T = {
   cpCountryRequired: 'País obrigatório',
   cpAddressOptional: 'Endereço (opcional)',
   cpError: 'Erro',
+  cpSuccessTitle: 'Perfil salvo', cpSuccessMsg: 'Suas informações foram salvas.',
   navHome: 'Início',
   navPodcasts: 'Podcasts',
   navCourses: 'Cursos',
@@ -3530,6 +3537,7 @@ const ru: T = {
   cpCountryRequired: 'Страна обязательна',
   cpAddressOptional: 'Адрес (необязательно)',
   cpError: 'Ошибка',
+  cpSuccessTitle: 'Профиль сохранён', cpSuccessMsg: 'Ваши данные сохранены.',
   navHome: 'Главная',
   navPodcasts: 'Подкасты',
   navCourses: 'Курсы',
@@ -4099,6 +4107,7 @@ const de: T = {
   cpCountryRequired: 'Land erforderlich',
   cpAddressOptional: 'Adresse (optional)',
   cpError: 'Fehler',
+  cpSuccessTitle: 'Profil gespeichert', cpSuccessMsg: 'Deine Angaben wurden gespeichert.',
   navHome: 'Startseite',
   navPodcasts: 'Podcasts',
   navCourses: 'Kurse',

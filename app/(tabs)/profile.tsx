@@ -189,8 +189,14 @@ export default function ProfileScreen() {
     setNotifPrefs(prev => prev ? { ...prev, [key]: value } : { [key]: value })
     try {
       await api('/api/notifications/preferences', { method: 'PUT', body: JSON.stringify({ [key]: value }) })
-    } catch {}
-  }, [])
+    } catch (e: any) {
+      // Échec serveur/réseau : on annule le changement optimiste (le switch revient à
+      // son état réel) et on prévient l'utilisateur au lieu d'un faux « enregistré ».
+      setNotifPrefs(prev => prev ? { ...prev, [key]: !value } : { [key]: !value })
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      Alert.alert(t.error, e?.message || t.errUnknown)
+    }
+  }, [t])
 
   const renderLangItem = useCallback(({ item }: { item: string }) => (
     <TouchableOpacity
