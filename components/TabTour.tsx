@@ -17,14 +17,16 @@ export default function TabTour({ visible, onClose }: { visible: boolean; onClos
   const insets = useSafeAreaInsets()
   const [step, setStep] = useState(0)
 
-  // {tabIndex 0..6, icône, texte}
+  // {tabIndex 0..6, icône, texte} — l'index DOIT suivre l'ordre réel de la barre
+  // (cf. app/(tabs)/_layout.tsx) : index(0) search(1) courses(2) podcasts(3)
+  // blog(4) profile(5) events(6). Communauté est masquée → pas d'étape.
   const STEPS = [
     { i: 0, icon: '⌂', text: t.tourHome },
-    { i: 1, icon: '▤', text: t.tourCourses },
-    { i: 2, icon: '◉', text: t.tourPodcasts },
-    { i: 4, icon: '◍', text: t.tourCommunity },
-    { i: 5, icon: '★', text: t.tourEvents },
-    { i: 6, icon: '◯', text: t.tourProfile },
+    { i: 2, icon: '▤', text: t.tourCourses },
+    { i: 3, icon: '◉', text: t.tourPodcasts },
+    { i: 4, icon: '✦', text: t.tourBlog },
+    { i: 6, icon: '★', text: t.tourEvents },
+    { i: 5, icon: '◯', text: t.tourProfile },
   ]
 
   const cur = STEPS[Math.min(step, STEPS.length - 1)]
