@@ -423,7 +423,7 @@ export default function CoursesScreen() {
       <TouchableOpacity
         style={[s.card, !accessible && s.cardLocked]}
         accessibilityRole="button"
-        accessibilityLabel={`${item.title}${accessible ? '' : ' — verrouillé'}`}
+        accessibilityLabel={`${item.title}${accessible ? '' : ` — ${t.locked.toLowerCase()}`}`}
         onPress={() => handleCoursePress(item)}
         activeOpacity={0.85}
       >
@@ -548,7 +548,7 @@ export default function CoursesScreen() {
   // sinon le hook n'est appelé qu'après chargement -> "Rendered more hooks than during the previous render").
   const favHeader = useMemo(() => favoriteCourses.length > 0 ? (
     <View style={s.favSection}>
-      <Text style={s.favSectionTitle}>♥ FAVORIS</Text>
+      <Text style={s.favSectionTitle}>♥ {t.favoritesTitle}</Text>
       {favoriteCourses.map(item => (
         <View key={item.id}>
           {renderItem({ item })}
@@ -556,7 +556,7 @@ export default function CoursesScreen() {
       ))}
       <View style={s.favDivider} />
     </View>
-  ) : null, [favoriteCourses, renderItem])
+  ) : null, [favoriteCourses, renderItem, t])
 
   return (
     <SafeAreaView style={s.root} edges={['top']}>
@@ -666,7 +666,7 @@ export default function CoursesScreen() {
       {/* Tag actif — badge supprimable */}
       {activeTag && (
         <View style={s.activeTagRow}>
-          <Text style={s.activeTagLabel}>Tag :</Text>
+          <Text style={s.activeTagLabel}>{t.tagLabel}</Text>
           <TouchableOpacity
             style={s.activeTagPill}
             onPress={() => { Haptics.selectionAsync(); setActiveTag(null) }}

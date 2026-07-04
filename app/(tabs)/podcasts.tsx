@@ -414,7 +414,7 @@ export default function PodcastsScreen() {
           renderItem={renderSeries}
           ListHeaderComponent={favoriteSeries.length > 0 ? (
             <View style={s.favSection}>
-              <Text style={s.favSectionTitle}>♥ FAVORIS</Text>
+              <Text style={s.favSectionTitle}>♥ {t.favoritesTitle}</Text>
               {favoriteSeries.map(item => (
                 <View key={item.title}>
                   {renderSeries({ item })}

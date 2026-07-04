@@ -405,6 +405,7 @@ export type T = {
   coachingTitle: string; coachingActive: string; coachingLocked: string
   coachingWelcomeText: string; coachingWelcomeSub: string
   library: string; creditsLabel: string; studentsLabel: string; filterAll: string
+  favoritesTitle: string; tagLabel: string
   confirmResetTitle: string; confirmReset: string
   coachingGreeting: string; coachingFallback: string; coachingConnError: string
   coachingActivatedTitle: string; coachingActivatedMsg: string
@@ -937,6 +938,7 @@ const fr: T = {
   coachingWelcomeText: 'Je suis votre coach business IA. Je connais votre progression sur la plateforme et je suis là pour vous aider à atteindre vos objectifs.',
   coachingWelcomeSub: 'Choisissez un point de départ ou posez votre question :',
   library: 'BIBLIOTHÈQUE', creditsLabel: 'crédits', studentsLabel: 'étudiants', filterAll: 'Tout',
+  favoritesTitle: 'FAVORIS', tagLabel: 'Tag :',
   confirmResetTitle: 'Réinitialiser la progression ?', confirmReset: 'Toutes vos leçons seront marquées comme incomplètes.',
   coachingGreeting: 'Bonjour', coachingFallback: 'Désolé, je n\'ai pas compris. Pouvez-vous reformuler ?',
   coachingConnError: 'Erreur de connexion. Veuillez réessayer.',
@@ -1522,6 +1524,7 @@ const en: T = {
   coachingWelcomeText: 'I am your AI business coach. I know your progress on the platform and I am here to help you achieve your goals.',
   coachingWelcomeSub: 'Choose a starting point or ask your question:',
   library: 'LIBRARY', creditsLabel: 'credits', studentsLabel: 'students', filterAll: 'All',
+  favoritesTitle: 'FAVORITES', tagLabel: 'Tag:',
   confirmResetTitle: 'Reset progress?', confirmReset: 'All your lessons will be marked as incomplete.',
   coachingGreeting: 'Hello', coachingFallback: 'Sorry, I didn\'t understand. Can you rephrase?',
   coachingConnError: 'Connection error. Please try again.',
@@ -2095,6 +2098,7 @@ const es: T = {
   coachingWelcomeText: 'Soy tu coach de negocios IA. Conozco tu progreso en la plataforma y estoy aquí para ayudarte a alcanzar tus objetivos.',
   coachingWelcomeSub: 'Elige un punto de partida o haz tu pregunta:',
   library: 'BIBLIOTECA', creditsLabel: 'créditos', studentsLabel: 'estudiantes', filterAll: 'Todo',
+  favoritesTitle: 'FAVORITOS', tagLabel: 'Etiqueta:',
   confirmResetTitle: '¿Reiniciar progreso?', confirmReset: 'Todas tus lecciones serán marcadas como incompletas.',
   coachingGreeting: 'Hola', coachingFallback: 'Lo siento, no entendí. ¿Puedes reformularlo?',
   coachingConnError: 'Error de conexión. Por favor, inténtelo de nuevo.',
@@ -2668,6 +2672,7 @@ const it: T = {
   coachingWelcomeText: 'Sono il tuo coach aziendale IA. Conosco i tuoi progressi sulla piattaforma e sono qui per aiutarti a raggiungere i tuoi obiettivi.',
   coachingWelcomeSub: 'Scegli un punto di partenza o fai la tua domanda:',
   library: 'BIBLIOTECA', creditsLabel: 'crediti', studentsLabel: 'studenti', filterAll: 'Tutto',
+  favoritesTitle: 'PREFERITI', tagLabel: 'Tag:',
   confirmResetTitle: 'Ripristinare il progresso?', confirmReset: 'Tutte le tue lezioni verranno segnate come incomplete.',
   coachingGreeting: 'Ciao', coachingFallback: 'Spiacente, non ho capito. Puoi riformulare?',
   coachingConnError: 'Errore di connessione. Riprova.',
@@ -3241,6 +3246,7 @@ const pt: T = {
   coachingWelcomeText: 'Sou seu coach de negócios IA. Conheço seu progresso na plataforma e estou aqui para ajudá-lo a alcançar seus objetivos.',
   coachingWelcomeSub: 'Escolha um ponto de partida ou faça sua pergunta:',
   library: 'BIBLIOTECA', creditsLabel: 'créditos', studentsLabel: 'estudantes', filterAll: 'Tudo',
+  favoritesTitle: 'FAVORITOS', tagLabel: 'Tag:',
   confirmResetTitle: 'Redefinir progresso?', confirmReset: 'Todas as suas aulas serão marcadas como incompletas.',
   coachingGreeting: 'Olá', coachingFallback: 'Desculpe, não entendi. Pode reformular?',
   coachingConnError: 'Erro de conexão. Por favor, tente novamente.',
@@ -3814,6 +3820,7 @@ const ru: T = {
   coachingWelcomeText: 'Я ваш бизнес-коуч на основе ИИ. Я знаю ваш прогресс на платформе и здесь, чтобы помочь вам достичь целей.',
   coachingWelcomeSub: 'Выберите отправную точку или задайте вопрос:',
   library: 'БИБЛИОТЕКА', creditsLabel: 'кредиты', studentsLabel: 'студентов', filterAll: 'Все',
+  favoritesTitle: 'ИЗБРАННОЕ', tagLabel: 'Тег:',
   confirmResetTitle: 'Сбросить прогресс?', confirmReset: 'Все уроки будут отмечены как незавершённые.',
   coachingGreeting: 'Привет', coachingFallback: 'Извините, не понял. Можете перефразировать?',
   coachingConnError: 'Ошибка подключения. Пожалуйста, попробуйте снова.',
@@ -4387,6 +4394,7 @@ const de: T = {
   coachingWelcomeText: 'Ich bin Ihr KI-Business-Coach. Ich kenne Ihren Fortschritt auf der Plattform und bin hier, um Ihnen dabei zu helfen, Ihre Ziele zu erreichen.',
   coachingWelcomeSub: 'Wählen Sie einen Ausgangspunkt oder stellen Sie Ihre Frage:',
   library: 'BIBLIOTHEK', creditsLabel: 'Kredite', studentsLabel: 'Studenten', filterAll: 'Alle',
+  favoritesTitle: 'FAVORITEN', tagLabel: 'Tag:',
   confirmResetTitle: 'Fortschritt zurücksetzen?', confirmReset: 'Alle Ihre Lektionen werden als unvollständig markiert.',
   coachingGreeting: 'Hallo', coachingFallback: 'Entschuldigung, ich habe nicht verstanden. Können Sie es umformulieren?',
   coachingConnError: 'Verbindungsfehler. Bitte erneut versuchen.',
