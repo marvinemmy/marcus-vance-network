@@ -44,7 +44,7 @@ const COUNTRY_CODES: { code: string; flag: string; nameKey: keyof T }[] = [
 
 // Noms de langues affichés en natif (convention universelle des sélecteurs de langue) :
 // c'est aussi la valeur stockée comme préférence de langue du profil.
-const LANGUAGES = ['Français', 'English', 'Español', 'Deutsch', 'Italiano', 'Português', 'العربية']
+const LANGUAGES = ['Français', 'English', 'Español', 'Deutsch', 'Italiano', 'Português', 'Русский']
 
 // Questions de sécurité prédéfinies + option « Autre » (question personnalisée).
 // On référence des clés i18n ; la 6e (custom) sert d'identifiant pour le champ libre.

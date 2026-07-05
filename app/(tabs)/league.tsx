@@ -106,7 +106,7 @@ export default function LeagueTabScreen() {
   // Map English DB league names to French tier names used in LEAGUE_TIERS
   const DB_TO_TIER: Record<string, string> = {
     'Bronze': 'Bronze', 'Silver': 'Argent', 'Gold': 'Or',
-    'Platinum': 'Platine', 'Diamond': 'Diamant',
+    'Platinum': 'Platine', 'Diamond': 'Diamant', 'Obsidian': 'Obsidienne',
   }
 
   const load = useCallback(async () => {
