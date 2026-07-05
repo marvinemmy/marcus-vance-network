@@ -151,6 +151,11 @@ export default function LeagueTabScreen() {
 
   const leagueColor = data?.league_color ?? DEFAULT_LEAGUE_COLOR
   const currentTierIdx = LEAGUE_TIERS.findIndex(lt => lt.name === (data?.league ?? DEFAULT_LEAGUE_NAME))
+  // Nom de palier TRADUIT (i18n) : LEAGUE_TIERS ne sert plus qu'aux icônes/couleurs.
+  // Corrige le franglais (les noms FR s'affichaient même en mode anglais).
+  const tierLabel = (idx: number): string =>
+    (t as any).leagueTierNames?.[idx] ?? LEAGUE_TIERS[idx]?.name ?? ''
+  const currentTierLabel = currentTierIdx >= 0 ? tierLabel(currentTierIdx) : (data?.league ?? '')
 
   const renderEntry = useCallback(({ item }: { item: LeagueEntry }) => {
     const isTop3 = item.rank <= 3
@@ -199,7 +204,7 @@ export default function LeagueTabScreen() {
         <View style={[s.leagueIconWrap, { backgroundColor: leagueColor + '15', borderColor: leagueColor + '30' }]}>
           <Text style={s.leagueIcon}>{data?.league_icon ?? DEFAULT_LEAGUE_ICON}</Text>
         </View>
-        <Text style={[s.leagueName, { color: leagueColor }]}>{data?.league ?? DEFAULT_LEAGUE_NAME}</Text>
+        <Text style={[s.leagueName, { color: leagueColor }]}>{currentTierLabel || tierLabel(5)}</Text>
         <Text style={s.leagueSubtitle}>{t.leagueTitle}</Text>
         <View style={s.countdownRow}>
           <Text style={s.countdownLabel}>{t.leagueWeeklyReset}</Text>
@@ -227,11 +232,11 @@ export default function LeagueTabScreen() {
             <Text style={s.myRankSep}>·</Text>
             <Text style={s.myRankXP}>{data?.current_xp} XP</Text>
             <TouchableOpacity
-              onPress={() => Share.share({ message: `⚜ Ligue ${data?.league ?? 'Or'} — Je suis #${data?.current_rank} avec ${data?.current_xp} XP cette semaine sur Marcus Vance Network ! 🏆\nmarcusvance.com` }).catch(() => {})}
+              onPress={() => Share.share({ message: `⚜ ${currentTierLabel} — #${data?.current_rank} · ${data?.current_xp} XP — Marcus Vance Network 🏆\nmarcusvance.com` }).catch(() => {})}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={{ marginLeft: 8 }}
               accessibilityRole="button"
-              accessibilityLabel="Partager"
+              accessibilityLabel={(t as any).share ?? 'Share'}
             >
               <Text style={{ color: leagueColor, fontSize: 14 }}>🔗</Text>
             </TouchableOpacity>
@@ -241,10 +246,10 @@ export default function LeagueTabScreen() {
         {currentTierIdx < LEAGUE_TIERS.length - 1 && (data?.current_xp ?? 0) > 0 && (
           <View style={[s.tierProgressWrap, { borderColor: leagueColor + '20' }]}>
             <View style={s.tierProgressLabels}>
-              <Text style={[s.tierProgressCurrent, { color: leagueColor }]}>{data?.league ?? DEFAULT_LEAGUE_NAME}</Text>
+              <Text style={[s.tierProgressCurrent, { color: leagueColor }]}>{currentTierLabel}</Text>
               <Text style={s.tierProgressArrow}>→</Text>
               <Text style={[s.tierProgressNext, { color: LEAGUE_TIERS[currentTierIdx + 1].color }]}>
-                {LEAGUE_TIERS[currentTierIdx + 1].icon} {LEAGUE_TIERS[currentTierIdx + 1].name}
+                {LEAGUE_TIERS[currentTierIdx + 1].icon} {tierLabel(currentTierIdx + 1)}
               </Text>
             </View>
             <View style={s.tierProgressTrack}>
@@ -261,7 +266,7 @@ export default function LeagueTabScreen() {
       </View>
       <View style={s.colHeader}>
         <Text style={[s.colHeaderText, { width: 44 }]}>{t.leagueRank.toUpperCase()}</Text>
-        <Text style={[s.colHeaderText, { flex: 1 }]}>{((t as any).leagueName ?? 'Nom').toUpperCase()}</Text>
+        <Text style={[s.colHeaderText, { flex: 1 }]}>{((t as any).leagueName ?? 'Name').toUpperCase()}</Text>
         <Text style={s.colHeaderText}>{t.leagueXPWeek.toUpperCase()}</Text>
       </View>
     </>
@@ -287,7 +292,7 @@ export default function LeagueTabScreen() {
               </View>
               <View style={s.tierBody}>
                 <Text style={[s.tierName, { color: isCurrentTier ? tier.color : (isPast ? colors.muted : colors.dim) }]}>
-                  {tier.name}
+                  {tierLabel(idx)}
                 </Text>
                 {isCurrentTier && (
                   <Text style={[s.tierCurrentBadge, { color: tier.color }]}>{t.leagueYourLeague.toUpperCase()}</Text>
