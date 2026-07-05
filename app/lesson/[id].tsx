@@ -1,8 +1,16 @@
 ﻿import { useEffect, useState, useRef, useMemo } from 'react'
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  ActivityIndicator, Animated, Linking, Image, Alert,
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  Animated,
+  Linking,
+  Image,
 } from 'react-native'
+import { AppAlert as Alert } from '../../lib/alert'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'

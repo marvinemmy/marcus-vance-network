@@ -1,8 +1,16 @@
 import { useState } from 'react'
 import {
-  View, Text, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, Alert, Modal, FlatList, ScrollView,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  Modal,
+  FlatList,
+  ScrollView,
 } from 'react-native'
+import { AppAlert as Alert } from '../../lib/alert'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'

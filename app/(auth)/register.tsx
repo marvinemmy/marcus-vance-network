@@ -1,8 +1,17 @@
 import { useState } from 'react'
 import {
-  View, Text, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, Alert, ScrollView, Modal, FlatList, Image,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Modal,
+  FlatList,
+  Image,
 } from 'react-native'
+import { AppAlert as Alert } from '../../lib/alert'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as ImagePicker from 'expo-image-picker'

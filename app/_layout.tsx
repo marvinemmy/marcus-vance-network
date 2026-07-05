@@ -23,6 +23,7 @@ import { startHeartbeat, stopHeartbeat } from '../lib/p2p-heartbeat'
 import { syncOfflineContent } from '../lib/offlineSync'
 import { STRIPE_PUBLISHABLE_KEY } from '../lib/stripe'
 import { NodeServiceProvider } from '../lib/NodeServiceContext'
+import { AlertHost } from '../lib/alert'
 import { useP2PConsent } from '../lib/useP2PConsent'
 import { P2PConsentModal } from '../lib/P2PConsentModal'
 
@@ -245,6 +246,7 @@ export default function RootLayout() {
             <Stack.Screen name="blog/[slug]" />
             <Stack.Screen name="faq" />
           </Stack>
+          <AlertHost />
         </CreditsProvider>
         </AudioPlayerProvider>
       </ErrorBoundary>

@@ -1,9 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  View, Text, TouchableOpacity, StyleSheet, Alert, Linking,
-  ScrollView, Image, ActivityIndicator, TextInput, RefreshControl,
-  KeyboardAvoidingView, Platform, Modal, Pressable, Switch, FlatList,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Linking,
+  ScrollView,
+  Image,
+  ActivityIndicator,
+  TextInput,
+  RefreshControl,
+  KeyboardAvoidingView,
+  Platform,
+  Modal,
+  Pressable,
+  Switch,
+  FlatList,
 } from 'react-native'
+import { AppAlert as Alert } from '../../lib/alert'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as ImagePicker from 'expo-image-picker'
 import * as FileSystem from 'expo-file-system/legacy'
