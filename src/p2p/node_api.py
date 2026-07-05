@@ -61,6 +61,14 @@ _rate_lock     = threading.Lock()
 # ── Limite taille corps POST ───────────────────────────────────────────────
 MAX_BODY_SIZE = 65_536    # 64 KB
 
+# ── Cache télémétrie device_profile (jour/nuit) ────────────────────────────
+# get_user_activity() échantillonne le CPU (~0.3 s) et lit un fichier de profil ;
+# on met la télémétrie en cache pour ne pas payer ce coût à chaque ping de pair.
+_TELEMETRY_TTL      = 30.0    # secondes
+_telemetry_cache:    dict | None = None
+_telemetry_cache_ts: float = 0.0
+_telemetry_lock     = threading.Lock()
+
 
 # IP loopback reconnues comme « locales » (pas d'auth requise).
 _LOOPBACK_IPS = frozenset({"127.0.0.1", "::1", "::ffff:127.0.0.1"})
@@ -210,6 +218,47 @@ def _build_stats() -> dict:
         return _stats_cache
 
 
+def _build_telemetry() -> dict:
+    """Télémétrie jour/nuit du nœud (device_profile) pour le scoring de la flotte.
+
+    Expose la politique de ressources (paused / background / full), la présence
+    utilisateur, la RAM libre, la charge CPU et le meilleur créneau creux connu.
+
+    Import PARESSEUX + dégradation gracieuse : si device_profile ou psutil est
+    absent sur ce nœud, on renvoie {"available": False} et le heartbeat n'est
+    JAMAIS cassé. Résultat mis en cache (TTL) car get_user_activity échantillonne
+    le CPU (~0.3 s) et ne doit pas être rappelé à chaque ping de pair.
+    """
+    global _telemetry_cache, _telemetry_cache_ts
+
+    with _telemetry_lock:
+        if _telemetry_cache is not None and (time.time() - _telemetry_cache_ts) < _TELEMETRY_TTL:
+            return _telemetry_cache
+
+        try:
+            import device_profile as dp
+            activity = dp.get_user_activity()
+            profile  = dp.UsageProfile()
+            policy   = dp.resource_policy(activity, profile)
+            best     = profile.best_slots(1)
+            telemetry = {
+                "available":       True,
+                "resource_policy": policy.get("policy"),
+                "user_active":     activity.get("is_user_active"),
+                "free_ram_mb":     activity.get("free_ram_mb"),
+                "cpu_load":        activity.get("cpu_load"),
+                "idle_seconds":    activity.get("idle_seconds"),
+                "best_slot":       best[0] if best else None,
+            }
+        except Exception as exc:
+            log.debug("Télémétrie device_profile indisponible : %s", exc)
+            telemetry = {"available": False}
+
+        _telemetry_cache    = telemetry
+        _telemetry_cache_ts = time.time()
+        return telemetry
+
+
 # ── Handler HTTP ───────────────────────────────────────────────────────────
 
 class NodeAPIHandler(BaseHTTPRequestHandler):
@@ -309,6 +358,7 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
             "status":          "ok",
             "node_id":         NODE_ID,
             "uptime_seconds":  int(time.time() - _start_time),
+            "telemetry":       _build_telemetry(),
             "ts":              time.time(),
         })
 
@@ -322,7 +372,7 @@ class NodeAPIHandler(BaseHTTPRequestHandler):
             "node_id":     NODE_ID,
             "inference":   infer_available,
             "infer_stats": infer_stats,
-            "task_types":  ["bandwidth", "inference", "transcription", "cpu"],
+            "task_types":  ["gui_grounding", "bandwidth", "inference", "transcription", "cpu"],
             "ts":          time.time(),
         })
 
