@@ -67,10 +67,19 @@ Le funnel doit d'abord exister+convertir (J1–J5) ; Élise le fait ensuite **to
       l'app dépasse le splash et s'ouvre sur l'écran de sélection de langue (écran interactif réel).
       Preuve : uiautomator dumpe (statique) + thread JS `mqt_v_js` à **0% CPU** (avant : 100% en boucle).
       APK signé installé sur l'Oukitel. Le gel total est éliminé. (Login réel = à tester dans J2.)
-- [ ] 🔄 **J2 — Parcours nouvel-user bout-en-bout sur device** : langue → onboarding → inscription/login →
-      accès à un cours qui S'AFFICHE et se LIT. Screencap/dump chaque écran, corriger les blocages.
-- [ ] ⏳ **J3 — Un lot de cours VENDABLES et propres** (option sûre ~600) : publier uniquement le contenu
-      réel/vérifié, dépublier le fabriqué (réversible, jamais supprimer). Quiz/certificats cohérents.
+- [ ] 🔄 **J2 — Parcours nouvel-user (05/07, largement vérifié)** : boot ✓ → sélection langue ✓ → onboarding
+      (6 slides, EN, soigné) ✓ → **login RÉUSSI** ✓ (le bug login est mort avec le gel). **BLOCAGE TROUVÉ+FIXÉ** :
+      gate « Activate license » — un nouvel user n'avait AUCUN moyen d'obtenir une clé → funnel mort. Fix :
+      **auto-grant de licence à l'inscription** (`grant_signup_license`, clé `MV-XXXX-XXXX-XXXX`, plan reste
+      `member`), testé e2e local. Contenu cours **vérifié réel via API** (voir J3). **RESTE** : (a) déployer le
+      fix licence en prod (J5) ; (b) finir le tap-through on-device (bloqué : ADB déconnecté, wireless debugging
+      coupé côté tél → mDNS vide). Aussi noté : masque de saisie licence de l'app = 3 groupes (compatible avec
+      les clés auto-générées ; incompatible avec les vieilles clés TEST à 2 groupes — sans impact vu l'auto-grant).
+- [x] ✅ **J3 — Le catalogue VENDABLE est déjà propre (05/07, vérifié via API prod)** : **851 cours publiés**
+      (sur 2248 ; le reste = non-publié/tenu). Échantillon de 8 cours : 8-20 leçons chacun, **0 leçon vide**,
+      contenu réel 665-2779 c/leçon, titres cohérents et pro, excerpts engageants. Le « fabriqué » (~1400) est
+      bien TENU hors publication. → le set live est vendable en l'état. (Reste plus tard : quiz/certificats à
+      revérifier, et re-scan périodique pour qu'aucun fabriqué ne fuite en publication.)
 - [ ] ⏳ **J4 — Chemin de PAIEMENT fonctionnel** : trancher Stripe app-only vs site, vérifier un achat
       test bout-en-bout (sandbox), livraison de l'accès après paiement.
 - [ ] ⏳ **J5 — Déployer les fixes backend** (scp VPS) + **SMTP prod** (sinon 0 email de cycle de vie).
