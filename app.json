@@ -69,7 +69,7 @@
         }
       ],
       "expo-audio",
-      "./plugins/withAndroidSecureView"
+      "./plugins/withDedupeAndroidIcons"
     ],
     "runtimeVersion": "1.0.0",
     "extra": {
