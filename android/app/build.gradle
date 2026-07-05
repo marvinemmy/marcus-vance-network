@@ -95,13 +95,11 @@ android {
         applicationId 'com.marcusvance.app'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // versionCode dérivé de l'horodatage build (yyMMddHH) → STRICTEMENT croissant
-        // à chaque build, donc Android accepte toujours la mise à jour. L'ancien
-        // « 11 » codé en dur figeait la version : tous les builds paraissaient
-        // identiques et l'OTA/réinstall était refusée (INSTALL_FAILED_VERSION_DOWNGRADE).
-        // Le workflow CI ne patche PAS build.gradle (version_name ne sert qu'au nom de
-        // fichier/tag) → on gère la version ICI. yyMMddHH reste < 2.1e9 (limite int32).
-        versionCode (new Date().format('yyMMddHH') as int)
+        // versionCode : ENTIER LITTÉRAL obligatoire. Le workflow build-android.yml
+        // patche cette valeur par sed (`versionCode [0-9]*`) ; une expression Groovy
+        // (`new Date()...`) était corrompue en `versionCode 11(...)` → erreur
+        // `Integer.call()`. On laisse un entier simple que le sed remplace proprement.
+        versionCode 11
         versionName "1.8.18"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
@@ -122,15 +120,14 @@ android {
             keyPassword 'android'
         }
         release {
-            // Signé avec une clé STABLE (la clé debug standard) décodée en
-            // release.keystore par le workflow CI depuis le secret
-            // ANDROID_KEYSTORE_BASE64. Direct-install hors Play Store : suffisant
-            // pour que l'APK s'INSTALLE et se mette à jour (signature constante).
-            // À remplacer par une vraie clé release avant toute publication Store.
+            // release.keystore est restauré en CI par build-android.yml depuis le
+            // secret RELEASE_KEYSTORE_BASE64 (alias 'marcus-vance-key', mot de passe
+            // = secret KEYSTORE_PASSWORD passé en env au step gradle). On lit le mdp
+            // via l'env pour ne JAMAIS committer de secret ; repli 'android' en local.
             storeFile file('release.keystore')
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: 'android'
+            keyAlias 'marcus-vance-key'
+            keyPassword System.getenv("KEYSTORE_PASSWORD") ?: 'android'
         }
     }
     buildTypes {
