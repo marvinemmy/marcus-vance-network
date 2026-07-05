@@ -28,15 +28,21 @@ import { P2PConsentModal } from '../lib/P2PConsentModal'
 
 type AuthState = 'loading' | 'unauthed' | 'no_license' | 'incomplete_profile' | 'authed'
 
+// Map de polices HISSÉE en constante module : passer un objet littéral inline à
+// useFonts le recrée à chaque render → certaines versions d'expo-font le mettent
+// en dépendance d'effet → re-render infini (thread JS à 100%, splash figé). Une
+// référence stable évite ce piège.
+const FONT_MAP = {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+  Inter_900Black,
+}
+
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-    Inter_800ExtraBold,
-    Inter_900Black,
-  })
+  const [fontsLoaded] = useFonts(FONT_MAP)
   const [state, setState] = useState<AuthState>('loading')
   const fallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const otaRetryRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -44,6 +50,9 @@ export default function RootLayout() {
   const { state: consentState, optedIn, accept: acceptP2P, decline: declineP2P } = useP2PConsent()
   const [showConsentModal, setShowConsentModal] = useState(false)
   const [minElapsed, setMinElapsed] = useState(false)  // splash incompressible (~2 s)
+  // [BOOT-DEBUG] instrumentation temporaire : trace les re-renders pour localiser
+  // la boucle JS au démarrage (à RETIRER une fois la cause trouvée).
+  console.log('[BOOT] RL render', { state, minElapsed, fontsLoaded, consentState })
 
   useEffect(() => {
     // Crash-reporting global (import paresseux + try-catch : ne jamais bloquer le boot)
@@ -244,6 +253,7 @@ export default function RootLayout() {
 }
 
 function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
+  console.log('[BOOT] SPLASH render')  // [BOOT-DEBUG] à retirer
   const logoScale    = useRef(new Animated.Value(0.6)).current
   const logoOpacity  = useRef(new Animated.Value(0)).current
   const logoPulse    = useRef(new Animated.Value(1)).current
