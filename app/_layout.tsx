@@ -26,7 +26,7 @@ import { NodeServiceProvider } from '../lib/NodeServiceContext'
 import { useP2PConsent } from '../lib/useP2PConsent'
 import { P2PConsentModal } from '../lib/P2PConsentModal'
 
-type AuthState = 'loading' | 'unauthed' | 'no_license' | 'incomplete_profile' | 'authed'
+type AuthState = 'loading' | 'unauthed' | 'incomplete_profile' | 'authed'
 
 // Map de polices HISSÉE en constante module : passer un objet littéral inline à
 // useFonts le recrée à chaque render → certaines versions d'expo-font le mettent
@@ -143,7 +143,6 @@ export default function RootLayout() {
     navigatedForRef.current = state
     const target =
       state === 'authed'             ? '/(tabs)' :
-      state === 'no_license'         ? '/(auth)/license-key' :
       state === 'incomplete_profile' ? '/(auth)/complete-profile' :
       /* unauthed */                   '/(auth)'
     try { router.replace(target as any) } catch {}
@@ -154,8 +153,12 @@ export default function RootLayout() {
     try {
       // Profile data lives on GCP server, not Supabase
       const profile = await api('/api/profile')
-      if (!profile?.license_key) resolved = 'no_license'
-      else if (!profile?.first_name?.trim() || !profile?.last_name?.trim()) resolved = 'incomplete_profile'
+      // Plus de gate « licence » : avoir un compte SUFFIT. Le nœud P2P s'enregistre
+      // tout seul PAR APPAREIL (useNodeService → POST /node/register, rattaché au
+      // compte via le JWT). L'ancien écran d'activation de clé était redondant (il
+      // posait un faux node_id `MV-…-NODE` sur le profil, sans rapport avec les vrais
+      // nœuds par device) → retiré du flux. Plusieurs appareils = plusieurs nœuds.
+      if (!profile?.first_name?.trim() || !profile?.last_name?.trim()) resolved = 'incomplete_profile'
       else resolved = 'authed'
       // Mémorise le dernier état de gating RÉELLEMENT résolu (source serveur).
       SecureStore.setItemAsync('last_auth_state', resolved).catch(() => {})
@@ -166,7 +169,7 @@ export default function RootLayout() {
       // connu, on reste sur l'écran licence (jamais d'accès complet à l'aveugle).
       let last: AuthState | null = null
       try { last = (await SecureStore.getItemAsync('last_auth_state')) as AuthState | null } catch {}
-      resolved = last === 'authed' || last === 'incomplete_profile' ? last : 'no_license'
+      resolved = last === 'authed' || last === 'incomplete_profile' ? last : 'unauthed'
     }
     setState(resolved)
   }
@@ -226,7 +229,6 @@ export default function RootLayout() {
           <UpdateBanner />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
             {state === 'unauthed'          && <Stack.Screen name="(auth)" />}
-            {state === 'no_license'        && <Stack.Screen name="(auth)/license-key" />}
             {state === 'incomplete_profile'&& <Stack.Screen name="(auth)/complete-profile" />}
             {state === 'authed'            && <Stack.Screen name="(tabs)" />}
             <Stack.Screen name="podcast/[id]" options={{ presentation: 'modal' }} />
