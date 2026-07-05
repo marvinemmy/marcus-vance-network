@@ -1,8 +1,11 @@
 # Projet Marcus — CLAUDE.md (règles + contexte)
 
-> **AU DÉMARRAGE DE CHAQUE SESSION** : lis CE fichier ET `PROGRESS.md` (racine du repo).
+> **AU DÉMARRAGE DE CHAQUE SESSION** : lis CE fichier, `AUTONOMOUS-MANDATE.md` (mon prompt-moteur)
+> ET `PROGRESS.md` (racine du repo).
 > **À LA FIN DE CHAQUE JALON** : mets à jour `PROGRESS.md` (fait / en cours / à faire /
 > décisions / bugs connus). Ne recommence JAMAIS une analyse déjà consignée dans PROGRESS.md.
+> **BOUCLE DE TRAVAIL** : suis `AUTONOMOUS-MANDATE.md` — travaille en continu, sans interruption,
+> vérifie bout-en-bout, challenge-toi, innove (Marcus + Élise = 50 ans en avance).
 
 @AGENTS.md
 
