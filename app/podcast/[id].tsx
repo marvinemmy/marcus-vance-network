@@ -1,8 +1,17 @@
 ﻿import { useEffect, useState, useCallback, useRef } from 'react'
 import {
-  View, Text, TouchableOpacity, StyleSheet, ScrollView,
-  ActivityIndicator, Alert, PanResponder, Dimensions, Image, Animated,
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  ActivityIndicator,
+  PanResponder,
+  Dimensions,
+  Image,
+  Animated,
 } from 'react-native'
+import { AppAlert as Alert } from '../../lib/alert'
 import * as SecureStore from 'expo-secure-store'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'

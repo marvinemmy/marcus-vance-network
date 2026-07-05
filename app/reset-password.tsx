@@ -1,5 +1,14 @@
 import { useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Alert } from 'react-native'
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native'
+import { AppAlert as Alert } from '../lib/alert'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -115,6 +124,9 @@ export default function ResetPasswordScreen() {
             autoComplete="new-password"
             textContentType="newPassword"
             importantForAutofill="yes"
+            // Sécurité a11y : ne pas exposer le mot de passe masqué à l'arbre
+            // d'accessibilité ; redevient lisible si l'utilisateur le révèle.
+            importantForAccessibility={show ? 'auto' : 'no'}
           />
           <TouchableOpacity onPress={() => setShow(v => !v)} style={s.eyeBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Text style={s.eye}>{show ? '🙈' : '👁'}</Text>

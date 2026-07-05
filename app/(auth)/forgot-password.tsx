@@ -1,5 +1,14 @@
 import { useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Alert } from 'react-native'
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native'
+import { AppAlert as Alert } from '../../lib/alert'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { db } from '../../lib/api-client'

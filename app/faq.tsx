@@ -1,5 +1,15 @@
 import { useState } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, LayoutAnimation, Alert, ActivityIndicator } from 'react-native'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  TextInput,
+  LayoutAnimation,
+  ActivityIndicator,
+} from 'react-native'
+import { AppAlert as Alert } from '../lib/alert'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
