@@ -14,16 +14,16 @@ import { inboxApi } from '../../lib/api-client'
 import { useLang } from '../../lib/LanguageContext'
 
 const TABS = [
-  { name: 'index',     icon: '⌂',  labelKey: 'navHome',      label: 'Accueil' },
-  { name: 'search',    icon: '⌕',  labelKey: 'navSearch',    label: 'Recherche' },
-  { name: 'courses',   icon: '▤',  labelKey: 'navCourses',   label: 'Cours' },
-  { name: 'podcasts',  icon: '◉',  labelKey: 'navPodcasts',  label: 'Podcasts' },
-  { name: 'blog',      icon: '✦',  labelKey: 'navBlog',      label: 'Blog' },
-  { name: 'community', icon: '◍',  labelKey: 'navCommunity', label: 'Communauté' },
-  { name: 'events',    icon: '★',  labelKey: 'navEvents',    label: 'Événements' },
-  { name: 'coaching',  icon: '◆',  labelKey: 'navCoaching',  label: 'Coaching' },
-  { name: 'resources', icon: '▦',  labelKey: 'navResources', label: 'Ressources' },
-  { name: 'profile',   icon: '◯',  labelKey: 'navProfile',   label: 'Profil' },
+  { name: 'index',     icon: '🏠', labelKey: 'navHome',      label: 'Accueil' },
+  { name: 'search',    icon: '🔍', labelKey: 'navSearch',    label: 'Recherche' },
+  { name: 'courses',   icon: '📚', labelKey: 'navCourses',   label: 'Cours' },
+  { name: 'podcasts',  icon: '🎙️', labelKey: 'navPodcasts',  label: 'Podcasts' },
+  { name: 'blog',      icon: '✍️', labelKey: 'navBlog',      label: 'Blog' },
+  { name: 'community', icon: '💬', labelKey: 'navCommunity', label: 'Communauté' },
+  { name: 'events',    icon: '📅', labelKey: 'navEvents',    label: 'Événements' },
+  { name: 'coaching',  icon: '🎯', labelKey: 'navCoaching',  label: 'Coaching' },
+  { name: 'resources', icon: '🧰', labelKey: 'navResources', label: 'Ressources' },
+  { name: 'profile',   icon: '👤', labelKey: 'navProfile',   label: 'Profil' },
 ]
 
 function TabItem({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) {
@@ -152,8 +152,10 @@ const ti = StyleSheet.create({
     backgroundColor: palette.brand,
   },
   iconWrap: { position: 'relative' },
-  icon: { fontSize: 18, color: palette.dim },
-  iconActive: { color: palette.brandLight },
+  // Icônes emoji : la couleur est ignorée par le rendu emoji → on distingue actif/inactif
+  // par l'OPACITÉ (l'indicateur doré + le libellé doré portent l'état sélectionné).
+  icon: { fontSize: 19, opacity: 0.5 },
+  iconActive: { opacity: 1 },
   label: { fontSize: 8.5, color: palette.dim, letterSpacing: 0.2, maxWidth: 70, textAlign: 'center' },
   labelActive: { color: palette.brandLight },
   badge: {
