@@ -1,0 +1,85 @@
+# PROGRESS — Projet Marcus (funnel → revenu)
+
+> Mis à jour à chaque jalon. Statuts : ✅ fait+vérifié · 🔄 en cours · ⏳ à faire · 🔒 bloqué (raison).
+> Dernière MAJ : **2026-07-05** — création + audit 360 initial.
+
+---
+
+## A. ÉTAT DES LIEUX HONNÊTE (audit 360, 2026-07-05)
+
+### 1. App mobile Marcus (`marcus/app`) — le cœur du funnel
+- **GEL DE BOOT (bloquant absolu) — fix en cours de vérification.** L'app installée gelait au
+  démarrage (splash figé, login jamais atteint, thread JS 100%). Cause racine trouvée par
+  instrumentation on-device : **remontage infini de RootLayout** (`router.replace` tiré pendant le
+  splash avant montage du `<Stack>`). Fix commité (`b6dc4df`), **build final en cours** → à valider
+  au boot. TANT QUE ÇA NE BOOTE PAS, LE FUNNEL EST MORT.
+- Login : logique OK (autofill hints + nav). Reste à tester le login réel une fois l'app bootée.
+- Pipeline build/sign/install : ✅ opérationnel (voir CLAUDE.md §3).
+- Stack bleeding-edge (RN 0.85 / Expo 56 / edge-to-edge) = source des bugs de boot. Fragile.
+
+### 2. Site marcusvance.com (`Desktop/centurion-next`, Vercel)
+- Début du funnel + page download. Historiquement **beaucoup de mocké**, en partie réel désormais.
+- **Route download** (`/download/apk`) : résout dynamiquement la dernière **GitHub Release** (repo
+  `marcus-vance-network`). ⚠️ Le CI actuel ne PUBLIE PAS en Release (artifact seulement) → à vérifier
+  quel APK le site sert réellement.
+- **Funnel compte-gated** : lien APK visible seulement si connecté ; gating **client-only**
+  (localStorage) → route appelable en direct. Attribution ADS captée à l'inscription et **persistée
+  backend** (fait 05/07). Gating dur (cookie/token) = à faire.
+- **GA4** : script de mesure conditionné à `NEXT_PUBLIC_GA_MEASUREMENT_ID` (à poser sur Vercel).
+- **Stripe sur le site** : `/api/checkout` + `/shop/checkout` existent (checkout `cs_live`). ⚠️
+  Contredit la règle « Stripe = app-only ». À trancher/réconcilier (c'est actuellement le seul chemin
+  Stripe qui marche → ne pas supprimer sans confirmer que l'in-app fonctionne).
+
+### 3. Backend + LMS (`elise/server`, VPS Hostinger)
+- LMS : **2248 cours / ~18000 leçons** en base — MAIS **qualité douteuse** (doublons, stubs,
+  contenu fabriqué, organisation incohérente). **Chantier majeur** : « 0 plainte client » impossible
+  en l'état. Source de vérité des vrais cours = listicles/docx sur le Drive (à exploiter). Détecteur
+  `fabricated` flague ~94 % → calibration à trancher (option sûre ~612 cours vendables).
+- Fixes backend commités mais **NON déployés** (canal = scp VPS ; le goulot). Fixes stop-ship déjà
+  faits (livraison abo, révocation refund, paywall resources, fuite quiz…).
+- **Emails** : templates OK, 3 déclencheurs rétention câblés (fin de cours/certificat/1er crédit).
+  🔒 **SMTP PAS configuré en prod** (`SMTP_PASS` absent) → `mailer.py` = no-op → **aucun email ne part**.
+- Attribution funnel : ✅ persistée (colonne `profiles.attribution`).
+- **Podcasts** : durées réelles (fix R7 le 05/07). Audio muet = repo `mv-podcast-audio` privé → jsdelivr
+  404 (décision produit à prendre : proxy backend authentifié vs public).
+
+### 4. Élise (assistant / réseau)
+- App Élise (`com.elisemobile`, RN 0.75) : ✅ à jour + vérifiée (boote, chat via cerveau, connecteurs
+  DataView live : Email/Drive/Sheets/GA4 chargent de vraies données). DataView affiche le JSON brut
+  (format à améliorer).
+- Cerveau `elise.marcusvance.com` : LIVE. Connecteurs OK sauf : **GA4 = 403** (compte de service sans
+  accès à la propriété GA4 → ajouter le SA en Viewer), **Google Ads** (dev token Google, gate), **Meta/
+  Instagram** (connecteur codé 05/07, besoin du jeton `IG_ACCESS_TOKEN`+`IG_BUSINESS_ACCOUNT_ID`).
+
+### 5. Qualité graphique / contenus
+- App : UI soignée (splash animé, thème doré). À revalider une fois l'app bootée.
+- Contenus cours : **point faible n°1** (fabriqués/incohérents) — risque direct sur le revenu (remboursements).
+
+---
+
+## B. JALONS PRIORISÉS (du plus proche du revenu au moins critique)
+
+- [ ] 🔄 **J1 — L'app BOOTE et le login marche** (build final en cours). Sans ça, rien d'autre ne compte.
+- [ ] ⏳ **J2 — Parcours nouvel-user bout-en-bout sur device** : download → install → inscription/login →
+      accès à un cours qui S'AFFICHE et se LIT. Screencap/dump chaque écran, corriger les blocages.
+- [ ] ⏳ **J3 — Un lot de cours VENDABLES et propres** (option sûre ~600) : publier uniquement le contenu
+      réel/vérifié, dépublier le fabriqué (réversible, jamais supprimer). Quiz/certificats cohérents.
+- [ ] ⏳ **J4 — Chemin de PAIEMENT fonctionnel** : trancher Stripe app-only vs site, vérifier un achat
+      test bout-en-bout (sandbox), livraison de l'accès après paiement.
+- [ ] ⏳ **J5 — Déployer les fixes backend** (scp VPS) + **SMTP prod** (sinon 0 email de cycle de vie).
+- [ ] ⏳ **J6 — Top of funnel** : site download opérationnel (bon APK servi), GA4 mesuré, attribution ADS
+      persistée exploitée, gating dur du download.
+- [ ] ⏳ **J7 — Réseau P2P / Élise ops** : connecteurs (GA4 403, jeton Meta/IG), pilotage.
+
+---
+
+## C. DÉCISIONS ACTÉES
+- Build app = GitHub Actions (laptop OOM). APK non signé → signé en local (debug keystore).
+- Déploiement backend/cerveau = scp VPS (Render mort).
+- App Élise = RN 0.75 (stable) ; app Marcus = RN 0.85 (fragile, source des gels).
+
+## D. BUGS CONNUS / PIÈGES
+- APK CI = non signé (signer en local). Job CI marqué `failure` à cause de l'upload Render (ignorer).
+- `screencap` = noir (FLAG_SECURE) → uiautomator. uiautomator échoue pendant une animation (splash).
+- RN 0.85 edge-to-edge : `<StatusBar>` runtime + nav pendant splash = gels (corrigés).
+- SMTP prod absent → aucun email. GA4 403 (SA sans accès propriété).
