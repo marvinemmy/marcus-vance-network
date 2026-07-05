@@ -43,13 +43,17 @@
 - **Podcasts** : durées réelles (fix R7 le 05/07). Audio muet = repo `mv-podcast-audio` privé → jsdelivr
   404 (décision produit à prendre : proxy backend authentifié vs public).
 
-### 4. Élise (assistant / réseau)
-- App Élise (`com.elisemobile`, RN 0.75) : ✅ à jour + vérifiée (boote, chat via cerveau, connecteurs
-  DataView live : Email/Drive/Sheets/GA4 chargent de vraies données). DataView affiche le JSON brut
-  (format à améliorer).
-- Cerveau `elise.marcusvance.com` : LIVE. Connecteurs OK sauf : **GA4 = 403** (compte de service sans
+### 4. Élise — l'OPÉRATEUR du funnel (pas un produit du funnel)
+Élise ne se vend pas ; elle **fait tourner et scale** le funnel : **ADS** (`elise_ads_agent` = l'étape
+« ADS »), **marketing** (posts/SEO/intel), **mesure/pilotage** (dashboard live GA4/Stripe/Wise/IG/nœuds),
+**réseau P2P** (mutualise l'inférence → baisse le coût d'op). → Élise **chevauche J6** (haut de funnel).
+Le funnel doit d'abord exister+convertir (J1–J5) ; Élise le fait ensuite **tourner et croître**.
+- **App Élise** (`com.elisemobile`, RN 0.75) : ✅ à jour + vérifiée aujourd'hui (boote, chat via cerveau,
+  connecteurs DataView live : Email/Drive/Sheets/GA4 chargent de vraies données). DataView = JSON brut à formater.
+- **Cerveau** `elise.marcusvance.com` : LIVE. Connecteurs OK sauf : **GA4 = 403** (compte de service sans
   accès à la propriété GA4 → ajouter le SA en Viewer), **Google Ads** (dev token Google, gate), **Meta/
   Instagram** (connecteur codé 05/07, besoin du jeton `IG_ACCESS_TOKEN`+`IG_BUSINESS_ACCOUNT_ID`).
+- **Suivi détaillé d'Élise** : `elise_core/CHECKLIST.md` (ce PROGRESS.md reste focalisé funnel Marcus).
 
 ### 5. Qualité graphique / contenus
 - App : UI soignée (splash animé, thème doré). À revalider une fois l'app bootée.
