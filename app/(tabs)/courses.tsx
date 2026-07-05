@@ -96,6 +96,18 @@ const LEVEL_STYLES: Record<string, { label_key: 'coursesBeginner' | 'coursesInte
   'Expert':         { label_key: 'coursesExpert',       color: '#EF4444', bg: 'rgba(239,68,68,0.12)'  },
 }
 
+// `level` en base est corrompu sur ~814/851 cours (`D�butant`, `IntermÃ©diaire`…) → le lookup
+// LEVEL_STYLES échoue (badge manquant) et le filtre par niveau rate ces cours. On normalise par
+// préfixe ASCII vers la clé canonique FR avant tout usage. Voir APP-POLISH.md (nettoyage DB à part).
+function normalizeLevel(raw?: string | null): string | null {
+  if (!raw) return null
+  const c = raw.toLowerCase()
+  if (c.startsWith('interm'))                       return 'Intermédiaire'
+  if (c.startsWith('exp'))                           return 'Expert'
+  if (c.startsWith('d') || c.startsWith('beg'))     return 'Débutant'
+  return raw
+}
+
 const PAGE_SIZE = 20
 
 // Clé de persistance des filtres/tri (snapshot sans TTL, cf. getOffline/setOffline).
@@ -317,7 +329,7 @@ export default function CoursesScreen() {
 
   const filteredCourses = useMemo(() =>
     activeLevel
-      ? courses.filter(c => (LEVEL_EQUIV[activeLevel] ?? [activeLevel]).includes(c.level ?? ''))
+      ? courses.filter(c => (LEVEL_EQUIV[activeLevel] ?? [activeLevel]).includes(normalizeLevel(c.level) ?? ''))
       : courses,
     [courses, activeLevel, LEVEL_EQUIV]
   )
@@ -415,7 +427,7 @@ export default function CoursesScreen() {
     const icon = item.thumbnail_icon ?? '◈'
     const catKey = item.category ?? ''
     const catChip = CAT_CHIP[catKey] ?? CAT_CHIP.all
-    const levelStyle = item.level ? LEVEL_STYLES[item.level] : null
+    const _lvl = normalizeLevel(item.level); const levelStyle = _lvl ? LEVEL_STYLES[_lvl] : null
     const progress = item.progress_pct ?? (item.lesson_count ? Math.round(((item.completed_count ?? 0) / item.lesson_count) * 100) : 0)
     const isFav = favorites.has(item.id)
 
@@ -798,7 +810,7 @@ export default function CoursesScreen() {
               const accent = c.thumbnail_color ?? CAT_ACCENT[c.category?.toLowerCase() ?? ''] ?? colors.gold2
               const bg = c.thumbnail_bg ?? 'rgba(196,150,58,0.1)'
               const icon = c.thumbnail_icon ?? '◈'
-              const levelStyle = c.level ? LEVEL_STYLES[c.level] : null
+              const _lvl = normalizeLevel(c.level); const levelStyle = _lvl ? LEVEL_STYLES[_lvl] : null
               const cost = c.credit_cost ?? 0
               const enough = credits >= cost
 

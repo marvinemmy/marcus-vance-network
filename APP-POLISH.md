@@ -4,6 +4,35 @@
 > ⚠️ La plupart des fixes app ne se VÉRIFIENT qu'une fois le tél reconnecté (Wireless Debugging)
 > → on code + commit, on vérifie/rebuild ensuite. Les bugs BACKEND sont vérifiables via l'API prod.
 
+## ✅ VÉRIFIÉ ON-DEVICE 2026-07-05 (build CI 28745700736, signé debug, installé Oukitel)
+Pipeline rebuild RESTAURÉ : `gh` re-authentifié (PAT coffre `github_pat_elisepush`, GH_TOKEN) →
+`gh run download <id> -n marcus-vance-apk` → zipalign+apksigner (debug.keystore, build-tools/35) →
+`adb install -r`. Compte de test loggé : **J2 Tester / 2.tester@marcusvance.dev** (crédits 130).
+- ✅ **App BOOTE** (freeze fix confirmé live, Home s'affiche).
+- ✅ **Texte lisible** sur détail cours (description + sections + leçons visibles — plus de noir-sur-noir).
+- 🔴 **DIAGNOSTIQUÉ — Mojibake badge difficulté = DONNÉE corrompue en DB (`courses.level`), PAS un bug app.**
+  Prouvé via l'API (token compte de test) : l'app rend `{course.level}` fidèlement ; la colonne `level` est
+  cassée sur ~814/851 cours, en DEUX saveurs mélangées : **Latin-1 brut** (octet 0xE9 : `Débutant`×237,
+  `Intermédiaire`×357, `Avancé`×20) ET **double-encodage UTF-8** (`DÃ©butant`×35, `IntermÃ©diaire`×165).
+  Seuls les 37 `Expert` (sans accent) sont propres. Les autres champs (title/excerpt/category) sont SAINS
+  (qualité catalogue J3 OK). **FIX (DB live `/opt/mvn/data/marcus_vance.db`, 3 UPDATE, tout ASCII grâce à
+  `char(233)`='é' + `LIKE` qui matche TOUTES les saveurs) :**
+  `update courses set level='D'||char(233)||'butant' where level like 'D%butant';`
+  `update courses set level='Interm'||char(233)||'diaire' where level like 'Interm%diaire';`
+  `update courses set level='Avanc'||char(233) where level like 'Avanc%';`
+  Vérifier `select changes();` après chacun (~237/522/20). ⚠️ SUITE app : le badge affiche le `level` FR brut
+  → franglais pour non-FR ; après normalisation, mapper `level`→i18n dans `course/[slug].tsx:444` (l'app
+  compare déjà `=== 'Intermédiaire'` pour la couleur, donc garder les valeurs FR canoniques en DB).
+  ⚠️ Canal : terminal hPanel tombé pendant cette session ; exécuter via REPL sqlite (voir runbook) ou script
+  tiré en `curl`. ⚠️ Nettoyer aussi 5 comptes de test créés pour le diag : `qa.moji*@test.local`.
+- 🔴 **NOUVEAU — Superposition badge verrou / vignette** (liste Courses) : le badge « 🔒 50 → Unlock »
+  se superpose au titre de la vignette (« 1000 EMAILS » transparaît dessous) → illisible/moche.
+- 🟠 **Stats Home = 1163 cours** (compte les NON publiés ; réel publié = 851) + **LESSONS/EPISODES = «—»**
+  (valeur absente) au lieu de nombres → `/api/stats` (backend). Icônes stats = tofu (`✓ ▶ ◉`).
+- 🟡 **Franglais confirmé live** : Home (« BEGINNER », « 18% to unlock advanced courses ») ; Profile
+  (« Completed your first lesson », « Reached the Diamond/Obsidian league », « Leaderboard », « FAQ &
+  Help », « About », « Replay the guide »).
+
 ## 🔴 CRITIQUE
 
 - [ ] ✅ **Franglais rangs de ligue** (`(tabs)/league.tsx`) — noms FR codés en dur → i18n `t.leagueTierNames`. FAIT (commit 1ce906f).

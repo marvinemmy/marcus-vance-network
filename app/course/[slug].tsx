@@ -60,6 +60,20 @@ function mapCourseCategory(raw?: string | null): EngagementEvent['category'] {
   return 'business'
 }
 
+// Le champ `level` en base est corrompu sur ~814/851 cours (encodage : `D�butant`,
+// `IntermÃ©diaire`…). On normalise vers la valeur FR canonique par détection de préfixe
+// ASCII (qui survit à la corruption) → plus jamais de mojibake à l'écran, quel que soit l'état
+// de la donnée. (Le nettoyage DB reste souhaitable, voir APP-POLISH.md.)
+function normalizeLevel(raw?: string | null): string | null {
+  if (!raw) return null
+  const c = raw.toLowerCase()
+  if (c.startsWith('interm'))                      return 'Intermédiaire'
+  if (c.startsWith('avanc') || c.startsWith('adv')) return 'Avancé'
+  if (c.startsWith('exp'))                          return 'Expert'
+  if (c.startsWith('d') || c.startsWith('beg'))    return 'Débutant'
+  return raw
+}
+
 export default function CourseDetailScreen() {
   const { slug, locked: lockedParam, cost: costParam } = useLocalSearchParams<{ slug: string; locked?: string; cost?: string }>()
   const { t } = useLang()
@@ -439,11 +453,16 @@ export default function CourseDetailScreen() {
         <View style={s.hero}>
           <View style={s.heroMeta}>
             <Text style={s.eyebrow}>{(course.subcategory ?? course.category).toUpperCase()}</Text>
-            {course.level ? (
-              <View style={[s.levelBadge, { backgroundColor: course.level === 'Expert' ? 'rgba(239,68,68,0.12)' : course.level === 'Intermédiaire' ? 'rgba(245,158,11,0.12)' : 'rgba(74,222,128,0.12)' }]}>
-                <Text style={[s.levelBadgeText, { color: course.level === 'Expert' ? '#F87171' : course.level === 'Intermédiaire' ? '#F59E0B' : '#4ADE80' }]}>{course.level}</Text>
-              </View>
-            ) : null}
+            {(() => {
+              const lvl = normalizeLevel(course.level)
+              if (!lvl) return null
+              const isExpert = lvl === 'Expert', isInter = lvl === 'Intermédiaire'
+              return (
+                <View style={[s.levelBadge, { backgroundColor: isExpert ? 'rgba(239,68,68,0.12)' : isInter ? 'rgba(245,158,11,0.12)' : 'rgba(74,222,128,0.12)' }]}>
+                  <Text style={[s.levelBadgeText, { color: isExpert ? '#F87171' : isInter ? '#F59E0B' : '#4ADE80' }]}>{lvl}</Text>
+                </View>
+              )
+            })()}
             {course.avg_rating != null && course.avg_rating > 0 ? (
               <Text style={s.ratingDisplay}>★ {course.avg_rating.toFixed(1)} {course.rating_count ? `(${course.rating_count})` : ''}</Text>
             ) : null}
