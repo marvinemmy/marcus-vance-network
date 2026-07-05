@@ -50,9 +50,21 @@ function appVersion(): string {
 
 let _initialized = false
 let _sending = false // garde-fou anti-réentrance (n'aggrave jamais un crash)
+let _reportCount = 0 // plafond dur : jamais de cascade de rapports au boot
+const _MAX_REPORTS = 12
 
 async function report(error: unknown, fatal: boolean) {
   if (_sending) return // évite toute boucle d'erreur pendant un envoi
+  // Plafond dur : sur un device au réseau instable, une rafale de promesses
+  // rejetées au boot pourrait déclencher une avalanche de rapports (chacun = un
+  // POST) et pomper le thread JS. On borne, définitivement.
+  if (_reportCount >= _MAX_REPORTS) return
+  const err0 = error as any
+  // Ne JAMAIS rapporter une erreur issue de notre propre endpoint de rapport
+  // (sinon boucle report → échec réseau → report…).
+  const s0 = String(err0?.message ?? err0 ?? '')
+  if (s0.includes('client-error')) return
+  _reportCount++
   _sending = true
   try {
     const err = error as any
@@ -110,7 +122,9 @@ export function initCrashReporter(): void {
 
     if (typeof tracker === 'function') {
       tracker({
-        allRejections: true,
+        // false : ne remonter QUE les rejets réellement non gérés (les erreurs
+        // réseau .catch'ées au boot n'entrent plus dans la boucle de rapport).
+        allRejections: false,
         onUnhandled: (_id: number, rejection: any) => {
           report(rejection, false)
         },

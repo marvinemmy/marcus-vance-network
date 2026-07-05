@@ -50,9 +50,6 @@ export default function RootLayout() {
   const { state: consentState, optedIn, accept: acceptP2P, decline: declineP2P } = useP2PConsent()
   const [showConsentModal, setShowConsentModal] = useState(false)
   const [minElapsed, setMinElapsed] = useState(false)  // splash incompressible (~2 s)
-  // [BOOT-DEBUG] instrumentation temporaire : trace les re-renders pour localiser
-  // la boucle JS au démarrage (à RETIRER une fois la cause trouvée).
-  console.log('[BOOT] RL render', { state, minElapsed, fontsLoaded, consentState })
 
   useEffect(() => {
     // Crash-reporting global (import paresseux + try-catch : ne jamais bloquer le boot)
@@ -135,7 +132,13 @@ export default function RootLayout() {
   // correspondant au nouvel état, une seule fois par transition.
   const navigatedForRef = useRef<AuthState | null>(null)
   useEffect(() => {
-    if (state === 'loading') return
+    // GARDE ALIGNÉE SUR LE RENDU (state==='loading' || !minElapsed → SplashScreen).
+    // Bug corrigé : sans `!minElapsed`, quand state passait à 'unauthed' pendant que
+    // le splash était encore affiché (minElapsed=false), on appelait router.replace
+    // ALORS QUE le <Stack> n'était pas monté → expo-router remontait RootLayout →
+    // state repassait à 'loading' → re-navigation → REMONTAGE EN BOUCLE (~60/s, JS
+    // à 100%, splash figé). On ne navigue donc que quand le Stack est réellement rendu.
+    if (state === 'loading' || !minElapsed) return
     if (navigatedForRef.current === state) return
     navigatedForRef.current = state
     const target =
@@ -144,7 +147,7 @@ export default function RootLayout() {
       state === 'incomplete_profile' ? '/(auth)/complete-profile' :
       /* unauthed */                   '/(auth)'
     try { router.replace(target as any) } catch {}
-  }, [state])
+  }, [state, minElapsed])
 
   async function resolveAuthState(_userId: string) {
     let resolved: AuthState
@@ -253,7 +256,6 @@ export default function RootLayout() {
 }
 
 function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
-  console.log('[BOOT] SPLASH render')  // [BOOT-DEBUG] à retirer
   const logoScale    = useRef(new Animated.Value(0.6)).current
   const logoOpacity  = useRef(new Animated.Value(0)).current
   const logoPulse    = useRef(new Animated.Value(1)).current
