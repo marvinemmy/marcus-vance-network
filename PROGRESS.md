@@ -63,8 +63,11 @@ Le funnel doit d'abord exister+convertir (J1–J5) ; Élise le fait ensuite **to
 
 ## B. JALONS PRIORISÉS (du plus proche du revenu au moins critique)
 
-- [ ] 🔄 **J1 — L'app BOOTE et le login marche** (build final en cours). Sans ça, rien d'autre ne compte.
-- [ ] ⏳ **J2 — Parcours nouvel-user bout-en-bout sur device** : download → install → inscription/login →
+- [x] ✅ **J1 — L'app BOOTE (05/07, VÉRIFIÉ on-device)** : après le fix du remontage infini de RootLayout,
+      l'app dépasse le splash et s'ouvre sur l'écran de sélection de langue (écran interactif réel).
+      Preuve : uiautomator dumpe (statique) + thread JS `mqt_v_js` à **0% CPU** (avant : 100% en boucle).
+      APK signé installé sur l'Oukitel. Le gel total est éliminé. (Login réel = à tester dans J2.)
+- [ ] 🔄 **J2 — Parcours nouvel-user bout-en-bout sur device** : langue → onboarding → inscription/login →
       accès à un cours qui S'AFFICHE et se LIT. Screencap/dump chaque écran, corriger les blocages.
 - [ ] ⏳ **J3 — Un lot de cours VENDABLES et propres** (option sûre ~600) : publier uniquement le contenu
       réel/vérifié, dépublier le fabriqué (réversible, jamais supprimer). Quiz/certificats cohérents.
