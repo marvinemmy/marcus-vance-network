@@ -120,18 +120,8 @@ export default function LoginScreen() {
             size="lg"
           />
 
-          {/* Le compte est créé sur le SITE (funnel gated : il faut un compte web
-              pour accéder au téléchargement de l'APK). Quand l'utilisateur ouvre
-              l'app, il a DÉJÀ un compte → le LOGIN est la voie claire. « Créer un
-              compte » n'est plus une option co-égale (divider « ou » retiré) mais
-              un simple repli discret pour le cas rare d'un sideload hors-site. */}
-          <TouchableOpacity
-            onPress={() => router.push('/(auth)/register')}
-            style={s.discoverBtn}
-          >
-            <Text style={s.discoverText}>{t.registerBtn}</Text>
-          </TouchableOpacity>
-
+          {/* PAS de « Créer un compte » dans l'app — la création de compte se fait sur le
+              SITE UNIQUEMENT (email+mdp). L'app ne fait QUE se connecter. Lien retiré. */}
           <TouchableOpacity
             onPress={() => router.push('/(auth)/onboarding')}
             style={s.discoverBtn}
