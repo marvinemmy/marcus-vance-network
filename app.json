@@ -12,6 +12,11 @@
       "backgroundColor": "#000000"
     },
     "userInterfaceStyle": "dark",
+    "androidStatusBar": {
+      "barStyle": "light-content",
+      "translucent": true,
+      "backgroundColor": "#00000000"
+    },
     "scheme": "marcusvance",
     "ios": {
       "supportsTablet": false,

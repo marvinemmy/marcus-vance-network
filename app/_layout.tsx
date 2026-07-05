@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { View, Text, Image, Animated, StyleSheet } from 'react-native'
 import { Stack, router } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
 import * as SecureStore from 'expo-secure-store'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import * as Updates from 'expo-updates'
@@ -207,7 +206,10 @@ export default function RootLayout() {
         />
         <AudioPlayerProvider>
         <CreditsProvider>
-          <StatusBar style="light" />
+          {/* Le style de status bar est posé en config statique (app.json
+              androidStatusBar) : le composant runtime <StatusBar> bouclait sur
+              Android edge-to-edge (RN 0.85 / SDK 56) → StatusBarModule "ignored"
+              spammé ~100x/s → thread JS à 100% → splash figé. */}
           {/* Bandeau MAJ hors-store (best-effort, ne bloque jamais le rendu) */}
           <UpdateBanner />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
@@ -322,7 +324,6 @@ function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
 
   return (
     <Animated.View style={[ss.splash, { opacity: fadeAnim }]}>
-      <StatusBar style="light" />
 
       <Animated.View style={[ss.bgGlow, {
         opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
