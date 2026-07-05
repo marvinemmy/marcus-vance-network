@@ -153,8 +153,12 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: marcus-vance-v1.8.0
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: marcus-vance-apk
+          # Glob : capture l'APK réellement produit (signé `app-release.apk` OU
+          # `app-release-unsigned.apk` si l'injection de signing n'a pas matché).
+          # `error` = on échoue bruyamment si aucun APK, au lieu d'un artifact vide.
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
           retention-days: 30
 
       - name: Upload APK to Render server
