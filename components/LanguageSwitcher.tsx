@@ -15,7 +15,7 @@ type Props = {
 }
 
 export default function LanguageSwitcher({ compact = false }: Props) {
-  const { lang, setLang } = useLang()
+  const { lang, setLang, t } = useLang()
   const [open, setOpen] = useState(false)
 
   return (
@@ -38,7 +38,7 @@ export default function LanguageSwitcher({ compact = false }: Props) {
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.backdrop} onPress={() => setOpen(false)}>
           <View style={s.sheet}>
-            <Text style={s.title}>{LANG_FLAGS[lang]} Langue / Language</Text>
+            <Text style={s.title}>{LANG_FLAGS[lang]} {t.langTitle}</Text>
             <ScrollView showsVerticalScrollIndicator={false}>
               {SUPPORTED_LANGS.map((l: Lang) => (
                 <TouchableOpacity
