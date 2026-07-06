@@ -397,7 +397,7 @@ export type T = {
   affiliateLabel: string; syncOfflineLabel: string; syncing: string; syncSuccess: string; clearCacheConfirmMsg: string
   notifBadges: string; notifLeague: string; notifStreak: string; notifWeekly: string
   notifCreditThreshold: string; notifNewArticle: string; notifNewMember: string
-  courseCompleted: string; courseCompletedSub: string; rewardLessonTitle: string; dailyChallengesTitle: string; dcLesson: string; dcQuiz: string; dcGoal: string
+  courseCompleted: string; courseCompletedSub: string; rewardLessonTitle: string; dailyChallengesTitle: string; dcLesson: string; dcQuiz: string; dcGoal: string; badgeUnlockedTitle: string; badgeUnlockedMsg: string
   rateCourseLabel: string; courseReviewLabel: string; courseReviewPlaceholder: string; sendReview: string; viewCertificate: string; certCertifies: string; certCompleted: string
   resetProgress: string; openAll: string; closeAll: string; continueBtn: string; nextLessonTag: string
   descriptionLabel: string; learningObjectivesLabel: string; prerequisitesLabel: string
@@ -933,7 +933,7 @@ const fr: T = {
   notifBadges: '🏅 Badges & récompenses', notifLeague: '🏆 Résultats de ligue', notifStreak: '🔥 Rappel de série',
   notifWeekly: '📊 Bilan hebdomadaire', notifCreditThreshold: '🔓 Seuils de crédits',
   notifNewArticle: '📰 Nouveaux articles', notifNewMember: '🌟 Nouveaux membres',
-  courseCompleted: 'Cours terminé !', courseCompletedSub: 'leçons validées.', rewardLessonTitle: 'Leçon terminée !', dailyChallengesTitle: 'Défis du jour', dcLesson: 'Terminer une leçon', dcQuiz: 'Réussir un quiz', dcGoal: 'Objectif : {{n}} leçons',
+  courseCompleted: 'Cours terminé !', courseCompletedSub: 'leçons validées.', rewardLessonTitle: 'Leçon terminée !', dailyChallengesTitle: 'Défis du jour', badgeUnlockedTitle: 'Badge débloqué !', badgeUnlockedMsg: 'Retrouve-le dans ton profil.', dcLesson: 'Terminer une leçon', dcQuiz: 'Réussir un quiz', dcGoal: 'Objectif : {{n}} leçons',
   rateCourseLabel: 'NOTER CE COURS', courseReviewLabel: 'VOTRE AVIS (OPTIONNEL)',
   courseReviewPlaceholder: 'Ce que vous avez aimé, ce qui pourrait être amélioré…', sendReview: 'Envoyer l\'avis', viewCertificate: 'Voir le certificat', certCertifies: 'certifie que', certCompleted: 'a complété avec succès',
   resetProgress: 'Réinitialiser la progression', openAll: 'Tout ouvrir', closeAll: 'Tout fermer',
@@ -1522,7 +1522,7 @@ const en: T = {
   notifBadges: '🏅 Badges & rewards', notifLeague: '🏆 League results', notifStreak: '🔥 Streak reminder',
   notifWeekly: '📊 Weekly recap', notifCreditThreshold: '🔓 Credit thresholds',
   notifNewArticle: '📰 New articles', notifNewMember: '🌟 New members',
-  courseCompleted: 'Course completed!', courseCompletedSub: 'lessons validated.', rewardLessonTitle: 'Lesson complete!', dailyChallengesTitle: 'Daily Challenges', dcLesson: 'Complete a lesson', dcQuiz: 'Pass a quiz', dcGoal: 'Goal: {{n}} lessons',
+  courseCompleted: 'Course completed!', courseCompletedSub: 'lessons validated.', rewardLessonTitle: 'Lesson complete!', dailyChallengesTitle: 'Daily Challenges', badgeUnlockedTitle: 'Badge unlocked!', badgeUnlockedMsg: 'Find it in your profile.', dcLesson: 'Complete a lesson', dcQuiz: 'Pass a quiz', dcGoal: 'Goal: {{n}} lessons',
   rateCourseLabel: 'RATE THIS COURSE', courseReviewLabel: 'YOUR REVIEW (OPTIONAL)',
   courseReviewPlaceholder: 'What you liked, what could be improved…', sendReview: 'Send review', viewCertificate: 'View Certificate', certCertifies: 'certifies that', certCompleted: 'has successfully completed',
   resetProgress: 'Reset progress', openAll: 'Open all', closeAll: 'Close all',
@@ -2099,7 +2099,7 @@ const es: T = {
   notifBadges: '🏅 Insignias y recompensas', notifLeague: '🏆 Resultados de la liga', notifStreak: '🔥 Recordatorio de racha',
   notifWeekly: '📊 Resumen semanal', notifCreditThreshold: '🔓 Umbrales de créditos',
   notifNewArticle: '📰 Nuevos artículos', notifNewMember: '🌟 Nuevos miembros',
-  courseCompleted: '¡Curso completado!', courseCompletedSub: 'lecciones validadas.', rewardLessonTitle: '¡Lección completada!', dailyChallengesTitle: 'Retos diarios', dcLesson: 'Completar una lección', dcQuiz: 'Aprobar un test', dcGoal: 'Meta: {{n}} lecciones',
+  courseCompleted: '¡Curso completado!', courseCompletedSub: 'lecciones validadas.', rewardLessonTitle: '¡Lección completada!', dailyChallengesTitle: 'Retos diarios', badgeUnlockedTitle: '¡Insignia desbloqueada!', badgeUnlockedMsg: 'Encuéntrala en tu perfil.', dcLesson: 'Completar una lección', dcQuiz: 'Aprobar un test', dcGoal: 'Meta: {{n}} lecciones',
   rateCourseLabel: 'VALORAR ESTE CURSO', courseReviewLabel: 'TU OPINIÓN (OPCIONAL)',
   courseReviewPlaceholder: 'Lo que te gustó, lo que podría mejorar…', sendReview: 'Enviar opinión', viewCertificate: 'Ver certificado', certCertifies: 'certifica que', certCompleted: 'ha completado con éxito',
   resetProgress: 'Restablecer progreso', openAll: 'Abrir todo', closeAll: 'Cerrar todo',
@@ -2676,7 +2676,7 @@ const it: T = {
   notifBadges: '🏅 Badge e premi', notifLeague: '🏆 Risultati della lega', notifStreak: '🔥 Promemoria serie',
   notifWeekly: '📊 Riepilogo settimanale', notifCreditThreshold: '🔓 Soglie crediti',
   notifNewArticle: '📰 Nuovi articoli', notifNewMember: '🌟 Nuovi membri',
-  courseCompleted: 'Corso completato!', courseCompletedSub: 'lezioni validate.', rewardLessonTitle: 'Lezione completata!', dailyChallengesTitle: 'Sfide del giorno', dcLesson: 'Completa una lezione', dcQuiz: 'Supera un quiz', dcGoal: 'Obiettivo: {{n}} lezioni',
+  courseCompleted: 'Corso completato!', courseCompletedSub: 'lezioni validate.', rewardLessonTitle: 'Lezione completata!', dailyChallengesTitle: 'Sfide del giorno', badgeUnlockedTitle: 'Distintivo sbloccato!', badgeUnlockedMsg: 'Trovalo nel tuo profilo.', dcLesson: 'Completa una lezione', dcQuiz: 'Supera un quiz', dcGoal: 'Obiettivo: {{n}} lezioni',
   rateCourseLabel: 'VALUTA QUESTO CORSO', courseReviewLabel: 'LA TUA OPINIONE (OPZIONALE)',
   courseReviewPlaceholder: 'Cosa ti è piaciuto, cosa potrebbe migliorare…', sendReview: 'Invia recensione', viewCertificate: 'Vedi certificato', certCertifies: 'certifica che', certCompleted: 'ha completato con successo',
   resetProgress: 'Reimposta progresso', openAll: 'Apri tutto', closeAll: 'Chiudi tutto',
@@ -3253,7 +3253,7 @@ const pt: T = {
   notifBadges: '🏅 Emblemas e recompensas', notifLeague: '🏆 Resultados da liga', notifStreak: '🔥 Lembrete de sequência',
   notifWeekly: '📊 Resumo semanal', notifCreditThreshold: '🔓 Limites de créditos',
   notifNewArticle: '📰 Novos artigos', notifNewMember: '🌟 Novos membros',
-  courseCompleted: 'Curso concluído!', courseCompletedSub: 'lições validadas.', rewardLessonTitle: 'Lição concluída!', dailyChallengesTitle: 'Desafios diários', dcLesson: 'Concluir uma lição', dcQuiz: 'Passar num quiz', dcGoal: 'Meta: {{n}} lições',
+  courseCompleted: 'Curso concluído!', courseCompletedSub: 'lições validadas.', rewardLessonTitle: 'Lição concluída!', dailyChallengesTitle: 'Desafios diários', badgeUnlockedTitle: 'Emblema desbloqueado!', badgeUnlockedMsg: 'Encontra-o no teu perfil.', dcLesson: 'Concluir uma lição', dcQuiz: 'Passar num quiz', dcGoal: 'Meta: {{n}} lições',
   rateCourseLabel: 'AVALIAR ESTE CURSO', courseReviewLabel: 'SUA AVALIAÇÃO (OPCIONAL)',
   courseReviewPlaceholder: 'O que você gostou, o que poderia melhorar…', sendReview: 'Enviar avaliação', viewCertificate: 'Ver certificado', certCertifies: 'certifica que', certCompleted: 'concluiu com sucesso',
   resetProgress: 'Redefinir progresso', openAll: 'Abrir tudo', closeAll: 'Fechar tudo',
@@ -3830,7 +3830,7 @@ const ru: T = {
   notifBadges: '🏅 Значки и награды', notifLeague: '🏆 Результаты лиги', notifStreak: '🔥 Напоминание о серии',
   notifWeekly: '📊 Еженедельный отчёт', notifCreditThreshold: '🔓 Пороги кредитов',
   notifNewArticle: '📰 Новые статьи', notifNewMember: '🌟 Новые участники',
-  courseCompleted: 'Курс пройден!', courseCompletedSub: 'уроков пройдено.', rewardLessonTitle: 'Урок завершён!', dailyChallengesTitle: 'Задания дня', dcLesson: 'Пройти урок', dcQuiz: 'Пройти тест', dcGoal: 'Цель: {{n}} уроков',
+  courseCompleted: 'Курс пройден!', courseCompletedSub: 'уроков пройдено.', rewardLessonTitle: 'Урок завершён!', dailyChallengesTitle: 'Задания дня', badgeUnlockedTitle: 'Значок получен!', badgeUnlockedMsg: 'Найди его в профиле.', dcLesson: 'Пройти урок', dcQuiz: 'Пройти тест', dcGoal: 'Цель: {{n}} уроков',
   rateCourseLabel: 'ОЦЕНИТЬ КУРС', courseReviewLabel: 'ВАШЕ МНЕНИЕ (НЕОБЯЗАТЕЛЬНО)',
   courseReviewPlaceholder: 'Что понравилось, что можно улучшить…', sendReview: 'Отправить отзыв', viewCertificate: 'Смотреть сертификат', certCertifies: 'удостоверяет, что', certCompleted: 'успешно завершил(а)',
   resetProgress: 'Сбросить прогресс', openAll: 'Открыть все', closeAll: 'Закрыть все',
@@ -4407,7 +4407,7 @@ const de: T = {
   notifBadges: '🏅 Badges & Belohnungen', notifLeague: '🏆 Liga-Ergebnisse', notifStreak: '🔥 Streak-Erinnerung',
   notifWeekly: '📊 Wochenübersicht', notifCreditThreshold: '🔓 Kreditschwellen',
   notifNewArticle: '📰 Neue Artikel', notifNewMember: '🌟 Neue Mitglieder',
-  courseCompleted: 'Kurs abgeschlossen!', courseCompletedSub: 'Lektionen abgeschlossen.', rewardLessonTitle: 'Lektion abgeschlossen!', dailyChallengesTitle: 'Tägliche Challenges', dcLesson: 'Eine Lektion abschließen', dcQuiz: 'Ein Quiz bestehen', dcGoal: 'Ziel: {{n}} Lektionen',
+  courseCompleted: 'Kurs abgeschlossen!', courseCompletedSub: 'Lektionen abgeschlossen.', rewardLessonTitle: 'Lektion abgeschlossen!', dailyChallengesTitle: 'Tägliche Challenges', badgeUnlockedTitle: 'Abzeichen freigeschaltet!', badgeUnlockedMsg: 'Sieh es in deinem Profil.', dcLesson: 'Eine Lektion abschließen', dcQuiz: 'Ein Quiz bestehen', dcGoal: 'Ziel: {{n}} Lektionen',
   rateCourseLabel: 'DIESEN KURS BEWERTEN', courseReviewLabel: 'IHRE BEWERTUNG (OPTIONAL)',
   courseReviewPlaceholder: 'Was Ihnen gefiel, was verbessert werden könnte…', sendReview: 'Bewertung senden', viewCertificate: 'Zertifikat ansehen', certCertifies: 'bescheinigt, dass', certCompleted: 'erfolgreich abgeschlossen hat',
   resetProgress: 'Fortschritt zurücksetzen', openAll: 'Alle öffnen', closeAll: 'Alle schließen',

@@ -168,6 +168,7 @@ export default function LessonScreen() {
     SecureStore.getItemAsync('mvn_node_uuid').then(u => setNodeUuid(u)).catch(() => {})
   }, [])
   const { trackEngagement } = useFederated(nodeUuid)
+  const activityFiredRef = useRef(false)  // garde anti-farm : XP/badges une seule fois par leçon
   const celebScale = useRef(new Animated.Value(1)).current
   const celebOpacity = useRef(new Animated.Value(0)).current
 
@@ -207,6 +208,8 @@ export default function LessonScreen() {
           const progressList = await api('/api/progress')
           done = Array.isArray(progressList) && progressList.some((p: any) => p.lesson_id === id)
           setCompleted(done)
+          // Déjà terminée au chargement → ne pas re-créditer d'XP (anti-farm).
+          if (done) activityFiredRef.current = true
         } catch {}
 
         // Load quizzes
@@ -258,9 +261,26 @@ export default function LessonScreen() {
     load()
   }, [id, courseSlug])
 
+  // Hook activité serveur (live en prod) : crédite +10 XP, met à jour le streak et
+  // vérifie les badges. Garde anti-farm : une seule fois par leçon (ref). Si un badge
+  // est débloqué, on le célèbre. Échec réseau silencieux (le reste de la leçon marche).
+  async function fireActivity() {
+    if (activityFiredRef.current) return
+    activityFiredRef.current = true
+    try {
+      const res = await api('/api/activity/lesson-complete', { method: 'POST' })
+      const badges = res?.new_badges
+      if (Array.isArray(badges) && badges.length > 0) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        Alert.alert('🎖️ ' + t.badgeUnlockedTitle, t.badgeUnlockedMsg)
+      }
+    } catch {}
+  }
+
   async function markComplete() {
     if (!userId || !lesson) return
     setCompleted(true)
+    fireActivity()
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     setRewardVisible(true)
     recordLessonToday()
@@ -282,6 +302,7 @@ export default function LessonScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       setRewardVisible(true)
       recordLessonToday()
+      fireActivity()
       celebOpacity.setValue(1)
       Animated.sequence([
         Animated.spring(celebScale, { toValue: 1.15, useNativeDriver: true, tension: 200, friction: 6 }),
