@@ -76,16 +76,23 @@ function isInProgress(ep: Episode, p?: Progress): boolean {
 }
 
 type SortKey = 'episode' | 'recent' | 'duration' | 'unheard'
-const SORTS: { key: SortKey; label: string }[] = [
-  { key: 'episode',  label: 'Épisode'    },
-  { key: 'recent',   label: 'Récents'    },
-  { key: 'duration', label: 'Durée'      },
-  { key: 'unheard',  label: 'Non écoutés' },
+const SORTS: { key: SortKey }[] = [
+  { key: 'episode'  },
+  { key: 'recent'   },
+  { key: 'duration' },
+  { key: 'unheard'  },
 ]
 
 export default function PodcastSeriesScreen() {
   const { series: seriesTitle } = useLocalSearchParams<{ series: string }>()
   const { t } = useLang()
+
+  const sortLabels: Record<SortKey, string> = {
+    episode:  t.podcastsEpisode,
+    recent:   t.podcastsSortRecent,
+    duration: t.podcastsSortDuration,
+    unheard:  t.podcastsSortUnheard,
+  }
 
   // Crédits = source unique partagée (plus de solde divergent entre écrans).
   const { credits, refresh: refreshCredits } = useCredits()
@@ -283,7 +290,7 @@ export default function PodcastSeriesScreen() {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
         router.push({ pathname: '/podcast/[id]', params: { id: unlockModal.episode.id, preview: '0' } })
       } else {
-        setUnlockError('Gems insuffisantes (besoin 1 💎)')
+        setUnlockError(t.podcastsGemsNeed1)
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
       }
     } catch (e: any) {
@@ -306,7 +313,7 @@ export default function PodcastSeriesScreen() {
       <TouchableOpacity
         style={[s.epItem, !accessible && !isFirst && s.epLocked]}
         accessibilityRole="button"
-        accessibilityLabel={`${item.title}${(accessible || isFirst) ? '' : ' — verrouillé'}${completed ? ' — écouté' : ''}`}
+        accessibilityLabel={`${item.title}${(accessible || isFirst) ? '' : ` — ${t.locked}`}${completed ? ` — ${t.podcastsHeard}` : ''}`}
         onPress={() => handleEpisodePress(item, isFirst)}
         activeOpacity={0.8}
       >
@@ -343,12 +350,12 @@ export default function PodcastSeriesScreen() {
             ) : null}
             {completed && (
               <View style={s.heardChip}>
-                <Text style={s.heardChipText}>✓ Écouté</Text>
+                <Text style={s.heardChipText}>✓ {t.podcastsHeard}</Text>
               </View>
             )}
             {inProgress && (
               <View style={s.progressChip}>
-                <Text style={s.progressChipText}>▸ En cours</Text>
+                <Text style={s.progressChipText}>▸ {t.podcastsPlaying}</Text>
               </View>
             )}
             {isFirst && !accessible && (
@@ -400,8 +407,8 @@ export default function PodcastSeriesScreen() {
             </Text>
             {listenStats && (listenStats.done > 0 || listenStats.remainingSec > 0) && (
               <Text style={s.headerListenStats}>
-                {listenStats.done}/{listenStats.total} écoutés
-                {listenStats.remainingSec > 0 ? ` · ${fmtRemaining(listenStats.remainingSec)} restant` : ''}
+                {t.podcastsListenedOf.replace('{{done}}', String(listenStats.done)).replace('{{total}}', String(listenStats.total))}
+                {listenStats.remainingSec > 0 ? ` · ${fmtRemaining(listenStats.remainingSec)} ${t.podcastsRemaining}` : ''}
               </Text>
             )}
           </View>
@@ -445,7 +452,7 @@ export default function PodcastSeriesScreen() {
                     <Text style={{ color: palette.color, fontSize: 16 }}>▸</Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={s.resumeLabel}>REPRENDRE</Text>
+                    <Text style={s.resumeLabel}>{t.podcastsResume}</Text>
                     <Text style={s.resumeTitle} numberOfLines={1}>{inProgressEp.episode_title}</Text>
                   </View>
                   <Text style={[s.playIcon, { color: palette.color }]}>▶</Text>
@@ -464,7 +471,7 @@ export default function PodcastSeriesScreen() {
                         onPress={() => { Haptics.selectionAsync(); setSortKey(srt.key) }}
                         activeOpacity={0.8}
                       >
-                        <Text style={[s.sortText, active && { color: palette.color }]}>{srt.label}</Text>
+                        <Text style={[s.sortText, active && { color: palette.color }]}>{sortLabels[srt.key]}</Text>
                       </TouchableOpacity>
                     )
                   })}
@@ -543,8 +550,8 @@ export default function PodcastSeriesScreen() {
                     ? <ActivityIndicator color="#fff" />
                     : <Text style={[s.modalBtnText, { color: '#fff' }]}>
                         {gems >= GEMS_COST.podcast
-                          ? `💎 Débloquer la série (1 💎) — solde : ${gems} 💎`
-                          : `💎 Gems insuffisantes (besoin 1 💎, solde ${gems} 💎)`}
+                          ? t.podcastsUnlockSeriesGems.replace('{{balance}}', String(gems))
+                          : t.podcastsGemsInsufficientSeries.replace('{{balance}}', String(gems))}
                       </Text>
                   }
                 </TouchableOpacity>

@@ -58,29 +58,29 @@ async function getBackendReply(
 // uniquement — ne cite AUCUN titre de cours précis : le repli ne peut pas
 // vérifier le catalogue réel et risquerait de recommander un cours inexistant.
 // On oriente vers les sections de l'app (onglet Cours filtrable par thème).
-function getMarcusReply(question: string): string {
+function getMarcusReply(question: string, t: any): string {
   const q = question.toLowerCase()
   if (q.includes('cours') && (q.includes('début') || q.includes('commenc') || q.includes('premier')))
-    return "Pour débuter, ouvrez l'onglet **Cours** et filtrez sur les fondamentaux (marketing, business en ligne). Commencez par un cours sans pré-requis, terminez-le avant de passer au suivant : la progression dans l'ordre est ce qui fait la différence."
+    return t.aiOfflineCourses
   if (q.includes('p2p') || q.includes('contribution') || q.includes('nœud') || q.includes('réseau'))
-    return "Le réseau P2P fonctionne sur un système de contribution. Plus vous participez (cours suivis, téléchargements, activité), plus votre score monte et plus vous débloquez de contenu. Activez votre licence dans **Profil** pour commencer."
+    return t.aiOfflineP2P
   if (q.includes('podcast') || q.includes('audio') || q.includes('épisode'))
-    return "Les podcasts sont organisés en séries thématiques (business, marketing, mindset, funnels). Parcourez l'onglet **Podcasts** et téléchargez les épisodes en Wi-Fi pour les écouter hors connexion."
+    return t.aiOfflinePodcast
   if (q.includes('télécharg') || q.includes('offline') || q.includes('hors ligne'))
-    return "Pour télécharger un podcast : ouvrez l'épisode → appuyez sur **↓ Télécharger**. Une fois téléchargé, il est disponible sans connexion, avec le badge **Offline**. La taille totale est visible dans votre Profil."
+    return t.aiOfflineDownload
   if (q.includes('funnel') || q.includes('tunnel') || q.includes('vente'))
-    return "Un funnel efficace repose sur 4 étapes : Attirer (contenu gratuit) → Capturer (lead magnet + email) → Convertir (offre d'entrée) → Maximiser (upsells). Cherchez « funnel » dans l'onglet **Cours** pour la méthode détaillée avec des exemples concrets."
+    return t.aiOfflineFunnel
   if (q.includes('profil') || q.includes('compte') || q.includes('paramètre'))
-    return "Dans votre Profil, vous pouvez modifier vos informations, changer votre photo, voir votre score de contribution P2P et gérer vos téléchargements. Appuyez sur **Modifier** pour éditer vos champs. N'oubliez pas de sauvegarder."
+    return t.aiOfflineProfile
   if (q.includes('licence') || q.includes('activation') || q.includes('clé'))
-    return "La clé de licence est un code au format MV-XXXX-XXXX. Elle active votre nœud dans le réseau P2P et démarre votre score de contribution. L'activation se fait dans **Profil → Licence**."
+    return t.aiOfflineLicense
   if (q.includes('mindset') || q.includes('mental') || q.includes('psycholog'))
-    return "Le mindset est la base de tout. Les entrepreneurs qui réussissent partagent 3 traits : l'action malgré la peur, la capacité à apprendre de l'échec, et une vision long terme. Cherchez « mindset » dans l'onglet **Cours** pour des exercices pratiques."
+    return t.aiOfflineMindset
   if (q.includes('email') || q.includes('newsletter') || q.includes('liste'))
-    return "L'email marketing reste le canal avec le meilleur ROI. La clé : une liste qualifiée + une séquence de nurturing automatisée. Cherchez « email » dans l'onglet **Cours** pour les templates et la structure complète."
+    return t.aiOfflineEmail
   if (q.includes('instagram') || q.includes('tiktok') || q.includes('réseaux') || q.includes('social'))
-    return "Pour les réseaux sociaux, ma stratégie : 80% de contenu éducatif/valeur + 20% de promotion. Choisissez UNE plateforme prioritaire selon votre audience (B2C : Instagram/TikTok ; B2B : LinkedIn). Cherchez « content » dans l'onglet **Cours** pour la méthode."
-  return "Bonne question. Commencez par identifier le problème précis que vous voulez résoudre. Ensuite, les cours et ressources de l'app vous donneront les outils concrets. Qu'est-ce qui vous bloque le plus en ce moment dans votre développement business ?"
+    return t.aiOfflineSocial
+  return t.aiOfflineDefault
 }
 
 type Message = { id: string; role: 'user' | 'assistant'; content: string; ts: number }
@@ -212,7 +212,7 @@ export default function AIScreen() {
         usedFallback = true
       }
 
-      if (!reply) { reply = getMarcusReply(content.trim()); usedFallback = true }
+      if (!reply) { reply = getMarcusReply(content.trim(), t); usedFallback = true }
       // Réponse locale (hors-ligne) : on la signale pour ne pas la faire passer pour
       // une vraie réponse du backend (l'utilisateur sait que sa question n'a pas été
       // traitée en ligne).
@@ -222,7 +222,7 @@ export default function AIScreen() {
       setMessages(prev => [...prev, {
         id: Date.now().toString() + 'e',
         role: 'assistant',
-        content: `⚠️ ${t.offlineBanner}\n\n${getMarcusReply(content.trim())}`,
+        content: `⚠️ ${t.offlineBanner}\n\n${getMarcusReply(content.trim(), t)}`,
         ts: Date.now(),
       }])
     } finally {

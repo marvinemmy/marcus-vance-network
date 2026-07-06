@@ -48,6 +48,7 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
 }
 
 function TabBar({ state, descriptors, navigation }: any) {
+  const { t } = useLang()
   const { coursesBadge, podcastsBadge, clearCoursesBadge, clearPodcastsBadge } = useNewContent()
   const [inboxUnread, setInboxUnread] = useState(0)
   useEffect(() => {
@@ -71,7 +72,7 @@ function TabBar({ state, descriptors, navigation }: any) {
               key={route.key}
               style={s.tabBtn}
               accessibilityRole="button"
-              accessibilityLabel={TABS.find(tb => tb.name === route.name)?.label ?? route.name}
+              accessibilityLabel={(() => { const tb = TABS.find(x => x.name === route.name); return (tb && (t as any)[tb.labelKey]) ?? tb?.label ?? route.name })()}
               accessibilityState={{ selected: focused }}
               onPress={() => {
                 Haptics.selectionAsync()

@@ -261,14 +261,14 @@ export default function LeagueTabScreen() {
               }]} />
             </View>
             <Text style={s.tierProgressHint}>
-              {data?.current_xp ?? 0} / {data?.entries?.[0]?.xp_week ?? '—'} XP du leader
+              {data?.current_xp ?? 0} / {data?.entries?.[0]?.xp_week ?? '—'} {t.leagueLeaderXP}
             </Text>
           </View>
         )}
       </View>
       <View style={s.colHeader}>
         <Text style={[s.colHeaderText, { width: 44 }]}>{t.leagueRank.toUpperCase()}</Text>
-        <Text style={[s.colHeaderText, { flex: 1 }]}>{((t as any).leagueName ?? 'Name').toUpperCase()}</Text>
+        <Text style={[s.colHeaderText, { flex: 1 }]}>{t.leagueColName.toUpperCase()}</Text>
         <Text style={s.colHeaderText}>{t.leagueXPWeek.toUpperCase()}</Text>
       </View>
     </>
