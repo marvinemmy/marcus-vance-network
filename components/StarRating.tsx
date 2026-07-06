@@ -25,7 +25,7 @@ export default function StarRating({ rating, onRate, size = 28, readonly = false
           return (
             <Text
               key={star}
-              style={[s.star, { fontSize: size, color: filled || half ? colors.gold2 : colors.muted }]}
+              style={[s.star, { fontSize: size, color: filled || half ? colors.gold2 : 'rgba(232,184,75,0.55)' }]}
             >
               {filled ? '★' : half ? '⯨' : '☆'}
             </Text>
@@ -51,7 +51,7 @@ export default function StarRating({ rating, onRate, size = 28, readonly = false
             {/* Star text — sits behind the transparent touchables */}
             <View style={StyleSheet.absoluteFill} pointerEvents="none">
               <Text
-                style={[s.star, s.starCentered, { fontSize: size, color: filled || half ? colors.gold2 : colors.muted }]}
+                style={[s.star, s.starCentered, { fontSize: size, color: filled || half ? colors.gold2 : 'rgba(232,184,75,0.55)' }]}
               >
                 {filled ? '★' : half ? '⯨' : '☆'}
               </Text>

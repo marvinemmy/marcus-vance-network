@@ -276,11 +276,11 @@ export default function HomeScreen() {
         {/* ── Stats pill ── */}
         {stats && (
           <View style={s.statsPill}>
-            <StatCard value={stats.lessonsCompleted > 0 ? String(stats.lessonsCompleted) : '—'} label={t.homeStatLessons} icon="✓" />
+            <StatCard value={stats.lessonsCompleted > 0 ? String(stats.lessonsCompleted) : '—'} label={t.homeStatLessons} icon="📖" />
             <View style={s.statsDivider} />
-            <StatCard value={stats.totalCourses > 0 ? String(stats.totalCourses) : '—'} label={t.navCourses} icon="▶" />
+            <StatCard value={stats.totalCourses > 0 ? String(stats.totalCourses) : '—'} label={t.navCourses} icon="📚" />
             <View style={s.statsDivider} />
-            <StatCard value={stats.totalPodcasts > 0 ? String(stats.totalPodcasts) : '—'} label={t.homeStatEpisodes} icon="◉" />
+            <StatCard value={stats.totalPodcasts > 0 ? String(stats.totalPodcasts) : '—'} label={t.homeStatEpisodes} icon="🎙️" />
           </View>
         )}
 
