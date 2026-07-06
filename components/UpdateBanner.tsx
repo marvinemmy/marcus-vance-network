@@ -7,13 +7,14 @@
  * que la version locale est sous `min_version_code`, le bandeau devient
  * insistant. Toute la logique est en try/catch — ne plante jamais l'app.
  *
- * N'édite pas i18n.ts : textes FR courts en dur.
+ * Textes via i18n (useLang) — clés update* dans i18n.ts.
  */
 import { useEffect, useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, Linking } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { api } from '../lib/api-client'
 import { colors } from '../lib/theme'
+import { useLang } from '../lib/LanguageContext'
 
 const FALLBACK_INSTALL_URL = 'https://www.marcusvance.com/join/android'
 
@@ -41,6 +42,7 @@ function localVersionCode(): number {
 }
 
 export default function UpdateBanner() {
+  const { t } = useLang()
   const insets = useSafeAreaInsets()
   const [info, setInfo] = useState<VersionInfo | null>(null)
   const [insistent, setInsistent] = useState(false)
@@ -90,18 +92,19 @@ export default function UpdateBanner() {
       <View style={styles.row}>
         <View style={styles.textCol}>
           <Text style={styles.title}>
-            {insistent ? 'Mise à jour requise' : 'Mise à jour disponible'}
+            {insistent ? t.updateRequiredTitle : t.updateAvailableTitle}
           </Text>
           <Text style={styles.sub} numberOfLines={2}>
             {insistent
-              ? 'Votre version n’est plus prise en charge. Installez la dernière version pour continuer.'
-              : `Une nouvelle version${
+              ? t.updateRequiredBody
+              : t.updateAvailableBody.replace(
+                  '{{version}}',
                   info.latest_version_name ? ` (${info.latest_version_name})` : ''
-                } est prête à installer.`}
+                )}
           </Text>
         </View>
         <TouchableOpacity style={styles.cta} onPress={openInstall} activeOpacity={0.8}>
-          <Text style={styles.ctaText}>Installer</Text>
+          <Text style={styles.ctaText}>{t.updateInstallBtn}</Text>
         </TouchableOpacity>
         {!insistent && (
           <TouchableOpacity

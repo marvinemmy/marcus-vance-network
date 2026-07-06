@@ -305,16 +305,16 @@ export default function ProfileScreen() {
       address: draft.address?.trim() || null,
     })
     setSaving(false)
-    if (error) { Alert.alert('Erreur', error.message); return }
+    if (error) { Alert.alert(t.error, error.message); return }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     await refresh()
     setEditing(false)
-    Alert.alert('✓ Profil mis à jour', 'Vos informations ont été sauvegardées.')
+    Alert.alert(`✓ ${t.cpSuccessTitle}`, t.cpSuccessMsg)
   }
 
   async function pickAvatar() {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!perm.granted) { Alert.alert('Permission refusée'); return }
+    if (!perm.granted) { Alert.alert(t.regPermDeniedTitle); return }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true, aspect: [1, 1], quality: 0.75,
@@ -343,7 +343,7 @@ export default function ProfileScreen() {
       await refresh()
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     } catch (e: any) {
-      Alert.alert('Erreur upload', e.message)
+      Alert.alert(t.avatarUploadError, e.message)
     } finally { setUploadingAvatar(false) }
   }
 
@@ -388,14 +388,14 @@ export default function ProfileScreen() {
 
   // Determine displayed badges: server badges if available, else local fallback
   const displayBadges: Badge[] = badges.length > 0 ? badges : [
-    { id: 'pioneer', icon: profile?.license_key ? '🔑' : '○', label: 'Pionnier', description: 'Licence activée', earned: !!profile?.license_key },
-    { id: 'p2p-25', icon: contrib.score >= 25 ? '🌱' : '○', label: 'Débutant', description: 'Score P2P ≥ 25%', earned: contrib.score >= 25 },
-    { id: 'p2p-50', icon: contrib.score >= 50 ? '⚡' : '○', label: 'Contributeur', description: 'Score P2P ≥ 50%', earned: contrib.score >= 50 },
-    { id: 'p2p-75', icon: contrib.score >= 75 ? '👑' : '○', label: 'Champion', description: 'Score P2P ≥ 75%', earned: contrib.score >= 75 },
-    { id: 'lesson-1', icon: lessonsCount >= 1 ? '📚' : '○', label: 'Première leçon', description: '1 leçon terminée', earned: lessonsCount >= 1 },
-    { id: 'lesson-10', icon: lessonsCount >= 10 ? '🎓' : '○', label: 'Studieux', description: '10 leçons terminées', earned: lessonsCount >= 10 },
-    { id: 'streak-3', icon: streak >= 3 ? '🔥' : '○', label: 'En feu', description: '3 jours consécutifs', earned: streak >= 3 },
-    { id: 'streak-7', icon: streak >= 7 ? '⭐' : '○', label: 'Régulier', description: '7 jours consécutifs', earned: streak >= 7 },
+    { id: 'pioneer', icon: profile?.license_key ? '🔑' : '○', label: t.badgePioneerLabel, description: t.badgePioneerDesc, earned: !!profile?.license_key },
+    { id: 'p2p-25', icon: contrib.score >= 25 ? '🌱' : '○', label: t.badgeBeginnerLabel, description: t.badgeBeginnerDesc, earned: contrib.score >= 25 },
+    { id: 'p2p-50', icon: contrib.score >= 50 ? '⚡' : '○', label: t.badgeContributorLabel, description: t.badgeContributorDesc, earned: contrib.score >= 50 },
+    { id: 'p2p-75', icon: contrib.score >= 75 ? '👑' : '○', label: t.badgeChampionLabel, description: t.badgeChampionDesc, earned: contrib.score >= 75 },
+    { id: 'lesson-1', icon: lessonsCount >= 1 ? '📚' : '○', label: t.badgeFirstLessonLabel, description: t.badgeFirstLessonDesc, earned: lessonsCount >= 1 },
+    { id: 'lesson-10', icon: lessonsCount >= 10 ? '🎓' : '○', label: t.badgeStudiousLabel, description: t.badgeStudiousDesc, earned: lessonsCount >= 10 },
+    { id: 'streak-3', icon: streak >= 3 ? '🔥' : '○', label: t.badgeOnFireLabel, description: t.badgeOnFireDesc, earned: streak >= 3 },
+    { id: 'streak-7', icon: streak >= 7 ? '⭐' : '○', label: t.badgeRegularLabel, description: t.badgeRegularDesc, earned: streak >= 7 },
   ]
 
   const earnedCount = displayBadges.filter(b => b.earned).length
@@ -457,7 +457,7 @@ export default function ProfileScreen() {
             <View
               style={s.completionWrap}
               accessibilityRole="progressbar"
-              accessibilityLabel={`Profil complété à ${profileCompletion}%`}
+              accessibilityLabel={t.profileCompletionA11y.replace('{{n}}', String(profileCompletion))}
             >
               <View style={s.completionHeader}>
                 <Text style={s.completionLabel}>
@@ -508,7 +508,7 @@ export default function ProfileScreen() {
                   onLongPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setShowStreakFreeze(true) }}
                   delayLongPress={500}
                   accessibilityRole="button"
-                  accessibilityLabel={`Série de ${streak} jours. Appuyez longuement pour utiliser un gel.`}
+                  accessibilityLabel={t.streakBadgeA11y.replace('{{n}}', String(streak))}
                 >
                   <Text style={s.streakFire}>🔥</Text>
                   <Text style={s.streakCount}>{streak}</Text>
@@ -567,8 +567,8 @@ export default function ProfileScreen() {
                 <View style={s.walletMain}>
                   <Text style={{ fontSize: 32 }}>⚡</Text>
                   <View>
-                    <Text style={[s.walletBalance, { color: '#FACC15' }]}>ILLIMITÉ</Text>
-                    <Text style={s.walletLabel}>accès à tout le catalogue</Text>
+                    <Text style={[s.walletBalance, { color: '#FACC15' }]}>{t.unlimitedLabel}</Text>
+                    <Text style={s.walletLabel}>{t.unlimitedCatalogAccess}</Text>
                   </View>
                 </View>
               </View>
@@ -588,17 +588,17 @@ export default function ProfileScreen() {
                   onPress={() => setShowGemsStore(true)}
                   activeOpacity={0.7}
                 >
-                  <Text style={[s.walletLinkText, { color: '#A78BFA' }]}>Acheter 💎</Text>
+                  <Text style={[s.walletLinkText, { color: '#A78BFA' }]}>{t.buyGemsBtn}</Text>
                 </TouchableOpacity>
               </View>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
                 <View style={{ flex: 1, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
                   <Text style={{ color: '#A78BFA', fontWeight: '700', fontSize: 13 }}>2 💎</Text>
-                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>par cours</Text>
+                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.perCourse}</Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
                   <Text style={{ color: '#A78BFA', fontWeight: '700', fontSize: 13 }}>1 💎</Text>
-                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>par série podcast</Text>
+                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.perPodcastSeries}</Text>
                 </View>
                 <TouchableOpacity
                   style={{ flex: 1, backgroundColor: 'rgba(250,204,21,0.12)', borderRadius: 10, padding: 10, alignItems: 'center' }}
@@ -606,7 +606,7 @@ export default function ProfileScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={{ color: '#FACC15', fontWeight: '700', fontSize: 13 }}>⚡ $299</Text>
-                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>illimité à vie</Text>
+                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.lifetimeAccess}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -649,7 +649,7 @@ export default function ProfileScreen() {
               onPress={() => router.push('/p2p-stats' as any)}
               activeOpacity={0.7}
             >
-              <Text style={s.p2pHistoryBtnText}>Voir mes contributions →</Text>
+              <Text style={s.p2pHistoryBtnText}>{t.shopSeeContributions} →</Text>
             </TouchableOpacity>
             <View style={s.p2pToggleRow}>
               <View style={{ flex: 1 }}>
@@ -691,9 +691,9 @@ export default function ProfileScreen() {
             <View style={s.badgesHeaderRow}>
               <Text style={s.groupLabel}>{t.myCourses}</Text>
               <Text style={s.badgesCount}>
-                {completedCourses.filter(c => c.is_completed).length} terminé{completedCourses.filter(c => c.is_completed).length > 1 ? 's' : ''}
+                {t.profileCoursesDone.replace('{{n}}', String(completedCourses.filter(c => c.is_completed).length))}
                 {' · '}
-                {completedCourses.filter(c => !c.is_completed).length} en cours
+                {t.profileCoursesInProgress.replace('{{n}}', String(completedCourses.filter(c => !c.is_completed).length))}
               </Text>
             </View>
             <View style={s.card}>
@@ -760,7 +760,7 @@ export default function ProfileScreen() {
             <View style={s.nextBadgeCard}>
               <Text style={s.nextBadgeIcon}>{nextBadge.icon !== '○' ? nextBadge.icon : '🏅'}</Text>
               <View style={{ flex: 1 }}>
-                <Text style={s.nextBadgeLabel}>Prochaine étape : {nextBadge.label}</Text>
+                <Text style={s.nextBadgeLabel}>{t.profileNextStep} : {nextBadge.label}</Text>
                 <Text style={s.nextBadgeDesc}>{nextBadge.description}</Text>
               </View>
             </View>
@@ -776,7 +776,7 @@ export default function ProfileScreen() {
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Text style={{ fontSize: 16 }}>📬</Text>
-                <Text style={rs.label}>Messages</Text>
+                <Text style={rs.label}>{t.inboxTitle}</Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 {inboxUnread > 0 && (
@@ -844,19 +844,19 @@ export default function ProfileScreen() {
         <View style={s.group}>
           <Text style={s.groupLabel}>{t.profileAccount.toUpperCase()}</Text>
           <View style={s.card}>
-            <EditRow label={t.firstName} value={editing ? draft.first_name : (profile?.first_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, first_name: v }))} placeholder="Ex. Marie" />
-            <EditRow label={t.lastName} value={editing ? draft.last_name : (profile?.last_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, last_name: v }))} placeholder="Ex. Dupont" />
+            <EditRow label={t.firstName} value={editing ? draft.first_name : (profile?.first_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, first_name: v }))} placeholder={t.cpFirstNamePlaceholder} />
+            <EditRow label={t.lastName} value={editing ? draft.last_name : (profile?.last_name ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, last_name: v }))} placeholder={t.cpLastNamePlaceholder} />
             <StaticRow label={t.email} value={email} />
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => { Haptics.selectionAsync(); router.push('/(auth)/forgot-password' as any) }}
             >
               <Text style={rs.label}>{t.password}</Text>
-              <Text style={rs.actionText}>Modifier →</Text>
+              <Text style={rs.actionText}>{t.edit} →</Text>
             </TouchableOpacity>
-            <EditRow label={t.phone} value={editing ? draft.phone : (profile?.phone ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, phone: v }))} keyboardType="phone-pad" placeholder="Ex. +33 6 12 34 56 78" />
-            <EditRow label={t.country} value={editing ? draft.country : (profile?.country ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, country: v }))} placeholder="Ex. France" />
-            <EditRow label={t.address} value={editing ? draft.address : (profile?.address ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, address: v }))} placeholder="N°, rue, code postal, ville" last />
+            <EditRow label={t.phone} value={editing ? draft.phone : (profile?.phone ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, phone: v }))} keyboardType="phone-pad" placeholder={t.cpPhonePlaceholder} />
+            <EditRow label={t.country} value={editing ? draft.country : (profile?.country ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, country: v }))} placeholder={t.profileCountryPlaceholder} />
+            <EditRow label={t.address} value={editing ? draft.address : (profile?.address ?? '')} editing={editing} onChange={v => setDraft(d => ({ ...d, address: v }))} placeholder={t.cpAddressPlaceholder} last />
           </View>
         </View>
 
@@ -891,7 +891,7 @@ export default function ProfileScreen() {
           <Text style={s.groupLabel}>{t.profileStorage.toUpperCase()}</Text>
           <View style={s.card}>
             <StaticRow label={t.profileDownloads} value={downloadSize} />
-            <StaticRow label="Épisodes hors ligne" value={`${offlineCount} épisode${offlineCount > 1 ? 's' : ''}`} />
+            <StaticRow label={t.profileOfflineEpisodes} value={t.profileEpisodesCount.replace('{{n}}', String(offlineCount))} />
             <StaticRow label={t.profileVersion} value={Constants.expoConfig?.version ?? '1.0.0'} />
             <StaticRow label={t.profileMemberSince} value={memberSinceDate} />
             <TouchableOpacity
@@ -907,7 +907,7 @@ export default function ProfileScreen() {
                 setDownloadSize(size)
                 setSyncing(false)
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-                Alert.alert('✅ Sync terminée', `${count} épisode${count > 1 ? 's' : ''} disponible${count > 1 ? 's' : ''} hors ligne.`)
+                Alert.alert(`✅ ${t.syncSuccess}`, t.syncDoneMsg.replace('{{n}}', String(count)))
               }}
             >
               <Text style={rs.label}>{syncing ? t.syncing : t.syncOfflineLabel}</Text>
@@ -972,7 +972,7 @@ export default function ProfileScreen() {
               {/* DND */}
               <View style={[s.notifRow, { borderTopWidth: 1, borderTopColor: colors.border }]}>
                 <View style={{ gap: 2 }}>
-                  <Text style={s.notifLabel}>Ne pas déranger</Text>
+                  <Text style={s.notifLabel}>{t.profileDnd}</Text>
                   <Text style={{ fontFamily: 'Courier New', fontSize: 10, color: colors.dim }}>{dndFrom}h – {dndTo}h</Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -1074,10 +1074,10 @@ export default function ProfileScreen() {
                   setPurchasingGemIdx(null)
                   if (result.ok) {
                     await loadGems()
-                    Alert.alert('✅ Achat réussi !', `+${lot.gems} 💎 ajoutés à votre compte.`)
+                    Alert.alert(`✅ ${t.purchaseSuccessTitle}`, t.gemsPurchaseSuccessMsg.replace('{{n}}', String(lot.gems)))
                     setShowGemsStore(false)
                   } else if (result.error !== 'cancelled') {
-                    Alert.alert('Erreur', result.error || 'Achat impossible.')
+                    Alert.alert(t.error, result.error || t.purchaseFailed)
                   }
                 }}
                 activeOpacity={0.8}
@@ -1120,17 +1120,17 @@ export default function ProfileScreen() {
                   if (result.ok) {
                     setIsUnlimited(true)
                     setShowGemsStore(false)
-                    Alert.alert('⚡ Accès Illimité !', 'Tout le catalogue est désormais débloqué à vie.')
+                    Alert.alert(`⚡ ${t.unlimitedPurchaseTitle}`, t.unlimitedPurchaseMsg)
                   } else if (result.error !== 'cancelled') {
-                    Alert.alert('Erreur', result.error || 'Achat impossible.')
+                    Alert.alert(t.error, result.error || t.purchaseFailed)
                   }
                 }}
                 activeOpacity={0.8}
               >
                 <Text style={{ fontSize: 28, marginRight: 12 }}>⚡</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#FACC15', fontWeight: '900', fontSize: 15 }}>Accès Illimité à Vie</Text>
-                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>Débloque tous les cours + podcasts — pour toujours</Text>
+                  <Text style={{ color: '#FACC15', fontWeight: '900', fontSize: 15 }}>{t.unlimitedLifetimeTitle}</Text>
+                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{t.unlimitedLifetimeDesc}</Text>
                 </View>
                 <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 20 }}>${UNLIMITED_PRICE_USD}</Text>
               </TouchableOpacity>
@@ -1144,14 +1144,14 @@ export default function ProfileScreen() {
         <Pressable style={s.tooltipOverlay} onPress={() => setXpBreakdownVisible(false)}>
           <Pressable style={[s.tooltipBox, { gap: 14 }]} onPress={e => e.stopPropagation()}>
             <Text style={s.tooltipIcon}>⭐</Text>
-            <Text style={s.tooltipTitle}>Détail XP</Text>
+            <Text style={s.tooltipTitle}>{t.xpBreakdownTitle}</Text>
             {[
-              { label: 'Leçon complétée', xp: '+50 XP' },
-              { label: 'Podcast écouté', xp: '+10 XP' },
-              { label: 'Quiz réussi (100%)', xp: '+30 XP' },
-              { label: 'Cours terminé', xp: '+200 XP' },
-              { label: 'Streak quotidien', xp: '+5 XP/j' },
-              { label: 'Avis laissé', xp: '+15 XP' },
+              { label: t.xpItemLesson, xp: '+50 XP' },
+              { label: t.xpItemPodcast, xp: '+10 XP' },
+              { label: t.xpItemQuiz, xp: '+30 XP' },
+              { label: t.xpItemCourse, xp: '+200 XP' },
+              { label: t.xpItemStreak, xp: '+5 XP/j' },
+              { label: t.xpItemReview, xp: '+15 XP' },
             ].map(row => (
               <View key={row.label} style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', paddingVertical: 3, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                 <Text style={{ fontSize: 13, color: colors.muted }}>{row.label}</Text>
@@ -1159,10 +1159,10 @@ export default function ProfileScreen() {
               </View>
             ))}
             <Text style={{ fontFamily: 'Courier New', fontSize: 10, color: colors.dim, textAlign: 'center', marginTop: 4 }}>
-              Total : {xpData?.xp ?? 0} XP · Niveau {xpData?.level ?? 1}
+              {t.xpTotalLine.replace('{{xp}}', String(xpData?.xp ?? 0)).replace('{{lvl}}', String(xpData?.level ?? 1))}
             </Text>
             <TouchableOpacity style={s.tooltipClose} onPress={() => setXpBreakdownVisible(false)}>
-              <Text style={s.tooltipCloseText}>Fermer</Text>
+              <Text style={s.tooltipCloseText}>{t.close}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>
@@ -1174,13 +1174,13 @@ export default function ProfileScreen() {
           <Pressable style={[s.tooltipBox, { gap: 12 }]} onPress={e => e.stopPropagation()}>
             <Text style={s.tooltipIcon}>🧊</Text>
             <Text style={s.tooltipTitle}>Streak Freeze</Text>
-            <Text style={s.tooltipDesc}>Protégez votre streak de {streak} jour{streak > 1 ? 's' : ''} pendant 24h en cas d'absence.</Text>
+            <Text style={s.tooltipDesc}>{t.streakFreezeDesc.replace('{{n}}', String(streak))}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
               <Text style={{ fontSize: 20 }}>💎</Text>
               <Text style={{ fontSize: 24, fontWeight: '900', color: '#A78BFA' }}>10 gems</Text>
             </View>
             {gems < 10 && (
-              <Text style={{ fontFamily: 'Courier New', fontSize: 10, color: colors.error }}>Vous avez {gems} gems — insuffisant.</Text>
+              <Text style={{ fontFamily: 'Courier New', fontSize: 10, color: colors.error }}>{t.streakFreezeInsufficient.replace('{{n}}', String(gems))}</Text>
             )}
             <TouchableOpacity
               style={[s.reviewBtn, { width: '100%', alignItems: 'center', opacity: gems >= 10 ? 1 : 0.4 }]}
@@ -1195,18 +1195,18 @@ export default function ProfileScreen() {
                   await api('/api/streak/freeze', { method: 'POST' })
                   setGems(g => g - 10)
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-                  Alert.alert('🧊 Freeze activé !', 'Votre streak est protégé pendant 24h.')
+                  Alert.alert(`🧊 ${t.streakFreezeActivatedTitle}`, t.streakFreezeActivatedMsg)
                 } catch (e: any) {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-                  Alert.alert('Erreur', e?.message ?? "Le freeze n'a pas pu être activé. Réessayez.")
+                  Alert.alert(t.error, e?.message ?? t.streakFreezeError)
                 }
               }}
               activeOpacity={0.8}
             >
-              <Text style={s.reviewBtnText}>Activer le freeze</Text>
+              <Text style={s.reviewBtnText}>{t.streakFreezeActivate}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.tooltipClose} onPress={() => setShowStreakFreeze(false)}>
-              <Text style={s.tooltipCloseText}>Annuler</Text>
+              <Text style={s.tooltipCloseText}>{t.cancel}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>
@@ -1216,7 +1216,7 @@ export default function ProfileScreen() {
       <Modal visible={showDndPicker} transparent animationType="fade" onRequestClose={() => setShowDndPicker(false)}>
         <Pressable style={s.tooltipOverlay} onPress={() => setShowDndPicker(false)}>
           <Pressable style={[s.tooltipBox, { gap: 12 }]} onPress={e => e.stopPropagation()}>
-            <Text style={s.tooltipTitle}>{dndTarget === 'from' ? 'Début du silence' : 'Fin du silence'}</Text>
+            <Text style={s.tooltipTitle}>{dndTarget === 'from' ? t.dndStart : t.dndEnd}</Text>
             <View style={s.dndGrid}>
               {Array.from({ length: 24 }, (_, i) => (
                 <TouchableOpacity
@@ -1230,7 +1230,7 @@ export default function ProfileScreen() {
               ))}
             </View>
             <TouchableOpacity style={s.tooltipClose} onPress={() => setShowDndPicker(false)}>
-              <Text style={s.tooltipCloseText}>Fermer</Text>
+              <Text style={s.tooltipCloseText}>{t.close}</Text>
             </TouchableOpacity>
           </Pressable>
         </Pressable>
