@@ -698,6 +698,15 @@ export type T = {
   podcastsGemsNeed1: string
   podcastsUnlockSeriesGems: string
   podcastsGemsInsufficientSeries: string
+  dayMon: string
+  dayTue: string
+  dayWed: string
+  dayThu: string
+  dayFri: string
+  daySat: string
+  daySun: string
+  p2pPeakRange: string
+  p2pNoPeak: string
 }
 
 const fr: T = {
@@ -1364,6 +1373,15 @@ const fr: T = {
   podcastsGemsNeed1: 'Gems insuffisantes (besoin 1 💎)',
   podcastsUnlockSeriesGems: '💎 Débloquer la série (1 💎) — solde : {{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 Gems insuffisantes (besoin 1 💎, solde {{balance}} 💎)',
+  dayMon: 'lun',
+  dayTue: 'mar',
+  dayWed: 'mer',
+  dayThu: 'jeu',
+  dayFri: 'ven',
+  daySat: 'sam',
+  daySun: 'dim',
+  p2pPeakRange: '{{start}}h – {{end}}h · pic réseau P2P',
+  p2pNoPeak: 'Aucun pic réseau détecté',
 }
 
 const en: T = {
@@ -2030,6 +2048,15 @@ const en: T = {
   podcastsGemsNeed1: 'Insufficient gems (need 1 💎)',
   podcastsUnlockSeriesGems: '💎 Unlock the series (1 💎) — balance: {{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 Insufficient gems (need 1 💎, balance {{balance}} 💎)',
+  dayMon: 'Mon',
+  dayTue: 'Tue',
+  dayWed: 'Wed',
+  dayThu: 'Thu',
+  dayFri: 'Fri',
+  daySat: 'Sat',
+  daySun: 'Sun',
+  p2pPeakRange: '{{start}}h – {{end}}h · P2P network peak',
+  p2pNoPeak: 'No network peak detected',
 }
 
 const es: T = {
@@ -2684,6 +2711,15 @@ const es: T = {
   podcastsGemsNeed1: 'Gemas insuficientes (necesita 1 💎)',
   podcastsUnlockSeriesGems: '💎 Desbloquear la serie (1 💎) — saldo: {{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 Gemas insuficientes (necesita 1 💎, saldo {{balance}} 💎)',
+  dayMon: 'lun',
+  dayTue: 'mar',
+  dayWed: 'mié',
+  dayThu: 'jue',
+  dayFri: 'vie',
+  daySat: 'sáb',
+  daySun: 'dom',
+  p2pPeakRange: '{{start}}h – {{end}}h · pico de red P2P',
+  p2pNoPeak: 'No se detectó ningún pico de red',
 }
 
 const it: T = {
@@ -3338,6 +3374,15 @@ const it: T = {
   podcastsGemsNeed1: 'Gemme insufficienti (ne serve 1 💎)',
   podcastsUnlockSeriesGems: '💎 Sblocca la serie (1 💎) — saldo: {{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 Gemme insufficienti (ne serve 1 💎, saldo {{balance}} 💎)',
+  dayMon: 'lun',
+  dayTue: 'mar',
+  dayWed: 'mer',
+  dayThu: 'gio',
+  dayFri: 'ven',
+  daySat: 'sab',
+  daySun: 'dom',
+  p2pPeakRange: '{{start}}h – {{end}}h · picco di rete P2P',
+  p2pNoPeak: 'Nessun picco di rete rilevato',
 }
 
 const pt: T = {
@@ -3992,6 +4037,15 @@ const pt: T = {
   podcastsGemsNeed1: 'Gemas insuficientes (precisa de 1 💎)',
   podcastsUnlockSeriesGems: '💎 Desbloquear a série (1 💎) — saldo: {{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 Gemas insuficientes (precisa de 1 💎, saldo {{balance}} 💎)',
+  dayMon: 'seg',
+  dayTue: 'ter',
+  dayWed: 'qua',
+  dayThu: 'qui',
+  dayFri: 'sex',
+  daySat: 'sáb',
+  daySun: 'dom',
+  p2pPeakRange: '{{start}}h – {{end}}h · pico de rede P2P',
+  p2pNoPeak: 'Nenhum pico de rede detetado',
 }
 
 const ru: T = {
@@ -4646,6 +4700,15 @@ const ru: T = {
   podcastsGemsNeed1: 'Недостаточно гемов (нужен 1 💎)',
   podcastsUnlockSeriesGems: '💎 Разблокировать серию (1 💎) — баланс: {{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 Недостаточно гемов (нужен 1 💎, баланс {{balance}} 💎)',
+  dayMon: 'пн',
+  dayTue: 'вт',
+  dayWed: 'ср',
+  dayThu: 'чт',
+  dayFri: 'пт',
+  daySat: 'сб',
+  daySun: 'вс',
+  p2pPeakRange: '{{start}}ч – {{end}}ч · пик сети P2P',
+  p2pNoPeak: 'Пик сети не обнаружен',
 }
 
 const de: T = {
@@ -5300,6 +5363,15 @@ const de: T = {
   podcastsGemsNeed1: 'Nicht genug Gems (benötigt 1 💎)',
   podcastsUnlockSeriesGems: '💎 Serie freischalten (1 💎) — Guthaben: {{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 Nicht genug Gems (benötigt 1 💎, Guthaben {{balance}} 💎)',
+  dayMon: 'Mo',
+  dayTue: 'Di',
+  dayWed: 'Mi',
+  dayThu: 'Do',
+  dayFri: 'Fr',
+  daySat: 'Sa',
+  daySun: 'So',
+  p2pPeakRange: '{{start}}–{{end}} Uhr · P2P-Netzwerkspitze',
+  p2pNoPeak: 'Keine Netzwerkspitze erkannt',
 }
 
 
@@ -5968,6 +6040,15 @@ const zh: T = {
   podcastsGemsNeed1: '宝石不足（需要 1 💎）',
   podcastsUnlockSeriesGems: '💎 解锁系列（1 💎）— 余额：{{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 宝石不足（需要 1 💎，余额 {{balance}} 💎）',
+  dayMon: '一',
+  dayTue: '二',
+  dayWed: '三',
+  dayThu: '四',
+  dayFri: '五',
+  daySat: '六',
+  daySun: '日',
+  p2pPeakRange: '{{start}}时 – {{end}}时 · P2P 网络高峰',
+  p2pNoPeak: '未检测到网络高峰',
 }
 
 const hi: T = {
@@ -6634,6 +6715,15 @@ const hi: T = {
   podcastsGemsNeed1: 'पर्याप्त gems नहीं (1 💎 चाहिए)',
   podcastsUnlockSeriesGems: '💎 सीरीज़ अनलॉक करें (1 💎) — शेष: {{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 पर्याप्त gems नहीं (1 💎 चाहिए, शेष {{balance}} 💎)',
+  dayMon: 'सोम',
+  dayTue: 'मंगल',
+  dayWed: 'बुध',
+  dayThu: 'गुरु',
+  dayFri: 'शुक्र',
+  daySat: 'शनि',
+  daySun: 'रवि',
+  p2pPeakRange: '{{start}}h – {{end}}h · P2P नेटवर्क शिखर',
+  p2pNoPeak: 'कोई नेटवर्क शिखर नहीं मिला',
 }
 
 const ar: T = {
@@ -7300,6 +7390,15 @@ const ar: T = {
   podcastsGemsNeed1: 'جواهر غير كافية (تحتاج 1 💎)',
   podcastsUnlockSeriesGems: '💎 فتح السلسلة (1 💎) — الرصيد: {{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 جواهر غير كافية (تحتاج 1 💎، الرصيد {{balance}} 💎)',
+  dayMon: 'إثن',
+  dayTue: 'ثلا',
+  dayWed: 'أرب',
+  dayThu: 'خمي',
+  dayFri: 'جمع',
+  daySat: 'سبت',
+  daySun: 'أحد',
+  p2pPeakRange: '{{start}}h – {{end}}h · ذروة شبكة P2P',
+  p2pNoPeak: 'لم يتم اكتشاف أي ذروة للشبكة',
 }
 
 const id: T = {
@@ -7966,6 +8065,15 @@ const id: T = {
   podcastsGemsNeed1: 'Gems tidak cukup (perlu 1 💎)',
   podcastsUnlockSeriesGems: '💎 Buka seri (1 💎) — saldo: {{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 Gems tidak cukup (perlu 1 💎, saldo {{balance}} 💎)',
+  dayMon: 'Sen',
+  dayTue: 'Sel',
+  dayWed: 'Rab',
+  dayThu: 'Kam',
+  dayFri: 'Jum',
+  daySat: 'Sab',
+  daySun: 'Min',
+  p2pPeakRange: '{{start}}h – {{end}}h · puncak jaringan P2P',
+  p2pNoPeak: 'Tidak ada puncak jaringan terdeteksi',
 }
 
 const ja: T = {
@@ -8632,6 +8740,15 @@ const ja: T = {
   podcastsGemsNeed1: 'Gemsが不足しています（1 💎 必要）',
   podcastsUnlockSeriesGems: '💎 シリーズを解除（1 💎）— 残高：{{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 Gemsが不足しています（1 💎 必要、残高 {{balance}} 💎）',
+  dayMon: '月',
+  dayTue: '火',
+  dayWed: '水',
+  dayThu: '木',
+  dayFri: '金',
+  daySat: '土',
+  daySun: '日',
+  p2pPeakRange: '{{start}}時 – {{end}}時 · P2P ネットワークのピーク',
+  p2pNoPeak: 'ネットワークのピークは検出されませんでした',
 }
 
 const tr: T = {
@@ -9298,6 +9415,15 @@ const tr: T = {
   podcastsGemsNeed1: 'Yetersiz gems (1 💎 gerekli)',
   podcastsUnlockSeriesGems: '💎 Seriyi aç (1 💎) — bakiye: {{balance}} 💎',
   podcastsGemsInsufficientSeries: '💎 Yetersiz gems (1 💎 gerekli, bakiye {{balance}} 💎)',
+  dayMon: 'Pzt',
+  dayTue: 'Sal',
+  dayWed: 'Çar',
+  dayThu: 'Per',
+  dayFri: 'Cum',
+  daySat: 'Cmt',
+  daySun: 'Paz',
+  p2pPeakRange: '{{start}}h – {{end}}h · P2P ağ zirvesi',
+  p2pNoPeak: 'Ağ zirvesi tespit edilmedi',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de, zh, hi, ar, id, ja, tr }

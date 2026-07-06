@@ -4,6 +4,8 @@ import {
   StyleSheet, Animated, Platform,
 } from 'react-native'
 import { palette, fontSize, fontFamily } from '../lib/design'
+import { useLang } from '../lib/LanguageContext'
+import type { T } from '../lib/i18n'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
@@ -13,6 +15,11 @@ const colors = {
 
 const DAYS = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'] as const
 type Day = typeof DAYS[number]
+// Clés canoniques 'lun'..'dim' conservées (indexation des données + sélection) ;
+// l'affichage passe par i18n via cette table.
+const DAY_KEY: Record<Day, keyof T> = {
+  lun: 'dayMon', mar: 'dayTue', mer: 'dayWed', jeu: 'dayThu', ven: 'dayFri', sam: 'daySat', dim: 'daySun',
+}
 export type HourBucket = { hour: number; idleScore: number; p2pActive: boolean }
 export type WeekData = Record<Day, HourBucket[]>
 
@@ -37,6 +44,7 @@ const DEFAULT_WEEK: WeekData = {
 }
 
 export function P2PActivityChart({ data }: { data?: Partial<WeekData> }) {
+  const { t } = useLang()
   const [selDay, setSelDay] = useState<Day>('lun')
   const pulseAnim = useRef(new Animated.Value(0)).current
   const barAnims = useRef(
@@ -81,8 +89,8 @@ export function P2PActivityChart({ data }: { data?: Partial<WeekData> }) {
   const p2pHours = buckets.filter(b => b.p2pActive).map(b => b.hour)
   const peakLabel =
     p2pHours.length > 0
-      ? `🛰️  ${p2pHours[0]}h – ${p2pHours[p2pHours.length - 1] + 1}h · pic réseau P2P`
-      : 'Aucun pic réseau détecté'
+      ? `🛰️  ${String(t.p2pPeakRange).replace('{{start}}', String(p2pHours[0])).replace('{{end}}', String(p2pHours[p2pHours.length - 1] + 1))}`
+      : String(t.p2pNoPeak)
 
   const glowOpacity = pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0.85] })
 
@@ -97,7 +105,7 @@ export function P2PActivityChart({ data }: { data?: Partial<WeekData> }) {
         {DAYS.map(d => (
           <TouchableOpacity key={d} onPress={() => setSelDay(d)} style={cs.dayBtn} activeOpacity={0.7}>
             <Text style={[cs.dayLabel, selDay === d && cs.dayLabelActive]}>
-              {d.toUpperCase()}
+              {String(t[DAY_KEY[d]]).toUpperCase()}
             </Text>
             {selDay === d && <View style={cs.dayUnderline} />}
           </TouchableOpacity>
