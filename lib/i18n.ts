@@ -398,7 +398,7 @@ export type T = {
   notifBadges: string; notifLeague: string; notifStreak: string; notifWeekly: string
   notifCreditThreshold: string; notifNewArticle: string; notifNewMember: string
   courseCompleted: string; courseCompletedSub: string; rewardLessonTitle: string
-  rateCourseLabel: string; courseReviewLabel: string; courseReviewPlaceholder: string; sendReview: string
+  rateCourseLabel: string; courseReviewLabel: string; courseReviewPlaceholder: string; sendReview: string; viewCertificate: string; certCertifies: string; certCompleted: string
   resetProgress: string; openAll: string; closeAll: string; continueBtn: string; nextLessonTag: string
   descriptionLabel: string; learningObjectivesLabel: string; prerequisitesLabel: string
   lessonsLabel: string; sectionsLabel: string
@@ -935,7 +935,7 @@ const fr: T = {
   notifNewArticle: '📰 Nouveaux articles', notifNewMember: '🌟 Nouveaux membres',
   courseCompleted: 'Cours terminé !', courseCompletedSub: 'leçons validées.', rewardLessonTitle: 'Leçon terminée !',
   rateCourseLabel: 'NOTER CE COURS', courseReviewLabel: 'VOTRE AVIS (OPTIONNEL)',
-  courseReviewPlaceholder: 'Ce que vous avez aimé, ce qui pourrait être amélioré…', sendReview: 'Envoyer l\'avis',
+  courseReviewPlaceholder: 'Ce que vous avez aimé, ce qui pourrait être amélioré…', sendReview: 'Envoyer l\'avis', viewCertificate: 'Voir le certificat', certCertifies: 'certifie que', certCompleted: 'a complété avec succès',
   resetProgress: 'Réinitialiser la progression', openAll: 'Tout ouvrir', closeAll: 'Tout fermer',
   continueBtn: 'CONTINUER', nextLessonTag: 'SUIVANTE',
   descriptionLabel: 'DESCRIPTION', learningObjectivesLabel: 'CE QUE VOUS APPRENDREZ', prerequisitesLabel: 'PRÉREQUIS',
@@ -1524,7 +1524,7 @@ const en: T = {
   notifNewArticle: '📰 New articles', notifNewMember: '🌟 New members',
   courseCompleted: 'Course completed!', courseCompletedSub: 'lessons validated.', rewardLessonTitle: 'Lesson complete!',
   rateCourseLabel: 'RATE THIS COURSE', courseReviewLabel: 'YOUR REVIEW (OPTIONAL)',
-  courseReviewPlaceholder: 'What you liked, what could be improved…', sendReview: 'Send review',
+  courseReviewPlaceholder: 'What you liked, what could be improved…', sendReview: 'Send review', viewCertificate: 'View Certificate', certCertifies: 'certifies that', certCompleted: 'has successfully completed',
   resetProgress: 'Reset progress', openAll: 'Open all', closeAll: 'Close all',
   continueBtn: 'CONTINUE', nextLessonTag: 'NEXT',
   descriptionLabel: 'DESCRIPTION', learningObjectivesLabel: 'WHAT YOU\'LL LEARN', prerequisitesLabel: 'PREREQUISITES',
@@ -2101,7 +2101,7 @@ const es: T = {
   notifNewArticle: '📰 Nuevos artículos', notifNewMember: '🌟 Nuevos miembros',
   courseCompleted: '¡Curso completado!', courseCompletedSub: 'lecciones validadas.', rewardLessonTitle: '¡Lección completada!',
   rateCourseLabel: 'VALORAR ESTE CURSO', courseReviewLabel: 'TU OPINIÓN (OPCIONAL)',
-  courseReviewPlaceholder: 'Lo que te gustó, lo que podría mejorar…', sendReview: 'Enviar opinión',
+  courseReviewPlaceholder: 'Lo que te gustó, lo que podría mejorar…', sendReview: 'Enviar opinión', viewCertificate: 'Ver certificado', certCertifies: 'certifica que', certCompleted: 'ha completado con éxito',
   resetProgress: 'Restablecer progreso', openAll: 'Abrir todo', closeAll: 'Cerrar todo',
   continueBtn: 'CONTINUAR', nextLessonTag: 'SIGUIENTE',
   descriptionLabel: 'DESCRIPCIÓN', learningObjectivesLabel: 'LO QUE APRENDERÁS', prerequisitesLabel: 'PRERREQUISITOS',
@@ -2678,7 +2678,7 @@ const it: T = {
   notifNewArticle: '📰 Nuovi articoli', notifNewMember: '🌟 Nuovi membri',
   courseCompleted: 'Corso completato!', courseCompletedSub: 'lezioni validate.', rewardLessonTitle: 'Lezione completata!',
   rateCourseLabel: 'VALUTA QUESTO CORSO', courseReviewLabel: 'LA TUA OPINIONE (OPZIONALE)',
-  courseReviewPlaceholder: 'Cosa ti è piaciuto, cosa potrebbe migliorare…', sendReview: 'Invia recensione',
+  courseReviewPlaceholder: 'Cosa ti è piaciuto, cosa potrebbe migliorare…', sendReview: 'Invia recensione', viewCertificate: 'Vedi certificato', certCertifies: 'certifica che', certCompleted: 'ha completato con successo',
   resetProgress: 'Reimposta progresso', openAll: 'Apri tutto', closeAll: 'Chiudi tutto',
   continueBtn: 'CONTINUA', nextLessonTag: 'PROSSIMA',
   descriptionLabel: 'DESCRIZIONE', learningObjectivesLabel: 'COSA IMPARERAI', prerequisitesLabel: 'PREREQUISITI',
@@ -3255,7 +3255,7 @@ const pt: T = {
   notifNewArticle: '📰 Novos artigos', notifNewMember: '🌟 Novos membros',
   courseCompleted: 'Curso concluído!', courseCompletedSub: 'lições validadas.', rewardLessonTitle: 'Lição concluída!',
   rateCourseLabel: 'AVALIAR ESTE CURSO', courseReviewLabel: 'SUA AVALIAÇÃO (OPCIONAL)',
-  courseReviewPlaceholder: 'O que você gostou, o que poderia melhorar…', sendReview: 'Enviar avaliação',
+  courseReviewPlaceholder: 'O que você gostou, o que poderia melhorar…', sendReview: 'Enviar avaliação', viewCertificate: 'Ver certificado', certCertifies: 'certifica que', certCompleted: 'concluiu com sucesso',
   resetProgress: 'Redefinir progresso', openAll: 'Abrir tudo', closeAll: 'Fechar tudo',
   continueBtn: 'CONTINUAR', nextLessonTag: 'PRÓXIMA',
   descriptionLabel: 'DESCRIÇÃO', learningObjectivesLabel: 'O QUE VOCÊ VAI APRENDER', prerequisitesLabel: 'PRÉ-REQUISITOS',
@@ -3832,7 +3832,7 @@ const ru: T = {
   notifNewArticle: '📰 Новые статьи', notifNewMember: '🌟 Новые участники',
   courseCompleted: 'Курс пройден!', courseCompletedSub: 'уроков пройдено.', rewardLessonTitle: 'Урок завершён!',
   rateCourseLabel: 'ОЦЕНИТЬ КУРС', courseReviewLabel: 'ВАШЕ МНЕНИЕ (НЕОБЯЗАТЕЛЬНО)',
-  courseReviewPlaceholder: 'Что понравилось, что можно улучшить…', sendReview: 'Отправить отзыв',
+  courseReviewPlaceholder: 'Что понравилось, что можно улучшить…', sendReview: 'Отправить отзыв', viewCertificate: 'Смотреть сертификат', certCertifies: 'удостоверяет, что', certCompleted: 'успешно завершил(а)',
   resetProgress: 'Сбросить прогресс', openAll: 'Открыть все', closeAll: 'Закрыть все',
   continueBtn: 'ПРОДОЛЖИТЬ', nextLessonTag: 'СЛЕДУЮЩАЯ',
   descriptionLabel: 'ОПИСАНИЕ', learningObjectivesLabel: 'ЧТО ВЫ ИЗУЧИТЕ', prerequisitesLabel: 'ПРЕДВАРИТЕЛЬНЫЕ ТРЕБОВАНИЯ',
@@ -4409,7 +4409,7 @@ const de: T = {
   notifNewArticle: '📰 Neue Artikel', notifNewMember: '🌟 Neue Mitglieder',
   courseCompleted: 'Kurs abgeschlossen!', courseCompletedSub: 'Lektionen abgeschlossen.', rewardLessonTitle: 'Lektion abgeschlossen!',
   rateCourseLabel: 'DIESEN KURS BEWERTEN', courseReviewLabel: 'IHRE BEWERTUNG (OPTIONAL)',
-  courseReviewPlaceholder: 'Was Ihnen gefiel, was verbessert werden könnte…', sendReview: 'Bewertung senden',
+  courseReviewPlaceholder: 'Was Ihnen gefiel, was verbessert werden könnte…', sendReview: 'Bewertung senden', viewCertificate: 'Zertifikat ansehen', certCertifies: 'bescheinigt, dass', certCompleted: 'erfolgreich abgeschlossen hat',
   resetProgress: 'Fortschritt zurücksetzen', openAll: 'Alle öffnen', closeAll: 'Alle schließen',
   continueBtn: 'WEITER', nextLessonTag: 'NÄCHSTE',
   descriptionLabel: 'BESCHREIBUNG', learningObjectivesLabel: 'WAS SIE LERNEN WERDEN', prerequisitesLabel: 'VORAUSSETZUNGEN',

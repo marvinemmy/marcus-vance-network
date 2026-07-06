@@ -249,7 +249,7 @@ export default function HomeScreen() {
           <View style={s.heroTopRow}>
             {streak > 0 && (
               <View style={s.streakBadge}>
-                <Text style={s.streakIcon}>◈</Text>
+                <Text style={s.streakIcon}>🔥</Text>
                 <Text style={s.streakVal}>{streak} {t.streakLabel}</Text>
               </View>
             )}
