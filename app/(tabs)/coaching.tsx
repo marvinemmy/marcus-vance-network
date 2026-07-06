@@ -144,7 +144,7 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
 }
 
 export default function CoachingScreen() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
@@ -216,6 +216,7 @@ export default function CoachingScreen() {
         body: JSON.stringify({
           message: content,
           coach,
+          lang,               // langue de l'app → le coach répond dans la bonne langue
           context: {
             xp: profile?.xp ?? 0,
             streak_days: profile?.streak_days ?? 0,
