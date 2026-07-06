@@ -179,7 +179,7 @@ const s = StyleSheet.create({
   rowTitle: { fontSize: 14, fontWeight: '600', color: colors.fg },
   rowTitleUnread: { fontWeight: '800' },
   rowBody: { fontSize: 13, color: colors.muted, lineHeight: 19 },
-  rowDate: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.3, marginTop: 2 },
+  rowDate: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 0.3, marginTop: 2 },
 
   empty: { alignItems: 'center', paddingVertical: 60, gap: 10, paddingHorizontal: 40 },
   emptyIcon: { fontSize: 48 },

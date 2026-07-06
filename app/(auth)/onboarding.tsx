@@ -184,7 +184,7 @@ const s = StyleSheet.create({
 
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 60, paddingHorizontal: 28 },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  brand: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 4, color: colors.dim },
+  brand: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 4, color: colors.dim },
   skipText: { fontSize: 13, color: colors.dim },
   noCCRow: { alignItems: 'center', marginTop: -4 },
   noCCText: { fontSize: 12, color: colors.dim, letterSpacing: 0.2 },
@@ -192,7 +192,7 @@ const s = StyleSheet.create({
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 14 },
 
   tag: { borderWidth: 1, borderRadius: 100, paddingHorizontal: 14, paddingVertical: 5 },
-  tagText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3 },
+  tagText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3 },
 
   iconOuter: { width: 110, height: 110, borderRadius: 55, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   iconInner: { width: 80, height: 80, borderRadius: 40, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

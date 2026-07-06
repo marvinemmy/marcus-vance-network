@@ -164,7 +164,7 @@ const s = StyleSheet.create({
   chevronOpen: { transform: [{ rotate: '90deg' }] },
   answer: { paddingHorizontal: 18, paddingBottom: 16, fontSize: 13, color: colors.muted, lineHeight: 20 },
   contactSection: { marginTop: 32, gap: 12 },
-  contactTitle: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted },
+  contactTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted },
   contactBody: { fontSize: 13, color: colors.dim, lineHeight: 20 },
   form: { gap: 10 },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, color: colors.fg, fontSize: 14, backgroundColor: colors.bg1 },

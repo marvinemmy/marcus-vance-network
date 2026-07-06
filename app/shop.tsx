@@ -212,7 +212,7 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 16, paddingBottom: 24 },
   backBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   backText: { color: colors.fg, fontSize: 18, lineHeight: 22 },
-  eyebrow: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 4, color: colors.dim },
+  eyebrow: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 4, color: colors.dim },
   balanceText: { fontSize: 13, color: colors.gold2, fontWeight: '700', marginTop: 2 },
 
   // Already unlimited
@@ -237,7 +237,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.gold, borderRadius: 100,
     paddingHorizontal: 12, paddingVertical: 4,
   },
-  unlimitedBadgeText: { color: colors.bg, fontSize: 9, fontWeight: '800', letterSpacing: 2, fontFamily: 'Courier New' },
+  unlimitedBadgeText: { color: colors.bg, fontSize: 10, fontWeight: '800', letterSpacing: 2, fontFamily: 'Courier New' },
   unlimitedIcon: { fontSize: 36, marginBottom: 8, marginTop: 8 },
   unlimitedTitle: { fontSize: 24, fontWeight: '900', color: colors.fg, letterSpacing: -0.6, marginBottom: 4 },
   unlimitedSub: { fontSize: 14, color: colors.muted, marginBottom: 20, lineHeight: 20 },
@@ -254,7 +254,7 @@ const s = StyleSheet.create({
 
   // Gems section header
   section: { marginBottom: 16 },
-  sectionLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 6 },
+  sectionLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted, marginBottom: 6 },
   sectionDesc: { fontSize: 14, color: colors.fg2, marginBottom: 12, lineHeight: 20 },
   costRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   costBadge: {
@@ -279,7 +279,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.gold2, borderRadius: 100,
     paddingHorizontal: 8, paddingVertical: 3,
   },
-  lotBestBadgeText: { fontFamily: 'Courier New', fontSize: 8, fontWeight: '800', color: colors.bg, letterSpacing: 1 },
+  lotBestBadgeText: { fontFamily: 'Courier New', fontSize: 10, fontWeight: '800', color: colors.bg, letterSpacing: 1 },
   lotGems: { fontSize: 34, fontWeight: '900', color: colors.fg, letterSpacing: -1, marginTop: 4 },
   lotGemsLabel: { fontSize: 12, color: colors.gold2, marginBottom: 10 },
   lotPrice: { fontSize: 22, fontWeight: '800', color: colors.fg },

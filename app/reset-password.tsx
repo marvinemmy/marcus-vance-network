@@ -176,7 +176,7 @@ const s = StyleSheet.create({
   title:       { fontSize: 26, fontWeight: '900', color: colors.fg, letterSpacing: -0.5 },
   sub:         { fontSize: 14, color: colors.muted, lineHeight: 20 },
   questionBox: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12, gap: 4 },
-  questionLabel:{ fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted },
+  questionLabel:{ fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
   questionText:{ fontSize: 15, color: colors.fg, fontWeight: '600', lineHeight: 20 },
   field:       { position: 'relative' },
   input:       { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 14, color: colors.fg, fontSize: 15 },

@@ -98,7 +98,7 @@ const hm = StyleSheet.create({
   cell: { flex: 1, aspectRatio: 1, borderRadius: 3, maxWidth: 34, maxHeight: 34 },
   legend: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8, justifyContent: 'center' },
   legendCell: { width: 12, height: 12, borderRadius: 2 },
-  legendLabel: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 0.5 },
+  legendLabel: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 0.5 },
 })
 
 // ── Modal explication formule ─────────────────────────────────────────────────
@@ -143,8 +143,8 @@ function FormulaModal({ visible, onClose, t }: { visible: boolean; onClose: () =
 const fm = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: 24 },
   card: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 20, padding: 24, gap: 10 },
-  title: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.gold2, textAlign: 'center', marginBottom: 4 },
-  subtitle: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted, marginTop: 6 },
+  title: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.gold2, textAlign: 'center', marginBottom: 4 },
+  subtitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted, marginTop: 6 },
   formulaBox: { backgroundColor: 'rgba(0,0,0,0.4)', borderRadius: 10, padding: 12, gap: 2 },
   formula: { fontFamily: 'Courier New', fontSize: 11, color: colors.gold, letterSpacing: 0.3 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: colors.border },
@@ -275,7 +275,7 @@ export default function P2PStatsScreen() {
             </View>
             {node.nodeUuid && (
               <View style={[s.nodeStatBox, { flex: 2 }]}>
-                <Text style={[s.nodeStatVal, { fontSize: 9, letterSpacing: 0.3 }]} numberOfLines={1}>
+                <Text style={[s.nodeStatVal, { fontSize: 10, letterSpacing: 0.3 }]} numberOfLines={1}>
                   {node.nodeUuid.slice(0, 18)}…
                 </Text>
                 <Text style={s.nodeStatLbl}>{t.p2pNodeId}</Text>
@@ -433,27 +433,27 @@ const s = StyleSheet.create({
 
   scoreCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 16, padding: 20, gap: 10 },
   scoreLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  scoreLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 3, color: colors.muted },
+  scoreLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted },
   infoBtn: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   infoBtnText: { fontSize: 11, color: colors.dim },
   scoreValue: { fontSize: 52, fontWeight: '900', color: colors.gold, letterSpacing: -2 },
   scoreTrack: { height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden' },
   scoreFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 3 },
   creditsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
-  creditsLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted },
+  creditsLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
   creditsValue: { fontFamily: 'Courier New', fontSize: 14, fontWeight: '700', color: colors.gold2 },
 
   section: { gap: 12 },
-  sectionTitle: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 3, color: colors.muted },
+  sectionTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted },
 
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   statBox: { flex: 1, minWidth: '45%', backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 14, gap: 4 },
   statVal: { fontSize: 18, fontWeight: '800', color: colors.fg, letterSpacing: -0.5 },
-  statLbl: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 1 },
+  statLbl: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 1 },
 
   deviceCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, overflow: 'hidden' },
   deviceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
-  deviceKey: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
+  deviceKey: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
   deviceVal: { fontSize: 13, fontWeight: '600', color: colors.fg },
   powerBar: { flex: 1, height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden', marginLeft: 12 },
   powerFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 3 },
@@ -461,12 +461,12 @@ const s = StyleSheet.create({
   dayRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 12 },
   dayLeft: { width: 120, gap: 2 },
   dayDate: { fontSize: 12, color: colors.fg, fontWeight: '600' },
-  dayDevice: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 0.5 },
+  dayDevice: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 0.5 },
   dayRight: { flex: 1, gap: 4 },
   dayBar: { height: 4, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden' },
   dayBarFill: { height: '100%', backgroundColor: colors.gold2, borderRadius: 2 },
-  dayMin: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2 },
-  dayMult: { fontFamily: 'Courier New', fontSize: 8, color: colors.gold },
+  dayMin: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2 },
+  dayMult: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold },
 
   chartCard: {
     backgroundColor: colors.bg1,
@@ -489,5 +489,5 @@ const s = StyleSheet.create({
   nodeStatsRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
   nodeStatBox: { flex: 1, backgroundColor: colors.bg2, borderRadius: 10, padding: 10, gap: 3 },
   nodeStatVal: { fontSize: 16, fontWeight: '800', color: colors.gold2, letterSpacing: -0.3 },
-  nodeStatLbl: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 1 },
+  nodeStatLbl: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 1 },
 })

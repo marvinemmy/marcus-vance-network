@@ -240,8 +240,8 @@ export default function AIScreen() {
   }, [voice])
 
   const stopVoice = useCallback(async () => {
-    if (voice.state === 'recording') await voice.stopAndSend('fr')
-  }, [voice])
+    if (voice.state === 'recording') await voice.stopAndSend(lang)  // STT dans la langue de l'app
+  }, [voice, lang])
 
 
   const renderMessage = useCallback(({ item }: { item: Message }) => (
@@ -408,17 +408,17 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingTop: 28, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
-  eyebrow: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 4 },
+  eyebrow: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted, marginBottom: 4 },
   title: { fontSize: 28, fontWeight: '900', color: colors.fg, letterSpacing: -0.8 },
   clearBtn: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   clearIcon: { fontSize: 16, color: colors.dim },
   quickPromptsWrap: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingTop: 12, paddingBottom: 8 },
-  quickPromptsLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 3, color: colors.muted, paddingHorizontal: 20, marginBottom: 10 },
+  quickPromptsLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted, paddingHorizontal: 20, marginBottom: 10 },
   quickPromptsScroll: { paddingHorizontal: 16, gap: 8 },
   quickPrompt: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(167,139,250,0.25)', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, maxWidth: 220 },
   quickPromptText: { fontSize: 12, color: colors.fg2, lineHeight: 17 },
   suggestionsBar: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 12 },
-  suggestionsLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 3, color: colors.muted, paddingHorizontal: 20, marginBottom: 10 },
+  suggestionsLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted, paddingHorizontal: 20, marginBottom: 10 },
   list: { padding: 16, gap: 4, paddingBottom: 24 },
   msgWrap: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginBottom: 8 },
   msgWrapUser: { justifyContent: 'flex-end' },
@@ -436,7 +436,7 @@ const s = StyleSheet.create({
   bubbleText: { fontSize: 15, lineHeight: 22 },
   textUser: { color: '#0A0A0A', fontWeight: '600' },
   textAI: { color: colors.fg },
-  ts: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.5 },
+  ts: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 0.5 },
   tsLeft: { textAlign: 'left', marginLeft: 4 },
   tsRight: { textAlign: 'right', marginRight: 4 },
   typingBubble: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },

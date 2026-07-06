@@ -562,10 +562,10 @@ const ep = StyleSheet.create({
   artworkImg:  { width: '100%', height: '100%', borderRadius: radius.sm },
   artworkText: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBlack, letterSpacing: -0.5 },
   lockOverlay: { position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  series:      { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 1.5, color: palette.muted },
+  series:      { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1.5, color: palette.muted },
   title:       { fontSize: fontSize.caption, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.2, lineHeight: 17 },
   meta:        { fontSize: fontSize.micro, color: palette.dim, fontFamily: fontFamily.sans },
-  previewLabel:{ fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.brandLight, letterSpacing: 0.5 },
+  previewLabel:{ fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight, letterSpacing: 0.5 },
 })
 
 const s = StyleSheet.create({

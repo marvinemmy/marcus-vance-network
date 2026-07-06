@@ -213,7 +213,7 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   headerTitle: { fontSize: 26, fontWeight: '900', color: colors.fg, letterSpacing: -0.5 },
-  headerSub: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted, marginTop: 3 },
+  headerSub: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted, marginTop: 3 },
   loader: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   list: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 100, gap: 12 },
 
@@ -225,14 +225,14 @@ const s = StyleSheet.create({
   featuredInner: { flex: 1, padding: 18, gap: 10 },
   catRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   catIcon: { fontSize: 14 },
-  catLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, fontWeight: '700' },
+  catLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, fontWeight: '700' },
   dot: { color: colors.dim, fontSize: 10 },
-  time: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim, letterSpacing: 0.5 },
+  time: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 0.5 },
   featuredTitle: { fontSize: 20, fontWeight: '900', color: colors.fg, letterSpacing: -0.5, lineHeight: 26 },
   featuredExcerpt: { fontSize: 13, color: colors.muted, lineHeight: 19 },
   metaRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  metaDate: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.5 },
-  metaAuthor: { fontFamily: 'Courier New', fontSize: 9, color: colors.gold2, letterSpacing: 0.5 },
+  metaDate: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 0.5 },
+  metaAuthor: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, letterSpacing: 0.5 },
 
   articleCard: {
     backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border,
@@ -244,7 +244,7 @@ const s = StyleSheet.create({
   articleBody: { flex: 1, gap: 3 },
   articleCat: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 2 },
   articleTitle: { fontSize: 14, fontWeight: '800', color: colors.fg, letterSpacing: -0.2, lineHeight: 19 },
-  articleMeta: { fontFamily: 'Courier New', fontSize: 8, color: colors.dim, letterSpacing: 0.3, marginTop: 2 },
+  articleMeta: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 0.3, marginTop: 2 },
   articleArrow: { fontSize: 16, color: colors.gold2 },
 
   errorWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, paddingHorizontal: 40 },

@@ -148,7 +148,7 @@ const s = StyleSheet.create({
   course: { fontSize: fontSize.h4, fontFamily: fontFamily.sansBold, color: GOLD, textAlign: 'center', lineHeight: 24 },
   metaRow: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginTop: sp[1] },
   metaCol: { alignItems: 'center', flex: 1, gap: 2 },
-  metaLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 1.5, color: palette.dim },
+  metaLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1.5, color: palette.dim },
   metaVal: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.fg2 ?? palette.fg },
   stars: { color: GOLD, fontSize: fontSize.md, letterSpacing: 3, marginTop: sp[2] },
 

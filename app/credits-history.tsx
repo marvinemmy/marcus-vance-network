@@ -192,9 +192,9 @@ const s = StyleSheet.create({
     flex: 1, backgroundColor: colors.bg1, borderWidth: 1,
     borderColor: 'rgba(196,150,58,0.25)', borderRadius: 12, padding: 14, gap: 4,
   },
-  balanceLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.muted },
+  balanceLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
   balanceValue: { fontSize: 22, fontWeight: '900', color: colors.gold2, letterSpacing: -0.5 },
-  sectionTitle: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 3, color: colors.muted },
+  sectionTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted },
 
   row: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -205,8 +205,8 @@ const s = StyleSheet.create({
   rowIcon: { fontSize: 22, width: 28, textAlign: 'center' },
   rowInfo: { flex: 1, gap: 2 },
   rowLabel: { fontSize: 14, fontWeight: '600', color: colors.fg },
-  rowItem: { fontFamily: 'Courier New', fontSize: 9, color: colors.dim, letterSpacing: 0.5 },
-  rowDate: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, letterSpacing: 0.3 },
+  rowItem: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 0.5 },
+  rowDate: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 0.3 },
   rowDelta: { fontSize: 15, fontWeight: '800', fontFamily: 'Courier New', marginLeft: 12 },
 
   empty: { alignItems: 'center', paddingVertical: 60, gap: 10, paddingHorizontal: 40 },

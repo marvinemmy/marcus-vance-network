@@ -455,7 +455,7 @@ const s = StyleSheet.create({
   filterTextActive: { color: palette.brandLight },
   filterCount: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: radius.full, paddingHorizontal: sp[1] + 2, paddingVertical: 1 },
   filterCountActive: { backgroundColor: palette.brandFaint },
-  filterCountText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim },
+  filterCountText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim },
   filterCountTextActive: { color: palette.brandLight },
 
   list: { paddingHorizontal: sp[5], paddingTop: sp[3], paddingBottom: sp[10], gap: sp[2] + 2 },
@@ -467,15 +467,15 @@ const s = StyleSheet.create({
   artInitials: { fontSize: 26, fontFamily: fontFamily.sansBlack, letterSpacing: -0.5 },
 
   info: { flex: 1, gap: 3 },
-  cat: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, letterSpacing: 2 },
+  cat: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2 },
   title: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.2, lineHeight: 20 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[1] + 2, alignItems: 'center', marginTop: 2 },
   metaText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 0.5 },
 
   freeChip: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: radius.full, paddingHorizontal: 7, paddingVertical: 2 },
-  freeChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: '#4ADE80' },
+  freeChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: '#4ADE80' },
   lockChip: { backgroundColor: palette.brandFaint, borderRadius: radius.full, paddingHorizontal: 7, paddingVertical: 2 },
-  lockChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.brandLight },
+  lockChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight },
 
   cardRight: { flexDirection: 'row', alignItems: 'center', gap: sp[2], flexShrink: 0 },
   favBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: palette.border },
