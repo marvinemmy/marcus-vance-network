@@ -27,14 +27,19 @@ import type { T } from '../../lib/i18n'
 
 type Profile = { plan?: string; first_name?: string; xp?: number; streak_days?: number; lessons_count?: number }
 type Message = { role: 'user' | 'assistant'; content: string; ts: number }
-type Tone = 'motivant' | 'analytique' | 'socratique'
+type CoachKey = 'strategy' | 'sales' | 'marketing' | 'finance' | 'leadership' | 'mindset'
 
 const PLAN_ACCESS = ['unlimited', 'coaching', 'coaching_community', 'bundle']
 
-const TONES: { key: Tone; icon: string; labelKey: keyof T }[] = [
-  { key: 'motivant',   icon: '🔥', labelKey: 'coachToneMotivating' },
-  { key: 'analytique', icon: '📊', labelKey: 'coachToneAnalytical' },
-  { key: 'socratique', icon: '🤔', labelKey: 'coachToneSocratic' },
+// Roster de coachs spécialisés (idée SkillQuest). Les clés correspondent au backend
+// (COACH_PERSONAS). Noms = noms propres → aucune traduction nécessaire.
+const COACHES: { key: CoachKey; icon: string; name: string }[] = [
+  { key: 'strategy',   icon: '🦁', name: 'Leo' },
+  { key: 'sales',      icon: '🦊', name: 'Rex' },
+  { key: 'marketing',  icon: '🐺', name: 'Axel' },
+  { key: 'finance',    icon: '🐊', name: 'Croc' },
+  { key: 'leadership', icon: '🦅', name: 'Aiko' },
+  { key: 'mindset',    icon: '🦍', name: 'Kong' },
 ]
 
 function renderMarkdown(text: string): React.ReactNode[] {
@@ -143,7 +148,7 @@ export default function CoachingScreen() {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [tone, setTone] = useState<Tone>('motivant')
+  const [coach, setCoach] = useState<CoachKey>('strategy')
   const scrollRef = useRef<ScrollView>(null)
   const { buyWithStripe } = useStripePurchase()
 
@@ -208,7 +213,7 @@ export default function CoachingScreen() {
         method: 'POST',
         body: JSON.stringify({
           message: content,
-          tone,
+          coach,
           context: {
             xp: profile?.xp ?? 0,
             streak_days: profile?.streak_days ?? 0,
@@ -244,6 +249,7 @@ export default function CoachingScreen() {
   )
 
   const firstName = profile?.first_name ?? 'vous'
+  const coachIcon = COACHES.find(c => c.key === coach)?.icon ?? '🧠'
 
   return (
     <SafeAreaView style={s.root} edges={['top']}>
@@ -263,19 +269,23 @@ export default function CoachingScreen() {
           </TouchableOpacity>
         </View>
       </View>
-      {/* Tone picker */}
-      <View style={s.toneBar}>
-        {TONES.map(tn => (
+      {/* Coach roster (spécialisé par domaine) */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={s.toneBar}
+      >
+        {COACHES.map(c => (
           <TouchableOpacity
-            key={tn.key}
-            style={[s.toneChip, tone === tn.key && s.toneChipActive]}
-            onPress={() => { Haptics.selectionAsync(); setTone(tn.key) }}
+            key={c.key}
+            style={[s.toneChip, coach === c.key && s.toneChipActive]}
+            onPress={() => { Haptics.selectionAsync(); setCoach(c.key) }}
           >
-            <Text style={s.toneIcon}>{tn.icon}</Text>
-            <Text style={[s.toneLabel, tone === tn.key && s.toneLabelActive]}>{t[tn.labelKey] as string}</Text>
+            <Text style={s.toneIcon}>{c.icon}</Text>
+            <Text style={[s.toneLabel, coach === c.key && s.toneLabelActive]}>{c.name}</Text>
           </TouchableOpacity>
         ))}
-      </View>
+      </ScrollView>
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -290,7 +300,7 @@ export default function CoachingScreen() {
         >
           {messages.length === 0 && (
             <View style={s.welcome}>
-              <Text style={s.welcomeIcon}>🧠</Text>
+              <Text style={s.welcomeIcon}>{coachIcon}</Text>
               <Text style={s.welcomeTitle}>{t.coachingGreeting} {firstName} !</Text>
               <Text style={s.welcomeText}>{t.coachingWelcomeText}</Text>
               <Text style={s.welcomeSub}>{t.coachingWelcomeSub}</Text>
@@ -307,7 +317,7 @@ export default function CoachingScreen() {
           {messages.map((msg, i) => (
             <View key={i} style={[s.bubble, msg.role === 'user' ? s.bubbleUser : s.bubbleAI]}>
               {msg.role === 'assistant' && (
-                <View style={s.aiAvatar}><Text style={s.aiAvatarText}>🧠</Text></View>
+                <View style={s.aiAvatar}><Text style={s.aiAvatarText}>{coachIcon}</Text></View>
               )}
               <View style={[s.bubbleBody, msg.role === 'user' ? s.bubbleBodyUser : s.bubbleBodyAI]}>
                 {msg.role === 'assistant'
@@ -320,7 +330,7 @@ export default function CoachingScreen() {
 
           {sending && (
             <View style={[s.bubble, s.bubbleAI]}>
-              <View style={s.aiAvatar}><Text style={s.aiAvatarText}>🧠</Text></View>
+              <View style={s.aiAvatar}><Text style={s.aiAvatarText}>{coachIcon}</Text></View>
               <View style={[s.bubbleBody, s.bubbleBodyAI, s.thinking]}>
                 <Text style={s.thinkingDots}>• • •</Text>
               </View>
