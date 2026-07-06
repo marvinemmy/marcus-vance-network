@@ -122,11 +122,11 @@ export default function ProfileScreen() {
     (editing && draft[key] !== undefined ? draft[key] : (fallback ?? '')).trim()
   const profileFields = [
     { key: 'avatar', filled: !!profile?.avatar_url, label: 'photo' },
-    { key: 'first_name', filled: !!fieldValue('first_name', profile?.first_name ?? ''), label: 'prénom' },
-    { key: 'last_name', filled: !!fieldValue('last_name', profile?.last_name ?? ''), label: 'nom' },
-    { key: 'phone', filled: !!fieldValue('phone', profile?.phone ?? ''), label: 'téléphone' },
-    { key: 'country', filled: !!fieldValue('country', profile?.country ?? ''), label: 'pays' },
-    { key: 'address', filled: !!(fieldValue('address', profile?.address ?? '') || (profile as any)?.city), label: 'adresse' },
+    { key: 'first_name', filled: !!fieldValue('first_name', profile?.first_name ?? ''), label: t.firstName.toLowerCase() },
+    { key: 'last_name', filled: !!fieldValue('last_name', profile?.last_name ?? ''), label: t.lastName.toLowerCase() },
+    { key: 'phone', filled: !!fieldValue('phone', profile?.phone ?? ''), label: t.phone.toLowerCase() },
+    { key: 'country', filled: !!fieldValue('country', profile?.country ?? ''), label: t.country.toLowerCase() },
+    { key: 'address', filled: !!(fieldValue('address', profile?.address ?? '') || (profile as any)?.city), label: t.address.toLowerCase() },
   ]
   const profileCompletion = Math.round(
     (profileFields.filter(f => f.filled).length / profileFields.length) * 100
