@@ -166,7 +166,7 @@ const ti = StyleSheet.create({
     paddingHorizontal: 3,
     borderWidth: 1.5, borderColor: palette.bg,
   },
-  badgeText: { fontSize: 8, fontWeight: '900', color: palette.onBrand },
+  badgeText: { fontSize: 10, fontWeight: '900', color: palette.onBrand },
 })
 
 const s = StyleSheet.create({

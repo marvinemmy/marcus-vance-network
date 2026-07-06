@@ -973,7 +973,7 @@ export default function ProfileScreen() {
               <View style={[s.notifRow, { borderTopWidth: 1, borderTopColor: colors.border }]}>
                 <View style={{ gap: 2 }}>
                   <Text style={s.notifLabel}>Ne pas déranger</Text>
-                  <Text style={{ fontFamily: 'Courier New', fontSize: 9, color: colors.dim }}>{dndFrom}h – {dndTo}h</Text>
+                  <Text style={{ fontFamily: 'Courier New', fontSize: 10, color: colors.dim }}>{dndFrom}h – {dndTo}h</Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <TouchableOpacity style={s.dndChip} onPress={() => { setDndTarget('from'); setShowDndPicker(true) }}>
@@ -1321,7 +1321,7 @@ const s = StyleSheet.create({
   streakBadge: { flexDirection: 'row', alignItems: 'center', gap: sp[1], backgroundColor: 'rgba(251,146,60,0.1)', borderWidth: 1, borderColor: 'rgba(251,146,60,0.2)', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
   streakFire: { fontSize: fontSize.xs },
   streakCount: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, fontWeight: '900', color: '#FB923C' },
-  streakLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim, letterSpacing: 0.3 },
+  streakLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 0.3 },
   streakFreezeHint: { fontSize: fontSize.sm, marginLeft: 2 },
   xpTrack: { height: 4, backgroundColor: palette.border, borderRadius: 2, overflow: 'hidden' },
   xpFill: { height: '100%', borderRadius: 2 },
@@ -1394,7 +1394,7 @@ const s = StyleSheet.create({
   badgeLockIcon: { position: 'absolute', fontSize: fontSize.caption, bottom: -2, right: -4 },
   badgeIcon: { fontSize: 24 },
   badgeLabel: { fontSize: fontSize.caption, fontFamily: fontFamily.sansBold, color: palette.fg, textAlign: 'center', marginTop: 2 },
-  badgeDesc: { fontFamily: fontFamily.mono, fontSize: fontSize.micro - 1, color: palette.dim, letterSpacing: 0.2, textAlign: 'center', lineHeight: 11 },
+  badgeDesc: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 0.2, textAlign: 'center', lineHeight: 11 },
   nextBadgeCard: { flexDirection: 'row', alignItems: 'center', gap: sp[3], marginTop: sp[3], borderWidth: 1, borderColor: palette.brand + '25', borderRadius: radius.md, backgroundColor: palette.brandFaint, padding: sp[3] + 1 },
   nextBadgeIcon: { fontSize: 26, opacity: 0.85 },
   nextBadgeLabel: { fontSize: fontSize.xs, fontFamily: fontFamily.sansBold, color: palette.brandLight },

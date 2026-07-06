@@ -417,7 +417,7 @@ const ss = StyleSheet.create({
 
   textBlock: { alignItems: 'center', gap: 5 },
   brandMain: { fontSize: 11, fontWeight: '900', letterSpacing: 5, color: 'rgba(245,245,240,0.75)', fontFamily: 'Courier New' },
-  brandTag:  { fontSize: 9, letterSpacing: 6, color: '#C4963A', fontFamily: 'Courier New' },
+  brandTag:  { fontSize: 10, letterSpacing: 6, color: '#C4963A', fontFamily: 'Courier New' },
 
   progressTrack: {
     position: 'absolute', bottom: 60, left: 60, right: 60,

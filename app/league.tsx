@@ -341,17 +341,17 @@ const s = StyleSheet.create({
   },
   leagueIcon: { fontSize: 38 },
   leagueName: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
-  leagueSubtitle: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 2, color: colors.muted },
+  leagueSubtitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
 
   countdownRow: { alignItems: 'center', gap: 6, marginTop: 6 },
-  countdownLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
+  countdownLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
   countdownPills: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   countdownPill: {
     backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.border,
     borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center', minWidth: 44,
   },
   countdownNum: { fontFamily: 'Courier New', fontSize: 18, fontWeight: '900', color: colors.fg },
-  countdownUnit: { fontFamily: 'Courier New', fontSize: 8, color: colors.muted, letterSpacing: 1 },
+  countdownUnit: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 1 },
   countdownSep: { fontSize: 18, color: colors.dim, fontWeight: '900', marginBottom: 10 },
 
   myRankRow: {
@@ -359,7 +359,7 @@ const s = StyleSheet.create({
     borderWidth: 1, borderRadius: 100, paddingHorizontal: 18, paddingVertical: 8,
     marginTop: 4,
   },
-  myRankLabel: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, letterSpacing: 1 },
+  myRankLabel: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 1 },
   myRankValue: { fontFamily: 'Courier New', fontSize: 15, fontWeight: '900' },
   myRankSep: { fontSize: 12, color: colors.dim },
   myRankXP: { fontFamily: 'Courier New', fontSize: 12, color: colors.muted },
@@ -370,7 +370,7 @@ const s = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: colors.border,
     backgroundColor: colors.bg1,
   },
-  colHeaderText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: colors.dim },
+  colHeaderText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.dim },
 
   entryRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
@@ -395,7 +395,7 @@ const s = StyleSheet.create({
   entryName: { fontSize: 14, fontWeight: '600', color: colors.fg, flex: 1 },
   entryNameCurrent: { fontWeight: '800', color: colors.fg },
   youBadge: { borderWidth: 1, borderRadius: 100, paddingHorizontal: 7, paddingVertical: 2 },
-  youBadgeText: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 0.5, fontWeight: '700' },
+  youBadgeText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, fontWeight: '700' },
   xpWeek: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted },
 
   // Tiers section
@@ -404,7 +404,7 @@ const s = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: colors.border,
   },
   tiersSectionTitle: {
-    fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3,
+    fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3,
     color: colors.muted, marginBottom: 20,
   },
   tiersList: { gap: 0 },
@@ -424,7 +424,7 @@ const s = StyleSheet.create({
   tierIcon: { fontSize: 14 },
   tierBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   tierName: { fontSize: 13, fontWeight: '700' },
-  tierCurrentBadge: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 0.5 },
+  tierCurrentBadge: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5 },
   tierNumBadge: { borderRadius: 100, paddingHorizontal: 8, paddingVertical: 3 },
   tierNum: { fontFamily: 'Courier New', fontSize: 10, fontWeight: '900' },
 })

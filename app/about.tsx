@@ -103,7 +103,7 @@ const s = StyleSheet.create({
   appName: { fontFamily: 'Courier New', fontSize: 12, letterSpacing: 5, color: colors.fg },
   version: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
   group: { marginTop: 24, paddingHorizontal: 24 },
-  groupLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 3, color: colors.muted, marginBottom: 10 },
+  groupLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted, marginBottom: 10 },
   card: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, overflow: 'hidden' },
   description: { fontSize: 14, color: colors.muted, lineHeight: 22, padding: 18 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 14, gap: 12 },

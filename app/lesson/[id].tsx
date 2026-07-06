@@ -599,7 +599,7 @@ export default function LessonScreen() {
                       {quiz.question}
                     </Text>
                     <View style={s.quizOptions}>
-                      {quiz.options.map((opt, oi) => {
+                      {(Array.isArray(quiz.options) ? quiz.options : []).map((opt, oi) => {
                         const isSel = selected[quiz.id] === oi
                         return (
                           <TouchableOpacity
@@ -664,7 +664,7 @@ export default function LessonScreen() {
                       </Text>
                     </View>
 
-                    {res.options.map((opt, oi) => {
+                    {(Array.isArray(res.options) ? res.options : []).map((opt, oi) => {
                       const isCorrect = oi === res.correct_index
                       const isChosen = oi === res.chosen_index
                       let optStyle: any = s.resultOpt
@@ -796,7 +796,7 @@ const s = StyleSheet.create({
   back: { color: colors.gold2, fontSize: 14 },
   doneBtn: { borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 14, paddingVertical: 7 },
   doneBtnActive: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.1)' },
-  doneBtnText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 0.5, color: colors.muted },
+  doneBtnText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, color: colors.muted },
   doneBtnTextActive: { color: colors.gold2 },
 
   celebOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', zIndex: 99 },
@@ -812,7 +812,7 @@ const s = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '900', color: colors.fg, letterSpacing: -0.6, lineHeight: 30 },
   metaRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   metaChip: { borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 12, paddingVertical: 5 },
-  metaChipText: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
+  metaChipText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
   videoChip: { borderColor: 'rgba(96,165,250,0.3)', backgroundColor: 'rgba(96,165,250,0.06)' },
   videoChipText: { color: '#60A5FA' },
   quizChip: { borderColor: 'rgba(196,150,58,0.3)', backgroundColor: 'rgba(196,150,58,0.07)' },
@@ -825,14 +825,14 @@ const s = StyleSheet.create({
   quizSection: { margin: 20, gap: 16 },
   quizHeader: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 20, gap: 4 },
   quizHeaderTitle: { fontSize: 16, fontWeight: '900', color: colors.gold2, letterSpacing: -0.3 },
-  quizHeaderSub: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
+  quizHeaderSub: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
 
   quizPassed: { backgroundColor: 'rgba(74,222,128,0.08)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.25)', borderRadius: 16, padding: 20, alignItems: 'center', gap: 6 },
   quizPassedEmoji: { fontSize: 32 },
   quizPassedTitle: { fontSize: 16, fontWeight: '800', color: '#4ADE80' },
   quizPassedScore: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted },
   ratingSection: { marginTop: 14, marginBottom: 10, alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: 18, borderTopWidth: 1, borderBottomWidth: 1, borderTopColor: 'rgba(74,222,128,0.2)', borderBottomColor: 'rgba(74,222,128,0.2)', width: '100%' },
-  ratingLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
+  ratingLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
   ratingThanks: { fontSize: 13, color: '#4ADE80', fontWeight: '600' },
 
   quizCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, gap: 14 },
@@ -849,11 +849,11 @@ const s = StyleSheet.create({
   submitBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingVertical: 16, alignItems: 'center' },
   submitBtnDisabled: { opacity: 0.4 },
   submitBtnText: { fontWeight: '800', fontSize: 15, color: '#0A0A0A' },
-  submitHint: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 0.5, color: colors.muted, textAlign: 'center', marginTop: -6 },
+  submitHint: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, color: colors.muted, textAlign: 'center', marginTop: -6 },
 
   quizFailed: { backgroundColor: 'rgba(239,68,68,0.07)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.2)', borderRadius: 14, padding: 16, gap: 4 },
   quizFailedTitle: { fontSize: 14, fontWeight: '700', color: '#F87171' },
-  quizFailedSub: { fontFamily: 'Courier New', fontSize: 9, color: colors.muted, letterSpacing: 0.5 },
+  quizFailedSub: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 0.5 },
 
   resultCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 8 },
   resultCardOk: { borderColor: 'rgba(74,222,128,0.3)', backgroundColor: 'rgba(74,222,128,0.04)' },
@@ -870,10 +870,10 @@ const s = StyleSheet.create({
   resultOptMark: { fontSize: 13, fontWeight: '800', marginLeft: 8 },
 
   explanationBox: { backgroundColor: 'rgba(196,150,58,0.06)', borderRadius: 8, padding: 10, gap: 3 },
-  explanationLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, color: colors.gold2 },
+  explanationLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.gold2 },
   explanationText: { fontSize: 13, color: colors.muted, lineHeight: 19 },
   hintBox: { backgroundColor: 'rgba(250,204,21,0.06)', borderRadius: 8, padding: 10, gap: 3, borderWidth: 1, borderColor: 'rgba(250,204,21,0.2)' },
-  hintLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 1, color: '#FACC15' },
+  hintLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: '#FACC15' },
   hintText: { fontSize: 12, color: colors.muted, lineHeight: 18, fontStyle: 'italic' },
 
   retryBtn: { borderWidth: 1, borderColor: colors.gold, borderRadius: 100, paddingVertical: 14, alignItems: 'center' },
@@ -887,7 +887,7 @@ const s = StyleSheet.create({
   nextLessonBtn: { marginHorizontal: 24, marginBottom: 32, borderRadius: 16, backgroundColor: colors.gold, overflow: 'hidden' },
   nextLessonInner: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 18, gap: 14 },
   nextLessonLeft: { flex: 1 },
-  nextLessonLabel: { fontFamily: 'Courier New', fontSize: 8, letterSpacing: 2, color: '#0A0A0A', opacity: 0.6, marginBottom: 4 },
+  nextLessonLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: '#0A0A0A', opacity: 0.6, marginBottom: 4 },
   nextLessonTitle: { fontSize: 15, fontWeight: '800', color: '#0A0A0A', letterSpacing: -0.3 },
   nextLessonArrow: { fontSize: 20, color: '#0A0A0A', fontWeight: '900' },
 
