@@ -19,6 +19,7 @@ import { useDebounce } from '../../lib/useDebounce'
 import { useLang } from '../../lib/LanguageContext'
 import OfflineBanner from '../../components/OfflineBanner'
 import EmptyState from '../../components/EmptyState'
+import PremiumCTA from '../../components/PremiumCTA'
 import { SkeletonCourse } from '../../components/SkeletonLoader'
 import { getCached, setCached, getOffline, setOffline } from '../../lib/cache'
 
@@ -595,6 +596,9 @@ export default function CoursesScreen() {
           </View>
         </View>
         <Text style={s.title}>{t.coursesTitle}</Text>
+
+        {/* S'abonner — débloque tout le catalogue (masqué si déjà abonné) */}
+        <PremiumCTA style={{ marginTop: 14 }} compact />
 
         {/* Search bar */}
         <View style={s.searchWrap}>
