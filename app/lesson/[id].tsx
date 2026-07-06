@@ -518,7 +518,9 @@ export default function LessonScreen() {
               <View style={s.quizPassed}>
                 <Text style={s.quizPassedEmoji}>🎉</Text>
                 <Text style={s.quizPassedTitle}>{t.quizPassed}</Text>
-                <Text style={s.quizPassedScore}>{t.quizScore} : {quizScore}%</Text>
+                {/* N'affiche le score que s'il est réel (>0) — évite « réussi 0% » quand la
+                    leçon est marquée complétée sans score de quiz. */}
+                {quizScore > 0 ? <Text style={s.quizPassedScore}>{t.quizScore} : {quizScore}%</Text> : null}
                 {/* Rate this lesson */}
                 <View style={s.ratingSection}>
                   <Text style={s.ratingLabel}>{t.rateThisLesson}</Text>
@@ -780,7 +782,7 @@ const s = StyleSheet.create({
   quizPassedEmoji: { fontSize: 32 },
   quizPassedTitle: { fontSize: 16, fontWeight: '800', color: '#4ADE80' },
   quizPassedScore: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted },
-  ratingSection: { marginTop: 14, alignItems: 'center', gap: 10, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(74,222,128,0.2)', width: '100%' },
+  ratingSection: { marginTop: 14, marginBottom: 10, alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: 18, borderTopWidth: 1, borderBottomWidth: 1, borderTopColor: 'rgba(74,222,128,0.2)', borderBottomColor: 'rgba(74,222,128,0.2)', width: '100%' },
   ratingLabel: { fontFamily: 'Courier New', fontSize: 9, letterSpacing: 1, color: colors.muted },
   ratingThanks: { fontSize: 13, color: '#4ADE80', fontWeight: '600' },
 
