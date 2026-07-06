@@ -469,9 +469,14 @@ export default function CourseDetailScreen() {
               const lvl = normalizeLevel(course.level)
               if (!lvl) return null
               const isExpert = lvl === 'Expert', isInter = lvl === 'Intermédiaire'
+              // Libellé LOCALISÉ (cohérent avec la liste des cours) : le badge ne montre plus
+              // « Intermédiaire » en dur alors que l'app est en anglais.
+              const label = lvl === 'Débutant' ? t.coursesBeginner
+                : lvl === 'Intermédiaire' ? t.coursesIntermediate
+                : lvl === 'Expert' ? t.coursesExpert : lvl
               return (
                 <View style={[s.levelBadge, { backgroundColor: isExpert ? 'rgba(239,68,68,0.12)' : isInter ? 'rgba(245,158,11,0.12)' : 'rgba(74,222,128,0.12)' }]}>
-                  <Text style={[s.levelBadgeText, { color: isExpert ? '#F87171' : isInter ? '#F59E0B' : '#4ADE80' }]}>{lvl}</Text>
+                  <Text style={[s.levelBadgeText, { color: isExpert ? '#F87171' : isInter ? '#F59E0B' : '#4ADE80' }]}>{label}</Text>
                 </View>
               )
             })()}
