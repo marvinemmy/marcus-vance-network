@@ -158,6 +158,64 @@ export async function resetStreak(): Promise<void> {
   } catch {}
 }
 
+// ── DAILY CHALLENGES (rétention, idée SkillQuest) ─────────────────────────────
+// Suivi RÉEL de l'activité du jour, stocké au niveau appareil (SecureStore), remis
+// à zéro automatiquement au changement de jour. Aucune donnée fabriquée : les
+// compteurs ne montent que quand l'utilisateur termine vraiment une leçon / réussit
+// un quiz. Objectif quotidien par défaut = 2 leçons (réglable via setDailyGoal).
+
+export type DailyProgress = { date: string; lessons: number; quizzesPassed: number; bestScore: number; goal: number }
+
+const DAILY_KEY = 'mv_daily'
+const GOAL_KEY = 'mv_daily_goal'
+const DEFAULT_GOAL = 2
+
+async function _readDaily(): Promise<DailyProgress> {
+  const today = new Date().toDateString()
+  let goal = DEFAULT_GOAL
+  try {
+    const g = await SecureStore.getItemAsync(GOAL_KEY)
+    if (g) goal = Math.max(1, parseInt(g, 10) || DEFAULT_GOAL)
+  } catch {}
+  try {
+    const raw = await SecureStore.getItemAsync(DAILY_KEY)
+    if (raw) {
+      const d = JSON.parse(raw) as DailyProgress
+      if (d.date === today) return { ...d, goal }
+    }
+  } catch {}
+  return { date: today, lessons: 0, quizzesPassed: 0, bestScore: 0, goal }
+}
+
+async function _writeDaily(d: DailyProgress): Promise<void> {
+  try { await SecureStore.setItemAsync(DAILY_KEY, JSON.stringify(d)) } catch {}
+}
+
+/** Renvoie la progression du jour (remise à zéro si nouveau jour). */
+export async function getDailyProgress(): Promise<DailyProgress> {
+  return _readDaily()
+}
+
+/** À appeler quand une leçon est réellement terminée. */
+export async function recordLessonToday(): Promise<void> {
+  const d = await _readDaily()
+  d.lessons += 1
+  await _writeDaily(d)
+}
+
+/** À appeler quand un quiz est réellement réussi (score en %). */
+export async function recordQuizPassToday(score: number): Promise<void> {
+  const d = await _readDaily()
+  d.quizzesPassed += 1
+  d.bestScore = Math.max(d.bestScore, Math.round(score) || 0)
+  await _writeDaily(d)
+}
+
+/** Objectif quotidien de leçons (1–10). */
+export async function setDailyGoal(n: number): Promise<void> {
+  try { await SecureStore.setItemAsync(GOAL_KEY, String(Math.min(10, Math.max(1, Math.round(n))))) } catch {}
+}
+
 // ── TRACKING INSTALL & FUNNEL ─────────────────────────────────────────────────
 
 /**

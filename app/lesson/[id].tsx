@@ -17,6 +17,7 @@ import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { db, quizzesApi, api } from '../../lib/api-client'
 import { useFederated } from '../../lib/useFederated'
+import { recordLessonToday, recordQuizPassToday } from '../../lib/analytics'
 import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, fontSize, fontFamily } from '../../lib/design'
 const colors = {
@@ -262,6 +263,7 @@ export default function LessonScreen() {
     setCompleted(true)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     setRewardVisible(true)
+    recordLessonToday()
     celebOpacity.setValue(1)
     Animated.sequence([
       Animated.spring(celebScale, { toValue: 1.15, useNativeDriver: true, tension: 200, friction: 6 }),
@@ -279,6 +281,7 @@ export default function LessonScreen() {
     if (next) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       setRewardVisible(true)
+      recordLessonToday()
       celebOpacity.setValue(1)
       Animated.sequence([
         Animated.spring(celebScale, { toValue: 1.15, useNativeDriver: true, tension: 200, friction: 6 }),
@@ -316,6 +319,7 @@ export default function LessonScreen() {
       if (res.passed) {
         setQuizPhase('passed')
         await markComplete()
+        recordQuizPassToday(res.score ?? 0)
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
         // Signaler l'engagement au réseau fédéré
         const firstQ = quizzes[0]
