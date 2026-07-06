@@ -27,12 +27,12 @@ import type { T } from '../../lib/i18n'
 
 type Profile = { plan?: string; first_name?: string; xp?: number; streak_days?: number; lessons_count?: number }
 type Message = { role: 'user' | 'assistant'; content: string; ts: number }
-type CoachKey = 'strategy' | 'sales' | 'marketing' | 'finance' | 'leadership' | 'mindset'
+type CoachKey = 'strategy' | 'sales' | 'marketing' | 'finance' | 'leadership' | 'mindset' | 'branding' | 'hr'
 
 const PLAN_ACCESS = ['unlimited', 'coaching', 'coaching_community', 'bundle']
 
-// Roster de coachs spécialisés (idée SkillQuest). Les clés correspondent au backend
-// (COACH_PERSONAS). Noms = noms propres → aucune traduction nécessaire.
+// Roster de 8 coachs spécialisés (aligné sur le design SkillQuest, doc AI Coach Data
+// Strategy). Les clés correspondent au backend (COACH_PERSONAS). Noms = noms propres.
 const COACHES: { key: CoachKey; icon: string; name: string }[] = [
   { key: 'strategy',   icon: '🦁', name: 'Leo' },
   { key: 'sales',      icon: '🦊', name: 'Rex' },
@@ -40,6 +40,8 @@ const COACHES: { key: CoachKey; icon: string; name: string }[] = [
   { key: 'finance',    icon: '🐊', name: 'Croc' },
   { key: 'leadership', icon: '🦅', name: 'Aiko' },
   { key: 'mindset',    icon: '🦍', name: 'Kong' },
+  { key: 'branding',   icon: '🐻', name: 'Bruno' },
+  { key: 'hr',         icon: '🦏', name: 'Max' },
 ]
 
 function renderMarkdown(text: string): React.ReactNode[] {
