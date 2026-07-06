@@ -28,6 +28,7 @@ const colors = {
 import { useLang } from '../../lib/LanguageContext'
 import EmptyState from '../../components/EmptyState'
 import StarRating from '../../components/StarRating'
+import RewardOverlay from '../../components/RewardOverlay'
 import { htmlToMarkdown } from '../../lib/html'
 
 type Lesson = {
@@ -150,6 +151,7 @@ export default function LessonScreen() {
   const [lesson, setLesson] = useState<Lesson | null>(null)
   const [loading, setLoading] = useState(true)
   const [completed, setCompleted] = useState(false)
+  const [rewardVisible, setRewardVisible] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [nextLesson, setNextLesson] = useState<{ id: string; title: string } | null>(null)
   // Position dans le cours (« Leçon 3/8 ») + navigation libre prev/next.
@@ -259,6 +261,7 @@ export default function LessonScreen() {
     if (!userId || !lesson) return
     setCompleted(true)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    setRewardVisible(true)
     celebOpacity.setValue(1)
     Animated.sequence([
       Animated.spring(celebScale, { toValue: 1.15, useNativeDriver: true, tension: 200, friction: 6 }),
@@ -275,6 +278,7 @@ export default function LessonScreen() {
     setCompleted(next)
     if (next) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      setRewardVisible(true)
       celebOpacity.setValue(1)
       Animated.sequence([
         Animated.spring(celebScale, { toValue: 1.15, useNativeDriver: true, tension: 200, friction: 6 }),
@@ -425,9 +429,26 @@ export default function LessonScreen() {
         </Animated.View>
       </View>
 
-      <Animated.View style={[s.celebOverlay, { opacity: celebOpacity }]} pointerEvents="none">
-        <Text style={s.celebText}>✓</Text>
-      </Animated.View>
+      {(() => {
+        const isCourseComplete = lessonNav.total > 0 && lessonNav.index + 1 >= lessonNav.total
+        return (
+          <RewardOverlay
+            visible={rewardVisible}
+            variant={isCourseComplete ? 'course' : 'lesson'}
+            title={isCourseComplete ? t.courseCompleted : t.rewardLessonTitle}
+            scoreLabel={t.quizScore}
+            score={quizScore}
+            buttonLabel={nextLesson ? t.quizNextLesson : t.done}
+            onDismiss={() => {
+              setRewardVisible(false)
+              // Enchaîne sur la leçon suivante si l'utilisateur avait un « suivant ».
+              if (nextLesson && !isCourseComplete) {
+                router.replace({ pathname: '/lesson/[id]', params: { id: nextLesson.id, courseSlug: courseSlug ?? '' } })
+              }
+            }}
+          />
+        )
+      })()}
 
       <ScrollView
         ref={scrollRef}

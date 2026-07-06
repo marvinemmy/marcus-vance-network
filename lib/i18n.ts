@@ -397,7 +397,7 @@ export type T = {
   affiliateLabel: string; syncOfflineLabel: string; syncing: string; syncSuccess: string; clearCacheConfirmMsg: string
   notifBadges: string; notifLeague: string; notifStreak: string; notifWeekly: string
   notifCreditThreshold: string; notifNewArticle: string; notifNewMember: string
-  courseCompleted: string; courseCompletedSub: string
+  courseCompleted: string; courseCompletedSub: string; rewardLessonTitle: string
   rateCourseLabel: string; courseReviewLabel: string; courseReviewPlaceholder: string; sendReview: string
   resetProgress: string; openAll: string; closeAll: string; continueBtn: string; nextLessonTag: string
   descriptionLabel: string; learningObjectivesLabel: string; prerequisitesLabel: string
@@ -933,7 +933,7 @@ const fr: T = {
   notifBadges: '🏅 Badges & récompenses', notifLeague: '🏆 Résultats de ligue', notifStreak: '🔥 Rappel de série',
   notifWeekly: '📊 Bilan hebdomadaire', notifCreditThreshold: '🔓 Seuils de crédits',
   notifNewArticle: '📰 Nouveaux articles', notifNewMember: '🌟 Nouveaux membres',
-  courseCompleted: 'Cours terminé !', courseCompletedSub: 'leçons validées.',
+  courseCompleted: 'Cours terminé !', courseCompletedSub: 'leçons validées.', rewardLessonTitle: 'Leçon terminée !',
   rateCourseLabel: 'NOTER CE COURS', courseReviewLabel: 'VOTRE AVIS (OPTIONNEL)',
   courseReviewPlaceholder: 'Ce que vous avez aimé, ce qui pourrait être amélioré…', sendReview: 'Envoyer l\'avis',
   resetProgress: 'Réinitialiser la progression', openAll: 'Tout ouvrir', closeAll: 'Tout fermer',
@@ -1522,7 +1522,7 @@ const en: T = {
   notifBadges: '🏅 Badges & rewards', notifLeague: '🏆 League results', notifStreak: '🔥 Streak reminder',
   notifWeekly: '📊 Weekly recap', notifCreditThreshold: '🔓 Credit thresholds',
   notifNewArticle: '📰 New articles', notifNewMember: '🌟 New members',
-  courseCompleted: 'Course completed!', courseCompletedSub: 'lessons validated.',
+  courseCompleted: 'Course completed!', courseCompletedSub: 'lessons validated.', rewardLessonTitle: 'Lesson complete!',
   rateCourseLabel: 'RATE THIS COURSE', courseReviewLabel: 'YOUR REVIEW (OPTIONAL)',
   courseReviewPlaceholder: 'What you liked, what could be improved…', sendReview: 'Send review',
   resetProgress: 'Reset progress', openAll: 'Open all', closeAll: 'Close all',
@@ -2099,7 +2099,7 @@ const es: T = {
   notifBadges: '🏅 Insignias y recompensas', notifLeague: '🏆 Resultados de la liga', notifStreak: '🔥 Recordatorio de racha',
   notifWeekly: '📊 Resumen semanal', notifCreditThreshold: '🔓 Umbrales de créditos',
   notifNewArticle: '📰 Nuevos artículos', notifNewMember: '🌟 Nuevos miembros',
-  courseCompleted: '¡Curso completado!', courseCompletedSub: 'lecciones validadas.',
+  courseCompleted: '¡Curso completado!', courseCompletedSub: 'lecciones validadas.', rewardLessonTitle: '¡Lección completada!',
   rateCourseLabel: 'VALORAR ESTE CURSO', courseReviewLabel: 'TU OPINIÓN (OPCIONAL)',
   courseReviewPlaceholder: 'Lo que te gustó, lo que podría mejorar…', sendReview: 'Enviar opinión',
   resetProgress: 'Restablecer progreso', openAll: 'Abrir todo', closeAll: 'Cerrar todo',
@@ -2676,7 +2676,7 @@ const it: T = {
   notifBadges: '🏅 Badge e premi', notifLeague: '🏆 Risultati della lega', notifStreak: '🔥 Promemoria serie',
   notifWeekly: '📊 Riepilogo settimanale', notifCreditThreshold: '🔓 Soglie crediti',
   notifNewArticle: '📰 Nuovi articoli', notifNewMember: '🌟 Nuovi membri',
-  courseCompleted: 'Corso completato!', courseCompletedSub: 'lezioni validate.',
+  courseCompleted: 'Corso completato!', courseCompletedSub: 'lezioni validate.', rewardLessonTitle: 'Lezione completata!',
   rateCourseLabel: 'VALUTA QUESTO CORSO', courseReviewLabel: 'LA TUA OPINIONE (OPZIONALE)',
   courseReviewPlaceholder: 'Cosa ti è piaciuto, cosa potrebbe migliorare…', sendReview: 'Invia recensione',
   resetProgress: 'Reimposta progresso', openAll: 'Apri tutto', closeAll: 'Chiudi tutto',
@@ -3253,7 +3253,7 @@ const pt: T = {
   notifBadges: '🏅 Emblemas e recompensas', notifLeague: '🏆 Resultados da liga', notifStreak: '🔥 Lembrete de sequência',
   notifWeekly: '📊 Resumo semanal', notifCreditThreshold: '🔓 Limites de créditos',
   notifNewArticle: '📰 Novos artigos', notifNewMember: '🌟 Novos membros',
-  courseCompleted: 'Curso concluído!', courseCompletedSub: 'lições validadas.',
+  courseCompleted: 'Curso concluído!', courseCompletedSub: 'lições validadas.', rewardLessonTitle: 'Lição concluída!',
   rateCourseLabel: 'AVALIAR ESTE CURSO', courseReviewLabel: 'SUA AVALIAÇÃO (OPCIONAL)',
   courseReviewPlaceholder: 'O que você gostou, o que poderia melhorar…', sendReview: 'Enviar avaliação',
   resetProgress: 'Redefinir progresso', openAll: 'Abrir tudo', closeAll: 'Fechar tudo',
@@ -3830,7 +3830,7 @@ const ru: T = {
   notifBadges: '🏅 Значки и награды', notifLeague: '🏆 Результаты лиги', notifStreak: '🔥 Напоминание о серии',
   notifWeekly: '📊 Еженедельный отчёт', notifCreditThreshold: '🔓 Пороги кредитов',
   notifNewArticle: '📰 Новые статьи', notifNewMember: '🌟 Новые участники',
-  courseCompleted: 'Курс пройден!', courseCompletedSub: 'уроков пройдено.',
+  courseCompleted: 'Курс пройден!', courseCompletedSub: 'уроков пройдено.', rewardLessonTitle: 'Урок завершён!',
   rateCourseLabel: 'ОЦЕНИТЬ КУРС', courseReviewLabel: 'ВАШЕ МНЕНИЕ (НЕОБЯЗАТЕЛЬНО)',
   courseReviewPlaceholder: 'Что понравилось, что можно улучшить…', sendReview: 'Отправить отзыв',
   resetProgress: 'Сбросить прогресс', openAll: 'Открыть все', closeAll: 'Закрыть все',
@@ -4407,7 +4407,7 @@ const de: T = {
   notifBadges: '🏅 Badges & Belohnungen', notifLeague: '🏆 Liga-Ergebnisse', notifStreak: '🔥 Streak-Erinnerung',
   notifWeekly: '📊 Wochenübersicht', notifCreditThreshold: '🔓 Kreditschwellen',
   notifNewArticle: '📰 Neue Artikel', notifNewMember: '🌟 Neue Mitglieder',
-  courseCompleted: 'Kurs abgeschlossen!', courseCompletedSub: 'Lektionen abgeschlossen.',
+  courseCompleted: 'Kurs abgeschlossen!', courseCompletedSub: 'Lektionen abgeschlossen.', rewardLessonTitle: 'Lektion abgeschlossen!',
   rateCourseLabel: 'DIESEN KURS BEWERTEN', courseReviewLabel: 'IHRE BEWERTUNG (OPTIONAL)',
   courseReviewPlaceholder: 'Was Ihnen gefiel, was verbessert werden könnte…', sendReview: 'Bewertung senden',
   resetProgress: 'Fortschritt zurücksetzen', openAll: 'Alle öffnen', closeAll: 'Alle schließen',
