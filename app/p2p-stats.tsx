@@ -298,7 +298,7 @@ export default function P2PStatsScreen() {
           </View>
           <View style={s.creditsRow}>
             <Text style={s.creditsLabel}>{t.txP2PCredits.toUpperCase()}</Text>
-            <Text style={s.creditsValue}>◈ {stats?.credits_balance ?? 0}</Text>
+            <Text style={s.creditsValue}>🪙 {stats?.credits_balance ?? 0}</Text>
           </View>
         </View>
 
