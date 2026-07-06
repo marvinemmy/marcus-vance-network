@@ -247,6 +247,9 @@ export default function PodcastDetailScreen() {
       completedSentRef.current = true
       lastSavedRef.current = Date.now()
       saveServerPos(id, player.positionSec, dur)
+      // Hook activité (live en prod) : +5 XP, streak, badges podcast. Garde once via
+      // completedSentRef. Échec silencieux. L'écoute crédite enfin de l'XP.
+      api('/api/activity/podcast-listened', { method: 'POST' }).catch(() => {})
       return
     }
     const now = Date.now()
