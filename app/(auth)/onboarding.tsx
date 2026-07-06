@@ -6,7 +6,7 @@ import * as SecureStore from 'expo-secure-store'
 import { ONBOARDING_SEEN_KEY } from './index'
 
 // Mémorise que l'onboarding a été vu, PUIS navigue — l'index n'y renverra plus.
-function leaveOnboarding(dest: '/(auth)/login' | '/(auth)/register') {
+function leaveOnboarding(dest: '/(auth)/login') {
   SecureStore.setItemAsync(ONBOARDING_SEEN_KEY, '1').catch(() => {})
   router.replace(dest)
 }
