@@ -83,8 +83,8 @@ jobs:
 
       - name: Update versionCode and versionName
         run: |
-          sed -i 's/versionCode [0-9]*/versionCode 26073170/' android/app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "1.8.20"/' android/app/build.gradle
+          sed -i 's/versionCode [0-9]*/versionCode 26073171/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.8.21"/' android/app/build.gradle
 
       - name: Patch gradle.properties for CI
         run: |
