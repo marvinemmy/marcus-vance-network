@@ -30,6 +30,15 @@ export default function Input({
         <TextInput
           {...props}
           secureTextEntry={secure && !showPw}
+          // Sécurité : un champ mot de passe masqué ne doit PAS exposer sa valeur
+          // en clair à l'arbre d'accessibilité (uiautomator / services d'accessibilité
+          // = keyloggers potentiels). On le retire de l'arbre a11y tant qu'il est
+          // masqué ; quand l'utilisateur révèle le mot de passe (œil), on le rend de
+          // nouveau lisible pour rester cohérent avec l'affichage. L'autofill n'est PAS
+          // affecté (importantForAutofill est un mécanisme distinct).
+          importantForAccessibility={
+            secure ? (showPw ? 'auto' : 'no') : props.importantForAccessibility
+          }
           style={[s.input, props.style]}
           placeholderTextColor={palette.dim}
           onFocus={e => { setFocused(true); props.onFocus?.(e) }}
