@@ -481,6 +481,9 @@ export default function HomeScreen() {
                 { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.coursesLessons}` : t.coursesLibrary, icon: '▶', route: '/(tabs)/courses', color: palette.info },
                 { label: t.navPodcasts, sub: t.coursesLibrary, icon: '◉', route: '/(tabs)/podcasts', color: palette.purple },
                 { label: t.navAI, sub: t.homeAiSub, icon: '◈', route: '/(tabs)/ai', color: palette.purple },
+                // Accès au coach roster spécialisé (8 coachs) — sinon injoignable pour les abonnés
+                // (le seul point d'entrée, le bouton « S'abonner », se cache une fois abonné).
+                { label: t.navCoaching, sub: t.coachLockSub, icon: '🎯', route: '/(tabs)/coaching', color: palette.brand },
                 { label: t.leagueTitle, sub: t.leagueRank, icon: '⬡', route: '/league', color: palette.brand },
                 { label: t.shopTitle, sub: t.homeShopSub, icon: '◆', route: '/shop', color: palette.content },
                 { label: t.homeP2PTitle, sub: t.homeP2PSub, icon: '⬡', route: '/p2p-stats', color: palette.brandLight },
