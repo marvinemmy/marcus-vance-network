@@ -107,7 +107,7 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
             <Text style={lk.planName}>{t.coachPlanName}</Text>
             <View style={lk.planBadge}><Text style={lk.planBadgeText}>{t.coachPlanRecommended.toUpperCase()}</Text></View>
           </View>
-          <Text style={lk.planPrice}>$49<Text style={lk.planPer}>{t.coachPlanPerMonth}</Text></Text>
+          <Text style={lk.planPrice}>$18.99<Text style={lk.planPer}>{t.coachPlanPerMonth}</Text></Text>
           <Text style={lk.planDesc}>{t.coachPlanDesc}</Text>
           <View style={lk.planCta}><Text style={lk.planCtaText}>{t.coachPlanStart}</Text></View>
         </TouchableOpacity>
@@ -176,7 +176,7 @@ export default function CoachingScreen() {
   const handleSubscribe = async (planKey: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     const plans: Record<string, { price_usd: number; label: string }> = {
-      coaching:  { price_usd: 49,  label: `${t.coachPlanName} $49${t.coachPlanPerMonth}` },
+      coaching:  { price_usd: 18.99,  label: `${t.coachPlanName} $18.99${t.coachPlanPerMonth}` },
       bundle:    { price_usd: 69,  label: 'Coaching + Community $69/month' },
       unlimited: { price_usd: 299, label: `${t.coachUnlimitedName} $299` },
     }
