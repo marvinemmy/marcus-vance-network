@@ -38,6 +38,7 @@ import { api } from '../../lib/api-client'
 async function getBackendReply(
   history: Array<{ role: string; content: string }>,
   systemPrompt: string,
+  lang: string,
 ): Promise<string> {
   const lastUser = [...history].reverse().find(m => m.role === 'user')
   const data = await api('/api/ai/chat', {
@@ -46,6 +47,7 @@ async function getBackendReply(
       message: lastUser?.content ?? '',
       history,
       system: systemPrompt,
+      lang,               // langue de l'app → l'IA répond dans la bonne langue
       max_tokens: 350,
     }),
   })
@@ -203,6 +205,7 @@ export default function AIScreen() {
         reply = await getBackendReply(
           currentMessages.slice(-8).map(m => ({ role: m.role, content: m.content })),
           t.aiSystemPrompt,
+          lang,
         )
       } catch {
         // réseau / endpoint absent → on tombe sur le fallback ci-dessous
