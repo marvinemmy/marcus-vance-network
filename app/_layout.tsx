@@ -64,7 +64,7 @@ export default function RootLayout() {
 
     // Splash incompressible : l'écran de chargement reste affiché au moins ~2 s,
     // même si l'auth se résout instantanément (l'animation a le temps de jouer).
-    const minTimer = setTimeout(() => setMinElapsed(true), 2000)
+    const minTimer = setTimeout(() => setMinElapsed(true), 2400)
 
     checkForOtaUpdate()
     fallbackRef.current = setTimeout(() => setState(s => s === 'loading' ? 'unauthed' : s), 6000)
@@ -298,32 +298,36 @@ function SplashScreen({ fadeAnim }: { fadeAnim: Animated.Value }) {
     ).start()
 
     Animated.sequence([
-      Animated.parallel([
-        Animated.spring(ring1Scale,   { toValue: 1, useNativeDriver: true, tension: 40, friction: 8 }),
-        Animated.timing(ring1Opacity, { toValue: 1, duration: 400, useNativeDriver: true }),
+      // Anneaux : révélation RAPIDE et staggerée (~0.6 s) au lieu de 4 springs successifs
+      // lents — sinon le logo + le texte n'apparaissaient qu'à ~3-4 s, APRÈS la fin du splash.
+      Animated.stagger(70, [
+        Animated.parallel([
+          Animated.spring(ring1Scale,   { toValue: 1, useNativeDriver: true, tension: 80, friction: 9 }),
+          Animated.timing(ring1Opacity, { toValue: 1, duration: 260, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.spring(ring2Scale,   { toValue: 1, useNativeDriver: true, tension: 80, friction: 9 }),
+          Animated.timing(ring2Opacity, { toValue: 1, duration: 260, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.spring(ring3Scale,   { toValue: 1, useNativeDriver: true, tension: 80, friction: 9 }),
+          Animated.timing(ring3Opacity, { toValue: 1, duration: 260, useNativeDriver: true }),
+        ]),
+        Animated.parallel([
+          Animated.spring(ring4Scale,   { toValue: 1, useNativeDriver: true, tension: 80, friction: 9 }),
+          Animated.timing(ring4Opacity, { toValue: 1, duration: 260, useNativeDriver: true }),
+        ]),
       ]),
+      // Logo pop (rapide) — apparaît tôt pour être bien VISIBLE pendant le splash.
       Animated.parallel([
-        Animated.spring(ring2Scale,   { toValue: 1, useNativeDriver: true, tension: 45, friction: 9 }),
-        Animated.timing(ring2Opacity, { toValue: 1, duration: 350, useNativeDriver: true }),
+        Animated.spring(logoScale,   { toValue: 1, useNativeDriver: true, tension: 90, friction: 7 }),
+        Animated.timing(logoOpacity, { toValue: 1, duration: 220, useNativeDriver: true }),
       ]),
+      // Texte « MARCUS VANCE » + « NETWORK » + barre de progression.
       Animated.parallel([
-        Animated.spring(ring3Scale,   { toValue: 1, useNativeDriver: true, tension: 50, friction: 10 }),
-        Animated.timing(ring3Opacity, { toValue: 1, duration: 300, useNativeDriver: true }),
-      ]),
-      Animated.parallel([
-        Animated.spring(ring4Scale,   { toValue: 1, useNativeDriver: true, tension: 55, friction: 10 }),
-        Animated.timing(ring4Opacity, { toValue: 1, duration: 250, useNativeDriver: true }),
-      ]),
-      // Logo pop
-      Animated.parallel([
-        Animated.spring(logoScale,   { toValue: 1, useNativeDriver: true, tension: 60, friction: 6 }),
-        Animated.timing(logoOpacity, { toValue: 1, duration: 300, useNativeDriver: true }),
-      ]),
-      // Texte + progress
-      Animated.parallel([
-        Animated.timing(textOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
-        Animated.timing(tagOpacity,  { toValue: 1, duration: 600, delay: 150, useNativeDriver: true }),
-        Animated.timing(progressW,   { toValue: 1, duration: 3200, useNativeDriver: false }),
+        Animated.timing(textOpacity, { toValue: 1, duration: 280, useNativeDriver: true }),
+        Animated.timing(tagOpacity,  { toValue: 1, duration: 400, delay: 100, useNativeDriver: true }),
+        Animated.timing(progressW,   { toValue: 1, duration: 1500, useNativeDriver: false }),
       ]),
     ]).start(() => {
       // Pulse continu du logo après l'entrée
