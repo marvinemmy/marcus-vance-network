@@ -12,6 +12,7 @@ import { useContribution } from '../../lib/useContribution'
 import { getStreak } from '../../lib/analytics'
 import OfflineBanner from '../../components/OfflineBanner'
 import Skeleton from '../../components/SkeletonLoader'
+import PremiumCTA from '../../components/PremiumCTA'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { offlineAudioCount } from '../../lib/offlineSync'
 import { useLang } from '../../lib/LanguageContext'
@@ -285,6 +286,9 @@ export default function HomeScreen() {
         )}
 
         <View style={s.body}>
+
+          {/* ── S'abonner (rend le paiement ATTEIGNABLE depuis Home) ── */}
+          <PremiumCTA style={{ marginBottom: 18 }} />
 
           {/* ── Continue / Start ── */}
           {lastLesson ? (

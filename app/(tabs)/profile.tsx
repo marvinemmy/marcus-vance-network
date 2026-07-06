@@ -46,6 +46,7 @@ import { useLang } from '../../lib/LanguageContext'
 import { LANG_LABELS, LANG_FLAGS, SUPPORTED_LANGS, type Lang } from '../../lib/i18n'
 import { useP2PConsent } from '../../lib/useP2PConsent'
 import { SkeletonProfile } from '../../components/SkeletonLoader'
+import PremiumCTA from '../../components/PremiumCTA'
 
 type Badge = {
   id: string
@@ -490,6 +491,9 @@ export default function ProfileScreen() {
               </Text>
             </TouchableOpacity>
           </View>
+
+          {/* S'abonner — rend le paiement atteignable (masqué si déjà abonné) */}
+          <PremiumCTA style={{ marginBottom: 18 }} />
 
           <View style={s.xpCard}>
             <View style={s.xpRow}>

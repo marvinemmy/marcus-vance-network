@@ -47,8 +47,12 @@ export function P2PActivityChart({ data }: { data?: Partial<WeekData> }) {
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1, duration: 1250, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 0, duration: 1250, useNativeDriver: true }),
+        // useNativeDriver: FALSE obligatoire — pulseAnim pilote `glowOpacity`, appliqué sur le
+        // MÊME <Animated.View> que `height: bloomH` (piloté par barAnims en JS). Mélanger un driver
+        // natif (opacity) et JS (height) sur le même nœud fait CRASHER l'écran « Voir mes
+        // contributions » (« animated node moved to native »). On garde tout en JS → plus de crash.
+        Animated.timing(pulseAnim, { toValue: 1, duration: 1250, useNativeDriver: false }),
+        Animated.timing(pulseAnim, { toValue: 0, duration: 1250, useNativeDriver: false }),
       ])
     )
     loop.start()

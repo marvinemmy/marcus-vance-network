@@ -34,27 +34,29 @@ type LeagueData = {
   current_xp?: number
 }
 
+// Icônes en EMOJI (rendu garanti partout). Les glyphes ⚐◎◈◆◉♦⬟⬡✦◇⊕✵⚜ s'affichaient
+// en « tofu » (carrés vides) sur beaucoup d'appareils → rangs sans icône. (Retour Marvin 06/07.)
 const LEAGUE_TIERS = [
-  { name: 'Recrue',       icon: '⚐', color: '#9CA3AF' },
-  { name: 'Novice',       icon: '◎', color: '#6B7280' },
+  { name: 'Recrue',       icon: '🎖️', color: '#9CA3AF' },
+  { name: 'Novice',       icon: '🔰', color: '#6B7280' },
   { name: 'Bronze',       icon: '🥉', color: '#CD7F32' },
-  { name: 'Cuivre',       icon: '◈', color: '#B87333' },
+  { name: 'Cuivre',       icon: '🟤', color: '#B87333' },
   { name: 'Argent',       icon: '🥈', color: '#A8A9AD' },
   { name: 'Or',           icon: '🥇', color: '#FFD700' },
-  { name: 'Platine',      icon: '◆', color: '#E5E4E2' },
-  { name: 'Émeraude',     icon: '◉', color: '#50C878' },
-  { name: 'Rubis',        icon: '♦', color: '#E0115F' },
-  { name: 'Saphir',       icon: '◈', color: '#0F52BA' },
+  { name: 'Platine',      icon: '💠', color: '#E5E4E2' },
+  { name: 'Émeraude',     icon: '🟢', color: '#50C878' },
+  { name: 'Rubis',        icon: '🔴', color: '#E0115F' },
+  { name: 'Saphir',       icon: '🔵', color: '#0F52BA' },
   { name: 'Diamant',      icon: '💎', color: '#B9F2FF' },
-  { name: 'Obsidienne',   icon: '◼', color: '#4A0080' },
-  { name: 'Onyx',         icon: '⬟', color: '#353839' },
-  { name: 'Titane',       icon: '⬡', color: '#878681' },
-  { name: 'Crystalite',   icon: '✦', color: '#7DF9FF' },
-  { name: 'Mythril',      icon: '◇', color: '#78C1F3' },
-  { name: 'Élite',        icon: '★', color: '#FF6B35' },
-  { name: 'Maître',       icon: '⊕', color: '#9B59B6' },
-  { name: 'Grand Maître', icon: '✵', color: '#F39C12' },
-  { name: 'Légende',      icon: '⚜', color: '#C4963A' },
+  { name: 'Obsidienne',   icon: '🌑', color: '#4A0080' },
+  { name: 'Onyx',         icon: '⚫', color: '#353839' },
+  { name: 'Titane',       icon: '⚙️', color: '#878681' },
+  { name: 'Crystalite',   icon: '🔷', color: '#7DF9FF' },
+  { name: 'Mythril',      icon: '🔹', color: '#78C1F3' },
+  { name: 'Élite',        icon: '🌟', color: '#FF6B35' },
+  { name: 'Maître',       icon: '🏅', color: '#9B59B6' },
+  { name: 'Grand Maître', icon: '🏆', color: '#F39C12' },
+  { name: 'Légende',      icon: '👑', color: '#C4963A' },
 ]
 
 const MEDALS = ['🥇', '🥈', '🥉']
