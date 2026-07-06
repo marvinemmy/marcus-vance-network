@@ -13,6 +13,7 @@ import { getStreak } from '../../lib/analytics'
 import OfflineBanner from '../../components/OfflineBanner'
 import Skeleton from '../../components/SkeletonLoader'
 import PremiumCTA from '../../components/PremiumCTA'
+import DailyChallenges from '../../components/DailyChallenges'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { offlineAudioCount } from '../../lib/offlineSync'
 import { useLang } from '../../lib/LanguageContext'
@@ -105,6 +106,7 @@ export default function HomeScreen() {
   const [recentPodcasts, setRecentPodcasts] = useState<RecentPodcast[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [dailyKey, setDailyKey] = useState(0)
   const [streak, setStreak] = useState(0)
   const contrib = useContribution()
   const { refresh: refreshContrib } = contrib
@@ -196,6 +198,7 @@ export default function HomeScreen() {
       if (!didMountFocus.current) { didMountFocus.current = true; return }
       loadData().catch(() => {})
       getStreak().then(setStreak).catch(() => {})
+      setDailyKey(k => k + 1)   // recharge les défis du jour au retour sur Home
     }, [loadData])
   )
 
@@ -286,6 +289,9 @@ export default function HomeScreen() {
         )}
 
         <View style={s.body}>
+
+          {/* ── Défis du jour (rétention : revenir chaque jour) ── */}
+          <DailyChallenges refreshKey={dailyKey} style={{ marginBottom: 18 }} />
 
           {/* ── S'abonner (rend le paiement ATTEIGNABLE depuis Home) ── */}
           <PremiumCTA style={{ marginBottom: 18 }} />
