@@ -438,11 +438,14 @@ export default function LessonScreen() {
             title={isCourseComplete ? t.courseCompleted : t.rewardLessonTitle}
             scoreLabel={t.quizScore}
             score={quizScore}
-            buttonLabel={nextLesson ? t.quizNextLesson : t.done}
+            buttonLabel={isCourseComplete ? t.viewCertificate : (nextLesson ? t.quizNextLesson : t.done)}
             onDismiss={() => {
               setRewardVisible(false)
-              // Enchaîne sur la leçon suivante si l'utilisateur avait un « suivant ».
-              if (nextLesson && !isCourseComplete) {
+              if (isCourseComplete && courseSlug) {
+                // Fin de cours → certificat (boucle virale : partage → trafic).
+                router.push({ pathname: '/certificate/[slug]', params: { slug: courseSlug } })
+              } else if (nextLesson) {
+                // Sinon, enchaîne sur la leçon suivante.
                 router.replace({ pathname: '/lesson/[id]', params: { id: nextLesson.id, courseSlug: courseSlug ?? '' } })
               }
             }}

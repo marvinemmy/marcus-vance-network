@@ -612,6 +612,18 @@ export default function CourseDetailScreen() {
                 )}
               </View>
 
+              {/* Certificat (boucle virale) */}
+              <TouchableOpacity
+                style={s.certBtn}
+                onPress={() => {
+                  Haptics.selectionAsync()
+                  router.push({ pathname: '/certificate/[slug]', params: { slug, title: course?.title ?? '' } })
+                }}
+                activeOpacity={0.85}
+              >
+                <Text style={s.certBtnText}>🎓 {t.viewCertificate}</Text>
+              </TouchableOpacity>
+
               {/* Share réussite */}
               <TouchableOpacity
                 style={s.shareBtn}
@@ -825,6 +837,8 @@ const s = StyleSheet.create({
   reviewInput: { width: '100%', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 10, padding: 12, color: colors.fg, fontSize: 13, lineHeight: 20, backgroundColor: 'rgba(255,255,255,0.03)', textAlignVertical: 'top', minHeight: 90 },
   reviewBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingHorizontal: 24, paddingVertical: 11, alignSelf: 'center' },
   reviewBtnText: { fontWeight: '800', fontSize: 13, color: '#0A0A0A' },
+  certBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#E8B84B', borderRadius: 100, paddingHorizontal: 24, paddingVertical: 13, alignSelf: 'stretch' },
+  certBtnText: { fontSize: 14, fontWeight: '800', color: '#0A0A0A', letterSpacing: 0.2 },
   shareBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: 'rgba(196,150,58,0.4)', borderRadius: 100, paddingHorizontal: 20, paddingVertical: 10, alignSelf: 'center' },
   shareBtnText: { fontSize: 13, fontWeight: '700', color: colors.gold2 },
 
