@@ -125,7 +125,21 @@ async function apiForm(path: string, formData: FormData): Promise<any> {
     throw { status: 0, message: _friendlyError(0) }
   }
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw { status: res.status, message: _friendlyError(res.status, data.detail) }
+  if (!res.ok) {
+    // Même traitement du 401 que api() : une session expirée sur un upload
+    // authentifié doit nettoyer le token + émettre SIGNED_OUT (retour login propre),
+    // au lieu de laisser l'utilisateur bloqué sur un « échec » opaque. apiForm ne
+    // sert que des endpoints authentifiés (uploads) → pas d'exception /auth/*.
+    if (res.status === 401) {
+      await clearToken()
+      _session = null
+      try { await SecureStore.deleteItemAsync('mv_cached_user') } catch {}
+      try { await SecureStore.deleteItemAsync('last_auth_state') } catch {}
+      _notify('SIGNED_OUT', null)
+      throw { status: 401, message: 'Session expirée. Veuillez vous reconnecter.' }
+    }
+    throw { status: res.status, message: _friendlyError(res.status, data.detail) }
+  }
   return data
 }
 

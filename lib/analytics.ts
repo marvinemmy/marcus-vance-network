@@ -10,53 +10,87 @@ const IS_ANDROID = Device.osName === 'Android'
 
 // Toutes les fonctions swallow silencieusement leurs erreurs pour ne jamais crasher l'app
 
+// ⚠️ MESURE (bug corrigé) : trackAppOpen/trackLocation/trackContentView/
+// trackDownloadEvent écrivaient dans db.from('app_sessions'|'user_locations'|
+// 'content_views'|'download_events'), qui sont dans api-client SILENT_TABLES →
+// l'écriture était AVALÉE, aucun appel réseau : ouvertures / rétention / géo /
+// téléchargements n'étaient JAMAIS mesurés. Le backend N'EXPOSE PAS d'endpoint REST
+// dédié pour ces 4 tables (seuls existent /api/analytics/install, /event, /purchase,
+// cf. server/app_routers/credits_router.py). On route donc ces events vers l'endpoint
+// funnel générique RÉEL /api/analytics/event (table funnel_events).
+//   → CE QUI MANQUE CÔTÉ BACKEND pour une mesure de premier niveau : des endpoints
+//     (ou l'ingestion depuis funnel_events) peuplant app_sessions / content_views /
+//     user_locations / download_events. NB : db.analytics.track_purchase LIT
+//     app_sessions & content_views pour segmenter les acheteurs — tant que ces tables
+//     ne sont pas peuplées, ces compteurs de segmentation restent à 0.
+
 export async function trackAppOpen(userId: string) {
   try {
-    await db.from('app_sessions').insert({
-      user_id: userId,
-      device_model: Device.modelName,
-      device_os: Device.osName,
-      device_os_version: Device.osVersion,
-      app_version: Constants.expoConfig?.version ?? '1.0.0',
-      opened_at: new Date().toISOString(),
+    await api('/api/analytics/event', {
+      method: 'POST',
+      body: JSON.stringify({
+        event: 'app_open',
+        properties: {
+          device_model:      Device.modelName,
+          device_os:         Device.osName,
+          device_os_version: Device.osVersion,
+          app_version:       Constants.expoConfig?.version ?? '1.0.0',
+        },
+      }),
     })
   } catch {}
 }
+
+// Clé SecureStore où l'on cache le code pays ISO2 dérivé de la géo IP. Réutilisé
+// par d'autres modules (ex. useNodeService) pour ne PAS coder le pays en dur.
+export const GEO_COUNTRY_KEY = 'mv_geo_country'
 
 export async function trackLocation(userId: string) {
   try {
     const res = await fetch('https://ipapi.co/json/', { signal: AbortSignal.timeout(5000) })
     if (!res.ok) return
     const data = await res.json()
+    // Cache du pays (ISO2) pour les autres modules — géo IP fetchée une seule fois ici.
+    const iso2 = data.country_code ?? data.country ?? null
+    if (iso2) { try { await SecureStore.setItemAsync(GEO_COUNTRY_KEY, String(iso2)) } catch {} }
     if (!data.city && !data.country_name) return
-    await db.from('user_locations').upsert({
-      user_id: userId,
-      city: data.city ?? null,
-      country: data.country_name ?? null,
-      ip: data.ip ?? null,
-      updated_at: new Date().toISOString(),
+    // Routé vers l'endpoint funnel réel (voir note en tête de fichier) : la table
+    // 'user_locations' n'a pas d'endpoint REST dédié → une insertion via db.from()
+    // partait en SILENT (jamais envoyée). L'event 'location' transmet la géo au backend.
+    await api('/api/analytics/event', {
+      method: 'POST',
+      body: JSON.stringify({
+        event: 'location',
+        properties: {
+          city:    data.city ?? null,
+          country: data.country_name ?? null,
+          country_code: iso2,
+        },
+      }),
     })
   } catch {}
 }
 
 export async function trackDownloadEvent(userId: string, itemId: string, itemType: 'podcast' | 'course') {
   try {
-    await db.from('download_events').insert({
-      user_id: userId,
-      item_id: itemId,
-      item_type: itemType,
-      downloaded_at: new Date().toISOString(),
+    await api('/api/analytics/event', {
+      method: 'POST',
+      body: JSON.stringify({
+        event: 'download',
+        properties: { item_id: itemId, item_type: itemType },
+      }),
     })
   } catch {}
 }
 
 export async function trackContentView(userId: string, itemId: string, itemType: 'podcast' | 'course' | 'lesson') {
   try {
-    await db.from('content_views').insert({
-      user_id: userId,
-      item_id: itemId,
-      item_type: itemType,
-      viewed_at: new Date().toISOString(),
+    await api('/api/analytics/event', {
+      method: 'POST',
+      body: JSON.stringify({
+        event: 'content_view',
+        properties: { item_id: itemId, item_type: itemType },
+      }),
     })
   } catch {}
 }

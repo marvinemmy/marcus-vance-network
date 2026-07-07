@@ -107,7 +107,10 @@ export default function EventsScreen() {
   return (
     <SafeAreaView style={s.root} edges={['top']}>
       <View style={s.header}>
-        <Text style={s.eyebrow}>{t.eventsLive}</Text>
+        {/* Le bandeau « LIVE » ne s'affiche QUE s'il y a réellement des événements.
+            La table events n'est jamais seedée → afficher « LIVE » en permanence était
+            mensonger. Sans événement, on tombe sur l'empty state honnête ci-dessous. */}
+        {items.length > 0 && <Text style={s.eyebrow}>{t.eventsLive}</Text>}
         <Text style={s.title}>{t.eventsTitle}</Text>
       </View>
       {loading ? (

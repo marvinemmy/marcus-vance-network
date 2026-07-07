@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import * as SecureStore from 'expo-secure-store'
 import { type Lang, type T, TRANSLATIONS, SUPPORTED_LANGS } from './i18n'
-import { api } from './api-client'
+import { api, db } from './api-client'
 
 const STORAGE_KEY = 'mv_lang'
 
@@ -43,6 +43,26 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       }
     }
     loadLang()
+  }, [])
+
+  // Hydratation depuis la langue du COMPTE après connexion. profiles.language est la
+  // source autoritaire (cf. backend : l'IA/serveur répondent dans la langue du compte).
+  // Sans ceci, l'app restait figée sur la langue de l'appareil/SecureStore même quand
+  // le compte connecté a une autre langue (ex. re-login sur un autre téléphone).
+  useEffect(() => {
+    const { data } = db.auth.onAuthStateChange((event) => {
+      if (event !== 'SIGNED_IN') return
+      api('/api/profile')
+        .then(p => {
+          const l = String(p?.language ?? '').toLowerCase()
+          if (l && SUPPORTED_LANGS.includes(l as Lang)) {
+            setLangState(l as Lang)
+            SecureStore.setItemAsync(STORAGE_KEY, l).catch(() => {})
+          }
+        })
+        .catch(() => {})
+    })
+    return () => { try { data.subscription.unsubscribe() } catch {} }
   }, [])
 
   function setLang(l: Lang) {

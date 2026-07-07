@@ -244,15 +244,21 @@ export default function LeagueTabScreen() {
             </TouchableOpacity>
           </View>
         )}
-        {/* Progression vers tier suivant */}
-        {currentTierIdx < LEAGUE_TIERS.length - 1 && (data?.current_xp ?? 0) > 0 && (
+        {/* Écart avec le leader (#1) de la ligue.
+            BUG corrigé : cette barre était étiquetée « palier courant → palier
+            SUIVANT » alors que son remplissage vaut current_xp / XP DU LEADER — un
+            FAUX seuil. La promotion se fait au RANG hebdomadaire (reset lundi), pas
+            en atteignant l'XP du leader ; atteindre 100 % ne promeut donc PAS d'un
+            palier. On l'affiche désormais honnêtement comme l'écart vers la 1re place
+            (donnée réelle). Masquée s'il n'y a pas de leader chiffré ou si déjà #1. */}
+        {(data?.entries?.[0]?.xp_week ?? 0) > 0
+          && (data?.current_xp ?? 0) > 0
+          && (data?.current_rank ?? 1) > 1 && (
           <View style={[s.tierProgressWrap, { borderColor: leagueColor + '20' }]}>
             <View style={s.tierProgressLabels}>
-              <Text style={[s.tierProgressCurrent, { color: leagueColor }]}>{currentTierLabel}</Text>
+              <Text style={[s.tierProgressCurrent, { color: leagueColor }]}>{t.leagueYou}</Text>
               <Text style={s.tierProgressArrow}>→</Text>
-              <Text style={[s.tierProgressNext, { color: LEAGUE_TIERS[currentTierIdx + 1].color }]}>
-                {LEAGUE_TIERS[currentTierIdx + 1].icon} {tierLabel(currentTierIdx + 1)}
-              </Text>
+              <Text style={[s.tierProgressNext, { color: leagueColor }]}>🥇 #1</Text>
             </View>
             <View style={s.tierProgressTrack}>
               <View style={[s.tierProgressFill, {

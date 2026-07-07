@@ -101,7 +101,14 @@ function NativeAudioProvider({ children }: { children: ReactNode }) {
   }, [player])
 
   useEffect(() => {
-    if (status.didJustFinish) setTrack(t => t)
+    // Fin de lecture. Avant : setTrack(t => t) = no-op → le MiniPlayer restait FIGÉ
+    // sur la position finale (barre pleine, bouton ▶ qui ne relançait rien de propre).
+    // On ramène la tête de lecture à 0 et on met en pause : la barre se réinitialise
+    // et l'épisode redevient rejouable d'un tap, sans rester bloqué à la fin.
+    if (status.didJustFinish) {
+      try { player.seekTo(0) } catch {}
+      try { player.pause() } catch {}
+    }
   }, [status.didJustFinish])
 
   return (

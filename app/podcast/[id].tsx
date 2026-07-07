@@ -17,7 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastById } from '../../lib/podcasts-cdn'
-import { api, gemsApi, GEMS_COST } from '../../lib/api-client'
+import { api, gemsApi, creditsApi, GEMS_COST } from '../../lib/api-client'
 import { getLocalPos, saveServerPos, fetchServerPos, COMPLETED_RATIO } from '../../lib/podcast-progress'
 import { useAudioPlayer, formatTime } from '../../lib/audio-player'
 import { useFavorites } from '../../lib/useFavorites'
@@ -44,6 +44,12 @@ type Episode = {
   description: string | null
   artwork_url?: string | null
   thumbnail_url?: string | null
+  // Champs d'accès (paywall) — présents selon la source :
+  //  - CDN (podcasts.json) : min_contribution seulement
+  //  - API GCP (/api/podcasts/{id}) : is_accessible + credit_cost calculés par user
+  min_contribution?: number | null
+  credit_cost?: number | null
+  is_accessible?: boolean
 }
 
 const RATES = [0.75, 1, 1.25, 1.5, 2]
@@ -126,8 +132,6 @@ function guessPodcastCategory(seriesTitle?: string | null): EngagementEvent['cat
 
 export default function PodcastDetailScreen() {
   const { id, preview, minContrib } = useLocalSearchParams<{ id: string; preview?: string; minContrib?: string }>()
-  const isPreview = preview === '1'
-  const requiredContrib = parseInt(minContrib ?? '0', 10)
 
   const [episode, setEpisode] = useState<Episode | null>(null)
   const [loading, setLoading] = useState(true)
@@ -137,10 +141,39 @@ export default function PodcastDetailScreen() {
   const [showUnlockOverlay, setShowUnlockOverlay] = useState(false)
   const [gems, setGems] = useState(0)
   const [unlockingGems, setUnlockingGems] = useState(false)
+  // Déblocage RÉEL de CET épisode (source serveur /api/unlocks) + déblocage
+  // effectué pendant la session courante (gems). null = pas encore chargé.
+  const [serverUnlocked, setServerUnlocked] = useState<boolean | null>(null)
+  const [localUnlocked, setLocalUnlocked] = useState(false)
   const { t } = useLang()
   const player = useAudioPlayer()
   const { isFavorite, toggle: toggleFav } = useFavorites('podcast')
   const { score: myScore, unlockHint } = useContribution()
+
+  // ── ACCÈS / PAYWALL ─────────────────────────────────────────────────────────
+  // BUG REVENU corrigé : avant, le mode « aperçu » (limite 2 min + overlay) ne
+  // dépendait QUE du param `preview` passé par l'écran série. Or la Recherche ouvre
+  // /podcast/[id] SANS ce param, et le catalogue CDN sert l'audio_url de TOUS les
+  // épisodes (le backend n'applique son paywall qu'à l'API GCP). Résultat : un
+  // épisode PAYANT était écoutable gratuitement en entier depuis la Recherche.
+  // On dérive désormais l'accès de l'état RÉEL de l'épisode, comme podcast-series :
+  //   accès si gratuit (coût 0) OU débloqué serveur (is_accessible / /api/unlocks)
+  //   OU débloqué en session (gems) OU score de contribution ≥ min_contribution.
+  // `preview === '0'` reste digne de confiance : l'écran série ne le passe qu'après
+  // avoir confirmé l'accès (évite une régression le temps que /api/unlocks charge).
+  const episodeCost = (episode?.credit_cost ?? episode?.min_contribution
+    ?? (minContrib ? parseInt(minContrib, 10) : 0)) || 0
+  const requiredContrib = episode?.min_contribution
+    ?? (minContrib ? parseInt(minContrib, 10) : 0) ?? 0
+  const accessGranted =
+    episodeCost === 0
+    || episode?.is_accessible === true
+    || localUnlocked
+    || serverUnlocked === true
+    || (requiredContrib > 0 && myScore >= requiredContrib)
+    || preview === '0'
+  // Verrouillé et non débloqué → on se comporte comme un aperçu (limite + overlay).
+  const isPreview = !!episode && !accessGranted
 
   const overlayAnim = useRef(new Animated.Value(0)).current
   const lastSavedRef = useRef(0)
@@ -160,6 +193,17 @@ export default function PodcastDetailScreen() {
     gemsApi.getBalance().then(r => setGems(r.balance)).catch(() => {})
   }, [])
 
+  // Statut de déblocage RÉEL de cet épisode (serveur = source de vérité). Sert à
+  // décider du paywall même quand on arrive ici sans param (ex. depuis la Recherche).
+  useEffect(() => {
+    if (!id) return
+    setServerUnlocked(null)
+    setLocalUnlocked(false)
+    creditsApi.getUnlocks()
+      .then(list => setServerUnlocked(list.some(u => u.item_id === id && u.item_type === 'podcast')))
+      .catch(() => setServerUnlocked(false))
+  }, [id])
+
   async function doUnlockWithGems() {
     if (!episode) return
     setUnlockingGems(true)
@@ -167,6 +211,7 @@ export default function PodcastDetailScreen() {
       const res = await gemsApi.unlock(episode.id, 'podcast')
       if (res.ok) {
         setGems(res.balance)
+        setLocalUnlocked(true)  // débloqué en session → l'accès complet prend effet immédiatement
         dismissOverlay()
       } else {
         Alert.alert(t.error, (res as any).message || t.pdUnlockFailed)

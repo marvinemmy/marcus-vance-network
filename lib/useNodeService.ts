@@ -167,8 +167,17 @@ export function useNodeService(enabled: boolean) {
   const heartbeatRef   = useRef<ReturnType<typeof setInterval> | null>(null)
   const creditRef      = useRef<ReturnType<typeof setInterval> | null>(null)
   const reconnectRef   = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Désabonnement NetInfo courant. FUITE corrigée : le listener créé dans ws.onopen
+  // n'était retiré qu'à la chute du WiFi ; chaque reconnexion (onclose→reconnect→
+  // onopen) en empilait un nouveau. On garde une seule référence, nettoyée à chaque
+  // (ré)ouverture et dans _clearTimers.
+  const netUnsubRef    = useRef<(() => void) | null>(null)
   const cpuSecsRef     = useRef(0)
   const licenseRef     = useRef<string | null>(null)
+  // Pays réel du nœud (code ISO2) dérivé de la géo IP cachée par analytics.ts
+  // (clé 'mv_geo_country'). Avant : 'FR' codé en dur → un nœud à Londres était
+  // compté FR. null si la géo n'a pas encore été résolue → on n'affirme rien.
+  const countryRef     = useRef<string | null>(null)
   const mountedRef     = useRef(false)
   const enabledRef     = useRef(enabled)
 
@@ -206,6 +215,10 @@ export function useNodeService(enabled: boolean) {
     }
     if (mountedRef.current) setState(s => ({ ...s, nodeUuid }))
 
+    // Pays réel du nœud (géo IP cachée par analytics.ts, clé 'mv_geo_country').
+    // Best-effort : reste null si non résolu (on n'envoie pas de pays inventé).
+    try { countryRef.current = await SecureStore.getItemAsync('mv_geo_country') } catch {}
+
     // 2. Enregistrement HTTP → licence UUID (une fois, mis en cache)
     let licenseUuid = await SecureStore.getItemAsync(LICENSE_UUID_KEY).catch(() => null)
     if (!licenseUuid) {
@@ -217,7 +230,10 @@ export function useNodeService(enabled: boolean) {
             uuid:      nodeUuid,
             cpu_model: `${device.brand} ${device.model}`,
             ram_gb:    Math.round(device.memoryMb / 1024 * 10) / 10,
-            country:   'FR',
+            // Pays réel (géo IP) ; plus jamais 'FR' en dur. Si inconnu, on OMET la clé
+            // pour laisser le défaut backend 'XX' (le champ est typé str non-nullable →
+            // envoyer null provoquerait un 422 et raterait l'enregistrement).
+            ...(countryRef.current ? { country: countryRef.current } : {}),
           }),
         })
         if (res?.license_uuid) {
@@ -242,10 +258,12 @@ export function useNodeService(enabled: boolean) {
       const net = await NetInfo.fetch()
       if (net.type !== 'wifi' || net.isConnected !== true) {
         if (mountedRef.current) setState(s => ({ ...s, status: 'disconnected', error: 'WiFi requis' }))
-        // Retry when connectivity changes
-        const unsub = NetInfo.addEventListener(state => {
+        // Retry when connectivity changes — un seul listener à la fois (stocké en ref
+        // pour être nettoyé si on se désactive/démonte avant le retour du WiFi).
+        if (netUnsubRef.current) { netUnsubRef.current(); netUnsubRef.current = null }
+        netUnsubRef.current = NetInfo.addEventListener(state => {
           if (state.type === 'wifi' && state.isConnected) {
-            unsub()
+            if (netUnsubRef.current) { netUnsubRef.current(); netUnsubRef.current = null }
             if (enabledRef.current && mountedRef.current) _openWebSocket(nodeUuid)
           }
         })
@@ -276,7 +294,7 @@ export function useNodeService(enabled: boolean) {
         metadata: {
           cpu_model:         `${device.brand} ${device.model}`,
           ram_gb:            Math.round(device.memoryMb / 1024 * 10) / 10,
-          country:           'FR',
+          country:           countryRef.current,  // pays réel (géo IP) ou null, plus jamais 'FR' en dur
           wifi_connected:    wifiConnected,
           is_charging:       isCharging,
           cpu_load_percent:  cpuLoadPercent,
@@ -288,10 +306,13 @@ export function useNodeService(enabled: boolean) {
 
       if (mountedRef.current) setState(s => ({ ...s, status: 'connected', error: null }))
 
-      // Disconnect immediately if WiFi drops — no cellular contribution
-      const netUnsub = NetInfo.addEventListener(netState => {
+      // Disconnect immediately if WiFi drops — no cellular contribution.
+      // Stocké en ref + tout listener précédent retiré : sinon chaque reconnexion
+      // (onclose→reconnect→onopen) empilait un listener NetInfo jamais libéré.
+      if (netUnsubRef.current) { netUnsubRef.current(); netUnsubRef.current = null }
+      netUnsubRef.current = NetInfo.addEventListener(netState => {
         if (netState.type !== 'wifi' || !netState.isConnected) {
-          netUnsub()
+          if (netUnsubRef.current) { netUnsubRef.current(); netUnsubRef.current = null }
           ws.close()
           if (mountedRef.current) setState(s => ({ ...s, status: 'disconnected', error: 'WiFi requis' }))
         }
@@ -503,6 +524,8 @@ export function useNodeService(enabled: boolean) {
     if (heartbeatRef.current) { clearInterval(heartbeatRef.current); heartbeatRef.current = null }
     if (creditRef.current)    { clearInterval(creditRef.current);    creditRef.current    = null }
     if (reconnectRef.current) { clearTimeout(reconnectRef.current);  reconnectRef.current = null }
+    // Retire le listener NetInfo courant (évite l'empilement à chaque reconnexion).
+    if (netUnsubRef.current)  { netUnsubRef.current();               netUnsubRef.current  = null }
   }
 
   function _cleanup() {
