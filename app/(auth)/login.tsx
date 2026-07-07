@@ -14,7 +14,7 @@ import { AppAlert as Alert } from '../../lib/alert'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
-import { db } from '../../lib/api-client'
+import { db, api } from '../../lib/api-client'
 import { palette, sp, radius, fontSize, fontFamily, elevation } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
 import { LANG_LABELS, LANG_FLAGS, SUPPORTED_LANGS, type Lang } from '../../lib/i18n'
@@ -29,28 +29,54 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [showLangPicker, setShowLangPicker] = useState(false)
+  // Cul-de-sac silencieux : login accepté MAIS le profil ne se charge pas
+  // (timeout/erreur réseau) → _layout retombe en 'unauthed' et on reste figé sur
+  // cet écran, sans message. On surface l'erreur ici + un bouton « Réessayer ».
+  const [profileError, setProfileError] = useState(false)
   const { lang, setLang, t } = useLang()
+
+  // Confirme que le profil est joignable après un login accepté. Sur succès, on
+  // laisse le gating de _layout (SIGNED_IN → resolveAuthState) monter le bon écran.
+  // Sur échec, on ne laisse JAMAIS l'écran figé : erreur claire + retrait du
+  // chargement + bouton Réessayer.
+  async function verifyProfileAndProceed() {
+    setProfileError(false)
+    setLoading(true)
+    try {
+      await api('/api/profile')
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      // Relance la résolution d'auth globale maintenant que le profil répond, pour
+      // déclencher la navigation vers la plateforme.
+      try { await db.auth.refreshSession() } catch {}
+    } catch {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      setProfileError(true)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   async function handleLogin() {
     if (!email.trim() || !password) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
       return Alert.alert(t.loginFieldsRequired, `${t.email} & ${t.password}`)
     }
+    setProfileError(false)
     setLoading(true)
     const { error } = await db.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
     })
-    setLoading(false)
     if (error) {
+      setLoading(false)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
       Alert.alert(t.loginError, error.message)
-    } else {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      // Pas de navigation en dur : SIGNED_IN → le gating de _layout monte le bon
-      // écran selon l'état réel (authed / no_license / incomplete_profile). Un
-      // `replace('/(tabs)')` était trompeur pour un compte non authed.
+      return
     }
+    // Login accepté : on confirme le chargement du profil AVANT de célébrer, sinon
+    // l'utilisateur sent le succès haptique mais reste coincé sans feedback si le
+    // profil échoue. verifyProfileAndProceed retire le loading dans tous les cas.
+    await verifyProfileAndProceed()
   }
 
   return (
@@ -127,6 +153,21 @@ export default function LoginScreen() {
             loading={loading}
             size="lg"
           />
+
+          {/* Login accepté mais profil injoignable : message honnête + Réessayer.
+              Jamais d'écran figé sans feedback. */}
+          {profileError && !loading && (
+            <View style={s.errorBox}>
+              <Text style={s.errorText}>{t.loginProfileError}</Text>
+              <TouchableOpacity
+                style={s.errorRetryBtn}
+                onPress={() => { Haptics.selectionAsync(); verifyProfileAndProceed() }}
+                activeOpacity={0.85}
+              >
+                <Text style={s.errorRetryText}>{t.retry}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* PAS de « Créer un compte » dans l'app — la création de compte se fait sur le
               SITE UNIQUEMENT (email+mdp). L'app ne fait QUE se connecter. Lien retiré. */}
@@ -252,6 +293,34 @@ const s = StyleSheet.create({
   forgotText: {
     fontSize: fontSize.sm,
     fontFamily: fontFamily.sansMedium,
+    color: palette.brandLight,
+  },
+  errorBox: {
+    borderWidth: 1,
+    borderColor: palette.brandLight,
+    backgroundColor: palette.brandFaint,
+    borderRadius: radius.lg,
+    padding: sp[4],
+    gap: sp[3],
+  },
+  errorText: {
+    fontSize: fontSize.sm,
+    fontFamily: fontFamily.sansMedium,
+    color: palette.fg,
+    lineHeight: fontSize.sm * 1.4,
+    textAlign: 'center',
+  },
+  errorRetryBtn: {
+    alignSelf: 'center',
+    borderWidth: 1,
+    borderColor: palette.brandLight,
+    borderRadius: radius.full,
+    paddingVertical: sp[2],
+    paddingHorizontal: sp[5],
+  },
+  errorRetryText: {
+    fontSize: fontSize.sm,
+    fontFamily: fontFamily.sansBold,
     color: palette.brandLight,
   },
   divider: {

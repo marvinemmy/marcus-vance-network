@@ -707,6 +707,20 @@ export type T = {
   daySun: string
   p2pPeakRange: string
   p2pNoPeak: string
+  communityComposePlaceholder: string
+  communitySend: string
+  communityEmptyTitle: string
+  communityEmptySub: string
+  communitySignInTitle: string
+  communitySignInSub: string
+  communityDeleteTitle: string
+  communityDeleteMsg: string
+  communityEditTitle: string
+  communityYou: string
+  communityPinned: string
+  loginProfileError: string
+  quizUnavailableTitle: string
+  quizUnavailableSub: string
 }
 
 const fr: T = {
@@ -1382,6 +1396,20 @@ const fr: T = {
   daySun: 'dim',
   p2pPeakRange: '{{start}}h – {{end}}h · pic réseau P2P',
   p2pNoPeak: 'Aucun pic réseau détecté',
+  communityComposePlaceholder: 'Partage quelque chose…',
+  communitySend: 'Envoyer',
+  communityEmptyTitle: 'Sois le premier à écrire',
+  communityEmptySub: 'Lance la conversation dans ce salon.',
+  communitySignInTitle: 'Connecte-toi pour participer',
+  communitySignInSub: 'Rejoins la conversation avec les autres membres.',
+  communityDeleteTitle: 'Supprimer le message',
+  communityDeleteMsg: 'Ce message sera définitivement supprimé.',
+  communityEditTitle: 'Modification du message',
+  communityYou: 'Vous',
+  communityPinned: 'Épinglé',
+  loginProfileError: 'Connexion réussie mais impossible de charger ton profil — réessaie.',
+  quizUnavailableTitle: 'Quiz indisponible',
+  quizUnavailableSub: 'Ce quiz est mal configuré. Tu peux quand même terminer cette leçon et continuer.',
 }
 
 const en: T = {
@@ -2057,6 +2085,20 @@ const en: T = {
   daySun: 'Sun',
   p2pPeakRange: '{{start}}h – {{end}}h · P2P network peak',
   p2pNoPeak: 'No network peak detected',
+  communityComposePlaceholder: 'Share something…',
+  communitySend: 'Send',
+  communityEmptyTitle: 'Be the first to post',
+  communityEmptySub: 'Start the conversation in this room.',
+  communitySignInTitle: 'Sign in to join',
+  communitySignInSub: 'Join the conversation with other members.',
+  communityDeleteTitle: 'Delete message',
+  communityDeleteMsg: 'This message will be permanently deleted.',
+  communityEditTitle: 'Editing message',
+  communityYou: 'You',
+  communityPinned: 'Pinned',
+  loginProfileError: 'Signed in, but we couldn\'t load your profile — please try again.',
+  quizUnavailableTitle: 'Quiz unavailable',
+  quizUnavailableSub: 'This quiz is misconfigured. You can still complete this lesson and continue.',
 }
 
 const es: T = {
@@ -2720,6 +2762,20 @@ const es: T = {
   daySun: 'dom',
   p2pPeakRange: '{{start}}h – {{end}}h · pico de red P2P',
   p2pNoPeak: 'No se detectó ningún pico de red',
+  communityComposePlaceholder: 'Comparte algo…',
+  communitySend: 'Enviar',
+  communityEmptyTitle: 'Sé el primero en escribir',
+  communityEmptySub: 'Inicia la conversación en esta sala.',
+  communitySignInTitle: 'Inicia sesión para participar',
+  communitySignInSub: 'Únete a la conversación con otros miembros.',
+  communityDeleteTitle: 'Eliminar mensaje',
+  communityDeleteMsg: 'Este mensaje se eliminará de forma permanente.',
+  communityEditTitle: 'Editando mensaje',
+  communityYou: 'Tú',
+  communityPinned: 'Fijado',
+  loginProfileError: 'Sesión iniciada, pero no pudimos cargar tu perfil — inténtalo de nuevo.',
+  quizUnavailableTitle: 'Cuestionario no disponible',
+  quizUnavailableSub: 'Este cuestionario está mal configurado. Aun así puedes completar esta lección y continuar.',
 }
 
 const it: T = {
@@ -3383,6 +3439,20 @@ const it: T = {
   daySun: 'dom',
   p2pPeakRange: '{{start}}h – {{end}}h · picco di rete P2P',
   p2pNoPeak: 'Nessun picco di rete rilevato',
+  communityComposePlaceholder: 'Condividi qualcosa…',
+  communitySend: 'Invia',
+  communityEmptyTitle: 'Sii il primo a scrivere',
+  communityEmptySub: 'Avvia la conversazione in questa stanza.',
+  communitySignInTitle: 'Accedi per partecipare',
+  communitySignInSub: 'Unisciti alla conversazione con gli altri membri.',
+  communityDeleteTitle: 'Elimina messaggio',
+  communityDeleteMsg: 'Questo messaggio verrà eliminato definitivamente.',
+  communityEditTitle: 'Modifica messaggio',
+  communityYou: 'Tu',
+  communityPinned: 'Fissato',
+  loginProfileError: 'Accesso riuscito, ma non è stato possibile caricare il tuo profilo — riprova.',
+  quizUnavailableTitle: 'Quiz non disponibile',
+  quizUnavailableSub: 'Questo quiz è configurato in modo errato. Puoi comunque completare questa lezione e continuare.',
 }
 
 const pt: T = {
@@ -4046,6 +4116,20 @@ const pt: T = {
   daySun: 'dom',
   p2pPeakRange: '{{start}}h – {{end}}h · pico de rede P2P',
   p2pNoPeak: 'Nenhum pico de rede detetado',
+  communityComposePlaceholder: 'Compartilhe algo…',
+  communitySend: 'Enviar',
+  communityEmptyTitle: 'Seja o primeiro a escrever',
+  communityEmptySub: 'Inicie a conversa nesta sala.',
+  communitySignInTitle: 'Entre para participar',
+  communitySignInSub: 'Participe da conversa com outros membros.',
+  communityDeleteTitle: 'Excluir mensagem',
+  communityDeleteMsg: 'Esta mensagem será excluída permanentemente.',
+  communityEditTitle: 'Editando mensagem',
+  communityYou: 'Você',
+  communityPinned: 'Fixado',
+  loginProfileError: 'Login efetuado, mas não foi possível carregar o teu perfil — tenta novamente.',
+  quizUnavailableTitle: 'Quiz indisponível',
+  quizUnavailableSub: 'Este quiz está mal configurado. Ainda assim podes concluir esta lição e continuar.',
 }
 
 const ru: T = {
@@ -4709,6 +4793,20 @@ const ru: T = {
   daySun: 'вс',
   p2pPeakRange: '{{start}}ч – {{end}}ч · пик сети P2P',
   p2pNoPeak: 'Пик сети не обнаружен',
+  communityComposePlaceholder: 'Поделитесь чем-нибудь…',
+  communitySend: 'Отправить',
+  communityEmptyTitle: 'Будьте первым, кто напишет',
+  communityEmptySub: 'Начните разговор в этой комнате.',
+  communitySignInTitle: 'Войдите, чтобы участвовать',
+  communitySignInSub: 'Присоединяйтесь к общению с другими участниками.',
+  communityDeleteTitle: 'Удалить сообщение',
+  communityDeleteMsg: 'Это сообщение будет удалено навсегда.',
+  communityEditTitle: 'Редактирование сообщения',
+  communityYou: 'Вы',
+  communityPinned: 'Закреплено',
+  loginProfileError: 'Вход выполнен, но не удалось загрузить профиль — попробуйте снова.',
+  quizUnavailableTitle: 'Тест недоступен',
+  quizUnavailableSub: 'Этот тест настроен некорректно. Вы всё равно можете завершить урок и продолжить.',
 }
 
 const de: T = {
@@ -5372,6 +5470,20 @@ const de: T = {
   daySun: 'So',
   p2pPeakRange: '{{start}}–{{end}} Uhr · P2P-Netzwerkspitze',
   p2pNoPeak: 'Keine Netzwerkspitze erkannt',
+  communityComposePlaceholder: 'Teile etwas…',
+  communitySend: 'Senden',
+  communityEmptyTitle: 'Schreib als Erster',
+  communityEmptySub: 'Starte das Gespräch in diesem Raum.',
+  communitySignInTitle: 'Melde dich an, um mitzumachen',
+  communitySignInSub: 'Nimm an Gesprächen mit anderen Mitgliedern teil.',
+  communityDeleteTitle: 'Nachricht löschen',
+  communityDeleteMsg: 'Diese Nachricht wird dauerhaft gelöscht.',
+  communityEditTitle: 'Nachricht bearbeiten',
+  communityYou: 'Du',
+  communityPinned: 'Angeheftet',
+  loginProfileError: 'Angemeldet, aber dein Profil konnte nicht geladen werden — bitte versuche es erneut.',
+  quizUnavailableTitle: 'Quiz nicht verfügbar',
+  quizUnavailableSub: 'Dieses Quiz ist fehlerhaft konfiguriert. Du kannst diese Lektion trotzdem abschließen und fortfahren.',
 }
 
 
@@ -6049,6 +6161,20 @@ const zh: T = {
   daySun: '日',
   p2pPeakRange: '{{start}}时 – {{end}}时 · P2P 网络高峰',
   p2pNoPeak: '未检测到网络高峰',
+  communityComposePlaceholder: '分享点什么…',
+  communitySend: '发送',
+  communityEmptyTitle: '成为第一个发言的人',
+  communityEmptySub: '在这个房间里开启对话吧。',
+  communitySignInTitle: '登录后即可参与',
+  communitySignInSub: '与其他成员一起交流。',
+  communityDeleteTitle: '删除消息',
+  communityDeleteMsg: '此消息将被永久删除。',
+  communityEditTitle: '正在编辑消息',
+  communityYou: '你',
+  communityPinned: '已置顶',
+  loginProfileError: '登录成功，但无法加载你的个人资料——请重试。',
+  quizUnavailableTitle: '测验不可用',
+  quizUnavailableSub: '此测验配置有误。你仍然可以完成本课并继续。',
 }
 
 const hi: T = {
@@ -6724,6 +6850,20 @@ const hi: T = {
   daySun: 'रवि',
   p2pPeakRange: '{{start}}h – {{end}}h · P2P नेटवर्क शिखर',
   p2pNoPeak: 'कोई नेटवर्क शिखर नहीं मिला',
+  communityComposePlaceholder: 'कुछ साझा करें…',
+  communitySend: 'भेजें',
+  communityEmptyTitle: 'सबसे पहले लिखने वाले बनें',
+  communityEmptySub: 'इस रूम में बातचीत शुरू करें।',
+  communitySignInTitle: 'भाग लेने के लिए साइन इन करें',
+  communitySignInSub: 'अन्य सदस्यों के साथ बातचीत में शामिल हों।',
+  communityDeleteTitle: 'संदेश हटाएं',
+  communityDeleteMsg: 'यह संदेश स्थायी रूप से हटा दिया जाएगा।',
+  communityEditTitle: 'संदेश संपादित हो रहा है',
+  communityYou: 'आप',
+  communityPinned: 'पिन किया गया',
+  loginProfileError: 'लॉगिन सफल रहा, लेकिन आपकी प्रोफ़ाइल लोड नहीं हो सकी — कृपया फिर से प्रयास करें।',
+  quizUnavailableTitle: 'क्विज़ उपलब्ध नहीं',
+  quizUnavailableSub: 'यह क्विज़ ठीक से सेट नहीं है। फिर भी आप यह पाठ पूरा करके आगे बढ़ सकते हैं।',
 }
 
 const ar: T = {
@@ -7399,6 +7539,20 @@ const ar: T = {
   daySun: 'أحد',
   p2pPeakRange: '{{start}}h – {{end}}h · ذروة شبكة P2P',
   p2pNoPeak: 'لم يتم اكتشاف أي ذروة للشبكة',
+  communityComposePlaceholder: 'شارك شيئًا…',
+  communitySend: 'إرسال',
+  communityEmptyTitle: 'كن أول من يكتب',
+  communityEmptySub: 'ابدأ المحادثة في هذه الغرفة.',
+  communitySignInTitle: 'سجّل الدخول للمشاركة',
+  communitySignInSub: 'انضم إلى المحادثة مع الأعضاء الآخرين.',
+  communityDeleteTitle: 'حذف الرسالة',
+  communityDeleteMsg: 'سيتم حذف هذه الرسالة نهائيًا.',
+  communityEditTitle: 'تعديل الرسالة',
+  communityYou: 'أنت',
+  communityPinned: 'مثبّت',
+  loginProfileError: 'تم تسجيل الدخول، لكن تعذّر تحميل ملفك الشخصي — يرجى المحاولة مرة أخرى.',
+  quizUnavailableTitle: 'الاختبار غير متاح',
+  quizUnavailableSub: 'هذا الاختبار غير مُعدّ بشكل صحيح. لا يزال بإمكانك إكمال هذا الدرس والمتابعة.',
 }
 
 const id: T = {
@@ -8074,6 +8228,20 @@ const id: T = {
   daySun: 'Min',
   p2pPeakRange: '{{start}}h – {{end}}h · puncak jaringan P2P',
   p2pNoPeak: 'Tidak ada puncak jaringan terdeteksi',
+  communityComposePlaceholder: 'Bagikan sesuatu…',
+  communitySend: 'Kirim',
+  communityEmptyTitle: 'Jadilah yang pertama menulis',
+  communityEmptySub: 'Mulai percakapan di ruang ini.',
+  communitySignInTitle: 'Masuk untuk bergabung',
+  communitySignInSub: 'Bergabunglah dalam percakapan dengan anggota lain.',
+  communityDeleteTitle: 'Hapus pesan',
+  communityDeleteMsg: 'Pesan ini akan dihapus secara permanen.',
+  communityEditTitle: 'Mengedit pesan',
+  communityYou: 'Anda',
+  communityPinned: 'Disematkan',
+  loginProfileError: 'Berhasil masuk, tetapi profilmu tidak dapat dimuat — coba lagi.',
+  quizUnavailableTitle: 'Kuis tidak tersedia',
+  quizUnavailableSub: 'Kuis ini salah konfigurasi. Kamu tetap bisa menyelesaikan pelajaran ini dan melanjutkan.',
 }
 
 const ja: T = {
@@ -8749,6 +8917,20 @@ const ja: T = {
   daySun: '日',
   p2pPeakRange: '{{start}}時 – {{end}}時 · P2P ネットワークのピーク',
   p2pNoPeak: 'ネットワークのピークは検出されませんでした',
+  communityComposePlaceholder: '何かを共有…',
+  communitySend: '送信',
+  communityEmptyTitle: '最初の投稿をしよう',
+  communityEmptySub: 'このルームで会話を始めましょう。',
+  communitySignInTitle: '参加するにはサインイン',
+  communitySignInSub: '他のメンバーと会話に参加しましょう。',
+  communityDeleteTitle: 'メッセージを削除',
+  communityDeleteMsg: 'このメッセージは完全に削除されます。',
+  communityEditTitle: 'メッセージを編集中',
+  communityYou: 'あなた',
+  communityPinned: '固定',
+  loginProfileError: 'ログインは成功しましたが、プロフィールを読み込めませんでした。もう一度お試しください。',
+  quizUnavailableTitle: 'クイズは利用できません',
+  quizUnavailableSub: 'このクイズは設定に不備があります。それでもこのレッスンを完了して次に進めます。',
 }
 
 const tr: T = {
@@ -9424,6 +9606,20 @@ const tr: T = {
   daySun: 'Paz',
   p2pPeakRange: '{{start}}h – {{end}}h · P2P ağ zirvesi',
   p2pNoPeak: 'Ağ zirvesi tespit edilmedi',
+  communityComposePlaceholder: 'Bir şeyler paylaş…',
+  communitySend: 'Gönder',
+  communityEmptyTitle: 'İlk yazan sen ol',
+  communityEmptySub: 'Bu odada sohbeti başlat.',
+  communitySignInTitle: 'Katılmak için giriş yap',
+  communitySignInSub: 'Diğer üyelerle sohbete katıl.',
+  communityDeleteTitle: 'Mesajı sil',
+  communityDeleteMsg: 'Bu mesaj kalıcı olarak silinecek.',
+  communityEditTitle: 'Mesaj düzenleniyor',
+  communityYou: 'Sen',
+  communityPinned: 'Sabitlendi',
+  loginProfileError: 'Giriş yapıldı ancak profilin yüklenemedi — lütfen tekrar dene.',
+  quizUnavailableTitle: 'Sınav kullanılamıyor',
+  quizUnavailableSub: 'Bu sınav hatalı yapılandırılmış. Yine de bu dersi tamamlayıp devam edebilirsin.',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de, zh, hi, ar, id, ja, tr }

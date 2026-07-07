@@ -480,13 +480,15 @@ export default function HomeScreen() {
               {([
                 { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.coursesLessons}` : t.coursesLibrary, icon: '▶', route: '/(tabs)/courses', color: palette.info },
                 { label: t.navPodcasts, sub: t.coursesLibrary, icon: '◉', route: '/(tabs)/podcasts', color: palette.purple },
-                { label: t.navAI, sub: t.homeAiSub, icon: '◈', route: '/(tabs)/ai', color: palette.purple },
-                // Accès au coach roster spécialisé (8 coachs) — sinon injoignable pour les abonnés
-                // (le seul point d'entrée, le bouton « S'abonner », se cache une fois abonné).
+                // Coaching : vraie feature payante (8 coachs + paywall). Seul point d'entrée fiable
+                // une fois abonné (le bouton « S'abonner » disparaît). Onglet dé-masqué (href:null retiré).
                 { label: t.navCoaching, sub: t.coachLockSub, icon: '🎯', route: '/(tabs)/coaching', color: palette.brand },
-                { label: t.leagueTitle, sub: t.leagueRank, icon: '⬡', route: '/league', color: palette.brand },
+                // Communauté : écran réel (état « Bientôt disponible » honnête). Onglet dé-masqué.
+                { label: t.navCommunity, sub: t.communitySoonBadge, icon: '💬', route: '/(tabs)/community', color: palette.purple },
                 { label: t.shopTitle, sub: t.homeShopSub, icon: '◆', route: '/shop', color: palette.content },
                 { label: t.homeP2PTitle, sub: t.homeP2PSub, icon: '⬡', route: '/p2p-stats', color: palette.brandLight },
+                // NB : plus de tuile « IA » (onglet ai masqué = cul-de-sac) ni « Ligue »
+                // (atteinte depuis le Profil) — aucun lien de l'Accueil ne mène à un écran mort.
               ] as const).map(item => (
                 <TouchableOpacity
                   key={item.label}

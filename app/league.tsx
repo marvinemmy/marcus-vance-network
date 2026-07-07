@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  RefreshControl, Image, ScrollView,
+  RefreshControl, Image, ScrollView, Share,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -30,34 +30,44 @@ type LeagueData = {
   current_xp?: number
 }
 
-// key matches the server-returned league name (French canonical)
+// Icônes en EMOJI (rendu garanti partout). Les anciens glyphes ⚐◎◈◆◉♦◼⬟⬡✦◇⊕✵⚜
+// s'affichaient en « tofu » (carrés vides □) sur beaucoup d'appareils Android → paliers
+// sans icône. Remplacés par des emoji universels. (Retour Marvin 07/07.)
+// `name` = clé canonique FR, mise en correspondance avec leagueTierNames (i18n) par index.
 const LEAGUE_TIERS = [
-  { key: 'Recrue',       icon: '⚐', color: '#9CA3AF' },
-  { key: 'Novice',       icon: '◎', color: '#6B7280' },
-  { key: 'Bronze',       icon: '🥉', color: '#CD7F32' },
-  { key: 'Cuivre',       icon: '◈', color: '#B87333' },
-  { key: 'Argent',       icon: '🥈', color: '#A8A9AD' },
-  { key: 'Or',           icon: '🥇', color: '#FFD700' },
-  { key: 'Platine',      icon: '◆', color: '#E5E4E2' },
-  { key: 'Émeraude',     icon: '◉', color: '#50C878' },
-  { key: 'Rubis',        icon: '♦', color: '#E0115F' },
-  { key: 'Saphir',       icon: '◈', color: '#0F52BA' },
-  { key: 'Diamant',      icon: '💎', color: '#B9F2FF' },
-  { key: 'Obsidienne',   icon: '◼', color: '#4A0080' },
-  { key: 'Onyx',         icon: '⬟', color: '#353839' },
-  { key: 'Titane',       icon: '⬡', color: '#878681' },
-  { key: 'Crystalite',   icon: '✦', color: '#7DF9FF' },
-  { key: 'Mythril',      icon: '◇', color: '#78C1F3' },
-  { key: 'Élite',        icon: '★', color: '#FF6B35' },
-  { key: 'Maître',       icon: '⊕', color: '#9B59B6' },
-  { key: 'Grand Maître', icon: '✵', color: '#F39C12' },
-  { key: 'Légende',      icon: '⚜', color: '#C4963A' },
+  { name: 'Recrue',       icon: '🎖️', color: '#9CA3AF' },
+  { name: 'Novice',       icon: '🔰', color: '#6B7280' },
+  { name: 'Bronze',       icon: '🥉', color: '#CD7F32' },
+  { name: 'Cuivre',       icon: '🟤', color: '#B87333' },
+  { name: 'Argent',       icon: '🥈', color: '#A8A9AD' },
+  { name: 'Or',           icon: '🥇', color: '#FFD700' },
+  { name: 'Platine',      icon: '💠', color: '#E5E4E2' },
+  { name: 'Émeraude',     icon: '🟢', color: '#50C878' },
+  { name: 'Rubis',        icon: '🔴', color: '#E0115F' },
+  { name: 'Saphir',       icon: '🔵', color: '#0F52BA' },
+  { name: 'Diamant',      icon: '💎', color: '#B9F2FF' },
+  { name: 'Obsidienne',   icon: '🌑', color: '#4A0080' },
+  { name: 'Onyx',         icon: '⚫', color: '#353839' },
+  { name: 'Titane',       icon: '⚙️', color: '#878681' },
+  { name: 'Crystalite',   icon: '🔷', color: '#7DF9FF' },
+  { name: 'Mythril',      icon: '🔹', color: '#78C1F3' },
+  { name: 'Élite',        icon: '🌟', color: '#FF6B35' },
+  { name: 'Maître',       icon: '🏅', color: '#9B59B6' },
+  { name: 'Grand Maître', icon: '🏆', color: '#F39C12' },
+  { name: 'Légende',      icon: '👑', color: '#C4963A' },
 ]
 
 const MEDALS = ['🥇', '🥈', '🥉']
 
+// Les 6 ligues réelles côté DB (schema.py) sont en anglais → mappées vers le nom de
+// palier FR utilisé dans LEAGUE_TIERS / leagueTierNames.
+const DB_TO_TIER: Record<string, string> = {
+  Bronze: 'Bronze', Silver: 'Argent', Gold: 'Or',
+  Platinum: 'Platine', Diamond: 'Diamant', Obsidian: 'Obsidienne',
+}
+
 const DEFAULT_LEAGUE_COLOR = '#FFD700'
-const DEFAULT_LEAGUE_NAME = 'Or' // French canonical key — matched against LEAGUE_TIERS[].key
+const DEFAULT_LEAGUE_NAME = 'Or' // clé FR — matchée contre LEAGUE_TIERS[].name
 const DEFAULT_LEAGUE_ICON = '🥇'
 
 function getInitials(name: string): string {
@@ -103,11 +113,34 @@ export default function LeagueScreen() {
   const load = useCallback(async () => {
     try {
       const res = await api('/api/league')
-      if (res && res.entries) {
-        setData(res)
-      } else {
-        setData(null)
-      }
+      if (!res) { setData(null); return }
+      // Forme RÉELLE du backend (db.get_league_leaderboard) :
+      //   { league: {name,icon,color,level,...} | {}, week_start,
+      //     members: [{user_id, first_name, last_name, avatar_url, xp_this_week,
+      //                rank, position, is_me}],
+      //     my_xp, my_position, cohort_size }
+      const leagueObj: any = res.league ?? {}
+      const dbName: string = typeof leagueObj === 'string'
+        ? leagueObj
+        : (leagueObj.name ?? '')
+      const tierName = DB_TO_TIER[dbName] ?? dbName ?? DEFAULT_LEAGUE_NAME
+      const tier = LEAGUE_TIERS.find(lt => lt.name === tierName)
+      const members: any[] = res.members ?? res.entries ?? []
+      setData({
+        league: tierName || DEFAULT_LEAGUE_NAME,
+        league_icon: leagueObj.icon ?? tier?.icon ?? DEFAULT_LEAGUE_ICON,
+        league_color: leagueObj.color ?? tier?.color ?? DEFAULT_LEAGUE_COLOR,
+        entries: members.map((m: any) => ({
+          rank: m.position ?? m.rank ?? 1,
+          user_id: m.user_id ?? m.id ?? '',
+          name: (m.name ?? `${m.first_name ?? ''} ${m.last_name ?? ''}`.trim()) || '—',
+          avatar_url: m.avatar_url ?? null,
+          xp_week: m.xp_this_week ?? m.xp_week ?? 0,
+          is_current_user: m.is_me ?? m.is_current_user ?? false,
+        })),
+        current_rank: res.my_position ?? res.current_rank,
+        current_xp: res.my_xp ?? res.current_xp,
+      })
     } catch {
       setData(null)
     }
@@ -124,8 +157,11 @@ export default function LeagueScreen() {
   }, [load])
 
   const leagueColor = data?.league_color ?? DEFAULT_LEAGUE_COLOR
-  const currentTierIdx = LEAGUE_TIERS.findIndex(lt => lt.key === (data?.league ?? DEFAULT_LEAGUE_NAME))
-  const leagueDisplayName = currentTierIdx >= 0 ? t.leagueTierNames[currentTierIdx] : (data?.league ?? DEFAULT_LEAGUE_NAME)
+  const currentTierIdx = LEAGUE_TIERS.findIndex(lt => lt.name === (data?.league ?? DEFAULT_LEAGUE_NAME))
+  // Nom de palier TRADUIT (i18n) — LEAGUE_TIERS ne sert plus qu'aux icônes/couleurs.
+  const tierLabel = (idx: number): string =>
+    (t as any).leagueTierNames?.[idx] ?? LEAGUE_TIERS[idx]?.name ?? ''
+  const currentTierLabel = currentTierIdx >= 0 ? tierLabel(currentTierIdx) : (data?.league ?? '')
 
   const renderEntry = useCallback(({ item }: { item: LeagueEntry }) => {
     const isTop3 = item.rank <= 3
@@ -185,7 +221,7 @@ export default function LeagueScreen() {
           <Text style={s.leagueIcon}>{data?.league_icon ?? DEFAULT_LEAGUE_ICON}</Text>
         </View>
         <Text style={[s.leagueName, { color: leagueColor }]}>
-          {leagueDisplayName}
+          {currentTierLabel || tierLabel(5)}
         </Text>
         <Text style={s.leagueSubtitle}>{t.leagueTitle}</Text>
 
@@ -217,6 +253,39 @@ export default function LeagueScreen() {
             <Text style={[s.myRankValue, { color: leagueColor }]}>#{data?.current_rank}</Text>
             <Text style={s.myRankSep}>·</Text>
             <Text style={s.myRankXP}>{data?.current_xp} XP</Text>
+            <TouchableOpacity
+              onPress={() => Share.share({
+                message: `${data?.league_icon ?? DEFAULT_LEAGUE_ICON} ${currentTierLabel} — #${data?.current_rank} · ${data?.current_xp} XP — Marcus Vance Network 🏆\nmarcusvance.com`,
+              }).catch(() => {})}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={{ marginLeft: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={(t as any).share ?? 'Share'}
+            >
+              <Text style={{ color: leagueColor, fontSize: 14 }}>🔗</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Progression vers le palier suivant */}
+        {currentTierIdx >= 0 && currentTierIdx < LEAGUE_TIERS.length - 1 && (data?.current_xp ?? 0) > 0 && (
+          <View style={[s.tierProgressWrap, { borderColor: leagueColor + '20' }]}>
+            <View style={s.tierProgressLabels}>
+              <Text style={[s.tierProgressCurrent, { color: leagueColor }]}>{currentTierLabel}</Text>
+              <Text style={s.tierProgressArrow}>→</Text>
+              <Text style={[s.tierProgressNext, { color: LEAGUE_TIERS[currentTierIdx + 1].color }]}>
+                {LEAGUE_TIERS[currentTierIdx + 1].icon} {tierLabel(currentTierIdx + 1)}
+              </Text>
+            </View>
+            <View style={s.tierProgressTrack}>
+              <View style={[s.tierProgressFill, {
+                width: `${Math.min(100, Math.round(((data?.current_xp ?? 0) / Math.max(1, (data?.entries?.[0]?.xp_week ?? 1000))) * 100))}%` as any,
+                backgroundColor: leagueColor,
+              }]} />
+            </View>
+            <Text style={s.tierProgressHint}>
+              {data?.current_xp ?? 0} / {data?.entries?.[0]?.xp_week ?? '—'} {t.leagueLeaderXP}
+            </Text>
           </View>
         )}
       </View>
@@ -239,7 +308,7 @@ export default function LeagueScreen() {
           const isPast = idx < currentTierIdx
           return (
             <View
-              key={tier.key ?? idx}
+              key={tier.name ?? idx}
               style={[
                 s.tierRow,
                 isCurrentTier && { backgroundColor: tier.color + '10', borderColor: tier.color + '30' },
@@ -256,7 +325,7 @@ export default function LeagueScreen() {
 
               <View style={s.tierBody}>
                 <Text style={[s.tierName, { color: isCurrentTier ? tier.color : (isPast ? colors.muted : colors.dim) }]}>
-                  {t.leagueTierNames[idx]}
+                  {tierLabel(idx)}
                 </Text>
                 {isCurrentTier && (
                   <Text style={[s.tierCurrentBadge, { color: tier.color }]}>{t.leagueYourLeague}</Text>
@@ -363,6 +432,15 @@ const s = StyleSheet.create({
   myRankValue: { fontFamily: 'Courier New', fontSize: 15, fontWeight: '900' },
   myRankSep: { fontSize: 12, color: colors.dim },
   myRankXP: { fontFamily: 'Courier New', fontSize: 12, color: colors.muted },
+
+  tierProgressWrap: { width: '100%', gap: 6, marginTop: 10, borderTopWidth: 1, paddingTop: 12 },
+  tierProgressLabels: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tierProgressCurrent: { fontFamily: 'Courier New', fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
+  tierProgressArrow: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim },
+  tierProgressNext: { fontFamily: 'Courier New', fontSize: 10, fontWeight: '700', letterSpacing: 0.5 },
+  tierProgressTrack: { height: 4, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 2, width: '100%' },
+  tierProgressFill: { height: '100%', borderRadius: 2 },
+  tierProgressHint: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 0.3 },
 
   colHeader: {
     flexDirection: 'row', alignItems: 'center',

@@ -25,7 +25,6 @@ import { STRIPE_PUBLISHABLE_KEY } from '../lib/stripe'
 import { NodeServiceProvider } from '../lib/NodeServiceContext'
 import { AlertHost } from '../lib/alert'
 import { useP2PConsent } from '../lib/useP2PConsent'
-import { P2PConsentModal } from '../lib/P2PConsentModal'
 
 type AuthState = 'loading' | 'unauthed' | 'authed'
 
@@ -48,8 +47,9 @@ export default function RootLayout() {
   const fallbackRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const otaRetryRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const fadeAnim = useRef(new Animated.Value(1)).current
-  const { state: consentState, optedIn, accept: acceptP2P, decline: declineP2P } = useP2PConsent()
-  const [showConsentModal, setShowConsentModal] = useState(false)
+  // P2P = opt-out : activé par défaut (consentement dans les CGU à l'inscription),
+  // désactivable depuis le Profil. Plus de modale de consentement bloquante.
+  const { optedIn } = useP2PConsent()
   const [minElapsed, setMinElapsed] = useState(false)  // splash incompressible (~2 s)
 
   useEffect(() => {
@@ -117,13 +117,6 @@ export default function RootLayout() {
       stopHeartbeat()
     }
   }, [])
-
-  // Show P2P consent modal once after auth, if user hasn't answered yet
-  useEffect(() => {
-    if (state === 'authed' && consentState === 'unknown') {
-      setShowConsentModal(true)
-    }
-  }, [state, consentState])
 
   // NAVIGATION IMPÉRATIVE sur changement d'état d'auth.
   // Les <Stack.Screen> conditionnels (plus bas) rendent l'écran cible DISPONIBLE mais
@@ -214,11 +207,6 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <LanguageProvider>
       <ErrorBoundary>
-        <P2PConsentModal
-          visible={showConsentModal}
-          onAccept={() => { acceptP2P(); setShowConsentModal(false) }}
-          onDecline={() => { declineP2P(); setShowConsentModal(false) }}
-        />
         <AudioPlayerProvider>
         <CreditsProvider>
           {/* Le style de status bar est posé en config statique (app.json
