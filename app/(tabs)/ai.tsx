@@ -15,10 +15,8 @@ import { AppAlert as Alert } from '../../lib/alert'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import * as SecureStore from 'expo-secure-store'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
-import { useVoiceChat } from '../../lib/useVoiceChat'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, fg2: palette.fg2, muted: palette.muted, dim: palette.dim,
@@ -109,53 +107,6 @@ export default function AIScreen() {
   const [loadingSuggestions, setLoadingSuggestions] = useState(true)
   const listRef = useRef<FlatList>(null)
 
-  // ── Voice ─────────────────────────────────────────────────────────────────
-  const [jwtToken, setJwtToken]   = useState<string | null>(null)
-  const voiceUserAddedRef         = useRef(false)
-  const voice                     = useVoiceChat(jwtToken)
-
-  useEffect(() => {
-    SecureStore.getItemAsync('elise_access_token').then(t => setJwtToken(t)).catch(() => {})
-  }, [])
-
-  // Transcript reçu → message utilisateur dans le chat
-  useEffect(() => {
-    if (!voice.transcript || voiceUserAddedRef.current) return
-    voiceUserAddedRef.current = true
-    const msg: Message = { id: `vu-${Date.now()}`, role: 'user', content: voice.transcript, ts: Date.now() }
-    setMessages(prev => [...prev, msg])
-    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100)
-  }, [voice.transcript])
-
-  // Réponse finale → message assistant (quand la lecture est finie et state=idle)
-  useEffect(() => {
-    if (voice.state !== 'idle' || !voice.response) return
-    voiceUserAddedRef.current = false  // prêt pour la prochaine session
-    setMessages(prev => {
-      if (prev.some(m => m.id === 'va-stream')) {
-        // Remplacer le message de streaming par la réponse finale
-        return prev.map(m => m.id === 'va-stream'
-          ? { ...m, id: `va-${Date.now()}`, content: voice.response }
-          : m
-        )
-      }
-      return [...prev, { id: `va-${Date.now()}`, role: 'assistant', content: voice.response, ts: Date.now() }]
-    })
-    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100)
-  }, [voice.state, voice.response])
-
-  // Tokens en streaming → afficher dans le chat en temps réel
-  useEffect(() => {
-    if (!voice.streamTokens) return
-    setMessages(prev => {
-      if (prev.some(m => m.id === 'va-stream')) {
-        return prev.map(m => m.id === 'va-stream' ? { ...m, content: voice.streamTokens } : m)
-      }
-      return [...prev, { id: 'va-stream', role: 'assistant', content: voice.streamTokens, ts: Date.now() }]
-    })
-    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 100)
-  }, [voice.streamTokens])
-
   useEffect(() => { fetchSuggestions() }, [])
 
   async function fetchSuggestions() {
@@ -234,15 +185,6 @@ export default function AIScreen() {
   function sendMessage() {
     sendWithContent(input)
   }
-
-  const startVoice = useCallback(async () => {
-    if (voice.state === 'idle') await voice.startRecording()
-  }, [voice])
-
-  const stopVoice = useCallback(async () => {
-    if (voice.state === 'recording') await voice.stopAndSend(lang)  // STT dans la langue de l'app
-  }, [voice, lang])
-
 
   const renderMessage = useCallback(({ item }: { item: Message }) => (
     <View style={[s.msgWrap, item.role === 'user' ? s.msgWrapUser : s.msgWrapAI]}>
@@ -342,22 +284,12 @@ export default function AIScreen() {
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
           renderItem={renderMessage}
           ListFooterComponent={
-            loading || voice.state === 'processing' ? (
+            loading ? (
               <View style={[s.msgWrap, s.msgWrapAI]}>
                 <View style={s.avatarIcon}><Text style={s.avatarIconText}>◈</Text></View>
                 <View style={[s.bubble, s.bubbleAI, s.typingBubble]}>
                   <ActivityIndicator size="small" color={colors.gold2} />
-                  <Text style={s.typingText}>
-                    {voice.state === 'processing' ? t.vcStateProcessing : t.aiTyping}
-                  </Text>
-                </View>
-              </View>
-            ) : voice.state === 'recording' ? (
-              <View style={[s.msgWrap, s.msgWrapAI]}>
-                <View style={s.avatarIcon}><Text style={s.avatarIconText}>◈</Text></View>
-                <View style={[s.bubble, s.bubbleAI, s.typingBubble]}>
-                  <ActivityIndicator size="small" color={palette.negative} />
-                  <Text style={[s.typingText, { color: palette.negative }]}>{t.vcStateRecording}</Text>
+                  <Text style={s.typingText}>{t.aiTyping}</Text>
                 </View>
               </View>
             ) : null
@@ -376,21 +308,6 @@ export default function AIScreen() {
             blurOnSubmit
             onSubmitEditing={sendMessage}
           />
-          {/* Mic button — push-to-talk vers Marcus Intelligence */}
-          <TouchableOpacity
-            style={[
-              s.micBtn,
-              voice.state === 'recording' && s.micActive,
-              (voice.state === 'processing' || voice.state === 'playing') && s.micWaiting,
-            ]}
-            onPressIn={startVoice}
-            onPressOut={stopVoice}
-            onLongPress={() => {}}
-            delayLongPress={60000}
-            disabled={loading || (voice.state !== 'idle' && voice.state !== 'recording')}
-          >
-            <Text style={s.micIcon}>🎙</Text>
-          </TouchableOpacity>
           <TouchableOpacity
             style={[s.sendBtn, (!input.trim() || loading) && s.sendDisabled]}
             onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); sendMessage() }}
@@ -457,15 +374,6 @@ const s = StyleSheet.create({
   },
   sendDisabled: { opacity: 0.35 },
   sendIcon: { color: '#0A0A0A', fontSize: 20, fontWeight: '900' },
-  micBtn: {
-    width: 44, height: 44, borderRadius: 22,
-    borderWidth: 1.5, borderColor: 'rgba(196,150,58,0.4)',
-    backgroundColor: 'rgba(196,150,58,0.06)',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  micActive: { borderColor: '#FF4444', backgroundColor: 'rgba(255,68,68,0.12)' },
-  micWaiting: { borderColor: colors.gold2, backgroundColor: 'rgba(196,150,58,0.12)' },
-  micIcon: { fontSize: 18 },
 })
 
 const sc = StyleSheet.create({

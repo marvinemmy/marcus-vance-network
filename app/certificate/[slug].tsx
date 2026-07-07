@@ -110,7 +110,6 @@ export default function CertificateScreen() {
                 <Text style={s.metaVal}>{id}</Text>
               </View>
             </View>
-            <Text style={s.stars}>★★★★★</Text>
           </View>
         </Animated.View>
 
@@ -150,7 +149,6 @@ const s = StyleSheet.create({
   metaCol: { alignItems: 'center', flex: 1, gap: 2 },
   metaLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1.5, color: palette.dim },
   metaVal: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.fg2 ?? palette.fg },
-  stars: { color: GOLD, fontSize: fontSize.md, letterSpacing: 3, marginTop: sp[2] },
 
   shareBtn: { width: '100%', backgroundColor: GOLD, borderRadius: radius.full, paddingVertical: sp[4], alignItems: 'center' },
   shareBtnText: { color: '#0A0A0A', fontFamily: fontFamily.sansBold, fontSize: fontSize.sm, letterSpacing: 0.2 },

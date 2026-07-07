@@ -7,6 +7,7 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
+  Linking,
 } from 'react-native'
 import { AppAlert as Alert } from '../../lib/alert'
 import { router } from 'expo-router'
@@ -44,9 +45,17 @@ export default function ForgotPasswordScreen() {
       return Alert.alert(t.forgotPwdError, error.message)
     }
     if (!ok || !question) {
-      // Aucune question de sécurité enregistrée pour ce compte
+      // Aucune question de sécurité enregistrée pour ce compte → PAS de cul-de-sac :
+      // on l'explique honnêtement et on donne une vraie sortie (écrire au support, ou
+      // revenir à la connexion). Aucun backend fictif n'est appelé.
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
-      return Alert.alert(t.forgotPwdNoSecQTitle, t.forgotPwdNoSecQBody)
+      return Alert.alert(t.forgotPwdNoSecQTitle, t.forgotPwdNoSecQBody, [
+        {
+          text: t.forgotPwdContactSupport,
+          onPress: () => Linking.openURL('mailto:support@marcusvance.com').catch(() => {}),
+        },
+        { text: t.forgotPwdBack, style: 'cancel', onPress: () => router.back() },
+      ])
     }
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)

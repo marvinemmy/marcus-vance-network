@@ -33,13 +33,16 @@ type Slide = {
   tag: string
 }
 
+// Visuels par slide — emoji universels (plus AUCUN glyphe Unicode obscur qui rendait
+// des carrés « tofu » selon la police). Chaque emoji est cohérent avec le thème du slide :
+// plateforme, cours, podcasts, réseau/communauté, hors-ligne, décollage.
 const SLIDE_VISUALS = [
-  { icon: '◈', accent: colors.gold,  ring: 'rgba(196,150,58,0.15)' },
-  { icon: '▦', accent: '#A78BFA',    ring: 'rgba(167,139,250,0.15)' },
-  { icon: '◉', accent: '#38BDF8',    ring: 'rgba(56,189,248,0.15)' },
-  { icon: '⬡', accent: '#4ADE80',    ring: 'rgba(74,222,128,0.15)' },
-  { icon: '↓', accent: '#FB923C',    ring: 'rgba(251,146,60,0.15)' },
-  { icon: '✦', accent: colors.gold2, ring: 'rgba(224,184,106,0.18)' },
+  { icon: '👑', accent: colors.gold,  ring: 'rgba(196,150,58,0.15)' },
+  { icon: '📚', accent: '#A78BFA',    ring: 'rgba(167,139,250,0.15)' },
+  { icon: '🎙️', accent: '#38BDF8',    ring: 'rgba(56,189,248,0.15)' },
+  { icon: '🌐', accent: '#4ADE80',    ring: 'rgba(74,222,128,0.15)' },
+  { icon: '📥', accent: '#FB923C',    ring: 'rgba(251,146,60,0.15)' },
+  { icon: '🚀', accent: colors.gold2, ring: 'rgba(224,184,106,0.18)' },
 ] as const
 
 export default function OnboardingScreen() {

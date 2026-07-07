@@ -164,7 +164,12 @@ export async function resetStreak(): Promise<void> {
 // compteurs ne montent que quand l'utilisateur termine vraiment une leçon / réussit
 // un quiz. Objectif quotidien par défaut = 2 leçons (réglable via setDailyGoal).
 
-export type DailyProgress = { date: string; lessons: number; quizzesPassed: number; bestScore: number; goal: number }
+// `lessonIds`/`quizIds` = anti-farm : liste des leçons/quiz DÉJÀ comptés aujourd'hui.
+// Retenter un quiz déjà réussi (ou re-marquer une leçon terminée) ne doit PAS
+// re-créditer l'objectif quotidien — on ne compte qu'à la 1re complétion réelle du
+// jour, dédupliqué par identifiant de leçon. Réinitialisé automatiquement au
+// changement de jour (nouvel objet renvoyé par _readDaily).
+export type DailyProgress = { date: string; lessons: number; quizzesPassed: number; bestScore: number; goal: number; lessonIds?: string[]; quizIds?: string[] }
 
 const DAILY_KEY = 'mv_daily'
 const GOAL_KEY = 'mv_daily_goal'
@@ -196,16 +201,35 @@ export async function getDailyProgress(): Promise<DailyProgress> {
   return _readDaily()
 }
 
-/** À appeler quand une leçon est réellement terminée. */
-export async function recordLessonToday(): Promise<void> {
+/**
+ * À appeler quand une leçon est réellement terminée. Passe `lessonId` pour la
+ * déduplication anti-farm : une même leçon ne compte qu'UNE fois par jour, même si
+ * l'utilisateur la re-marque terminée ou retente son quiz. Sans `lessonId`, l'ancien
+ * comportement (incrément systématique) est conservé pour compat.
+ */
+export async function recordLessonToday(lessonId?: string): Promise<void> {
   const d = await _readDaily()
+  if (lessonId) {
+    const ids = d.lessonIds ?? []
+    if (ids.includes(lessonId)) return // déjà compté aujourd'hui → anti-farm
+    d.lessonIds = [...ids, lessonId]
+  }
   d.lessons += 1
   await _writeDaily(d)
 }
 
-/** À appeler quand un quiz est réellement réussi (score en %). */
-export async function recordQuizPassToday(score: number): Promise<void> {
+/**
+ * À appeler quand un quiz est réellement réussi (score en %). Passe `lessonId` pour
+ * la déduplication anti-farm : réussir de nouveau un quiz déjà validé le même jour
+ * ne recompte pas l'objectif quotidien.
+ */
+export async function recordQuizPassToday(score: number, lessonId?: string): Promise<void> {
   const d = await _readDaily()
+  if (lessonId) {
+    const ids = d.quizIds ?? []
+    if (ids.includes(lessonId)) return // déjà compté aujourd'hui → anti-farm
+    d.quizIds = [...ids, lessonId]
+  }
   d.quizzesPassed += 1
   d.bestScore = Math.max(d.bestScore, Math.round(score) || 0)
   await _writeDaily(d)
