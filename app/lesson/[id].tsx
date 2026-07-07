@@ -136,19 +136,17 @@ function RichText({ segments }: { segments: Segment[] }) {
   )
 }
 
-// Un quiz est EXPLOITABLE si l'utilisateur peut réellement le réussir : `options`
-// est bien un tableau d'au moins 2 choix non vides, et `correct_index` pointe sur
-// une option existante et non vide. Un quiz malformé (options absentes/vides, non
-// tableau, < 2 choix, aucune bonne réponse valide) ne doit JAMAIS verrouiller la
-// leçon à vie → on le traite alors comme « pas de quiz » (leçon complétable).
+// Un quiz est EXPLOITABLE si l'utilisateur peut réellement y répondre : `options`
+// est un tableau d'au moins 2 choix non vides. La CORRECTION est faite CÔTÉ SERVEUR
+// (/quiz-attempt) : l'endpoint GET /quizzes strippe VOLONTAIREMENT `correct_index`
+// pour ne jamais exposer la bonne réponse. Donc NE PAS exiger `correct_index` ici —
+// sinon TOUT quiz serait jugé inutilisable (correct_index toujours undefined côté
+// client) → quiz jamais affiché + leçon complétable sans quiz + certificat sans réussite.
+// Un quiz malformé (options absentes/vides, < 2 choix) est traité comme « pas de quiz ».
 function isUsableQuiz(q: Quiz): boolean {
   if (!q || !Array.isArray(q.options)) return false
   const realOptions = q.options.filter(o => typeof o === 'string' && o.trim().length > 0)
-  if (realOptions.length < 2) return false
-  const ci = q.correct_index
-  if (typeof ci !== 'number' || !Number.isInteger(ci) || ci < 0 || ci >= q.options.length) return false
-  const correct = q.options[ci]
-  return typeof correct === 'string' && correct.trim().length > 0
+  return realOptions.length >= 2
 }
 
 function guessCategory(slug?: string, title?: string): EngagementEvent['category'] {
@@ -361,11 +359,14 @@ export default function LessonScreen() {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
         // Signaler l'engagement au réseau fédéré
         const firstQ = quizzes[0]
+        // correct_index n'est PAS côté client (strippé par l'API) — on prend la bonne
+        // réponse renvoyée par le serveur dans res.details, sinon repli sur le titre.
+        const firstCorrect = res.details?.[0]?.correct_index
         trackEngagement({
           category: guessCategory(courseSlug, lesson?.title),
           score:    (res.score ?? 0) / 100,
           input:    firstQ?.question ?? lesson?.title ?? '',
-          output:   firstQ ? (firstQ.options[firstQ.correct_index] ?? '') : (lesson?.title ?? ''),
+          output:   (firstQ && typeof firstCorrect === 'number' ? firstQ.options[firstCorrect] : undefined) ?? lesson?.title ?? '',
         })
       } else {
         setQuizPhase('submitted')

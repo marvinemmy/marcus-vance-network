@@ -164,15 +164,16 @@ export default function CourseDetailScreen() {
       setCourse(sorted)
       setExpandedSections(new Set(sorted.course_sections.length > 0 ? [sorted.course_sections[0].id] : []))
 
-      // PREUVE D'ACCÈS (monotone : on ne fait que déverrouiller, jamais reverrouiller) :
-      // un cours gratuit (credit_cost 0) est toujours accessible → on l'ouvre même sans
-      // le param `locked` (deep-link). La progression, elle, prouve un accès déjà accordé
-      // côté serveur → traitée plus bas une fois chargée.
-      if (Number(sorted.credit_cost ?? 0) === 0) setUnlocked(true)
-      // ENTITLEMENT RÉEL exposé par le backend (plan payant / déjà débloqué) : on
-      // déverrouille l'UX pour l'ayant droit, jamais on ne re-verrouille (monotone).
-      if ((courseData as any).is_accessible === true) setUnlocked(true)
-
+      // ACCÈS — calcul DÉFINITIF (PAS monotone) : gratuit (credit_cost 0) OU entitlement
+      // réel exposé par le backend (`is_accessible` : plan payant / déjà débloqué) OU
+      // progression déjà enregistrée (le serveur ne l'aurait pas acceptée sans accès).
+      // On déverrouille l'ayant droit ET on RE-VERROUILLE le cours PAYANT non accessible
+      // ouvert sans `locked` (Accueil/Recherche/IA) : sinon aucun bouton « Débloquer » et
+      // chaque leçon tombe en 403 → « Leçon introuvable ». (Régression inverse évitée :
+      // `is_accessible` fait autorité, on ne re-verrouille jamais un premium/illimité.)
+      const isFree = Number(sorted.credit_cost ?? 0) === 0
+      const entitled = (courseData as any).is_accessible === true
+      let hasProgress = false
       if (user) {
         setUserId(user.id)
         try {
@@ -188,11 +189,10 @@ export default function CourseDetailScreen() {
             })
           }
           setProgress(map)
-          // Une progression enregistrée ⇒ l'utilisateur a déjà eu accès au contenu
-          // (le serveur ne l'aurait pas acceptée sinon) ⇒ on déverrouille l'UX.
-          if (Object.keys(map).length > 0) setUnlocked(true)
+          hasProgress = Object.keys(map).length > 0
         } catch {}
       }
+      setUnlocked(isFree || entitled || hasProgress)
     }
   }, [slug])
 

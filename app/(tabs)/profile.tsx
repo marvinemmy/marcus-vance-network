@@ -95,6 +95,15 @@ const LEAGUE_COLORS: Record<string, string> = {
   Diamond:  '#B9F2FF',
 }
 
+// Miroir du backend (db/schema.py _seed_leagues_and_badges) : league_level 1..5.
+const LEAGUE_META: Record<number, { league: string; icon: string }> = {
+  1: { league: 'Bronze',   icon: '🥉' },
+  2: { league: 'Silver',   icon: '🥈' },
+  3: { league: 'Gold',     icon: '🥇' },
+  4: { league: 'Platinum', icon: '💎' },
+  5: { league: 'Diamond',  icon: '💠' },
+}
+
 export default function ProfileScreen() {
   const { t, lang, setLang } = useLang()
   const { profile, email, userId, loading, refresh, displayName, initials, contribution } = useProfile()
@@ -186,10 +195,25 @@ export default function ProfileScreen() {
         api('/api/progress/courses'),
       ])
       if (badgeRes.status === 'fulfilled' && Array.isArray(badgeRes.value)) {
-        setBadges(badgeRes.value)
+        // /api/badges renvoie `name` (colonne DB), pas `label` → sinon titre vide.
+        setBadges(badgeRes.value.map((b: any) => ({ ...b, label: b.label ?? b.name ?? '' })))
       }
       if (xpRes.status === 'fulfilled' && xpRes.value) {
-        setXpData(xpRes.value)
+        // /api/profile/xp renvoie { xp, streak_days, league_level, xp_this_week } — PAS
+        // { level, league, league_icon, xp_to_next }. Sans normalisation : barre toujours
+        // 0 %, dénominateur "100", icône toujours 🏅, nom de ligue vide, niveau toujours 1.
+        // Les ligues sont par RANG hebdo (pas seuil XP) → la barre = progression vers le
+        // prochain palier de 500 XP (fonction honnête de l'XP réel, découplée de la ligue).
+        const raw: any = xpRes.value
+        const meta = LEAGUE_META[Number(raw.league_level ?? 1)] ?? LEAGUE_META[1]
+        const xp = Number(raw.xp ?? 0)
+        setXpData({
+          xp,
+          level: Number(raw.league_level ?? 1),
+          league: meta.league,
+          league_icon: meta.icon,
+          xp_to_next: (Math.floor(xp / 500) + 1) * 500,
+        })
       }
       if (prefsRes.status === 'fulfilled' && prefsRes.value) {
         setNotifPrefs(prefsRes.value)

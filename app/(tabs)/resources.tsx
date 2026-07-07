@@ -149,7 +149,10 @@ export default function ResourcesScreen() {
         style={s.card}
         onPress={() => {
           Haptics.selectionAsync()
-          router.push({ pathname: '/blog/[slug]', params: { slug: item.slug } } as any)
+          // Les ressources sont des lignes de la table `courses` (get_resources) → /blog/{slug}
+          // faisait GET /api/articles/{slug} (table blog_articles) = 404 « introuvable ».
+          // On ouvre le détail cours ; le fichier téléchargeable a son propre bouton ci-dessous.
+          router.push({ pathname: '/course/[slug]', params: { slug: item.slug } } as any)
         }}
         activeOpacity={0.85}
       >

@@ -43,11 +43,13 @@ export default function ReferralScreen() {
   // un code dérivé d'une identité factice).
   const ready = !!userId && userId !== 'pending'
 
-  // Code : le VRAI code serveur (stable, table `referrals`) fait autorité ; on ne
-  // retombe sur le code local dérivé de l'userId QUE si l'appel échoue (hors-ligne),
-  // pour ne pas casser le partage.
-  const code = remoteCode ?? referralCode(userId)
-  const link = `https://marcusvance.com/join?ref=${code}`
+  // Code : SEUL le VRAI code serveur (table `referrals`) est partageable. On NE retombe
+  // JAMAIS sur un code dérivé côté client : le backend (`_derive_code`) produit `MV`+8
+  // alnum SANS tiret et matche à l'exact → un `MV-XXXXX` fabriqué serait rejeté à
+  // l'inscription du filleul = attribution/récompense silencieusement perdues. Tant que
+  // `remoteCode` est null (fetch en vol / hors-ligne), on affiche un placeholder + partage désactivé.
+  const code = remoteCode
+  const link = code ? `https://marcusvance.com/join?ref=${code}` : ''
 
   // Récupère le VRAI code de parrainage côté serveur.
   useEffect(() => {
@@ -77,6 +79,7 @@ export default function ReferralScreen() {
   }, [ready, userId])
 
   async function share() {
+    if (!code) return  // pas de vrai code serveur → ne rien partager (jamais un code factice)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     const template = t.referralShareMessage
       ?? '🚀 Rejoins-moi sur Marcus Vance Network — cours business, IA & marketing. Utilise mon code {{code}} :\n{{link}}'
@@ -147,14 +150,23 @@ export default function ReferralScreen() {
         {/* Code de parrainage */}
         <View style={s.codeSection}>
           <Text style={s.groupLabel}>{(t.referralYourCode ?? 'Ton code de parrainage').toUpperCase()}</Text>
-          <TouchableOpacity style={s.codeCard} onPress={share} activeOpacity={0.85}>
-            <Text style={s.codeValue}>{code}</Text>
-            <Text style={s.codeLink} numberOfLines={1}>{link}</Text>
+          <TouchableOpacity style={s.codeCard} onPress={share} activeOpacity={0.85} disabled={!code}>
+            {code ? (
+              <>
+                <Text style={s.codeValue}>{code}</Text>
+                <Text style={s.codeLink} numberOfLines={1}>{link}</Text>
+              </>
+            ) : (
+              <>
+                <Text style={s.codeValue}>········</Text>
+                <Text style={s.codeLink} numberOfLines={1}>{(t as any).referralCodeLoading ?? 'Récupération de ton code…'}</Text>
+              </>
+            )}
           </TouchableOpacity>
         </View>
 
         {/* Partager */}
-        <TouchableOpacity style={s.shareBtn} onPress={share} activeOpacity={0.85}>
+        <TouchableOpacity style={[s.shareBtn, !code && { opacity: 0.5 }]} onPress={share} activeOpacity={0.85} disabled={!code}>
           <Text style={s.shareBtnText}>🔗 {t.referralShareBtn ?? 'Partager mon lien'}</Text>
         </TouchableOpacity>
 
