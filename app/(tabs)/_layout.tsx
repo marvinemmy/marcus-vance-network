@@ -12,18 +12,20 @@ import TabTour from '../../components/TabTour'
 import { registerWalkthrough, WALKTHROUGH_SEEN_KEY } from '../../lib/walkthrough'
 import { inboxApi } from '../../lib/api-client'
 import { useLang } from '../../lib/LanguageContext'
+import Icon, { IconName } from '../../lib/Icon'
 
-const TABS = [
-  { name: 'index',     icon: '🏠', labelKey: 'navHome',      label: 'Accueil' },
-  { name: 'search',    icon: '🔍', labelKey: 'navSearch',    label: 'Recherche' },
-  { name: 'courses',   icon: '📚', labelKey: 'navCourses',   label: 'Cours' },
-  { name: 'podcasts',  icon: '🎙️', labelKey: 'navPodcasts',  label: 'Podcasts' },
-  { name: 'blog',      icon: '✍️', labelKey: 'navBlog',      label: 'Blog' },
-  { name: 'community', icon: '💬', labelKey: 'navCommunity', label: 'Communauté' },
-  { name: 'events',    icon: '📅', labelKey: 'navEvents',    label: 'Événements' },
-  { name: 'coaching',  icon: '🎯', labelKey: 'navCoaching',  label: 'Coaching' },
-  { name: 'resources', icon: '🧰', labelKey: 'navResources', label: 'Ressources' },
-  { name: 'profile',   icon: '👤', labelKey: 'navProfile',   label: 'Profil' },
+// icon = nom d'icône custom (lib/Icon.tsx). 'index' est aliasé → home.
+const TABS: { name: string; icon: IconName; labelKey: string; label: string }[] = [
+  { name: 'index',     icon: 'index',     labelKey: 'navHome',      label: 'Accueil' },
+  { name: 'search',    icon: 'search',    labelKey: 'navSearch',    label: 'Recherche' },
+  { name: 'courses',   icon: 'courses',   labelKey: 'navCourses',   label: 'Cours' },
+  { name: 'podcasts',  icon: 'podcasts',  labelKey: 'navPodcasts',  label: 'Podcasts' },
+  { name: 'blog',      icon: 'blog',      labelKey: 'navBlog',      label: 'Blog' },
+  { name: 'community', icon: 'community', labelKey: 'navCommunity', label: 'Communauté' },
+  { name: 'events',    icon: 'events',    labelKey: 'navEvents',    label: 'Événements' },
+  { name: 'coaching',  icon: 'coaching',  labelKey: 'navCoaching',  label: 'Coaching' },
+  { name: 'resources', icon: 'resources', labelKey: 'navResources', label: 'Ressources' },
+  { name: 'profile',   icon: 'profile',   labelKey: 'navProfile',   label: 'Profil' },
 ]
 
 function TabItem({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) {
@@ -35,7 +37,7 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
     <View style={ti.item}>
       {focused && <View style={ti.indicator} />}
       <View style={ti.iconWrap}>
-        <Text style={[ti.icon, focused && ti.iconActive]}>{tab.icon}</Text>
+        <Icon name={tab.icon} size={24} active={focused} />
         {!!badge && badge > 0 && (
           <View style={ti.badge}>
             <Text style={ti.badgeText}>{badge > 9 ? '9+' : badge}</Text>
