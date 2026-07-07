@@ -97,12 +97,12 @@ const LEAGUE_COLORS: Record<string, string> = {
 }
 
 // Miroir du backend (db/schema.py _seed_leagues_and_badges) : league_level 1..5.
-const LEAGUE_META: Record<number, { league: string; icon: string }> = {
-  1: { league: 'Bronze',   icon: '🥉' },
-  2: { league: 'Silver',   icon: '🥈' },
-  3: { league: 'Gold',     icon: '🥇' },
-  4: { league: 'Platinum', icon: '💎' },
-  5: { league: 'Diamond',  icon: '💠' },
+const LEAGUE_META: Record<number, { league: string; icon: string; img: any }> = {
+  1: { league: 'Bronze',   icon: '🥉', img: require('../../assets/leagues/league_1_bronze.jpg') },
+  2: { league: 'Silver',   icon: '🥈', img: require('../../assets/leagues/league_2_silver.jpg') },
+  3: { league: 'Gold',     icon: '🥇', img: require('../../assets/leagues/league_3_gold.jpg') },
+  4: { league: 'Platinum', icon: '💎', img: require('../../assets/leagues/league_4_platinum.jpg') },
+  5: { league: 'Diamond',  icon: '💠', img: require('../../assets/leagues/league_5_diamond.jpg') },
 }
 
 export default function ProfileScreen() {
@@ -520,7 +520,9 @@ export default function ProfileScreen() {
               style={[s.leagueBtn, { borderColor: leagueColor + '40', backgroundColor: leagueColor + '10' }]}
               onPress={() => router.push('/league' as any)}
             >
-              <Text style={s.leagueBtnIcon}>{xpData?.league_icon ?? '🏅'}</Text>
+              {xpData
+                ? <Image source={(LEAGUE_META[xpData.level] ?? LEAGUE_META[1]).img} style={s.leagueBtnImg} />
+                : <Text style={s.leagueBtnIcon}>🏅</Text>}
               <Text style={[s.leagueBtnText, { color: leagueColor }]}>
                 {xpData ? t[`league${xpData.league}` as keyof typeof t] ?? xpData.league : t.leagueBronze}
               </Text>
@@ -1360,6 +1362,7 @@ const s = StyleSheet.create({
   xpHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: sp[2] + 2 },
   leagueBtn: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 1, borderWidth: 1, borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
   leagueBtnIcon: { fontSize: fontSize.md },
+  leagueBtnImg: { width: 18, height: 18, borderRadius: 4 },
   leagueBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, fontFamily_bold: fontFamily.sansBold },
   xpCard: { borderWidth: 1, borderColor: palette.brand + '35', borderRadius: radius.md, backgroundColor: palette.surface1, padding: sp[4], gap: sp[2] + 2 },
   xpRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
