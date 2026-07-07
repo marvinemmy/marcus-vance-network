@@ -17,6 +17,7 @@ import { GEM_LOTS, GEMS_COST, UNLIMITED_PRICE_USD, gemsApi, unlimitedApi } from 
 import { useStripePurchase } from '../lib/stripe'
 import { useProfile } from '../lib/useProfile'
 import { useLang } from '../lib/LanguageContext'
+import Icon from '../lib/Icon'
 
 export default function ShopScreen() {
   const { t } = useLang()
@@ -79,7 +80,7 @@ export default function ShopScreen() {
         {/* Header */}
         <View style={s.header}>
           <TouchableOpacity onPress={() => router.back()} style={s.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t.back}>
-            <Text style={s.backText}>←</Text>
+            <Icon name="back" size={18} color={colors.fg} />
           </TouchableOpacity>
           <View>
             <Text style={s.eyebrow}>{t.shopTitle}</Text>
@@ -92,7 +93,7 @@ export default function ShopScreen() {
         {/* ── ⚡ Accès Illimité ── */}
         {isUnlimited ? (
           <View style={s.activatedCard}>
-            <Text style={s.activatedIcon}>⚡</Text>
+            <Icon name="xp" size={32} />
             <View style={{ flex: 1 }}>
               <Text style={s.activatedTitle}>{t.unlimitedActivated}</Text>
               <Text style={s.activatedSub}>{t.allCatalogForever}</Text>
@@ -103,7 +104,7 @@ export default function ShopScreen() {
             <View style={s.unlimitedBadge}>
               <Text style={s.unlimitedBadgeText}>{t.bestValueBadge}</Text>
             </View>
-            <Text style={s.unlimitedIcon}>⚡</Text>
+            <Icon name="xp" size={36} style={{ marginTop: 8, marginBottom: 8 }} />
             <Text style={s.unlimitedTitle}>{t.unlimitedLifetimeTitle}</Text>
             <Text style={s.unlimitedSub}>{t.unlimitedLifetimeDesc}</Text>
             <View style={s.featureList}>
