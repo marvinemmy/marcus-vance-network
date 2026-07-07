@@ -648,6 +648,10 @@ export type CommunityMessage = {
   is_pinned: number | boolean
   created_at: string
   liked: boolean
+  // Identité stable de l'auteur (renvoyée par le backend) : permet de repérer MES
+  // messages par ID plutôt que par nom d'affichage (collision « Membre » anonymes).
+  user_id?: string
+  mine?: boolean
 }
 
 export const COMMUNITY_SALONS = [

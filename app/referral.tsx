@@ -36,13 +36,33 @@ export default function ReferralScreen() {
   const { t } = useLang()
   const { userId, loading } = useProfile()
   const [count, setCount] = useState(0)
+  const [remoteCode, setRemoteCode] = useState<string | null>(null)
 
-  const code = referralCode(userId)
+  // userId prêt = compte réellement chargé (pas l'état de repli réseau 'pending'/vide).
+  // Tant qu'il n'est pas prêt, on n'affiche/partage AUCUN code (sinon on partagerait
+  // un code dérivé d'une identité factice).
+  const ready = !!userId && userId !== 'pending'
+
+  // Code : le VRAI code serveur (stable, table `referrals`) fait autorité ; on ne
+  // retombe sur le code local dérivé de l'userId QUE si l'appel échoue (hors-ligne),
+  // pour ne pas casser le partage.
+  const code = remoteCode ?? referralCode(userId)
   const link = `https://marcusvance.com/join?ref=${code}`
 
-  // Compteur RÉEL si un backend de parrainage existe un jour ; sinon on reste à 0.
+  // Récupère le VRAI code de parrainage côté serveur.
+  useEffect(() => {
+    if (!ready) return
+    let alive = true
+    api('/api/referral/code')
+      .then((res: any) => { if (alive && res?.code) setRemoteCode(String(res.code)) })
+      .catch(() => {}) // repli sur le code local dérivé (honnête, ne casse pas hors-ligne)
+    return () => { alive = false }
+  }, [ready, userId])
+
+  // Compteur RÉEL de filleuls (GET /api/referrals) ; sinon on reste à 0.
   // On ne montre JAMAIS un faux chiffre.
   useEffect(() => {
+    if (!ready) return
     let alive = true
     api('/api/referrals')
       .then((res: any) => {
@@ -54,7 +74,7 @@ export default function ReferralScreen() {
       })
       .catch(() => {}) // pas d'endpoint → on garde 0 (honnête)
     return () => { alive = false }
-  }, [userId])
+  }, [ready, userId])
 
   async function share() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
@@ -78,11 +98,15 @@ export default function ReferralScreen() {
     {
       n: '3',
       title: t.referralStep3 ?? 'Vous gagnez tous les deux',
-      desc: t.referralStep3Desc ?? 'La récompense est créditée quand ton filleul termine son 1er cours.',
+      // HONNÊTE : la récompense (crédits) est attribuée quand le filleul S'ACTIVE
+      // (débloque un cours ou achète), pas « termine son 1er cours ». Aligné backend.
+      desc: (t as any).referralStep3DescActive ?? 'Les crédits sont attribués quand ton filleul s’active (débloque un cours ou effectue un achat).',
     },
   ]
 
-  if (loading) {
+  // Chargement OU userId pas encore prêt (repli réseau 'pending') → on n'affiche pas
+  // de code : un spinner, jamais un code dérivé d'une identité factice.
+  if (loading || !ready) {
     return (
       <SafeAreaView style={s.root} edges={['top']}>
         <ActivityIndicator color={palette.brandLight} style={{ marginTop: 80 }} />
@@ -105,16 +129,18 @@ export default function ReferralScreen() {
           <Text style={s.eyebrow}>{(t.referralEyebrow ?? 'Invite & gagne').toUpperCase()}</Text>
           <Text style={s.headline}>{t.referralHeadline ?? 'Parraine un ami, gagnez tous les deux'}</Text>
           <Text style={s.intro}>
-            {t.referralIntro ?? 'Partage Marcus Vance Network. Quand ton filleul s’inscrit avec ton code et termine son premier cours, vous recevez chacun votre récompense.'}
+            {/* HONNÊTE : condition = s'inscrire + S'ACTIVER (débloque un cours ou achète). */}
+            {(t as any).referralIntroCredits ?? 'Partage Marcus Vance Network. Quand ton filleul s’inscrit avec ton code et s’active (débloque un cours ou effectue un achat), vous recevez chacun vos crédits.'}
           </Text>
         </View>
 
-        {/* Récompense */}
+        {/* Récompense — VRAIE valeur backend : 50 crédits parrain / 25 filleul.
+            Plus de « 500 XP + 1 semaine Premium » (jamais crédité). */}
         <View style={s.rewardCard}>
           <Text style={s.rewardLabel}>{(t.referralRewardLabel ?? 'Votre récompense').toUpperCase()}</Text>
-          <Text style={s.rewardValue}>{t.referralRewardValue ?? '500 XP + 1 semaine Premium'}</Text>
+          <Text style={s.rewardValue}>{(t as any).referralRewardCredits ?? '🪙 50 crédits pour toi + 25 pour ton ami'}</Text>
           <Text style={s.rewardNote}>
-            {t.referralRewardNote ?? 'Créditée au parrain ET au filleul, une fois le 1er cours du filleul terminé.'}
+            {(t as any).referralRewardCreditsNote ?? 'Créditée au parrain (50) ET au filleul (25) une fois que ton filleul s’active (débloque un cours ou achète).'}
           </Text>
         </View>
 

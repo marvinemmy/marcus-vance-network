@@ -772,6 +772,10 @@ export type T = {
   referralStep3Desc: string
   referralProfileLink: string
   forgotPwdContactSupport: string
+  referralRewardCredits: string
+  referralRewardCreditsNote: string
+  referralIntroCredits: string
+  referralStep3DescActive: string
 }
 
 const fr: T = {
@@ -1512,6 +1516,10 @@ const fr: T = {
   referralStep3Desc: 'La récompense est créditée quand ton filleul termine son 1er cours.',
   referralProfileLink: 'Parrainer un ami',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 50 crédits pour toi + 25 pour ton ami',
+  referralRewardCreditsNote: 'Créditée au parrain (50) ET au filleul (25) une fois que ton filleul s’active (débloque un cours ou achète).',
+  referralIntroCredits: 'Partage Marcus Vance Network. Quand ton filleul s’inscrit avec ton code et s’active (débloque un cours ou effectue un achat), vous recevez chacun vos crédits.',
+  referralStep3DescActive: 'Les crédits sont attribués quand ton filleul s’active (débloque un cours ou effectue un achat).',
 }
 
 const en: T = {
@@ -2252,6 +2260,10 @@ const en: T = {
   referralStep3Desc: 'The reward is credited when your friend finishes their 1st course.',
   referralProfileLink: 'Refer a friend',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 50 credits for you + 25 for your friend',
+  referralRewardCreditsNote: 'Credited to the referrer (50) AND the friend (25) once your friend activates (unlocks a course or makes a purchase).',
+  referralIntroCredits: 'Share Marcus Vance Network. When your friend signs up with your code and activates (unlocks a course or makes a purchase), you each get your credits.',
+  referralStep3DescActive: 'Credits are granted when your friend activates (unlocks a course or makes a purchase).',
 }
 
 const es: T = {
@@ -2980,6 +2992,10 @@ const es: T = {
   referralStep3Desc: 'La recompensa se acredita cuando tu invitado termina su primer curso.',
   referralProfileLink: 'Recomendar a un amigo',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 50 créditos para ti + 25 para tu amigo',
+  referralRewardCreditsNote: 'Se acredita al padrino (50) Y al invitado (25) cuando tu invitado se activa (desbloquea un curso o compra).',
+  referralIntroCredits: 'Comparte Marcus Vance Network. Cuando tu invitado se registra con tu código y se activa (desbloquea un curso o compra), ambos recibís vuestros créditos.',
+  referralStep3DescActive: 'Los créditos se otorgan cuando tu invitado se activa (desbloquea un curso o realiza una compra).',
 }
 
 const it: T = {
@@ -3708,6 +3724,10 @@ const it: T = {
   referralStep3Desc: 'La ricompensa viene accreditata quando il tuo invitato completa il primo corso.',
   referralProfileLink: 'Invita un amico',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 50 crediti per te + 25 per il tuo amico',
+  referralRewardCreditsNote: 'Accreditata a chi invita (50) E all’invitato (25) quando il tuo invitato si attiva (sblocca un corso o acquista).',
+  referralIntroCredits: 'Condividi Marcus Vance Network. Quando il tuo invitato si iscrive con il tuo codice e si attiva (sblocca un corso o acquista), ricevete entrambi i vostri crediti.',
+  referralStep3DescActive: 'I crediti vengono assegnati quando il tuo invitato si attiva (sblocca un corso o effettua un acquisto).',
 }
 
 const pt: T = {
@@ -4436,6 +4456,10 @@ const pt: T = {
   referralStep3Desc: 'A recompensa é creditada quando o seu indicado conclui o 1º curso.',
   referralProfileLink: 'Indicar um amigo',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 50 créditos para você + 25 para seu amigo',
+  referralRewardCreditsNote: 'Creditada ao indicador (50) E ao indicado (25) quando o seu indicado se ativa (desbloqueia um curso ou compra).',
+  referralIntroCredits: 'Compartilhe a Marcus Vance Network. Quando o seu indicado se cadastra com o seu código e se ativa (desbloqueia um curso ou compra), cada um recebe seus créditos.',
+  referralStep3DescActive: 'Os créditos são concedidos quando o seu indicado se ativa (desbloqueia um curso ou faz uma compra).',
 }
 
 const ru: T = {
@@ -5164,6 +5188,10 @@ const ru: T = {
   referralStep3Desc: 'Награда начисляется, когда друг проходит первый курс.',
   referralProfileLink: 'Пригласить друга',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 50 кредитов тебе + 25 другу',
+  referralRewardCreditsNote: 'Начисляется пригласившему (50) И другу (25), когда друг активируется (открывает курс или совершает покупку).',
+  referralIntroCredits: 'Поделись Marcus Vance Network. Когда приглашённый регистрируется по твоему коду и активируется (открывает курс или покупает), кредиты получаете оба.',
+  referralStep3DescActive: 'Кредиты начисляются, когда друг активируется (открывает курс или совершает покупку).',
 }
 
 const de: T = {
@@ -5892,6 +5920,10 @@ const de: T = {
   referralStep3Desc: 'Die Belohnung wird gutgeschrieben, wenn dein Freund seinen 1. Kurs abschließt.',
   referralProfileLink: 'Freund werben',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 50 Credits für dich + 25 für deinen Freund',
+  referralRewardCreditsNote: 'Wird dem Werbenden (50) UND dem Freund (25) gutgeschrieben, sobald dein Freund aktiv wird (einen Kurs freischaltet oder kauft).',
+  referralIntroCredits: 'Teile Marcus Vance Network. Wenn sich dein Freund mit deinem Code anmeldet und aktiv wird (einen Kurs freischaltet oder kauft), erhaltet ihr beide eure Credits.',
+  referralStep3DescActive: 'Die Credits werden vergeben, wenn dein Freund aktiv wird (einen Kurs freischaltet oder kauft).',
 }
 
 
@@ -6634,6 +6666,10 @@ const zh: T = {
   referralStep3Desc: '当好友完成第一门课程时，奖励即到账。',
   referralProfileLink: '推荐好友',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 你得 50 积分 + 好友得 25 积分',
+  referralRewardCreditsNote: '当好友激活（解锁课程或购买）后，推荐人得 50、好友得 25。',
+  referralIntroCredits: '分享 Marcus Vance Network。当好友用你的邀请码注册并激活（解锁课程或购买）时，你们各自都能获得积分。',
+  referralStep3DescActive: '当好友激活（解锁课程或完成购买）时，积分即到账。',
 }
 
 const hi: T = {
@@ -7374,6 +7410,10 @@ const hi: T = {
   referralStep3Desc: 'इनाम तब मिलता है जब आपका दोस्त अपना पहला कोर्स पूरा करता है.',
   referralProfileLink: 'दोस्त को रेफ़र करें',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 आपको 50 क्रेडिट + दोस्त को 25',
+  referralRewardCreditsNote: 'जब आपका दोस्त सक्रिय होता है (कोर्स अनलॉक करता है या खरीदता है), तो रेफ़र करने वाले को 50 और दोस्त को 25 मिलते हैं.',
+  referralIntroCredits: 'Marcus Vance Network शेयर करें. जब आपका दोस्त आपके कोड से साइन अप करके सक्रिय होता है (कोर्स अनलॉक करता है या खरीदता है), तो दोनों को क्रेडिट मिलते हैं.',
+  referralStep3DescActive: 'क्रेडिट तब मिलते हैं जब आपका दोस्त सक्रिय होता है (कोर्स अनलॉक करता है या खरीदारी करता है).',
 }
 
 const ar: T = {
@@ -8114,6 +8154,10 @@ const ar: T = {
   referralStep3Desc: 'تُضاف المكافأة عندما يُنهي صديقك دورته الأولى.',
   referralProfileLink: 'دعوة صديق',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 50 رصيدًا لك + 25 لصديقك',
+  referralRewardCreditsNote: 'تُضاف للداعي (50) وللمدعوّ (25) بمجرد أن يُفعّل المدعوّ حسابه (يفتح دورة أو يشتري).',
+  referralIntroCredits: 'شارك Marcus Vance Network. عندما يسجّل صديقك برمزك ويُفعّل حسابه (يفتح دورة أو يشتري)، يحصل كلٌّ منكما على رصيده.',
+  referralStep3DescActive: 'تُمنح النقاط عندما يُفعّل صديقك حسابه (يفتح دورة أو يقوم بعملية شراء).',
 }
 
 const id: T = {
@@ -8854,6 +8898,10 @@ const id: T = {
   referralStep3Desc: 'Hadiah diberikan saat temanmu menyelesaikan kursus pertamanya.',
   referralProfileLink: 'Ajak teman',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 50 kredit untukmu + 25 untuk temanmu',
+  referralRewardCreditsNote: 'Diberikan kepada pengajak (50) DAN teman (25) setelah temanmu aktif (membuka kursus atau membeli).',
+  referralIntroCredits: 'Bagikan Marcus Vance Network. Saat temanmu mendaftar dengan kodemu dan aktif (membuka kursus atau membeli), kalian berdua mendapat kredit.',
+  referralStep3DescActive: 'Kredit diberikan saat temanmu aktif (membuka kursus atau melakukan pembelian).',
 }
 
 const ja: T = {
@@ -9594,6 +9642,10 @@ const ja: T = {
   referralStep3Desc: '友だちが最初のコースを修了すると特典が付与されます。',
   referralProfileLink: '友だちを招待',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 あなたに50クレジット + 友だちに25',
+  referralRewardCreditsNote: '友だちがアクティベート（コースのロック解除または購入）すると、紹介者に50、友だちに25が付与されます。',
+  referralIntroCredits: 'Marcus Vance Network をシェアしよう。招待した友だちがあなたのコードで登録し、アクティベート（コースのロック解除または購入）すると、二人ともクレジットを受け取れます。',
+  referralStep3DescActive: '友だちがアクティベート（コースのロック解除または購入）すると、クレジットが付与されます。',
 }
 
 const tr: T = {
@@ -10334,6 +10386,10 @@ const tr: T = {
   referralStep3Desc: 'Ödül, arkadaşın ilk kursunu tamamladığında verilir.',
   referralProfileLink: 'Arkadaş davet et',
   forgotPwdContactSupport: '',
+  referralRewardCredits: '🪙 Sana 50 kredi + arkadaşına 25',
+  referralRewardCreditsNote: 'Davet edilen kişi etkinleştiğinde (bir kursun kilidini açtığında veya satın aldığında) davet edene 50, arkadaşa 25 verilir.',
+  referralIntroCredits: 'Marcus Vance Network’ü paylaş. Davet ettiğin kişi kodunla kaydolup etkinleştiğinde (bir kursun kilidini açtığında veya satın aldığında), ikiniz de kredilerinizi alırsınız.',
+  referralStep3DescActive: 'Krediler, arkadaşın etkinleştiğinde (bir kursun kilidini açtığında veya satın alma yaptığında) verilir.',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de, zh, hi, ar, id, ja, tr }

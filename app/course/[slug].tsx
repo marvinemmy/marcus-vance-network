@@ -59,6 +59,7 @@ type Course = {
   credit_cost?: number
   prerequisites?: string | null
   learning_objectives?: string | null
+  is_accessible?: boolean
   course_sections: Section[]
 }
 
@@ -105,13 +106,13 @@ export default function CourseDetailScreen() {
   const [prevPct, setPrevPct] = useState(0)
   const [showConfetti, setShowConfetti] = useState(false)
   // Le détail est consultable même verrouillé (description + curriculum) ; les leçons sont gated.
-  // Coût de déblocage : le paramètre de navigation d'abord, sinon le `credit_cost` réel du
-  // cours une fois chargé (deep-link sans param → on n'affiche plus « débloquer pour 0 »).
-  // VERROU PAR DÉFAUT si `locked` est indéterminé (deep-link sans param) : on ne montre
-  // JAMAIS « déverrouillé » par défaut. Seul `locked === '0'` explicite ouvre d'emblée ;
-  // sinon on reste verrouillé jusqu'à PREUVE d'accès (cours gratuit, ou progression déjà
-  // enregistrée = accès accordé côté serveur), résolue dans `load()`.
-  const [unlocked, setUnlocked] = useState(lockedParam === '0')
+  // Verrou d'AFFICHAGE seulement (le serveur gate réellement les leçons via 403/can_access_lesson).
+  // RÉGRESSION CORRIGÉE (07/07) : le défaut « verrouillé sauf locked=='0' » verrouillait à TORT les
+  // ayants droit (illimité/premium/déjà débloqué) ouvrant un cours payant depuis Accueil/Recherche/IA
+  // (ces écrans ne passent pas `locked`). On revient à un défaut PERMISSIF : verrouillé UNIQUEMENT si
+  // `locked === '1'` explicite. `load()` affine ensuite avec `course.is_accessible` (entitlement réel,
+  // exposé par le backend) + cours gratuit + progression. Ne JAMAIS re-facturer un ayant droit.
+  const [unlocked, setUnlocked] = useState(lockedParam !== '1')
   const [unlocking, setUnlocking] = useState(false)
   const [credits, setCredits] = useState(0)
   const unlockCost = Number(costParam) || Number(course?.credit_cost ?? 0) || 0
@@ -168,6 +169,9 @@ export default function CourseDetailScreen() {
       // le param `locked` (deep-link). La progression, elle, prouve un accès déjà accordé
       // côté serveur → traitée plus bas une fois chargée.
       if (Number(sorted.credit_cost ?? 0) === 0) setUnlocked(true)
+      // ENTITLEMENT RÉEL exposé par le backend (plan payant / déjà débloqué) : on
+      // déverrouille l'UX pour l'ayant droit, jamais on ne re-verrouille (monotone).
+      if ((courseData as any).is_accessible === true) setUnlocked(true)
 
       if (user) {
         setUserId(user.id)
