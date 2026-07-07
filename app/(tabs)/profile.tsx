@@ -47,6 +47,7 @@ import { LANG_LABELS, LANG_FLAGS, SUPPORTED_LANGS, type Lang } from '../../lib/i
 import { useP2PConsent } from '../../lib/useP2PConsent'
 import { SkeletonProfile } from '../../components/SkeletonLoader'
 import PremiumCTA from '../../components/PremiumCTA'
+import Icon from '../../lib/Icon'
 
 type Badge = {
   id: string
@@ -481,7 +482,7 @@ export default function ProfileScreen() {
                 ? <Image source={{ uri: profile.avatar_url }} style={s.avatar} />
                 : <View style={s.avatarPlaceholder}><Text style={s.avatarInitials}>{initials}</Text></View>
             }
-            <View style={s.cameraBtn}><Text style={s.cameraIcon}>📷</Text></View>
+            <View style={s.cameraBtn}><Icon name="photo" size={13} /></View>
           </TouchableOpacity>
           <Text style={s.avatarName}>{displayName || email}</Text>
           <Text style={s.avatarPlan}>{profile?.plan?.toUpperCase() ?? 'MEMBER'}</Text>
@@ -544,7 +545,7 @@ export default function ProfileScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t.streakBadgeA11y.replace('{{n}}', String(streak))}
                 >
-                  <Text style={s.streakFire}>🔥</Text>
+                  <Icon name="streak" size={14} />
                   <Text style={s.streakCount}>{streak}</Text>
                   <Text style={s.streakLabel}>{t.streakLabel}</Text>
                   {gems >= 10 && <Text style={s.streakFreezeHint}>🧊</Text>}
@@ -569,7 +570,7 @@ export default function ProfileScreen() {
           <View style={s.walletCard}>
             <View style={s.walletRow}>
               <View style={s.walletMain}>
-                <Text style={s.walletEmoji}>🪙</Text>
+                <Icon name="credits" size={32} />
                 <View>
                   <Text style={s.walletBalance}>{credits}</Text>
                   <Text style={s.walletLabel}>{t.walletCredits}</Text>
@@ -611,7 +612,7 @@ export default function ProfileScreen() {
             <View style={[s.walletCard, { borderColor: 'rgba(167,139,250,0.35)' }]}>
               <View style={s.walletRow}>
                 <View style={s.walletMain}>
-                  <Text style={{ fontSize: 32 }}>💎</Text>
+                  <Icon name="gems" size={32} color="#A78BFA" />
                   <View>
                     <Text style={[s.walletBalance, { color: '#A78BFA' }]}>{gems}</Text>
                     <Text style={s.walletLabel}>{t.gemsAvailable}</Text>
@@ -785,7 +786,7 @@ export default function ProfileScreen() {
                 ) : (
                   <View style={s.badgeLockedWrap}>
                     <Text style={[s.badgeIcon, { opacity: 0.2 }]}>{badge.icon !== '○' ? badge.icon : '🏅'}</Text>
-                    <Text style={s.badgeLockIcon}>🔒</Text>
+                    <Icon name="lock" size={13} style={s.badgeLockIcon} />
                   </View>
                 )}
                 <Text style={[s.badgeLabel, !badge.earned && { color: colors.muted }]}>{badge.label}</Text>
