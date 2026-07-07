@@ -635,6 +635,63 @@ export const inboxApi = {
   },
 }
 
+// ── Community (salons de discussion) ────────────────────────────────────────────
+
+export type CommunityMessage = {
+  id: string
+  salon: string
+  author: string
+  initials: string
+  accent: string
+  content: string
+  likes: number
+  is_pinned: number | boolean
+  created_at: string
+  liked: boolean
+}
+
+export const COMMUNITY_SALONS = [
+  'general', 'marketing', 'business', 'victoires', 'outils', 'annonces',
+] as const
+
+export type CommunitySalon = (typeof COMMUNITY_SALONS)[number]
+
+export const communityApi = {
+  // Liste des messages d'un salon. Renvoie [] en cas d'erreur réseau — l'écran
+  // distingue « vide » de « erreur » via le flag levé plus haut si besoin ; ici on
+  // laisse remonter l'exception pour que l'UI affiche l'état d'erreur + retry.
+  async getMessages(salon: CommunitySalon | string = 'general'): Promise<CommunityMessage[]> {
+    const data = await api(`/api/community/messages?salon=${encodeURIComponent(salon)}`)
+    return Array.isArray(data) ? data : []
+  },
+
+  // Poste un message (max 500 car., +2 XP ligue côté serveur). Renvoie { id, ok }.
+  async postMessage(salon: CommunitySalon | string, content: string): Promise<{ id: string; ok: boolean }> {
+    return await api('/api/community/messages', {
+      method: 'POST',
+      body: JSON.stringify({ salon, content: content.slice(0, 500) }),
+    })
+  },
+
+  // Toggle like. Renvoie { ok, liked, likes } (compteur recalculé serveur).
+  async likeMessage(id: string): Promise<{ ok: boolean; liked: boolean; likes: number }> {
+    return await api(`/api/community/messages/${encodeURIComponent(id)}/like`, { method: 'POST' })
+  },
+
+  // Édite SON message (403 sinon, géré par l'appelant).
+  async editMessage(id: string, content: string): Promise<{ ok: boolean }> {
+    return await api(`/api/community/messages/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ content: content.slice(0, 500) }),
+    })
+  },
+
+  // Supprime SON message (403 sinon, géré par l'appelant).
+  async deleteMessage(id: string): Promise<{ ok: boolean }> {
+    return await api(`/api/community/messages/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+}
+
 // ── Export ─────────────────────────────────────────────────────────────────────
 
 export const db = {

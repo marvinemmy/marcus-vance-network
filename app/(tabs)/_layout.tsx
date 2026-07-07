@@ -120,15 +120,14 @@ export default function TabsLayout() {
         <Tabs.Screen name="courses"   options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses"   focused={focused} badge={badge} /> }} />
         <Tabs.Screen name="podcasts"  options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="podcasts"  focused={focused} badge={badge} /> }} />
         <Tabs.Screen name="blog"      options={{ tabBarIcon: ({ focused }: any) => <TabItem name="blog"      focused={focused} /> }} />
-        {/* Coaching masqué tant que l'offre/les prix ne sont pas décidés (route conservée) */}
-        <Tabs.Screen name="coaching"  options={{ href: null }} />
+        {/* Coaching visible : 8 coachs animaliers + offre décidée (18,99$/299$). Accès aussi via l'Accueil. */}
+        <Tabs.Screen name="coaching"  options={{ tabBarIcon: ({ focused }: any) => <TabItem name="coaching"  focused={focused} /> }} />
         {/* Ressources masqué : aucun backend/contenu pour l'instant (route conservée) */}
         <Tabs.Screen name="resources" options={{ href: null }} />
         <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile"   focused={focused} /> }} />
-        {/* Communauté MASQUÉE : un paywall $29 était affiché alors qu'AUCUN backend n'existe
-            = promesse non tenue (arnaque ressentie). Route conservée mais retirée de la nav ;
-            l'écran montre désormais un état "Bientôt disponible" honnête (cf. community.tsx). */}
-        <Tabs.Screen name="community" options={{ href: null }} />
+        {/* Communauté VISIBLE : vrai écran chat par salons branché au backend /api/community/messages
+            (liste/poster/like/éditer/supprimer). Plus de placeholder ni de faux paywall. */}
+        <Tabs.Screen name="community" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="community" focused={focused} /> }} />
         <Tabs.Screen name="events"    options={{ tabBarIcon: ({ focused }: any) => <TabItem name="events"    focused={focused} /> }} />
         {/* IA (Marcus Intelligence) masquée — DÉCISION PRODUIT à confirmer par Marvin :
             offre/tarif de l'assistant IA non finalisés (coût d'inférence par message, quota

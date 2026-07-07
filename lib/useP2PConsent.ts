@@ -8,10 +8,14 @@ export type P2PConsentState = 'loading' | 'unknown' | 'accepted' | 'declined'
 export function useP2PConsent() {
   const [state, setState] = useState<P2PConsentState>('loading')
 
+  // OPT-OUT : la participation au réseau est déjà acceptée dans les CGU à l'inscription
+  // (et sans contribution, l'utilisateur n'a aucun crédit → aucun accès au contenu).
+  // Donc P2P est ACTIVÉ par défaut ; seul un OFF explicite depuis le Profil ('false')
+  // le désactive. Plus de porte de consentement bloquante au lancement.
   useEffect(() => {
     SecureStore.getItemAsync(KEY)
-      .then(val => setState(val === 'true' ? 'accepted' : val === 'false' ? 'declined' : 'unknown'))
-      .catch(() => setState('unknown'))
+      .then(val => setState(val === 'false' ? 'declined' : 'accepted'))
+      .catch(() => setState('accepted'))
   }, [])
 
   const accept = useCallback(async () => {

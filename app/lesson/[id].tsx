@@ -136,6 +136,21 @@ function RichText({ segments }: { segments: Segment[] }) {
   )
 }
 
+// Un quiz est EXPLOITABLE si l'utilisateur peut réellement le réussir : `options`
+// est bien un tableau d'au moins 2 choix non vides, et `correct_index` pointe sur
+// une option existante et non vide. Un quiz malformé (options absentes/vides, non
+// tableau, < 2 choix, aucune bonne réponse valide) ne doit JAMAIS verrouiller la
+// leçon à vie → on le traite alors comme « pas de quiz » (leçon complétable).
+function isUsableQuiz(q: Quiz): boolean {
+  if (!q || !Array.isArray(q.options)) return false
+  const realOptions = q.options.filter(o => typeof o === 'string' && o.trim().length > 0)
+  if (realOptions.length < 2) return false
+  const ci = q.correct_index
+  if (typeof ci !== 'number' || !Number.isInteger(ci) || ci < 0 || ci >= q.options.length) return false
+  const correct = q.options[ci]
+  return typeof correct === 'string' && correct.trim().length > 0
+}
+
 function guessCategory(slug?: string, title?: string): EngagementEvent['category'] {
   const text = `${slug ?? ''} ${title ?? ''}`.toLowerCase()
   if (text.includes('market'))                              return 'marketing'
@@ -295,7 +310,9 @@ export default function LessonScreen() {
 
   async function toggleComplete() {
     if (!userId || !lesson) return
-    if (quizzes.length > 0 && quizPhase !== 'passed') return // Quiz required
+    // Bloque UNIQUEMENT sur un quiz valide non réussi. Un quiz malformé
+    // (isUsableQuiz=false) ne verrouille pas la leçon.
+    if (quizzes.length > 0 && quizzes.every(isUsableQuiz) && quizPhase !== 'passed') return
     const next = !completed
     setCompleted(next)
     if (next) {
@@ -430,7 +447,13 @@ export default function LessonScreen() {
 
   const hasVideo = blocks.some(b => b.type === 'video')
   const hasQuizzes = quizzes.length > 0
-  const quizBlocked = hasQuizzes && quizPhase !== 'passed'
+  // Un quiz est « valide » seulement si TOUS ses items sont exploitables : s'il y a
+  // un seul item malformé, le 100% requis pour réussir est inatteignable → on ne
+  // bloque pas la leçon, on montre un état « quiz indisponible » honnête et on
+  // autorise « Marquer terminé ».
+  const hasValidQuiz = hasQuizzes && quizzes.every(isUsableQuiz)
+  const quizUnusable = hasQuizzes && !hasValidQuiz
+  const quizBlocked = hasValidQuiz && quizPhase !== 'passed'
   const allAnswered = quizzes.every(q => selected[q.id] !== undefined)
 
   return (
@@ -498,7 +521,7 @@ export default function LessonScreen() {
             {hasVideo && <View style={[s.metaChip, s.videoChip]}><Text style={[s.metaChipText, s.videoChipText]}>▶ {t.lessonVideo}</Text></View>}
             {lesson.content && <View style={s.metaChip}><Text style={s.metaChipText}>{hasVideo ? `📄 ${t.lessonTextVideo}` : `📄 ${t.lessonText}`}</Text></View>}
             {readTime > 0 && <View style={s.metaChip}><Text style={s.metaChipText}>⏱ {readTime} min</Text></View>}
-            {hasQuizzes && (
+            {hasValidQuiz && (
               <View style={[s.metaChip, s.quizChip]}>
                 <Text style={[s.metaChipText, s.quizChipText]}>◈ {quizzes.length} quiz</Text>
               </View>
@@ -554,8 +577,22 @@ export default function LessonScreen() {
           )
         )}
 
+        {/* Quiz malformé → état honnête, la leçon reste complétable (pas de verrou à vie) */}
+        {quizUnusable && (
+          <View style={s.quizSection}>
+            <View style={s.quizHeader}>
+              <Text style={s.quizHeaderTitle}>◈ {t.quizTitle}</Text>
+            </View>
+            <View style={s.quizUnavailable}>
+              <Text style={s.quizUnavailableEmoji}>⚠️</Text>
+              <Text style={s.quizUnavailableTitle}>{t.quizUnavailableTitle}</Text>
+              <Text style={s.quizUnavailableSub}>{t.quizUnavailableSub}</Text>
+            </View>
+          </View>
+        )}
+
         {/* ── QUIZ SECTION ── */}
-        {hasQuizzes && (
+        {hasValidQuiz && (
           <View style={s.quizSection}>
             <View style={s.quizHeader}>
               <Text style={s.quizHeaderTitle}>◈ {t.quizTitle}</Text>
@@ -697,8 +734,8 @@ export default function LessonScreen() {
           </View>
         )}
 
-        {/* Bottom CTAs */}
-        {!hasQuizzes && blocks.length > 0 && (
+        {/* Bottom CTAs — présent aussi quand le quiz est malformé (leçon complétable) */}
+        {!hasValidQuiz && blocks.length > 0 && (
           <TouchableOpacity
             style={[s.completeCta, completed && s.completeCtaDone]}
             onPress={toggleComplete}
@@ -834,6 +871,11 @@ const s = StyleSheet.create({
   ratingSection: { marginTop: 14, marginBottom: 10, alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: 18, borderTopWidth: 1, borderBottomWidth: 1, borderTopColor: 'rgba(74,222,128,0.2)', borderBottomColor: 'rgba(74,222,128,0.2)', width: '100%' },
   ratingLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
   ratingThanks: { fontSize: 13, color: '#4ADE80', fontWeight: '600' },
+
+  quizUnavailable: { backgroundColor: 'rgba(196,150,58,0.06)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.22)', borderRadius: 16, padding: 20, alignItems: 'center', gap: 8 },
+  quizUnavailableEmoji: { fontSize: 28 },
+  quizUnavailableTitle: { fontSize: 15, fontWeight: '800', color: colors.gold2, textAlign: 'center' },
+  quizUnavailableSub: { fontSize: 13, color: colors.muted, lineHeight: 19, textAlign: 'center' },
 
   quizCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, gap: 14 },
   quizQ: { fontSize: 15, color: colors.fg, lineHeight: 22, fontWeight: '600' },
