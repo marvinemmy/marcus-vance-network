@@ -10,6 +10,7 @@ import {
   Platform,
   ActivityIndicator,
   FlatList,
+  Image,
 } from 'react-native'
 import { AppAlert as Alert } from '../../lib/alert'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -34,15 +35,17 @@ const PLAN_ACCESS = ['unlimited', 'coaching', 'coaching_community', 'bundle']
 
 // Roster de 8 coachs spécialisés (aligné sur le design SkillQuest, doc AI Coach Data
 // Strategy). Les clés correspondent au backend (COACH_PERSONAS). Noms = noms propres.
-const COACHES: { key: CoachKey; icon: string; name: string }[] = [
-  { key: 'strategy',   icon: '🦁', name: 'Leo' },
-  { key: 'sales',      icon: '🦊', name: 'Rex' },
-  { key: 'marketing',  icon: '🐺', name: 'Axel' },
-  { key: 'finance',    icon: '🐊', name: 'Croc' },
-  { key: 'leadership', icon: '🦅', name: 'Aiko' },
-  { key: 'mindset',    icon: '🦍', name: 'Kong' },
-  { key: 'branding',   icon: '🐻', name: 'Bruno' },
-  { key: 'hr',         icon: '🦏', name: 'Max' },
+// `img` = avatar illustré du coach (assets/coaches/). `icon` (emoji) conservé
+// en repli léger. require() doit être statique (Metro) → littéral par coach.
+const COACHES: { key: CoachKey; icon: string; name: string; img: any }[] = [
+  { key: 'strategy',   icon: '🦁', name: 'Leo',   img: require('../../assets/coaches/coach_strategy_leo.jpg') },
+  { key: 'sales',      icon: '🦊', name: 'Rex',   img: require('../../assets/coaches/coach_sales_rex.jpg') },
+  { key: 'marketing',  icon: '🐺', name: 'Axel',  img: require('../../assets/coaches/coach_marketing_axel.jpg') },
+  { key: 'finance',    icon: '🐊', name: 'Croc',  img: require('../../assets/coaches/coach_finance_croc.jpg') },
+  { key: 'leadership', icon: '🦅', name: 'Aiko',  img: require('../../assets/coaches/coach_leadership_aiko.jpg') },
+  { key: 'mindset',    icon: '🦍', name: 'Kong',  img: require('../../assets/coaches/coach_mindset_kong.jpg') },
+  { key: 'branding',   icon: '🐻', name: 'Bruno', img: require('../../assets/coaches/coach_branding_bruno.jpg') },
+  { key: 'hr',         icon: '🦏', name: 'Max',   img: require('../../assets/coaches/coach_hr_max.jpg') },
 ]
 
 function renderMarkdown(text: string): React.ReactNode[] {
@@ -260,7 +263,8 @@ export default function CoachingScreen() {
   )
 
   const firstName = profile?.first_name ?? 'vous'
-  const coachIcon = COACHES.find(c => c.key === coach)?.icon ?? '🧠'
+  const activeCoach = COACHES.find(c => c.key === coach) ?? COACHES[0]
+  const coachImg = activeCoach.img
 
   return (
     <SafeAreaView style={s.root} edges={['top']}>
@@ -292,7 +296,7 @@ export default function CoachingScreen() {
               style={s.toneChipMain}
               onPress={() => { Haptics.selectionAsync(); setCoach(c.key) }}
             >
-              <Text style={s.toneIcon}>{c.icon}</Text>
+              <Image source={c.img} style={s.toneAvatar} />
               <Text style={[s.toneLabel, coach === c.key && s.toneLabelActive]}>{c.name}</Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -320,7 +324,7 @@ export default function CoachingScreen() {
         >
           {messages.length === 0 && (
             <View style={s.welcome}>
-              <Text style={s.welcomeIcon}>{coachIcon}</Text>
+              <Image source={coachImg} style={s.welcomeAvatar} />
               <Text style={s.welcomeTitle}>{t.coachingGreeting} {firstName} !</Text>
               <Text style={s.welcomeText}>{t.coachingWelcomeText}</Text>
               <Text style={s.welcomeSub}>{t.coachingWelcomeSub}</Text>
@@ -337,7 +341,7 @@ export default function CoachingScreen() {
           {messages.map((msg, i) => (
             <View key={i} style={[s.bubble, msg.role === 'user' ? s.bubbleUser : s.bubbleAI]}>
               {msg.role === 'assistant' && (
-                <View style={s.aiAvatar}><Text style={s.aiAvatarText}>{coachIcon}</Text></View>
+                <View style={s.aiAvatar}><Image source={coachImg} style={s.aiAvatarImg} /></View>
               )}
               <View style={[s.bubbleBody, msg.role === 'user' ? s.bubbleBodyUser : s.bubbleBodyAI]}>
                 {msg.role === 'assistant'
@@ -398,12 +402,14 @@ const s = StyleSheet.create({
   toneChipActive: { borderColor: palette.brand + '80', backgroundColor: palette.brandFaint },
   toneChipMain: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 1 },
   toneIcon: { fontSize: fontSize.sm },
+  toneAvatar: { width: 22, height: 22, borderRadius: 11 },
   toneLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.muted, letterSpacing: 0.3 },
   toneLabelActive: { color: palette.brandLight },
   toneInfo: { fontSize: fontSize.xs, color: palette.dim },
   messages: { padding: sp[4], gap: sp[3], paddingBottom: sp[5] },
   welcome: { alignItems: 'center', paddingVertical: sp[5], gap: sp[3] },
   welcomeIcon: { fontSize: 48 },
+  welcomeAvatar: { width: 76, height: 76, borderRadius: 38, borderWidth: 2, borderColor: palette.brand + '55' },
   welcomeTitle: { fontSize: fontSize.h3, fontFamily: fontFamily.sansBlack, color: palette.fg },
   welcomeText: { fontSize: fontSize.xs, color: palette.muted, textAlign: 'center', lineHeight: 20, paddingHorizontal: sp[5], fontFamily: fontFamily.sans },
   welcomeSub: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 1, marginTop: sp[2] },
@@ -415,6 +421,7 @@ const s = StyleSheet.create({
   bubbleAI: { justifyContent: 'flex-start' },
   aiAvatar: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(167,139,250,0.15)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.3)', alignItems: 'center', justifyContent: 'center', marginBottom: sp[1] },
   aiAvatarText: { fontSize: fontSize.md },
+  aiAvatarImg: { width: 28, height: 28, borderRadius: 14 },
   bubbleBody: { maxWidth: '80%', borderRadius: radius.lg, padding: sp[3] },
   bubbleBodyUser: { backgroundColor: palette.brandFaint, borderBottomRightRadius: 4, borderWidth: 1, borderColor: palette.brand + '40' },
   bubbleBodyAI: { backgroundColor: palette.surface1, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: palette.border },

@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
@@ -23,15 +24,15 @@ const PLAN_ACCESS = ['unlimited', 'coaching', 'coaching_community', 'bundle']
 // Métadonnées statiques par coach (aligné COACHES de (tabs)/coaching.tsx).
 // `accent` = accent visuel du coach (halo avatar) SUR le fond or/noir Marcus.
 // `rating` = note statique, sobre et cohérente (pas de nombre de sessions fabriqué).
-const META: Record<CoachKey, { icon: string; name: string; accent: string; rating: string }> = {
-  strategy:   { icon: '🦁', name: 'Leo',   accent: palette.brand,     rating: '4.9' },
-  sales:      { icon: '🦊', name: 'Rex',   accent: palette.sales,     rating: '4.8' },
-  marketing:  { icon: '🐺', name: 'Axel',  accent: palette.marketing, rating: '4.7' },
-  finance:    { icon: '🐊', name: 'Croc',  accent: palette.business,  rating: '4.8' },
-  leadership: { icon: '🦅', name: 'Aiko',  accent: palette.purple,    rating: '4.9' },
-  mindset:    { icon: '🦍', name: 'Kong',  accent: palette.mindset,   rating: '4.8' },
-  branding:   { icon: '🐻', name: 'Bruno', accent: palette.content,   rating: '4.7' },
-  hr:         { icon: '🦏', name: 'Max',   accent: palette.aitech,    rating: '4.8' },
+const META: Record<CoachKey, { icon: string; name: string; accent: string; rating: string; img: any }> = {
+  strategy:   { icon: '🦁', name: 'Leo',   accent: palette.brand,     rating: '4.9', img: require('../../assets/coaches/coach_strategy_leo.jpg') },
+  sales:      { icon: '🦊', name: 'Rex',   accent: palette.sales,     rating: '4.8', img: require('../../assets/coaches/coach_sales_rex.jpg') },
+  marketing:  { icon: '🐺', name: 'Axel',  accent: palette.marketing, rating: '4.7', img: require('../../assets/coaches/coach_marketing_axel.jpg') },
+  finance:    { icon: '🐊', name: 'Croc',  accent: palette.business,  rating: '4.8', img: require('../../assets/coaches/coach_finance_croc.jpg') },
+  leadership: { icon: '🦅', name: 'Aiko',  accent: palette.purple,    rating: '4.9', img: require('../../assets/coaches/coach_leadership_aiko.jpg') },
+  mindset:    { icon: '🦍', name: 'Kong',  accent: palette.mindset,   rating: '4.8', img: require('../../assets/coaches/coach_mindset_kong.jpg') },
+  branding:   { icon: '🐻', name: 'Bruno', accent: palette.content,   rating: '4.7', img: require('../../assets/coaches/coach_branding_bruno.jpg') },
+  hr:         { icon: '🦏', name: 'Max',   accent: palette.aitech,    rating: '4.8', img: require('../../assets/coaches/coach_hr_max.jpg') },
 }
 
 const COACH_KEYS: CoachKey[] = ['strategy', 'sales', 'marketing', 'finance', 'leadership', 'mindset', 'branding', 'hr']
@@ -117,7 +118,7 @@ export default function CoachDetailScreen() {
         {/* Avatar sur halo accent du coach */}
         <View style={s.hero}>
           <View style={[s.avatarHalo, { borderColor: meta.accent + '55', backgroundColor: meta.accent + '1A' }]}>
-            <Text style={s.avatarIcon}>{meta.icon}</Text>
+            <Image source={meta.img} style={s.avatarImg} />
           </View>
           <Text style={s.name}>{meta.name}</Text>
           <View style={[s.domainBadge, { borderColor: meta.accent + '66', backgroundColor: meta.accent + '14' }]}>
@@ -179,6 +180,7 @@ const s = StyleSheet.create({
   hero: { alignItems: 'center', gap: sp[3] },
   avatarHalo: { width: 112, height: 112, borderRadius: 56, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   avatarIcon: { fontSize: 56 },
+  avatarImg: { width: 100, height: 100, borderRadius: 50 },
   name: { fontSize: fontSize.h1, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -0.6 },
   domainBadge: { paddingHorizontal: sp[3], paddingVertical: sp[1] + 2, borderRadius: radius.full, borderWidth: 1 },
   domainBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1.5 },
