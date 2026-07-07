@@ -14,6 +14,7 @@ import OfflineBanner from '../../components/OfflineBanner'
 import Skeleton from '../../components/SkeletonLoader'
 import PremiumCTA from '../../components/PremiumCTA'
 import DailyChallenges from '../../components/DailyChallenges'
+import Icon from '../../lib/Icon'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { offlineAudioCount } from '../../lib/offlineSync'
 import { useLang } from '../../lib/LanguageContext'
@@ -252,7 +253,7 @@ export default function HomeScreen() {
           <View style={s.heroTopRow}>
             {streak > 0 && (
               <View style={s.streakBadge}>
-                <Text style={s.streakIcon}>🔥</Text>
+                <Icon name="streak" size={13} />
                 <Text style={s.streakVal}>{streak} {t.streakLabel}</Text>
               </View>
             )}
@@ -459,7 +460,7 @@ export default function HomeScreen() {
                         )}
                         {locked && (
                           <View style={ep.lockOverlay}>
-                            <Text style={{ fontSize: 14 }}>🔒</Text>
+                            <Icon name="lock" size={14} />
                           </View>
                         )}
                       </View>
