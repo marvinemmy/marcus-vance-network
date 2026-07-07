@@ -150,38 +150,39 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 
+      - name: Sign release APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -e
+          REL=app/build/outputs/apk/release
+          UNSIGNED="$REL/app-release-unsigned.apk"
+          if [ ! -f "$UNSIGNED" ]; then
+            echo "Pas d'APK unsigned trouvé — build déjà signé ?"; ls -la "$REL" || true
+            [ -f "$REL/app-release.apk" ] && exit 0 || exit 1
+          fi
+          BT=$(ls "$ANDROID_HOME/build-tools/" | sort -V | tail -1)
+          echo "build-tools: $BT"
+          KS=app/release.keystore
+          # Détecte l'alias RÉEL de la clé privée (robuste au nom exact du keystore fourni en secret)
+          ALIAS=$(keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | grep -i 'PrivateKeyEntry' | head -1 | sed 's/,.*//' | xargs)
+          if [ -z "$ALIAS" ]; then ALIAS=marcus-vance-key; fi
+          echo "alias utilisé: [$ALIAS]"
+          "$ANDROID_HOME/build-tools/$BT/zipalign" -p -f 4 "$UNSIGNED" "$REL/app-release-aligned.apk"
+          "$ANDROID_HOME/build-tools/$BT/apksigner" sign \
+            --ks "$KS" --ks-key-alias "$ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+            --out "$REL/app-release.apk" "$REL/app-release-aligned.apk"
+          "$ANDROID_HOME/build-tools/$BT/apksigner" verify --verbose "$REL/app-release.apk" | head -6
+          rm -f "$UNSIGNED" "$REL/app-release-aligned.apk"
+          echo "=== APK signé prêt ==="; ls -la "$REL"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: marcus-vance-apk
-          # Glob : capture l'APK réellement produit (signé `app-release.apk` OU
-          # `app-release-unsigned.apk` si l'injection de signing n'a pas matché).
-          # `error` = on échoue bruyamment si aucun APK, au lieu d'un artifact vide.
-          path: android/app/build/outputs/apk/release/*.apk
+          # Uniquement l'APK SIGNÉ (l'unsigned est supprimé par l'étape de signature).
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Upload APK to Render server
-        if: success()
-        env:
-          ELISE_ADMIN_TOKEN: ${{ secrets.ELISE_ADMIN_TOKEN }}
-          RENDER_API_URL: ${{ secrets.RENDER_API_URL }}
-        run: |
-          SERVER="${RENDER_API_URL:-https://api.marcusvance.com}"
-          if [ -z "$ELISE_ADMIN_TOKEN" ]; then
-            echo "ELISE_ADMIN_TOKEN absent — skip upload"
-            exit 0
-          fi
-          APK=android/app/build/outputs/apk/release/app-release.apk
-          HTTP=$(curl -s -o /tmp/upload_response.txt -w "%{http_code}" \
-            -X POST "$SERVER/admin/apk/upload" \
-            -H "X-Elise-Admin: $ELISE_ADMIN_TOKEN" \
-            -F "file=@$APK;type=application/vnd.android.package-archive" \
-            -F "version=1.8.0")
-          cat /tmp/upload_response.txt
-          if [ "$HTTP" -eq 200 ] || [ "$HTTP" -eq 201 ]; then
-            echo "APK disponible sur $SERVER/download/marcus-vance-latest.apk"
-          else
-            echo "Upload failed HTTP $HTTP — APK artifact disponible sur GitHub"
-            exit 0
-          fi
