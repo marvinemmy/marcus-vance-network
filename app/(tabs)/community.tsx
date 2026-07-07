@@ -44,12 +44,16 @@ export default function CommunityScreen() {
   const [error, setError] = useState(false)
   const [authed, setAuthed] = useState<boolean | null>(null)
   const [myAuthor, setMyAuthor] = useState<string>('')
+  const [myUserId, setMyUserId] = useState<string>('')
 
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
 
   const listRef = useRef<FlatList<CommunityMessage>>(null)
+  // Quand on ouvre/charge un salon, on veut afficher les messages RÉCENTS (bas de liste).
+  // Ce drapeau déclenche un scrollToEnd au 1er rendu du contenu, puis se désarme.
+  const pendingScrollRef = useRef(false)
 
   // Session + identité (pour repérer mes messages)
   useEffect(() => {
@@ -58,6 +62,7 @@ export default function CommunityScreen() {
       if (!active) return
       if (!user) { setAuthed(false); return }
       setAuthed(true)
+      setMyUserId(user.id)
       try {
         const profile = await api('/api/profile')
         if (active) setMyAuthor(computeAuthor(profile?.first_name, profile?.last_name))
@@ -81,6 +86,7 @@ export default function CommunityScreen() {
   useEffect(() => {
     if (authed !== true) return
     setLoading(true)
+    pendingScrollRef.current = true   // ouverture d'un salon → scroll vers le bas au rendu
     load(salon).finally(() => setLoading(false))
   }, [salon, authed, load])
 
@@ -185,7 +191,16 @@ export default function CommunityScreen() {
   // ── Rendu ────────────────────────────────────────────────────────────────────
 
   const renderMessage = useCallback(({ item }: { item: CommunityMessage }) => {
-    const mine = !!myAuthor && item.author === myAuthor
+    // « Mes » messages détectés par user_id STABLE (renvoyé par le backend), pas par
+    // nom d'affichage. Repli si le backend ne renvoie pas encore user_id/mine : on
+    // n'autorise edit/delete QUE si l'auteur n'est pas le générique « Membre » (sinon
+    // tous les « Membre » anonymes se verraient offrir edit/delete sur les msgs d'autrui).
+    const hasUserId = typeof item.user_id === 'string' && item.user_id.length > 0
+    const mine = typeof item.mine === 'boolean'
+      ? item.mine
+      : hasUserId
+        ? item.user_id === myUserId
+        : (!!myAuthor && item.author === myAuthor && !item.author.startsWith('Membre'))
     const pinned = item.is_pinned === 1 || item.is_pinned === true
     return (
       <TouchableOpacity
@@ -232,7 +247,7 @@ export default function CommunityScreen() {
         </View>
       </TouchableOpacity>
     )
-  }, [myAuthor, t, tt, onToggleLike, onLongPressMine, startEdit, confirmDelete])
+  }, [myAuthor, myUserId, t, tt, onToggleLike, onLongPressMine, startEdit, confirmDelete])
 
   const SalonChips = (
     <View style={s.chipsWrap}>
@@ -320,7 +335,14 @@ export default function CommunityScreen() {
             contentContainerStyle={s.listContent}
             showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.brand} />}
-            onContentSizeChange={() => { /* laisse l'utilisateur maître du scroll après le 1er rendu */ }}
+            onContentSizeChange={() => {
+              // Scroll vers le bas UNE fois à l'ouverture d'un salon (messages récents),
+              // puis on rend la main à l'utilisateur.
+              if (pendingScrollRef.current) {
+                pendingScrollRef.current = false
+                try { listRef.current?.scrollToEnd({ animated: false }) } catch {}
+              }
+            }}
           />
         )}
 
