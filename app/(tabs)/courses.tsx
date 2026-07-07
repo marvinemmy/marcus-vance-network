@@ -22,6 +22,7 @@ import EmptyState from '../../components/EmptyState'
 import PremiumCTA from '../../components/PremiumCTA'
 import { SkeletonCourse } from '../../components/SkeletonLoader'
 import { getCached, setCached, getOffline, setOffline } from '../../lib/cache'
+import Icon from '../../lib/Icon'
 
 type Course = {
   id: string
@@ -478,7 +479,7 @@ export default function CoursesScreen() {
 
           {!accessible && (
             <View style={s.lockOverlay}>
-              <Text style={s.lockEmoji}>🔒</Text>
+              <Icon name="lock" size={22} />
               {enoughCredits
                 ? <Text style={[s.lockCost, { color: '#4ADE80' }]}>🪙{cost} → {t.unlock}</Text>
                 : <Text style={[s.lockCost, { color: colors.gold2 }]}>🪙{cost}</Text>
@@ -589,7 +590,7 @@ export default function CoursesScreen() {
               <Text style={s.sortBtnText}>{sortLabel[sort]}</Text>
             </TouchableOpacity>
             <View style={[s.creditsRow]}>
-              <Text style={s.creditsIcon}>🪙</Text>
+              <Icon name="credits" size={14} />
               <Text style={s.creditsVal}>{credits}</Text>
               <Text style={s.creditsUnit}> {t.creditsLabel}</Text>
             </View>
@@ -602,7 +603,7 @@ export default function CoursesScreen() {
 
         {/* Search bar */}
         <View style={s.searchWrap}>
-          <Text style={s.searchIcon}>🔍</Text>
+          <Icon name="search" size={15} />
           <TextInput
             style={s.search}
             placeholder={`${t.search}…`}
@@ -614,7 +615,7 @@ export default function CoursesScreen() {
           />
           {query.length > 0 && (
             <TouchableOpacity onPress={() => setQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t.close}>
-              <Text style={s.searchClear}>✕</Text>
+              <Icon name="close" size={14} color={colors.dim} />
             </TouchableOpacity>
           )}
         </View>
