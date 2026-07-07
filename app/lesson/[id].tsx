@@ -298,7 +298,7 @@ export default function LessonScreen() {
     fireActivity()
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     setRewardVisible(true)
-    recordLessonToday()
+    recordLessonToday(lesson.id) // dédup anti-farm : 1 fois/leçon/jour
     celebOpacity.setValue(1)
     Animated.sequence([
       Animated.spring(celebScale, { toValue: 1.15, useNativeDriver: true, tension: 200, friction: 6 }),
@@ -318,7 +318,7 @@ export default function LessonScreen() {
     if (next) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       setRewardVisible(true)
-      recordLessonToday()
+      recordLessonToday(lesson.id) // dédup anti-farm : 1 fois/leçon/jour
       fireActivity()
       celebOpacity.setValue(1)
       Animated.sequence([
@@ -357,7 +357,7 @@ export default function LessonScreen() {
       if (res.passed) {
         setQuizPhase('passed')
         await markComplete()
-        recordQuizPassToday(res.score ?? 0)
+        recordQuizPassToday(res.score ?? 0, id) // dédup anti-farm : 1 fois/leçon/jour
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
         // Signaler l'engagement au réseau fédéré
         const firstQ = quizzes[0]

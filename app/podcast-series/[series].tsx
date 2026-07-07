@@ -539,7 +539,9 @@ export default function PodcastSeriesScreen() {
                     {(unlockModal?.cost ?? 0) - credits} {t.creditsMissing}
                   </Text>
                 </View>
-                {/* Gems alternative unlock — 1 💎 = toute la série */}
+                {/* Déblocage gems — 1 💎 = CET épisode (comme les crédits ci-dessus).
+                    L'API gemsApi.unlock(episode.id) ne débloque qu'un épisode : pas de
+                    fausse promesse « toute la série ». */}
                 <TouchableOpacity
                   style={[s.modalBtn, { backgroundColor: gems >= GEMS_COST.podcast ? '#7C3AED' : 'rgba(124,58,237,0.3)', marginBottom: 10 }]}
                   onPress={doUnlockWithGems}
@@ -550,8 +552,8 @@ export default function PodcastSeriesScreen() {
                     ? <ActivityIndicator color="#fff" />
                     : <Text style={[s.modalBtnText, { color: '#fff' }]}>
                         {gems >= GEMS_COST.podcast
-                          ? t.podcastsUnlockSeriesGems.replace('{{balance}}', String(gems))
-                          : t.podcastsGemsInsufficientSeries.replace('{{balance}}', String(gems))}
+                          ? t.pdUnlockGems.replace('{{cost}}', String(GEMS_COST.podcast)).replace('{{balance}}', String(gems))
+                          : t.podcastsGemsNeed1}
                       </Text>
                   }
                 </TouchableOpacity>

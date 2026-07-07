@@ -771,6 +771,7 @@ export type T = {
   referralStep3: string
   referralStep3Desc: string
   referralProfileLink: string
+  forgotPwdContactSupport: string
 }
 
 const fr: T = {
@@ -1510,6 +1511,7 @@ const fr: T = {
   referralStep3: 'Vous gagnez tous les deux',
   referralStep3Desc: 'La récompense est créditée quand ton filleul termine son 1er cours.',
   referralProfileLink: 'Parrainer un ami',
+  forgotPwdContactSupport: '',
 }
 
 const en: T = {
@@ -2249,6 +2251,7 @@ const en: T = {
   referralStep3: 'You both earn',
   referralStep3Desc: 'The reward is credited when your friend finishes their 1st course.',
   referralProfileLink: 'Refer a friend',
+  forgotPwdContactSupport: '',
 }
 
 const es: T = {
@@ -2976,6 +2979,7 @@ const es: T = {
   referralStep3: 'Ganáis los dos',
   referralStep3Desc: 'La recompensa se acredita cuando tu invitado termina su primer curso.',
   referralProfileLink: 'Recomendar a un amigo',
+  forgotPwdContactSupport: '',
 }
 
 const it: T = {
@@ -3703,6 +3707,7 @@ const it: T = {
   referralStep3: 'Guadagnate entrambi',
   referralStep3Desc: 'La ricompensa viene accreditata quando il tuo invitato completa il primo corso.',
   referralProfileLink: 'Invita un amico',
+  forgotPwdContactSupport: '',
 }
 
 const pt: T = {
@@ -4430,6 +4435,7 @@ const pt: T = {
   referralStep3: 'Vocês dois ganham',
   referralStep3Desc: 'A recompensa é creditada quando o seu indicado conclui o 1º curso.',
   referralProfileLink: 'Indicar um amigo',
+  forgotPwdContactSupport: '',
 }
 
 const ru: T = {
@@ -5157,6 +5163,7 @@ const ru: T = {
   referralStep3: 'Награду получаете оба',
   referralStep3Desc: 'Награда начисляется, когда друг проходит первый курс.',
   referralProfileLink: 'Пригласить друга',
+  forgotPwdContactSupport: '',
 }
 
 const de: T = {
@@ -5884,6 +5891,7 @@ const de: T = {
   referralStep3: 'Ihr gewinnt beide',
   referralStep3Desc: 'Die Belohnung wird gutgeschrieben, wenn dein Freund seinen 1. Kurs abschließt.',
   referralProfileLink: 'Freund werben',
+  forgotPwdContactSupport: '',
 }
 
 
@@ -6625,6 +6633,7 @@ const zh: T = {
   referralStep3: '双方都获得奖励',
   referralStep3Desc: '当好友完成第一门课程时，奖励即到账。',
   referralProfileLink: '推荐好友',
+  forgotPwdContactSupport: '',
 }
 
 const hi: T = {
@@ -7364,6 +7373,7 @@ const hi: T = {
   referralStep3: 'दोनों को इनाम मिलता है',
   referralStep3Desc: 'इनाम तब मिलता है जब आपका दोस्त अपना पहला कोर्स पूरा करता है.',
   referralProfileLink: 'दोस्त को रेफ़र करें',
+  forgotPwdContactSupport: '',
 }
 
 const ar: T = {
@@ -8103,6 +8113,7 @@ const ar: T = {
   referralStep3: 'تربحان معًا',
   referralStep3Desc: 'تُضاف المكافأة عندما يُنهي صديقك دورته الأولى.',
   referralProfileLink: 'دعوة صديق',
+  forgotPwdContactSupport: '',
 }
 
 const id: T = {
@@ -8842,6 +8853,7 @@ const id: T = {
   referralStep3: 'Kalian berdua untung',
   referralStep3Desc: 'Hadiah diberikan saat temanmu menyelesaikan kursus pertamanya.',
   referralProfileLink: 'Ajak teman',
+  forgotPwdContactSupport: '',
 }
 
 const ja: T = {
@@ -9581,6 +9593,7 @@ const ja: T = {
   referralStep3: '二人とも獲得',
   referralStep3Desc: '友だちが最初のコースを修了すると特典が付与されます。',
   referralProfileLink: '友だちを招待',
+  forgotPwdContactSupport: '',
 }
 
 const tr: T = {
@@ -10320,6 +10333,7 @@ const tr: T = {
   referralStep3: 'İkiniz de kazanırsınız',
   referralStep3Desc: 'Ödül, arkadaşın ilk kursunu tamamladığında verilir.',
   referralProfileLink: 'Arkadaş davet et',
+  forgotPwdContactSupport: '',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de, zh, hi, ar, id, ja, tr }

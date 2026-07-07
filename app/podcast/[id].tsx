@@ -550,7 +550,7 @@ export default function PodcastDetailScreen() {
 
               <TouchableOpacity
                 style={s.overlayCtaBtn}
-                onPress={() => dismissOverlay(() => { router.back(); router.push('/(tabs)/ai' as any) })}
+                onPress={() => dismissOverlay(() => { router.back(); router.push('/p2p-stats' as any) })}
                 activeOpacity={0.85}
               >
                 <Text style={s.overlayCtaText}>{t.pdContribute}</Text>

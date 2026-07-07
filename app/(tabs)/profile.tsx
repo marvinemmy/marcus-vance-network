@@ -400,6 +400,16 @@ export default function ProfileScreen() {
 
   const earnedCount = displayBadges.filter(b => b.earned).length
   const nextBadge = displayBadges.find(b => !b.earned) ?? null
+
+  // Accès total au catalogue (illimité/premium) → aucun gem à débloquer : on masque
+  // la VENTE de gems (trompeuse pour ces comptes). `isUnlimited` vient de l'API ;
+  // on couvre aussi le `plan` du profil au cas où le statut API serait en retard.
+  const plan = (profile?.plan ?? '').toLowerCase()
+  const hasFullAccess = isUnlimited || plan === 'unlimited' || plan === 'premium'
+  // Seuls les abonnements RÉCURRENTS (coaching) se gèrent dans le portail Stripe.
+  // Les achats ponctuels (gems, illimité à vie) ne sont PAS des abonnements → pas de
+  // « gérer mon abonnement » trompeur pour eux.
+  const hasCoachingSub = ['coaching', 'coaching_community', 'bundle'].includes(plan)
   const leagueColor = xpData ? (LEAGUE_COLORS[xpData.league] ?? colors.gold2) : colors.gold2
   const xpPct = xpData && xpData.xp_to_next > 0 ? Math.min(100, Math.round((xpData.xp / xpData.xp_to_next) * 100)) : 0
 
@@ -561,7 +571,7 @@ export default function ProfileScreen() {
         {/* Wallet Gems 💎 */}
         <View style={s.group}>
           <Text style={s.groupLabel}>{t.gemsTitle}</Text>
-          {isUnlimited ? (
+          {hasFullAccess ? (
             <View style={[s.walletCard, { borderColor: 'rgba(250,204,21,0.4)' }]}>
               <View style={s.walletRow}>
                 <View style={s.walletMain}>
@@ -612,18 +622,22 @@ export default function ProfileScreen() {
             </View>
           )}
 
-          {/* Manage purchases portal */}
-          <TouchableOpacity
-            style={s.managePurchasesBtn}
-            onPress={handleManagePurchases}
-            activeOpacity={0.7}
-            disabled={managingPurchases}
-          >
-            <Text style={s.managePurchasesBtnText}>
-              🧾 {managingPurchases ? t.managePurchasesLoading : t.managePurchases}
-            </Text>
-            <Text style={s.managePurchasesBtnSub}>{t.managePurchasesSub}</Text>
-          </TouchableOpacity>
+          {/* Portail Stripe : UNIQUEMENT pour un abonnement récurrent (coaching). Les
+              achats ponctuels (gems, illimité) n'ont pas d'abonnement à gérer → on ne
+              montre pas d'entrée trompeuse « gérer mon abonnement ». */}
+          {hasCoachingSub && (
+            <TouchableOpacity
+              style={s.managePurchasesBtn}
+              onPress={handleManagePurchases}
+              activeOpacity={0.7}
+              disabled={managingPurchases}
+            >
+              <Text style={s.managePurchasesBtnText}>
+                🧾 {managingPurchases ? t.managePurchasesLoading : t.managePurchases}
+              </Text>
+              <Text style={s.managePurchasesBtnSub}>{t.managePurchasesSub}</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* P2P Node */}

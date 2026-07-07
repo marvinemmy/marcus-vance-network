@@ -36,6 +36,7 @@ type Lesson = {
   sort_order: number
   lesson_type: string | null
   content: string | null
+  quiz_count?: number
 }
 
 type Section = {
@@ -55,6 +56,7 @@ type Course = {
   level?: string | null
   avg_rating?: number
   rating_count?: number
+  credit_cost?: number
   prerequisites?: string | null
   learning_objectives?: string | null
   course_sections: Section[]
@@ -103,10 +105,16 @@ export default function CourseDetailScreen() {
   const [prevPct, setPrevPct] = useState(0)
   const [showConfetti, setShowConfetti] = useState(false)
   // Le détail est consultable même verrouillé (description + curriculum) ; les leçons sont gated.
-  const unlockCost = Number(costParam ?? 0) || 0
-  const [unlocked, setUnlocked] = useState(lockedParam !== '1')
+  // Coût de déblocage : le paramètre de navigation d'abord, sinon le `credit_cost` réel du
+  // cours une fois chargé (deep-link sans param → on n'affiche plus « débloquer pour 0 »).
+  // VERROU PAR DÉFAUT si `locked` est indéterminé (deep-link sans param) : on ne montre
+  // JAMAIS « déverrouillé » par défaut. Seul `locked === '0'` explicite ouvre d'emblée ;
+  // sinon on reste verrouillé jusqu'à PREUVE d'accès (cours gratuit, ou progression déjà
+  // enregistrée = accès accordé côté serveur), résolue dans `load()`.
+  const [unlocked, setUnlocked] = useState(lockedParam === '0')
   const [unlocking, setUnlocking] = useState(false)
   const [credits, setCredits] = useState(0)
+  const unlockCost = Number(costParam) || Number(course?.credit_cost ?? 0) || 0
   useEffect(() => { creditsApi.getBalance().then(r => setCredits(r.balance ?? 0)).catch(() => {}) }, [])
 
   // FedAvg : signal de complétion de cours
@@ -155,6 +163,12 @@ export default function CourseDetailScreen() {
       setCourse(sorted)
       setExpandedSections(new Set(sorted.course_sections.length > 0 ? [sorted.course_sections[0].id] : []))
 
+      // PREUVE D'ACCÈS (monotone : on ne fait que déverrouiller, jamais reverrouiller) :
+      // un cours gratuit (credit_cost 0) est toujours accessible → on l'ouvre même sans
+      // le param `locked` (deep-link). La progression, elle, prouve un accès déjà accordé
+      // côté serveur → traitée plus bas une fois chargée.
+      if (Number(sorted.credit_cost ?? 0) === 0) setUnlocked(true)
+
       if (user) {
         setUserId(user.id)
         try {
@@ -170,6 +184,9 @@ export default function CourseDetailScreen() {
             })
           }
           setProgress(map)
+          // Une progression enregistrée ⇒ l'utilisateur a déjà eu accès au contenu
+          // (le serveur ne l'aurait pas acceptée sinon) ⇒ on déverrouille l'UX.
+          if (Object.keys(map).length > 0) setUnlocked(true)
         } catch {}
       }
     }
@@ -220,10 +237,20 @@ export default function CourseDetailScreen() {
     setRefreshing(false)
   }, [load])
 
-  async function toggleLesson(lessonId: string) {
+  async function toggleLesson(lesson: Lesson) {
     if (!userId) return
-    Haptics.selectionAsync()
+    const lessonId = lesson.id
     const done = !!progress[lessonId]
+    // Une leçon À QUIZ ne peut PAS être marquée « terminée » depuis la case du détail
+    // (ça donnerait un certificat sans jamais passer le quiz). On route alors vers l'écran
+    // leçon, seul endroit où la complétion est débloquée par un quiz réussi (l'écran leçon
+    // gère aussi les quiz malformés). Décocher (réinitialiser) reste autorisé.
+    if (!done && (lesson.quiz_count ?? 0) > 0) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+      router.push({ pathname: '/lesson/[id]', params: { id: lessonId, courseSlug: slug } })
+      return
+    }
+    Haptics.selectionAsync()
     setProgress(prev => {
       const n = { ...prev }
       if (done) delete n[lessonId]
@@ -735,7 +762,7 @@ export default function CourseDetailScreen() {
                   >
                     <TouchableOpacity
                       style={[s.lessonCheck, done && s.lessonCheckDone]}
-                      onPress={() => { if (unlocked) toggleLesson(lesson.id) }}
+                      onPress={() => { if (unlocked) toggleLesson(lesson) }}
                       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                     >
                       {done && <Text style={s.checkMark}>✓</Text>}
@@ -744,6 +771,7 @@ export default function CourseDetailScreen() {
                       <Text style={[s.lessonTitle, done && s.lessonTitleDone]}>{lesson.title}</Text>
                       <View style={s.lessonMetaRow}>
                         {lesson.content ? <Text style={s.contentTag}>📄 {t.lessonText}</Text> : null}
+                        {(lesson.quiz_count ?? 0) > 0 ? <Text style={s.quizTag}>📝 {t.quizTitle}</Text> : null}
                         {isNext ? <Text style={s.nextTag}>{t.nextLessonTag}</Text> : null}
                       </View>
                     </View>
@@ -870,6 +898,7 @@ const s = StyleSheet.create({
   lessonMeta: { fontSize: 11, color: colors.dim },
   videoTag: { fontFamily: 'Courier New', fontSize: 10, color: '#60A5FA', letterSpacing: 0.5 },
   contentTag: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 0.5 },
+  quizTag: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, letterSpacing: 0.5 },
   nextTag: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold, letterSpacing: 1.5, backgroundColor: 'rgba(196,150,58,0.12)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   lessonArrow: { fontSize: 12, color: colors.dim },
 })
