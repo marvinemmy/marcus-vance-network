@@ -789,6 +789,16 @@ export default function ProfileScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/referral' as any) }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 16 }}>🎁</Text>
+                <Text style={rs.label}>{t.referralProfileLink ?? 'Parrainer un ami'}</Text>
+              </View>
+              <Text style={rs.actionText}>→</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/league' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

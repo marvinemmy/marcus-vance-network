@@ -3,6 +3,11 @@ import { router } from 'expo-router'
 import { colors } from '../lib/theme'
 import { useLang } from '../lib/LanguageContext'
 
+// NOTE (legal): the body of these Terms is intentionally kept in English and hard-coded.
+// A binding agreement must read identically for every user regardless of app language, so
+// it is NOT routed through lib/i18n.ts. Only the screen chrome (title, back label,
+// "last updated" line, footer button) uses the i18n layer.
+
 export default function TermsScreen() {
   const { t } = useLang()
   return (
@@ -21,192 +26,139 @@ export default function TermsScreen() {
 
         <Section title="1. Acceptance of Terms">
           By creating an account, accessing or using the Marcus Vance application (the
-          "Application"), you acknowledge that you have read, understood and unreservedly accepted
-          these Terms of Use as well as our Privacy Policy.{'\n\n'}
-          If you do not accept these terms in their entirety, you must immediately stop using the
-          Application. Continued use of the Application constitutes acceptance of any subsequent
-          changes to these terms.
+          "Application"), you acknowledge that you have read, understood and accepted these Terms of
+          Use and our Privacy Policy.{'\n\n'}
+          The Application is operated and published by Lucky North Star LLC ("LNS"), a company
+          incorporated in the State of Wyoming, USA. "Marcus Vance" is a brand and virtual persona
+          operated by LNS. If you do not accept these terms, you must stop using the Application.
         </Section>
 
         <Section title="2. Service Description">
-          Marcus Vance is a premium educational platform offering:{'\n\n'}
-          • Structured online courses on entrepreneurship, finance and personal development{'\n'}
-          • Exclusive podcasts featuring high-level speakers{'\n'}
-          • A P2P (peer-to-peer) community network for entrepreneurs{'\n'}
-          • A contribution system that rewards active members{'\n'}
-          • Content regularly updated by recognized experts{'\n\n'}
-          Access to certain content is subject to a premium subscription or a sufficient
-          contribution score. Lucky North Star LLC reserves the right to change the platform's
-          features without notice.
+          Marcus Vance is a mobile learning application offering:{'\n\n'}
+          • Structured courses on entrepreneurship, finance and personal development{'\n'}
+          • Podcasts and audio content{'\n'}
+          • An in-app credit system (💎 Gems) and content-access options{'\n'}
+          • A one-time Unlimited Access option and an optional monthly Coaching plan{'\n'}
+          • A peer-to-peer (P2P) network through which your device can contribute resources to earn
+          in-app credits{'\n\n'}
+          LNS may add, change or remove features. There is no "license key" — access to content is
+          governed by your credit balance, your Unlimited Access, or an active Coaching subscription.
         </Section>
 
-        <Section title="3. Access Conditions and Account Creation">
+        <Section title="3. Eligibility and Account">
           To create an account and use the Application, you must:{'\n\n'}
           • Be at least 18 years old{'\n'}
-          • Provide complete, accurate and up-to-date information{'\n'}
-          • Have a valid and active email address{'\n'}
-          • Hold a valid license key to access premium content{'\n'}
-          • Consent to the collection and processing of your personal data{'\n\n'}
-          You are solely responsible for keeping your login credentials confidential and for all
-          activities carried out from your account. You agree to notify Lucky North Star LLC
-          immediately of any unauthorized use of your account.{'\n\n'}
-          In the event of the user's death, the account is automatically closed and access revoked.
+          • Provide accurate and up-to-date information{'\n'}
+          • Have a valid, active email address{'\n'}
+          • Consent to the collection and processing of your personal data as described in the Privacy
+          Policy{'\n\n'}
+          You are responsible for keeping your login credentials confidential and for all activity on
+          your account. Notify LNS at support@marcusvance.com of any unauthorized use. Accounts are
+          personal and non-transferable.
         </Section>
 
-        <Section title="4. Intellectual Property">
-          All content on the Application (courses, videos, podcasts, texts, images, graphics,
-          trademarks, logos, visual identity and software) is the exclusive property of
-          Lucky North Star LLC or is licensed to Lucky North Star LLC by its respective owners.{'\n\n'}
-          This content is protected by U.S. and international laws relating to copyright, registered
-          trademarks and intellectual property.{'\n\n'}
-          You are granted a limited, personal, non-exclusive and non-transferable license to access
-          the content, solely for personal and non-commercial purposes.{'\n\n'}
-          Any reproduction, distribution, modification, adaptation, translation, rebroadcasting,
-          publication, commercial exploitation or transfer of the content, in whole or in part,
-          without the prior written authorization of Lucky North Star LLC is strictly prohibited and
-          constitutes an infringement of intellectual property rights exposing the offender to civil
-          and criminal proceedings.
+        <Section title="4. Purchases, Payments and Refunds">
+          Paid options are purchased inside the Application and processed securely by Stripe (PCI-DSS
+          Level 1). LNS does not store your bank card details.{'\n\n'}
+          What we offer:{'\n'}
+          • 💎 Gems — a one-time purchase of a credit pack. Gems are spent to unlock individual
+          courses and podcasts{'\n'}
+          • ⚡ Unlimited Access — a SINGLE one-time payment granting lasting access to content. It is
+          NOT a recurring subscription and does not auto-renew{'\n'}
+          • Coaching Plan — the only auto-renewing product: a monthly subscription that renews each
+          billing period until you cancel. You may cancel at any time; access continues until the end
+          of the paid period{'\n\n'}
+          Refunds: you may request a refund within 30 days of a purchase where you have not
+          substantially consumed the content, by contacting support@marcusvance.com. LNS may refuse
+          requests it reasonably determines to be abusive (e.g. repeated purchase-and-refund) or where
+          access has been substantially used. Prices are shown at the time of purchase.
         </Section>
 
-        <Section title="5. Acceptable Use Rules">
+        <Section title="5. Credits and the P2P Network">
+          The Application includes a peer-to-peer network. When your device is on Wi-Fi and charging,
+          it may contribute a share of its resources; in return you earn in-app credits that unlock
+          content.{'\n\n'}
+          • The P2P network is enabled by default. You consent to it by accepting these Terms at
+          sign-up, and you can disable it at any time from Profile → P2P Node{'\n'}
+          • Credits are a closed-loop reward with NO monetary value. They cannot be transferred, sold
+          or converted into cash{'\n'}
+          • The network must be used only for lawful purposes; using it for cryptocurrency mining or
+          any unlawful activity is prohibited{'\n'}
+          • LNS may change the credit rules or suspend network access in case of abuse
+        </Section>
+
+        <Section title="6. Intellectual Property">
+          All content in the Application (courses, audio, podcasts, texts, images, graphics,
+          trademarks, logos, visual identity and software) is the exclusive property of Lucky North
+          Star LLC or is licensed to it, and is protected by U.S. and international intellectual
+          property laws.{'\n\n'}
+          You are granted a limited, personal, non-exclusive, non-transferable license to access the
+          content for personal, non-commercial use only. Any reproduction, distribution, resale,
+          modification, public rebroadcast or commercial exploitation without LNS's prior written
+          authorization is strictly prohibited.
+        </Section>
+
+        <Section title="7. Acceptable Use">
           By using the Application, you agree not to:{'\n\n'}
-          • Share your login credentials or license key with third parties{'\n'}
-          • Download, reproduce or redistribute premium content without authorization{'\n'}
-          • Use the Application for illegal, fraudulent or public-order-violating purposes{'\n'}
-          • Harass, threaten, discriminate against or harm other members{'\n'}
-          • Post defamatory, obscene, violent content or content harmful to third parties{'\n'}
-          • Attempt to compromise the security, integrity or availability of the platform{'\n'}
-          • Reverse engineer, decompile or attempt any extraction of the code{'\n'}
-          • Impersonate another person or a representative of Lucky North Star LLC{'\n'}
-          • Use bots, scripts or automated means to access the Application{'\n'}
+          • Share your login credentials with third parties{'\n'}
+          • Download, reproduce or redistribute content without authorization{'\n'}
+          • Use the Application for illegal or fraudulent purposes{'\n'}
+          • Harass, threaten or harm other users{'\n'}
+          • Attempt to compromise the security, integrity or availability of the platform or the P2P
+          network{'\n'}
+          • Reverse engineer, decompile or extract the code{'\n'}
+          • Use bots or automated means to access the Application{'\n'}
           • Exploit content to train competing artificial intelligence models{'\n\n'}
-          Any violation of these rules may result in the immediate suspension or permanent deletion
-          of your account, without notice or refund.
+          Any violation may result in suspension or deletion of your account.
         </Section>
 
-        <Section title="6. Subscriptions, Licenses and Payments">
-          Access to premium content requires the purchase of a valid license key.{'\n\n'}
-          Payment terms:{'\n'}
-          • Fees are charged according to the frequency chosen at the time of purchase{'\n'}
-          • Subscriptions renew automatically unless explicitly cancelled{'\n'}
-          • You authorize Lucky North Star LLC to charge your saved payment method{'\n'}
-          • Prices may change with a minimum of 30 days' notice by notification{'\n\n'}
-          Refund policy:{'\n'}
-          • You have 30 days from purchase to request a refund{'\n'}
-          • Refunds are granted only if the content has not been substantially consumed{'\n'}
-          • Lucky North Star LLC reserves the right to refuse repeated abusive requests{'\n'}
-          • Downloaded content or access used beyond 20% is not eligible for a refund{'\n'}
-          • Discounted items or items provided via codes are non-refundable
+        <Section title="8. Disclaimers and Limitation of Liability">
+          The Application is provided "as is" and "as available". LNS does not guarantee uninterrupted,
+          error-free or secure access.{'\n\n'}
+          To the maximum extent permitted by law, LNS is not liable for indirect, incidental, special,
+          punitive or consequential damages, loss of data, revenue or opportunity. LNS's total
+          aggregate liability shall not exceed the greater of USD $100 or the total fees you paid to
+          LNS in the 12 months preceding the claim.{'\n\n'}
+          Educational content is provided for information only and does not constitute financial,
+          legal or professional advice.
         </Section>
 
-        <Section title="7. Contribution Score and P2P Network">
-          The P2P network and certain exclusive content are accessible via a contribution score
-          accumulated by completing lessons and podcasts and by participating actively in the
-          community.{'\n\n'}
-          Network rules:{'\n'}
-          • P2P nodes must be used exclusively for legal purposes compliant with these Terms{'\n'}
-          • Using network resources for cryptocurrency mining is prohibited{'\n'}
-          • Lucky North Star LLC reserves the right to change the score attribution rules{'\n'}
-          • Contribution scores cannot be transferred or converted into cash{'\n'}
-          • Lucky North Star LLC may suspend network access in the event of abusive use
-        </Section>
-
-        <Section title="8. Privacy and Personal Data">
-          Lucky North Star LLC places the utmost importance on protecting your personal data and
-          undertakes to process it in accordance with applicable regulations, in particular the CCPA
-          (California Consumer Privacy Act) for California residents and the GDPR (General Data
-          Protection Regulation) for European residents.{'\n\n'}
-          Data collected:{'\n'}
-          • Identification information (first name, last name, email, phone, address){'\n'}
-          • Usage data (courses taken, progress, connection time){'\n'}
-          • Technical data (device type, OS version, IP address){'\n'}
-          • Approximate location data (IP-based){'\n\n'}
-          Your rights:{'\n'}
-          • Right to access your personal data{'\n'}
-          • Right to rectify inaccurate information{'\n'}
-          • Right to erasure ("right to be forgotten"){'\n'}
-          • Right to data portability{'\n'}
-          • Right to object to processing for marketing purposes{'\n'}
-          • Right to withdraw your consent at any time{'\n\n'}
-          To exercise your rights, contact us via the form available at marcusvance.com.{'\n'}
-          We do not sell your personal data to third parties.
-        </Section>
-
-        <Section title="9. Cookies and Tracking Technologies">
-          The Application uses tracking technologies to:{'\n\n'}
-          • Remember your preferences and your session{'\n'}
-          • Analyze platform usage and improve the experience{'\n'}
-          • Measure the effectiveness of our communications{'\n'}
-          • Prevent fraud and secure the platform{'\n\n'}
-          You can manage your cookie preferences in your device settings. Disabling certain cookies
-          may affect how the Application works.
-        </Section>
-
-        <Section title="10. Limitation of Liability">
-          The Application is provided "as is" and "as available". Lucky North Star LLC does not
-          guarantee the absence of interruptions, errors or data loss.{'\n\n'}
-          Lucky North Star LLC expressly disclaims all liability for:{'\n'}
-          • Indirect, incidental, punitive or consequential damages{'\n'}
-          • Loss of data, revenue or business opportunities{'\n'}
-          • Content published by third parties or external contributors{'\n'}
-          • Harm related to technical failures, cyberattacks or force majeure{'\n'}
-          • Decisions made based on information provided by the Application{'\n\n'}
-          In any event, the total liability of Lucky North Star LLC shall not exceed the amount you
-          paid during the 12 months preceding the incident.{'\n\n'}
-          Users accessing content related to health, wellness or physical exercise do so at their own
-          risk and under their own full responsibility.
-        </Section>
-
-        <Section title="11. Indemnification">
+        <Section title="9. Indemnification">
           You agree to defend, indemnify and hold harmless Lucky North Star LLC, its officers,
-          employees, partners and providers against any claim, damage, obligation, loss, liability or
-          expense (including attorney's fees) arising from:{'\n\n'}
-          • Your use of the Application in violation of these terms{'\n'}
-          • Any content you publish or submit on the platform{'\n'}
-          • Your violation of a third party's rights (intellectual property, privacy, etc.){'\n\n'}
-          This indemnification obligation survives the termination of this agreement.
+          employees and partners against any claim, damage, loss, liability or expense (including
+          reasonable attorneys' fees) arising from your use of the Application, your violation of these
+          Terms, or your violation of a third party's rights. This obligation survives termination.
         </Section>
 
-        <Section title="12. Account Termination">
-          Lucky North Star LLC reserves the right to suspend or permanently delete your account,
-          without notice or refund, in the event of:{'\n\n'}
-          • Violation of these Terms of Use{'\n'}
-          • Fraudulent or abusive use of the platform{'\n'}
-          • Non-payment of amounts due{'\n'}
-          • A court decision or legal obligation{'\n\n'}
-          You may request the deletion of your account at any time by contacting us via the form
-          available at marcusvance.com. Deleting your account results in the permanent loss of your
-          content, your contribution score and your access.
+        <Section title="10. Termination">
+          LNS may suspend or delete your account, without refund, in the event of a violation of these
+          Terms, fraudulent or abusive use, non-payment of amounts due, or a legal obligation.{'\n\n'}
+          You may delete your account at any time from the Application or by contacting
+          support@marcusvance.com. Deleting your account results in the loss of your credits and your
+          access to content, subject to the data retention rules in the Privacy Policy.
         </Section>
 
-        <Section title="13. Dispute Resolution">
-          In the event of a dispute, we invite you to contact us first via the contact form for an
-          amicable resolution.{'\n\n'}
-          Failing an amicable agreement within 60 days:{'\n'}
-          • For users residing in the United States or Canada: disputes will be submitted to binding
-            individual arbitration or to small claims court. You waive any class action.{'\n'}
-          • For users residing in the European Union: disputes may be submitted to the European
-            Commission's online dispute resolution platform.{'\n'}
-          • For all other users: these terms are governed by the laws of the State of Delaware,
-            United States.
+        <Section title="11. Dispute Resolution and Governing Law">
+          In case of a dispute, please contact support@marcusvance.com first for an amicable
+          resolution within 60 days.{'\n\n'}
+          These Terms are governed by the laws of the State of Wyoming, USA, without regard to conflict
+          of laws principles. Where permitted by law, U.S. and Canadian residents agree that
+          unresolved disputes are settled by binding individual arbitration and waive participation in
+          any class action. Nothing here removes mandatory consumer rights you may have under the law
+          of your country of residence (including EU/UK consumers).
         </Section>
 
-        <Section title="14. Changes to the Terms">
-          Lucky North Star LLC reserves the right to modify these terms at any time. Substantial
-          changes will be notified to you by email or via an in-app notification at least 30 days
-          before they take effect.{'\n\n'}
-          Your continued use of the Application after the effective date of the changes constitutes
-          acceptance of the new terms. If you refuse the changes, you must stop using the Application
-          and request the deletion of your account.
+        <Section title="12. Changes to the Terms">
+          LNS may modify these Terms. Substantial changes will be notified by email or via an in-app
+          notification. Your continued use of the Application after the effective date constitutes
+          acceptance of the new terms.
         </Section>
 
-        <Section title="15. Contact">
-          Lucky North Star LLC{'\n'}
+        <Section title="13. Contact">
+          Lucky North Star LLC (Marcus Vance){'\n'}
+          Email: support@marcusvance.com{'\n'}
           Website: https://marcusvance.com{'\n\n'}
-          For any question regarding these terms, your account, your personal data or a deletion
-          request, contact us exclusively via the contact form available at
-          marcusvance.com/contact.{'\n\n'}
-          We process all requests within a maximum of 30 business days.
+          We process requests within a reasonable time and in accordance with applicable law.
         </Section>
 
         <TouchableOpacity style={s.closeBtn} onPress={() => router.back()}>
