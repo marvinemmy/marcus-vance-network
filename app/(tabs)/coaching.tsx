@@ -354,7 +354,7 @@ export default function CoachingScreen() {
 
           {sending && (
             <View style={[s.bubble, s.bubbleAI]}>
-              <View style={s.aiAvatar}><Text style={s.aiAvatarText}>{coachIcon}</Text></View>
+              <View style={s.aiAvatar}><Image source={coachImg} style={s.aiAvatarImg} /></View>
               <View style={[s.bubbleBody, s.bubbleBodyAI, s.thinking]}>
                 <Text style={s.thinkingDots}>• • •</Text>
               </View>
