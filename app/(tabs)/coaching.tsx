@@ -23,6 +23,7 @@ const colors = {
 }
 import { useStripePurchase } from '../../lib/stripe'
 import { useLang } from '../../lib/LanguageContext'
+import { useLocalSearchParams, router } from 'expo-router'
 import type { T } from '../../lib/i18n'
 
 type Profile = { plan?: string; first_name?: string; xp?: number; streak_days?: number; lessons_count?: number }
@@ -145,6 +146,7 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
 
 export default function CoachingScreen() {
   const { t, lang } = useLang()
+  const params = useLocalSearchParams<{ coach?: string }>()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
@@ -153,6 +155,12 @@ export default function CoachingScreen() {
   const [coach, setCoach] = useState<CoachKey>('strategy')
   const scrollRef = useRef<ScrollView>(null)
   const { buyWithStripe } = useStripePurchase()
+
+  // Coach présélectionné depuis l'écran détail /coach/[id] (deep-link tab).
+  useEffect(() => {
+    const c = params.coach
+    if (c && COACHES.some(x => x.key === c)) setCoach(c as CoachKey)
+  }, [params.coach])
 
   const loadProfile = useCallback(async () => {
     try {
@@ -279,14 +287,23 @@ export default function CoachingScreen() {
         contentContainerStyle={s.toneBar}
       >
         {COACHES.map(c => (
-          <TouchableOpacity
-            key={c.key}
-            style={[s.toneChip, coach === c.key && s.toneChipActive]}
-            onPress={() => { Haptics.selectionAsync(); setCoach(c.key) }}
-          >
-            <Text style={s.toneIcon}>{c.icon}</Text>
-            <Text style={[s.toneLabel, coach === c.key && s.toneLabelActive]}>{c.name}</Text>
-          </TouchableOpacity>
+          <View key={c.key} style={[s.toneChip, coach === c.key && s.toneChipActive]}>
+            <TouchableOpacity
+              style={s.toneChipMain}
+              onPress={() => { Haptics.selectionAsync(); setCoach(c.key) }}
+            >
+              <Text style={s.toneIcon}>{c.icon}</Text>
+              <Text style={[s.toneLabel, coach === c.key && s.toneLabelActive]}>{c.name}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => { Haptics.selectionAsync(); router.push({ pathname: '/coach/[id]', params: { id: c.key } }) }}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+              accessibilityRole="button"
+              accessibilityLabel={`${c.name} — ${t.coachDetailEyebrow}`}
+            >
+              <Text style={[s.toneInfo, coach === c.key && s.toneLabelActive]}>ⓘ</Text>
+            </TouchableOpacity>
+          </View>
         ))}
       </ScrollView>
 
@@ -377,11 +394,13 @@ const s = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: sp[3] },
   statItem: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.muted },
   toneBar: { flexDirection: 'row', gap: sp[2], paddingHorizontal: sp[4], paddingVertical: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border },
-  toneChip: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 1, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] + 1, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
+  toneChip: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 2, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] + 1, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
   toneChipActive: { borderColor: palette.brand + '80', backgroundColor: palette.brandFaint },
+  toneChipMain: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 1 },
   toneIcon: { fontSize: fontSize.sm },
   toneLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.muted, letterSpacing: 0.3 },
   toneLabelActive: { color: palette.brandLight },
+  toneInfo: { fontSize: fontSize.xs, color: palette.dim },
   messages: { padding: sp[4], gap: sp[3], paddingBottom: sp[5] },
   welcome: { alignItems: 'center', paddingVertical: sp[5], gap: sp[3] },
   welcomeIcon: { fontSize: 48 },
