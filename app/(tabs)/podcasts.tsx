@@ -441,7 +441,7 @@ export default function PodcastsScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.bg },
 
-  header: { paddingHorizontal: sp[6], paddingTop: sp[7], paddingBottom: sp[3] + 2, borderBottomWidth: 1, borderBottomColor: palette.border },
+  header: { paddingHorizontal: sp[6], paddingTop: sp[6], paddingBottom: sp[3] + 2, borderBottomWidth: 1, borderBottomColor: palette.border },
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: sp[2] },
   eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted },
   creditsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
@@ -472,7 +472,7 @@ const s = StyleSheet.create({
   cat: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2 },
   title: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.2, lineHeight: 20 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[1] + 2, alignItems: 'center', marginTop: 2 },
-  metaText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 0.5 },
+  metaText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.muted, letterSpacing: 0.5 },
 
   freeChip: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: radius.full, paddingHorizontal: 7, paddingVertical: 2 },
   freeChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: '#4ADE80' },

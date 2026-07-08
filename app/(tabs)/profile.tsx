@@ -1345,7 +1345,7 @@ const rs = StyleSheet.create({
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.bg },
   scroll: { paddingBottom: sp[15] ?? 60 },
-  header: { paddingHorizontal: sp[6], paddingTop: sp[7], paddingBottom: sp[5], borderBottomWidth: 1, borderBottomColor: palette.border },
+  header: { paddingHorizontal: sp[6], paddingTop: sp[6], paddingBottom: sp[5], borderBottomWidth: 1, borderBottomColor: palette.border },
   eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted, marginBottom: sp[2] },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { fontSize: fontSize.h2, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -0.8 },

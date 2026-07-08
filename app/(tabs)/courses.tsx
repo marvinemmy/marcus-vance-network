@@ -508,7 +508,7 @@ export default function CoursesScreen() {
           </Text>
 
           {item.excerpt ? (
-            <Text style={[s.cardExcerpt, !accessible && { opacity: 0.45 }]} numberOfLines={2}>
+            <Text style={[s.cardExcerpt, !accessible && { opacity: 0.6 }]} numberOfLines={2}>
               {item.excerpt.replace(/\\n/g, '\n').replace(/\n+/g, ' — ')}
             </Text>
           ) : null}
@@ -925,7 +925,7 @@ export default function CoursesScreen() {
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.bg },
 
-  header: { paddingHorizontal: sp[6], paddingTop: sp[3], paddingBottom: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border, gap: sp[2] },
+  header: { paddingHorizontal: sp[6], paddingTop: sp[6], paddingBottom: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border, gap: sp[2] },
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
   eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted },

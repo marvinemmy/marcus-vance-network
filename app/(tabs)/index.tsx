@@ -567,7 +567,7 @@ const ep = StyleSheet.create({
   lockOverlay: { position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   series:      { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1.5, color: palette.muted },
   title:       { fontSize: fontSize.caption, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.2, lineHeight: 17 },
-  meta:        { fontSize: fontSize.micro, color: palette.dim, fontFamily: fontFamily.sans },
+  meta:        { fontSize: fontSize.micro, color: palette.muted, fontFamily: fontFamily.sans },
   previewLabel:{ fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight, letterSpacing: 0.5 },
 })
 
@@ -689,8 +689,8 @@ const s = StyleSheet.create({
   contribPct:     { fontFamily: fontFamily.mono, fontSize: fontSize.h4, color: palette.brandLight, fontWeight: '900' },
   contribTrack:   { height: 3, backgroundColor: palette.border, borderRadius: 2, overflow: 'hidden' },
   contribFill:    { height: '100%', backgroundColor: palette.brand, borderRadius: 2 },
-  contribNext:    { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim },
-  contribHint:    { fontSize: fontSize.xs, color: palette.dim, lineHeight: 17, fontFamily: fontFamily.sans },
+  contribNext:    { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.muted },
+  contribHint:    { fontSize: fontSize.xs, color: palette.muted, lineHeight: 17, fontFamily: fontFamily.sans },
 
   // Courses
   courseCard: {
@@ -705,7 +705,7 @@ const s = StyleSheet.create({
   courseBody:   { flex: 1, gap: 3 },
   courseCat:    { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2 },
   courseTitle:  { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.3 },
-  courseExcerpt:{ fontSize: fontSize.xs, color: palette.dim, fontFamily: fontFamily.sans },
+  courseExcerpt:{ fontSize: fontSize.xs, color: palette.muted, fontFamily: fontFamily.sans },
 
   // Quick grid
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[2] + 2 },

@@ -140,9 +140,9 @@ export default function EventsScreen() {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  header: { paddingHorizontal: sp[5], paddingTop: sp[3], paddingBottom: sp[2] },
+  header: { paddingHorizontal: sp[6], paddingTop: sp[6], paddingBottom: sp[3], borderBottomWidth: 1, borderBottomColor: colors.border },
   eyebrow: { fontFamily: fontFamily.mono, fontSize: 11, letterSpacing: 3, color: colors.muted },
-  title: { fontSize: fontSize.display1, fontWeight: '900', color: colors.fg, marginTop: 4 },
+  title: { fontSize: fontSize.h1, fontFamily: fontFamily.sansBlack, color: colors.fg, marginTop: 4, letterSpacing: -0.5 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyWrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: sp[6] },
   empty: { alignItems: 'center', gap: sp[3] },
