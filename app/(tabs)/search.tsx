@@ -3,11 +3,12 @@ import {
   View, Text, TextInput, FlatList, TouchableOpacity,
   StyleSheet, ActivityIndicator, ScrollView,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '../../lib/api-client'
+import Screen from '../../components/ui/Screen'
+import ScreenHeader from '../../components/ui/ScreenHeader'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 import Icon from '../../lib/Icon'
 const colors = {
@@ -138,9 +139,9 @@ export default function SearchScreen() {
   const showHints = !loading && !searched
 
   return (
-    <SafeAreaView style={s.root} edges={['top']}>
-      <View style={s.header}>
-        <Text style={s.eyebrow}>{t.searchGlobal}</Text>
+    <Screen>
+      <ScreenHeader eyebrow={t.searchGlobal} border={false} />
+      <View style={s.headerSub}>
         <TextInput
           style={s.input}
           placeholder={t.searchPlaceholder}
@@ -245,14 +246,12 @@ export default function SearchScreen() {
           )}
         </ScrollView>
       )}
-    </SafeAreaView>
+    </Screen>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  header: { paddingHorizontal: 24, paddingTop: 28, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 12 },
-  eyebrow: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted },
+  headerSub: { paddingHorizontal: 24, paddingBottom: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
   input: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 13, color: colors.fg, fontSize: 16 },
   list: { paddingHorizontal: 24, paddingTop: 8 },
   emptyWrap: { flex: 1 },
@@ -265,14 +264,14 @@ const s = StyleSheet.create({
   courseIcon: { color: '#60A5FA' },
   podIcon: { color: '#A78BFA' },
   itemBody: { flex: 1, gap: 3 },
-  itemSub: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
+  itemSub: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted },
   itemTitle: { fontSize: 15, fontWeight: '700', color: colors.fg, letterSpacing: -0.2 },
   arrow: { color: colors.dim, fontSize: 14 },
   hintsScroll: { flex: 1 },
   section: { paddingHorizontal: 24, paddingTop: 20, gap: 12 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted },
-  clearText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.error },
+  sectionLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 3, color: colors.muted },
+  clearText: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.error },
   recentList: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.bg1, overflow: 'hidden' },
   recentItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: colors.border },
   recentItemLast: { borderBottomWidth: 0 },
@@ -280,7 +279,7 @@ const s = StyleSheet.create({
   recentText: { flex: 1, fontSize: 14, color: colors.fg },
   tagsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tag: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 16, paddingVertical: 9 },
-  tagText: { fontFamily: 'Courier New', fontSize: 11, letterSpacing: 1.5, color: colors.gold2 },
+  tagText: { fontFamily: fontFamily.mono, fontSize: 11, letterSpacing: 1.5, color: colors.gold2 },
   tipCard: { marginHorizontal: 24, marginTop: 16, marginBottom: 24, backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 16 },
   tipText: { fontSize: 13, color: colors.dim, lineHeight: 19 },
 })
