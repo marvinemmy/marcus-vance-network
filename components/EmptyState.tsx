@@ -1,5 +1,5 @@
 ﻿import { useEffect, useRef } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, Animated, Image, type ImageSourcePropType } from 'react-native'
 import { palette, fontSize, fontFamily } from '../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -14,7 +14,12 @@ type Props = {
   subtitle: string
   actionLabel?: string
   onAction?: () => void
-  variant?: 'default' | 'search' | 'favorites' | 'locked' | 'empty'
+  variant?: 'default' | 'search' | 'favorites' | 'locked' | 'empty' | 'coach'
+  // Optionnels (rétro-compatibles) : donnent une PERSONNALITÉ coach à l'état vide.
+  // Un avatar coach remplace le glyphe, et une phrase encourageante s'affiche
+  // sous le sous-titre. Les appelants existants ne passent rien → aucun changement.
+  coachImage?: ImageSourcePropType
+  encouragement?: string
 }
 
 const VARIANT_CONFIG = {
@@ -23,9 +28,11 @@ const VARIANT_CONFIG = {
   favorites: { accent: '#FF6B8A', ring: 'rgba(255,107,138,0.15)', dots: '#FF6B8A' },
   locked: { accent: colors.gold2, ring: 'rgba(224,184,106,0.12)', dots: colors.muted },
   empty:  { accent: colors.muted, ring: 'rgba(245,245,240,0.06)', dots: colors.dim },
+  // Variante discrète « coach » : anneau doré chaud, pensée pour coachImage/encouragement.
+  coach:  { accent: colors.gold2, ring: 'rgba(232,184,75,0.14)', dots: colors.gold },
 }
 
-export default function EmptyState({ icon, title, subtitle, actionLabel, onAction, variant = 'default' }: Props) {
+export default function EmptyState({ icon, title, subtitle, actionLabel, onAction, variant = 'default', coachImage, encouragement }: Props) {
   const pulse = useRef(new Animated.Value(1)).current
   const fadeIn = useRef(new Animated.Value(0)).current
   const cfg = VARIANT_CONFIG[variant]
@@ -52,11 +59,15 @@ export default function EmptyState({ icon, title, subtitle, actionLabel, onActio
         <View style={[s.dot, s.dotBL, { backgroundColor: cfg.dots }]} />
         <View style={[s.dot, s.dotBR, { backgroundColor: cfg.dots }]} />
 
-        {/* Pulsing icon container */}
+        {/* Pulsing icon container — avatar coach si fourni, sinon glyphe */}
         <Animated.View style={[s.iconOuter, { borderColor: cfg.ring, transform: [{ scale: pulse }] }]}>
-          <View style={[s.iconInner, { backgroundColor: cfg.ring, borderColor: 'rgba(255,255,255,0.06)' }]}>
-            <Text style={s.icon}>{icon}</Text>
-          </View>
+          {coachImage ? (
+            <Image source={coachImage} style={s.coachImg} resizeMode="cover" />
+          ) : (
+            <View style={[s.iconInner, { backgroundColor: cfg.ring, borderColor: 'rgba(255,255,255,0.06)' }]}>
+              <Text style={s.icon}>{icon}</Text>
+            </View>
+          )}
         </Animated.View>
       </View>
 
@@ -69,6 +80,12 @@ export default function EmptyState({ icon, title, subtitle, actionLabel, onActio
 
       <Text style={s.title}>{title}</Text>
       <Text style={s.subtitle}>{subtitle}</Text>
+
+      {encouragement ? (
+        <View style={[s.encourageChip, { borderColor: cfg.accent + '40' }]}>
+          <Text style={[s.encourageText, { color: cfg.accent }]}>{encouragement}</Text>
+        </View>
+      ) : null}
 
       {actionLabel && onAction ? (
         <TouchableOpacity style={[s.btn, { borderColor: cfg.accent + '60' }]} onPress={onAction} activeOpacity={0.7}>
@@ -101,6 +118,10 @@ const s = StyleSheet.create({
     width: 78, height: 78, borderRadius: 39,
     borderWidth: 1, alignItems: 'center', justifyContent: 'center',
   },
+  coachImg: {
+    width: 84, height: 84, borderRadius: 42,
+    borderWidth: 1, borderColor: 'rgba(232,184,75,0.4)',
+  },
   icon: { fontSize: 30 },
 
   dashRow: { flexDirection: 'row', gap: 6, marginBottom: 20 },
@@ -108,6 +129,13 @@ const s = StyleSheet.create({
 
   title: { fontSize: 20, fontWeight: '900', color: colors.fg, letterSpacing: -0.5, marginBottom: 10, textAlign: 'center' },
   subtitle: { fontSize: 13, color: colors.muted, lineHeight: 20, textAlign: 'center', marginBottom: 28 },
+
+  encourageChip: {
+    borderWidth: 1, borderRadius: 100,
+    paddingHorizontal: 16, paddingVertical: 8,
+    marginTop: -12, marginBottom: 24, maxWidth: '90%',
+  },
+  encourageText: { fontSize: 12, fontFamily: fontFamily.sansMedium, textAlign: 'center', letterSpacing: 0.1 },
 
   btn: {
     borderWidth: 1, borderRadius: 100,
