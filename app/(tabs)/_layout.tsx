@@ -179,17 +179,14 @@ const ti = StyleSheet.create({
     backgroundColor: palette.brand,
   },
   iconWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
-  // Effet BRILLANCE à l'actif : halo doux doré derrière l'emoji (l'emoji lui-même
-  // n'est pas teinté — le rendu emoji ignore la couleur). Donne le « clic qui brille ».
+  // Effet BRILLANCE à l'actif : halo doux doré derrière l'icône. L'icône (lib/Icon)
+  // gère elle-même son état actif/inactif via la prop `active`. « Le clic qui brille ».
   iconGlow: {
     position: 'absolute',
     width: 40, height: 40, borderRadius: 20,
     backgroundColor: palette.brandGlow,
     ...elevation.brand,
   },
-  // Icônes emoji : couleur ignorée par le rendu → actif/inactif via OPACITÉ + halo.
-  icon: { fontSize: 19, opacity: 0.5 },
-  iconActive: { opacity: 1 },
   // Police UNIFORME (11px) sur tous les onglets — 5 onglets core → tout tient sur 1 ligne
   // sans adjustsFontSizeToFit (qui créait les tailles incohérentes).
   label: { fontSize: 11, color: palette.dim, letterSpacing: 0.1, textAlign: 'center', paddingHorizontal: 1, fontFamily: fontFamily.sansMedium },
