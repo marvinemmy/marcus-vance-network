@@ -1,12 +1,12 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet,
+  View, Text, TouchableOpacity, StyleSheet,
   RefreshControl, FlatList, Image,
 } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { db, api } from '../../lib/api-client'
+import Screen from '../../components/ui/Screen'
 import { palette, sp, radius, fontSize, fontFamily, elevation } from '../../lib/design'
 import { useContribution } from '../../lib/useContribution'
 import { getStreak } from '../../lib/analytics'
@@ -214,8 +214,7 @@ export default function HomeScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={s.root} edges={['top']}>
-        <OfflineBanner />
+      <Screen header={<OfflineBanner />}>
         <View style={s.skeletonWrap}>
           <Skeleton width="100%" height={260} borderRadius={0} />
           <View style={{ height: sp[4] }} />
@@ -227,24 +226,22 @@ export default function HomeScreen() {
           <View style={{ height: sp[3], paddingHorizontal: sp[5] }} />
           <Skeleton width="100%" height={140} borderRadius={radius.lg} />
         </View>
-      </SafeAreaView>
+      </Screen>
     )
   }
 
   return (
-    <SafeAreaView style={s.root} edges={['top']}>
-      <OfflineBanner />
-      <ScrollView
-        contentContainerStyle={s.scroll}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={palette.brand}
-          />
-        }
-      >
+    <Screen
+      scroll
+      header={<OfflineBanner />}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={palette.brand}
+        />
+      }
+    >
         {/* ── Hero ── */}
         <View style={s.hero}>
           <View style={s.heroGlow} pointerEvents="none" />
@@ -508,8 +505,7 @@ export default function HomeScreen() {
           </Section>
 
         </View>
-      </ScrollView>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
@@ -572,9 +568,7 @@ const ep = StyleSheet.create({
 })
 
 const s = StyleSheet.create({
-  root:        { flex: 1, backgroundColor: palette.bg },
   skeletonWrap:{ flex: 1 },
-  scroll:      { paddingBottom: sp[10] },
 
   // Hero
   hero: { height: 280, position: 'relative', overflow: 'hidden', backgroundColor: '#0D0C00' },
