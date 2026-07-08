@@ -1,10 +1,10 @@
 import { useEffect, useState, useRef } from 'react'
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Animated, ActivityIndicator } from 'react-native'
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Animated, ActivityIndicator, Image, Dimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
-import * as Haptics from 'expo-haptics'
 import { api } from '../../lib/api-client'
 import { useLang } from '../../lib/LanguageContext'
+import { haptics } from '../../lib/haptics'
 import { palette, fontSize, fontFamily, sp, radius } from '../../lib/design'
 
 /**
@@ -12,6 +12,10 @@ import { palette, fontSize, fontFamily, sp, radius } from '../../lib/design'
  * nom (profil) + cours + date, aucun chiffre fabriqué. Partage natif texte +
  * lien marcusvance.com pour ramener du trafic. L'ID de certificat est DÉTERMINISTE
  * (dérivé du slug + année) — pas de nombre aléatoire qui changerait à chaque ouverture.
+ *
+ * Rendu PREMIUM : fond cinématique or (cine_2_certificate.jpg) derrière un cadre
+ * doré à double filet, animation d'entrée, et bouton Partager proéminent (acquisition
+ * gratuite : un certificat qu'on a envie de montrer ramène de nouveaux inscrits).
  */
 function certId(slug: string): string {
   let h = 0
@@ -28,6 +32,8 @@ export default function CertificateScreen() {
   const [loading, setLoading] = useState(true)
   const scale = useRef(new Animated.Value(0.9)).current
   const opacity = useRef(new Animated.Value(0)).current
+  const bgOpacity = useRef(new Animated.Value(0)).current
+  const btnPulse = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
     (async () => {
@@ -49,10 +55,20 @@ export default function CertificateScreen() {
 
   useEffect(() => {
     if (!loading) {
+      // Célébration à l'ouverture : le certificat est un moment de fierté.
+      haptics.unlock()
       Animated.parallel([
+        Animated.timing(bgOpacity, { toValue: 1, duration: 600, useNativeDriver: true }),
         Animated.spring(scale, { toValue: 1, tension: 90, friction: 9, useNativeDriver: true }),
         Animated.timing(opacity, { toValue: 1, duration: 300, useNativeDriver: true }),
       ]).start()
+      // Battement doux du bouton Partager pour attirer l'œil (boucle virale).
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(btnPulse, { toValue: 1.03, duration: 1100, useNativeDriver: true }),
+          Animated.timing(btnPulse, { toValue: 1, duration: 1100, useNativeDriver: true }),
+        ])
+      ).start()
     }
   }, [loading])
 
@@ -62,7 +78,7 @@ export default function CertificateScreen() {
   const id = certId(slug ?? '')
 
   async function share() {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    haptics.success()
     await Share.share({
       message: `🎓 ${courseTitle} — Marcus Vance Network\n${name}\n${id}\nmarcusvance.com`,
     }).catch(() => {})
@@ -78,8 +94,19 @@ export default function CertificateScreen() {
 
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
+      {/* Fond cinématique or plein écran, tamisé pour garder le certificat lisible */}
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: bgOpacity }]} pointerEvents="none">
+        <Image
+          source={require('../../assets/cinematics/cine_2_certificate.jpg')}
+          style={s.bgImg}
+          resizeMode="cover"
+        />
+        <View style={s.bgScrim} />
+        <View style={s.bgGlow} />
+      </Animated.View>
+
       <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+        <TouchableOpacity onPress={() => { haptics.light(); router.back() }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Text style={s.back}>← {t.back}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={share} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -90,6 +117,11 @@ export default function CertificateScreen() {
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         <Animated.View style={[s.cert, { transform: [{ scale }], opacity }]}>
           <View style={s.certInner}>
+            <View style={s.cornerTL} />
+            <View style={s.cornerTR} />
+            <View style={s.cornerBL} />
+            <View style={s.cornerBR} />
+
             <Text style={s.brand}>MARCUS VANCE NETWORK</Text>
             <View style={s.rule} />
             <Text style={s.seal}>🏆</Text>
@@ -113,31 +145,52 @@ export default function CertificateScreen() {
           </View>
         </Animated.View>
 
-        <TouchableOpacity style={s.shareBtn} onPress={share} activeOpacity={0.85}>
-          <Text style={s.shareBtnText}>🔗 {t.courseShareAchievement ?? 'Share'}</Text>
-        </TouchableOpacity>
+        <Animated.View style={{ width: '100%', transform: [{ scale: btnPulse }] }}>
+          <TouchableOpacity style={s.shareBtn} onPress={share} activeOpacity={0.85}>
+            <Text style={s.shareBtnIcon}>🔗</Text>
+            <Text style={s.shareBtnText}>{t.courseShareAchievement ?? 'Share'}</Text>
+          </TouchableOpacity>
+        </Animated.View>
+        <Text style={s.shareHint}>marcusvance.com</Text>
       </ScrollView>
     </SafeAreaView>
   )
 }
 
+const { height: SCREEN_H } = Dimensions.get('window')
 const GOLD = '#E8B84B'
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.bg },
+  bgImg: { width: '100%', height: '100%' },
+  bgScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(5,6,9,0.80)' },
+  bgGlow: {
+    position: 'absolute', top: -SCREEN_H * 0.1, alignSelf: 'center',
+    width: 320, height: 320, borderRadius: 160, backgroundColor: 'rgba(232,184,75,0.10)',
+  },
+
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: sp[5], paddingVertical: sp[3] },
   back: { fontSize: fontSize.sm, color: palette.muted, fontFamily: fontFamily.sans },
   shareLink: { fontSize: fontSize.sm, color: palette.brandLight, fontFamily: fontFamily.sansBold },
   scroll: { padding: sp[5], gap: sp[6], alignItems: 'center' },
 
   cert: {
-    width: '100%', backgroundColor: '#0E0F13',
-    borderWidth: 2, borderColor: GOLD + '88', borderRadius: radius.lg,
+    width: '100%', backgroundColor: 'rgba(14,15,19,0.92)',
+    borderWidth: 2, borderColor: GOLD + '99', borderRadius: radius.lg,
     padding: sp[3],
+    // Halo doré autour du cadre.
+    shadowColor: GOLD, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 28, elevation: 14,
   },
   certInner: {
-    borderWidth: 1, borderColor: GOLD + '44', borderRadius: radius.md,
+    borderWidth: 1, borderColor: GOLD + '55', borderRadius: radius.md,
     paddingVertical: sp[7], paddingHorizontal: sp[5], alignItems: 'center', gap: sp[3],
+    position: 'relative',
   },
+  // Coins dorés décoratifs (façon diplôme).
+  cornerTL: { position: 'absolute', top: 8, left: 8, width: 16, height: 16, borderTopWidth: 2, borderLeftWidth: 2, borderColor: GOLD },
+  cornerTR: { position: 'absolute', top: 8, right: 8, width: 16, height: 16, borderTopWidth: 2, borderRightWidth: 2, borderColor: GOLD },
+  cornerBL: { position: 'absolute', bottom: 8, left: 8, width: 16, height: 16, borderBottomWidth: 2, borderLeftWidth: 2, borderColor: GOLD },
+  cornerBR: { position: 'absolute', bottom: 8, right: 8, width: 16, height: 16, borderBottomWidth: 2, borderRightWidth: 2, borderColor: GOLD },
+
   brand: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 4, color: GOLD, textAlign: 'center' },
   rule: { width: 90, height: 1, backgroundColor: GOLD + '55', marginVertical: sp[1] },
   seal: { fontSize: 46 },
@@ -150,6 +203,13 @@ const s = StyleSheet.create({
   metaLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1.5, color: palette.dim },
   metaVal: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.fg2 ?? palette.fg },
 
-  shareBtn: { width: '100%', backgroundColor: GOLD, borderRadius: radius.full, paddingVertical: sp[4], alignItems: 'center' },
-  shareBtnText: { color: '#0A0A0A', fontFamily: fontFamily.sansBold, fontSize: fontSize.sm, letterSpacing: 0.2 },
+  shareBtn: {
+    width: '100%', backgroundColor: GOLD, borderRadius: radius.full,
+    paddingVertical: sp[4] + 2, alignItems: 'center', justifyContent: 'center',
+    flexDirection: 'row', gap: sp[2],
+    shadowColor: GOLD, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.5, shadowRadius: 18, elevation: 10,
+  },
+  shareBtnIcon: { fontSize: fontSize.lg },
+  shareBtnText: { color: '#0A0A0A', fontFamily: fontFamily.sansBlack, fontSize: fontSize.md, letterSpacing: 0.2 },
+  shareHint: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2, color: palette.dim, marginTop: -sp[3] },
 })
