@@ -819,13 +819,13 @@ const r = StyleSheet.create({
   bulletDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.gold, marginTop: 10, flexShrink: 0 },
   numText: { fontFamily: fontFamily.mono, fontSize: 13, color: colors.gold2, minWidth: 20, marginTop: 5 },
   bulletText: { flex: 1, fontSize: 15, color: colors.fg2, lineHeight: 24 },
-  videoCard: { borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(96,165,250,0.25)', backgroundColor: colors.bg2, marginVertical: 8 },
+  videoCard: { borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: colors.gold3 + '40', backgroundColor: colors.bg2, marginVertical: 8 },
   videoThumbWrap: { position: 'relative', width: '100%', aspectRatio: 16 / 9 },
   videoThumb: { width: '100%', height: '100%', backgroundColor: colors.bg2 },
   videoOverlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
   videoPlayBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' },
   videoPlayIcon: { fontSize: 22, color: '#0A0A0A', marginLeft: 4 },
-  videoLabel: { fontFamily: fontFamily.mono, fontSize: 10, color: '#60A5FA', letterSpacing: 1, textAlign: 'center', paddingVertical: 10 },
+  videoLabel: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.gold3, letterSpacing: 1, textAlign: 'center', paddingVertical: 10 },
 })
 
 const s = StyleSheet.create({
@@ -851,8 +851,8 @@ const s = StyleSheet.create({
   metaRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   metaChip: { borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 12, paddingVertical: 5 },
   metaChipText: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.muted },
-  videoChip: { borderColor: 'rgba(96,165,250,0.3)', backgroundColor: 'rgba(96,165,250,0.06)' },
-  videoChipText: { color: '#60A5FA' },
+  videoChip: { borderColor: colors.gold3 + '4D', backgroundColor: palette.brandGlow },
+  videoChipText: { color: colors.gold3 },
   quizChip: { borderColor: 'rgba(196,150,58,0.3)', backgroundColor: 'rgba(196,150,58,0.07)' },
   quizChipText: { color: colors.gold2 },
 

@@ -890,7 +890,7 @@ const s = StyleSheet.create({
   lessonTitleDone: { color: colors.dim, textDecorationLine: 'line-through' },
   lessonMetaRow: { flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
   lessonMeta: { fontSize: 11, color: colors.dim },
-  videoTag: { fontFamily: fontFamily.mono, fontSize: 10, color: '#60A5FA', letterSpacing: 0.5 },
+  videoTag: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.gold3, letterSpacing: 0.5 },
   contentTag: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.muted, letterSpacing: 0.5 },
   quizTag: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.gold2, letterSpacing: 0.5 },
   nextTag: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.gold, letterSpacing: 1.5, backgroundColor: 'rgba(196,150,58,0.12)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },

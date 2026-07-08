@@ -21,15 +21,17 @@ const colors = {
 }
 import { useLang } from '../../lib/LanguageContext'
 
+// Identité OR/NOIR : nuances d'or + neutres (fini l'arc-en-ciel). L'icône glyphe
+// distingue chaque série ; la teinte reste dans la palette de marque.
 const SERIES_PALETTES = [
-  { color: '#3B82F6', bg: 'rgba(59,130,246,0.14)',  icon: '◈' },
-  { color: '#EC4899', bg: 'rgba(236,72,153,0.14)',   icon: '✦' },
-  { color: '#F59E0B', bg: 'rgba(245,158,11,0.14)',   icon: '◎' },
-  { color: '#10B981', bg: 'rgba(16,185,129,0.14)',   icon: '⬡' },
-  { color: '#A78BFA', bg: 'rgba(167,139,250,0.14)',  icon: '⬟' },
-  { color: '#38BDF8', bg: 'rgba(56,189,248,0.14)',   icon: '◉' },
-  { color: '#FB923C', bg: 'rgba(251,146,60,0.14)',   icon: '▦' },
-  { color: '#4ADE80', bg: 'rgba(74,222,128,0.14)',   icon: '◆' },
+  { color: palette.brand,       bg: 'rgba(196,150,58,0.14)',  icon: '◈' },
+  { color: palette.brandLight,  bg: 'rgba(232,184,75,0.14)',  icon: '✦' },
+  { color: palette.brandSubtle, bg: 'rgba(242,206,144,0.14)', icon: '◎' },
+  { color: palette.brandDim,    bg: 'rgba(139,106,40,0.18)',  icon: '⬡' },
+  { color: palette.fg2,         bg: 'rgba(217,217,217,0.10)', icon: '⬟' },
+  { color: palette.muted,       bg: 'rgba(136,141,146,0.14)', icon: '◉' },
+  { color: palette.brand,       bg: 'rgba(196,150,58,0.10)',  icon: '▦' },
+  { color: palette.brandLight,  bg: 'rgba(232,184,75,0.10)',  icon: '◆' },
 ]
 
 function hashIndex(str: string, len: number): number {

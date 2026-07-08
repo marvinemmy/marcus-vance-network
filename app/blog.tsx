@@ -7,7 +7,7 @@ import { router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { api } from '../lib/api-client'
-import { colors } from '../lib/theme'
+import { colors, palette } from '../lib/theme'
 import { useLang } from '../lib/LanguageContext'
 import type { T } from '../lib/i18n'
 
@@ -24,13 +24,14 @@ type Article = {
   author_name: string | null
 }
 
+// Identité OR/NOIR : accent doré de marque pour toutes les catégories (fini l'arc-en-ciel).
 const CAT_COLORS: Record<string, string> = {
-  Marketing: '#EF4444',
-  Business: '#F59E0B',
-  'AI & Tech': '#6366F1',
-  Sales: '#10B981',
-  Mindset: '#8B5CF6',
-  Content: '#EC4899',
+  Marketing: palette.brandLight,
+  Business: palette.brandLight,
+  'AI & Tech': palette.brandLight,
+  Sales: palette.brandLight,
+  Mindset: palette.brandLight,
+  Content: palette.brandLight,
 }
 
 function timeAgo(iso: string, t: T): string {

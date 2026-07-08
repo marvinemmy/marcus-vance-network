@@ -336,9 +336,9 @@ const s = StyleSheet.create({
 
   cats: { marginBottom: sp[2] },
   catBtn: { paddingHorizontal: sp[3], paddingVertical: sp[1] + 2, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', borderRadius: radius.full },
-  catBtnActive: { borderColor: 'rgba(99,102,241,0.5)', backgroundColor: 'rgba(99,102,241,0.1)' },
+  catBtnActive: { borderColor: palette.brand + '80', backgroundColor: palette.brandFaint },
   catBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted },
-  catBtnTextActive: { color: '#818CF8' },
+  catBtnTextActive: { color: palette.brandLight },
 
   list: { paddingHorizontal: sp[5], paddingBottom: sp[5], gap: sp[2] + 2 },
 

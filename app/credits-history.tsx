@@ -6,7 +6,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { api } from '../lib/api-client'
-import { colors } from '../lib/theme'
+import { colors, palette } from '../lib/theme'
 import { useLang } from '../lib/LanguageContext'
 import type { Lang, T } from '../lib/i18n'
 import EmptyState from '../components/EmptyState'
@@ -93,7 +93,9 @@ export default function CreditsHistoryScreen() {
     const label = reasonLabel(item.reason, t)
     const isGem = item.type === 'gem'
     const curIcon: IconName = isGem ? 'gems' : 'credits'
-    const curColor = isGem ? '#A78BFA' : colors.gold2
+    // Gems vs crédits : deux nuances d'OR (identité stricte or/noir), pas de violet.
+    // Gems = or clair (brandSubtle), crédits = or vif (brandLight) → restent distinguables.
+    const curColor = isGem ? palette.brandSubtle : palette.brandLight
     const color = positive ? '#4ADE80' : '#F87171'
 
     return (
@@ -126,11 +128,11 @@ export default function CreditsHistoryScreen() {
             <Text style={s.balanceValue}>{balance}</Text>
           </View>
         </View>
-        <View style={[s.balanceCard, { borderColor: 'rgba(167,139,250,0.3)' }]}>
+        <View style={[s.balanceCard, { borderColor: palette.brand + '4D' }]}>
           <Text style={s.balanceLabel}>GEMS</Text>
           <View style={s.balanceValueRow}>
-            <Icon name="gems" size={20} color="#A78BFA" />
-            <Text style={[s.balanceValue, { color: '#A78BFA' }]}>{gems}</Text>
+            <Icon name="gems" size={20} color={palette.brandSubtle} />
+            <Text style={[s.balanceValue, { color: palette.brandSubtle }]}>{gems}</Text>
           </View>
         </View>
       </View>

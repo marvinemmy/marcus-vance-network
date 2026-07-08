@@ -36,13 +36,15 @@ type Slide = {
 // Visuels par slide — emoji universels (plus AUCUN glyphe Unicode obscur qui rendait
 // des carrés « tofu » selon la police). Chaque emoji est cohérent avec le thème du slide :
 // plateforme, cours, podcasts, réseau/communauté, hors-ligne, décollage.
+// Identité OR/NOIR : chaque slide garde son accent DANS la palette de marque (nuances
+// d'or + neutres) — plus de violet/bleu/vert/orange. L'emoji porte le thème du slide.
 const SLIDE_VISUALS = [
-  { icon: '👑', accent: colors.gold,  ring: 'rgba(196,150,58,0.15)' },
-  { icon: '📚', accent: '#A78BFA',    ring: 'rgba(167,139,250,0.15)' },
-  { icon: '🎙️', accent: '#38BDF8',    ring: 'rgba(56,189,248,0.15)' },
-  { icon: '🌐', accent: '#4ADE80',    ring: 'rgba(74,222,128,0.15)' },
-  { icon: '📥', accent: '#FB923C',    ring: 'rgba(251,146,60,0.15)' },
-  { icon: '🚀', accent: colors.gold2, ring: 'rgba(224,184,106,0.18)' },
+  { icon: '👑', accent: colors.gold,     ring: 'rgba(196,150,58,0.15)' },
+  { icon: '📚', accent: colors.gold3,    ring: 'rgba(242,206,144,0.15)' },
+  { icon: '🎙️', accent: palette.muted,    ring: 'rgba(136,141,146,0.15)' },
+  { icon: '🌐', accent: palette.fg2,      ring: 'rgba(217,217,217,0.12)' },
+  { icon: '📥', accent: palette.brandDim, ring: 'rgba(139,106,40,0.18)' },
+  { icon: '🚀', accent: colors.gold2,    ring: 'rgba(232,184,75,0.18)' },
 ] as const
 
 export default function OnboardingScreen() {
