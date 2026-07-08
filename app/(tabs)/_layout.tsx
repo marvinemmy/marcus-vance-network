@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import { useState, useEffect, useRef } from 'react'
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native'
 import { Tabs } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
@@ -31,15 +31,35 @@ const TABS: { name: string; icon: IconName; labelKey: string; label: string }[] 
 function TabItem({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) {
   const { t } = useLang()
   const tab = TABS.find(tb => tb.name === name)
+  // Effet BRILLANCE au clic : quand l'onglet devient actif, le halo doré s'allume (opacité)
+  // et l'icône fait un petit rebond (scale) → feedback visuel « qui brille ». Hooks avant
+  // tout return conditionnel (règle des hooks).
+  const glow = useRef(new Animated.Value(focused ? 1 : 0)).current
+  const scale = useRef(new Animated.Value(1)).current
+  useEffect(() => {
+    if (focused) {
+      Animated.parallel([
+        Animated.timing(glow, { toValue: 1, duration: 180, useNativeDriver: true }),
+        Animated.sequence([
+          Animated.spring(scale, { toValue: 1.22, useNativeDriver: true, speed: 40, bounciness: 14 }),
+          Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }),
+        ]),
+      ]).start()
+    } else {
+      Animated.timing(glow, { toValue: 0, duration: 160, useNativeDriver: true }).start()
+    }
+  }, [focused, glow, scale])
   if (!tab) return null
   const label = (t as any)[tab.labelKey] ?? tab.label
   return (
     <View style={ti.item}>
       {focused && <View style={ti.indicator} />}
       <View style={ti.iconWrap}>
-        {/* Effet brillance à l'actif : halo doux derrière l'icône (pas de teinte or sur l'emoji) */}
-        {focused && <View style={ti.iconGlow} pointerEvents="none" />}
-        <Icon name={tab.icon} size={24} active={focused} />
+        {/* Halo doré animé (brillance) derrière l'icône à l'activation */}
+        <Animated.View style={[ti.iconGlow, { opacity: glow }]} pointerEvents="none" />
+        <Animated.View style={{ transform: [{ scale }] }}>
+          <Icon name={tab.icon} size={24} active={focused} />
+        </Animated.View>
         {!!badge && badge > 0 && (
           <View style={ti.badge}>
             <Text style={ti.badgeText}>{badge > 9 ? '9+' : badge}</Text>

@@ -42,11 +42,19 @@ export default function DailyChallenges({ refreshKey, style }: { refreshKey?: nu
   return (
     <View style={[s.card, style]}>
       <View style={s.header}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp[2] }}>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: sp[2] }}>
           <Icon name="bolt" size={16} />
-          <Text style={s.title}>{t.dailyChallengesTitle}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={s.title}>{t.dailyChallengesTitle}</Text>
+            {/* Utilité EXPLICITE : pourquoi revenir chaque jour (rétention / série). */}
+            <Text style={s.subtitle} numberOfLines={1}>
+              {doneCount >= 3
+                ? ((t as any).dcAllDone ?? 'Tout est fait — reviens demain !')
+                : ((t as any).dcSubtitle ?? 'Reviens chaque jour · garde ta série vivante')}
+            </Text>
+          </View>
         </View>
-        <Text style={s.count}>{doneCount}/3</Text>
+        <Text style={[s.count, doneCount >= 3 && s.countDone]}>{doneCount}/3</Text>
       </View>
       <View style={s.list}>
         {challenges.map((c, i) => {
@@ -75,7 +83,9 @@ const s = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: fontSize.sm, fontFamily: fontFamily.sansBold, color: palette.fg },
+  subtitle: { fontSize: fontSize.micro, fontFamily: fontFamily.sans, color: palette.muted, marginTop: 1 },
   count: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.brandLight, letterSpacing: 1 },
+  countDone: { color: palette.positive },
   list: { gap: sp[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: sp[3] },
   icon: { width: 26, alignItems: 'center' },

@@ -15,6 +15,8 @@ import Skeleton from '../../components/SkeletonLoader'
 import PremiumCTA from '../../components/PremiumCTA'
 import DailyChallenges from '../../components/DailyChallenges'
 import Icon, { type IconName } from '../../lib/Icon'
+import { categoryArt } from '../../lib/categoryArt'
+import { memberRank } from '../../lib/memberRank'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { offlineAudioCount } from '../../lib/offlineSync'
 import { useLang } from '../../lib/LanguageContext'
@@ -241,6 +243,7 @@ export default function HomeScreen() {
   }, [loadData])
 
   const score = contrib.score
+  const rank = memberRank(stats?.lessonsCompleted ?? 0)
   const hour = new Date().getHours()
   const greeting = hour < 12 ? t.homeGoodMorning : hour < 18 ? t.homeGoodAfternoon : t.homeGoodEvening
 
@@ -295,6 +298,17 @@ export default function HomeScreen() {
           <View style={s.heroGlowBL} pointerEvents="none" />
 
           <View style={s.heroTopRow}>
+            {/* Rang MEMBRE : statut visible dérivé des leçons terminées (échelon exigeant,
+                sommet = VIP/Élite à 150 leçons). Icône or/noil du set maison, pas d'emoji. */}
+            <TouchableOpacity
+              style={s.rankChip}
+              onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/profile' as any) }}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+            >
+              <Icon name={rank.icon} size={13} />
+              <Text style={s.rankChipText}>{rank.label}</Text>
+            </TouchableOpacity>
             {streak > 0 && (
               <View style={s.streakBadge}>
                 <Icon name="streak" size={13} />
@@ -430,8 +444,12 @@ export default function HomeScreen() {
                     activeOpacity={0.8}
                   >
                     <View style={[s.courseAccent, { backgroundColor: accent }]} />
-                    <View style={[s.courseThumb, { backgroundColor: accent + '18' }]}>
-                      <Text style={[s.courseThumbText, { color: accent }]}>{initials(c.title)}</Text>
+                    {/* Vignette ILLUSTRÉE par catégorie (or/noir) + scrim, initiales par-dessus —
+                        même motif que l'écran Cours, fini le monogramme nu. */}
+                    <View style={s.courseThumb}>
+                      <Image source={categoryArt(c.category)} style={s.courseThumbImg} resizeMode="cover" />
+                      <View style={s.courseThumbScrim} />
+                      <Text style={[s.courseThumbText, { color: palette.brandLight }]}>{initials(c.title)}</Text>
                     </View>
                     <View style={s.courseBody}>
                       {c.category ? (
@@ -477,11 +495,16 @@ export default function HomeScreen() {
                       }}
                       activeOpacity={0.8}
                     >
-                      <View style={[ep.artwork, { backgroundColor: locked ? palette.surface2 : accent + '18' }]}>
+                      <View style={[ep.artwork, { backgroundColor: palette.surface2 }]}>
                         {item.artwork_url ? (
                           <Image source={{ uri: item.artwork_url }} style={ep.artworkImg} resizeMode="cover" />
                         ) : (
-                          <Text style={[ep.artworkText, { color: locked ? palette.dim : accent }]}>{initials(item.series_title)}</Text>
+                          <>
+                            {/* Vignette illustrée par catégorie (or/noir) + scrim + initiales */}
+                            <Image source={categoryArt(item.category)} style={ep.artworkImg} resizeMode="cover" />
+                            <View style={ep.artworkScrim} />
+                            <Text style={[ep.artworkText, { color: locked ? palette.dim : palette.brandLight }]}>{initials(item.series_title)}</Text>
+                          </>
                         )}
                         {locked && (
                           <View style={ep.lockOverlay}>
@@ -594,8 +617,9 @@ const stat = StyleSheet.create({
 
 const ep = StyleSheet.create({
   card:        { width: 148, backgroundColor: palette.surface1, borderWidth: 1, borderRadius: radius.lg, padding: sp[3], gap: sp[1] + 1 },
-  artwork:     { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', marginBottom: sp[1], position: 'relative' },
-  artworkImg:  { width: '100%', height: '100%', borderRadius: radius.sm },
+  artwork:     { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', marginBottom: sp[1], position: 'relative', overflow: 'hidden' },
+  artworkImg:  { ...StyleSheet.absoluteFillObject, borderRadius: radius.sm },
+  artworkScrim:{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,12,0,0.42)' },
   artworkText: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBlack, letterSpacing: -0.5 },
   lockOverlay: { position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   series:      { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1.5, color: palette.muted },
@@ -631,6 +655,13 @@ const s = StyleSheet.create({
   },
   streakIcon: { fontSize: fontSize.caption, color: palette.brandLight },
   streakVal:  { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.brandLight, fontWeight: '900' },
+  rankChip: {
+    flexDirection: 'row', alignItems: 'center', gap: sp[1],
+    backgroundColor: palette.brandFaint,
+    borderWidth: 1, borderColor: palette.brand + '40',
+    borderRadius: radius.full, paddingHorizontal: sp[3], paddingVertical: sp[1] + 1,
+  },
+  rankChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.brandLight, fontWeight: '900', letterSpacing: 0.5 },
   searchBtn: {
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: palette.brandFaint,
@@ -755,7 +786,9 @@ const s = StyleSheet.create({
   },
   courseCardFeatured: { borderColor: palette.brand + '30', backgroundColor: palette.brandFaint, padding: sp[5] },
   courseAccent: { width: 3, height: 44, borderRadius: 2, flexShrink: 0 },
-  courseThumb:  { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  courseThumb:  { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden', backgroundColor: palette.surface2 },
+  courseThumbImg:   { ...StyleSheet.absoluteFillObject },
+  courseThumbScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,12,0,0.42)' },
   courseThumbText: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBlack, letterSpacing: -0.5 },
   courseBody:   { flex: 1, gap: 3 },
   courseCat:    { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2 },
@@ -770,12 +803,14 @@ const s = StyleSheet.create({
     borderRadius: radius.lg, overflow: 'hidden', position: 'relative',
   },
   // Fond illustré semi-transparent (motif or/noir) + scrim sombre pour garder le texte lisible.
-  // Opacité relevée (0.28) pour que l'illustration se voie sur toutes les cartes, pas seulement
-  // celles à motif dense ; scrim allégé côté bas via un dégradé simulé par le wrapper.
-  quickBg:      { ...StyleSheet.absoluteFillObject, opacity: 0.28 },
-  quickBgScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,12,0,0.45)' },
-  // Contenu ancré EN BAS de la tuile (label sur l'illustration) — hauteur fixe, plus d'étirement.
-  quickCardInner: { flex: 1, justifyContent: 'flex-end', padding: sp[4], gap: 2 },
+  quickBg:      { ...StyleSheet.absoluteFillObject, opacity: 0.28, zIndex: 0 },
+  quickBgScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,12,0,0.45)', zIndex: 1 },
+  // Contenu ancré EN BAS, en position ABSOLUE + zIndex/elevation → toujours AU-DESSUS de
+  // l'illustration (le flex:1 laissait le contenu passer sous l'Image sur Android).
+  quickCardInner: {
+    position: 'absolute', left: 0, right: 0, bottom: 0,
+    padding: sp[4], gap: 2, zIndex: 2, elevation: 4,
+  },
   quickIconWrap:  { width: 36, height: 36, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', marginBottom: sp[1] },
   quickLabel: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.3 },
   quickSub:   { fontSize: fontSize.xs, color: palette.muted, fontFamily: fontFamily.sans },

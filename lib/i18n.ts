@@ -412,7 +412,7 @@ export type T = {
   affiliateLabel: string; syncOfflineLabel: string; syncing: string; syncSuccess: string; clearCacheConfirmMsg: string
   notifBadges: string; notifLeague: string; notifStreak: string; notifWeekly: string
   notifCreditThreshold: string; notifNewArticle: string; notifNewMember: string
-  courseCompleted: string; courseCompletedSub: string; rewardLessonTitle: string; dailyChallengesTitle: string; dcLesson: string; dcQuiz: string; dcGoal: string; badgeUnlockedTitle: string; badgeUnlockedMsg: string; premiumCtaTitle: string; premiumCtaSub: string; premiumCtaButton: string
+  courseCompleted: string; courseCompletedSub: string; rewardLessonTitle: string; dailyChallengesTitle: string; dcSubtitle?: string; dcAllDone?: string; dcLesson: string; dcQuiz: string; dcGoal: string; badgeUnlockedTitle: string; badgeUnlockedMsg: string; premiumCtaTitle: string; premiumCtaSub: string; premiumCtaButton: string
   rateCourseLabel: string; courseReviewLabel: string; courseReviewPlaceholder: string; sendReview: string; viewCertificate: string; certCertifies: string; certCompleted: string
   resetProgress: string; openAll: string; closeAll: string; continueBtn: string; nextLessonTag: string
   descriptionLabel: string; learningObjectivesLabel: string; prerequisitesLabel: string
@@ -1111,7 +1111,7 @@ const fr: T = {
   notifBadges: '🏅 Badges & récompenses', notifLeague: '🏆 Résultats de ligue', notifStreak: '🔥 Rappel de série',
   notifWeekly: '📊 Bilan hebdomadaire', notifCreditThreshold: '🔓 Seuils de crédits',
   notifNewArticle: '📰 Nouveaux articles', notifNewMember: '🌟 Nouveaux membres',
-  courseCompleted: 'Cours terminé !', courseCompletedSub: 'leçons validées.', rewardLessonTitle: 'Leçon terminée !', dailyChallengesTitle: 'Défis du jour', badgeUnlockedTitle: 'Badge débloqué !', premiumCtaTitle: 'Passez Premium', premiumCtaSub: 'Débloquez tous les cours, le coaching et bien plus', premiumCtaButton: 'S\'abonner', badgeUnlockedMsg: 'Retrouve-le dans ton profil.', dcLesson: 'Terminer une leçon', dcQuiz: 'Réussir un quiz', dcGoal: 'Objectif : {{n}} leçons',
+  courseCompleted: 'Cours terminé !', courseCompletedSub: 'leçons validées.', rewardLessonTitle: 'Leçon terminée !', dailyChallengesTitle: 'Défis du jour', dcSubtitle: 'Reviens chaque jour · garde ta série vivante', dcAllDone: 'Tout est fait — reviens demain !', badgeUnlockedTitle: 'Badge débloqué !', premiumCtaTitle: 'Passez Premium', premiumCtaSub: 'Débloquez tous les cours, le coaching et bien plus', premiumCtaButton: 'S\'abonner', badgeUnlockedMsg: 'Retrouve-le dans ton profil.', dcLesson: 'Terminer une leçon', dcQuiz: 'Réussir un quiz', dcGoal: 'Objectif : {{n}} leçons',
   rateCourseLabel: 'NOTER CE COURS', courseReviewLabel: 'VOTRE AVIS (OPTIONNEL)',
   courseReviewPlaceholder: 'Ce que vous avez aimé, ce qui pourrait être amélioré…', sendReview: 'Envoyer l\'avis', viewCertificate: 'Voir le certificat', certCertifies: 'certifie que', certCompleted: 'a complété avec succès',
   resetProgress: 'Réinitialiser la progression', openAll: 'Tout ouvrir', closeAll: 'Tout fermer',
@@ -1861,7 +1861,7 @@ const en: T = {
   notifBadges: '🏅 Badges & rewards', notifLeague: '🏆 League results', notifStreak: '🔥 Streak reminder',
   notifWeekly: '📊 Weekly recap', notifCreditThreshold: '🔓 Credit thresholds',
   notifNewArticle: '📰 New articles', notifNewMember: '🌟 New members',
-  courseCompleted: 'Course completed!', courseCompletedSub: 'lessons validated.', rewardLessonTitle: 'Lesson complete!', dailyChallengesTitle: 'Daily Challenges', badgeUnlockedTitle: 'Badge unlocked!', premiumCtaTitle: 'Go Premium', premiumCtaSub: 'Unlock all courses, coaching and more', premiumCtaButton: 'Subscribe', badgeUnlockedMsg: 'Find it in your profile.', dcLesson: 'Complete a lesson', dcQuiz: 'Pass a quiz', dcGoal: 'Goal: {{n}} lessons',
+  courseCompleted: 'Course completed!', courseCompletedSub: 'lessons validated.', rewardLessonTitle: 'Lesson complete!', dailyChallengesTitle: 'Daily Challenges', dcSubtitle: 'Come back daily · keep your streak alive', dcAllDone: 'All done — come back tomorrow!', badgeUnlockedTitle: 'Badge unlocked!', premiumCtaTitle: 'Go Premium', premiumCtaSub: 'Unlock all courses, coaching and more', premiumCtaButton: 'Subscribe', badgeUnlockedMsg: 'Find it in your profile.', dcLesson: 'Complete a lesson', dcQuiz: 'Pass a quiz', dcGoal: 'Goal: {{n}} lessons',
   rateCourseLabel: 'RATE THIS COURSE', courseReviewLabel: 'YOUR REVIEW (OPTIONAL)',
   courseReviewPlaceholder: 'What you liked, what could be improved…', sendReview: 'Send review', viewCertificate: 'View Certificate', certCertifies: 'certifies that', certCompleted: 'has successfully completed',
   resetProgress: 'Reset progress', openAll: 'Open all', closeAll: 'Close all',
