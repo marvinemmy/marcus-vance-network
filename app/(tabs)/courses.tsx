@@ -980,7 +980,7 @@ const s = StyleSheet.create({
   thumbRing: { position: 'absolute', width: 80, height: 80, borderRadius: 40, borderWidth: 1 },
   thumbIcon: { fontSize: 38, fontFamily: fontFamily.sansBlack },
   levelBadge: { position: 'absolute', top: 10, left: 12, borderRadius: radius.full, borderWidth: 1, paddingHorizontal: sp[2], paddingVertical: 3 },
-  levelBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, fontFamily_bold: fontFamily.sansBold },
+  levelBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, fontWeight: '700' },
   lockOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,10,10,0.55)', alignItems: 'center', justifyContent: 'center', gap: sp[1] },
   lockEmoji: { fontSize: 22 },
   lockCost: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, fontWeight: '700' },

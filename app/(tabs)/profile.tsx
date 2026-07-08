@@ -633,20 +633,20 @@ export default function ProfileScreen() {
               </View>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
                 <View style={{ flex: 1, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
-                  <Text style={{ color: '#A78BFA', fontWeight: '700', fontSize: 13 }}>2 💎</Text>
-                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.perCourse}</Text>
+                  <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 13 }}>2 💎</Text>
+                  <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.perCourse}</Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
-                  <Text style={{ color: '#A78BFA', fontWeight: '700', fontSize: 13 }}>1 💎</Text>
-                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.perPodcastSeries}</Text>
+                  <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 13 }}>1 💎</Text>
+                  <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.perPodcastSeries}</Text>
                 </View>
                 <TouchableOpacity
                   style={{ flex: 1, backgroundColor: 'rgba(250,204,21,0.12)', borderRadius: 10, padding: 10, alignItems: 'center' }}
                   onPress={() => setShowGemsStore(true)}
                   activeOpacity={0.7}
                 >
-                  <Text style={{ color: '#FACC15', fontWeight: '700', fontSize: 13 }}>⚡ $299</Text>
-                  <Text style={{ color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.lifetimeAccess}</Text>
+                  <Text style={{ fontFamily: fontFamily.sansBold, color: '#FACC15', fontSize: 13 }}>⚡ $299</Text>
+                  <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.lifetimeAccess}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -1125,8 +1125,8 @@ export default function ProfileScreen() {
       <Modal visible={showGemsStore} transparent animationType="slide" onRequestClose={() => setShowGemsStore(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' }} onPress={() => setShowGemsStore(false)}>
           <Pressable style={{ backgroundColor: '#111827', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 }} onPress={e => e.stopPropagation()}>
-            <Text style={{ color: '#A78BFA', fontSize: 22, fontWeight: '900', marginBottom: 4 }}>{t.gemsStoreTitle}</Text>
-            <Text style={{ color: colors.muted, fontSize: 13, marginBottom: 20 }}>{t.gemsStoreDesc}</Text>
+            <Text style={{ fontFamily: fontFamily.sansBlack, color: '#A78BFA', fontSize: 22, marginBottom: 4 }}>{t.gemsStoreTitle}</Text>
+            <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 13, marginBottom: 20 }}>{t.gemsStoreDesc}</Text>
             {GEM_LOTS.map((lot, i) => (
               <TouchableOpacity
                 key={i}
@@ -1149,12 +1149,12 @@ export default function ProfileScreen() {
                 activeOpacity={0.8}
               >
                 <View>
-                  <Text style={{ color: '#A78BFA', fontWeight: '700', fontSize: 18 }}>{lot.gems} 💎</Text>
-                  <Text style={{ color: colors.muted, fontSize: 12 }}>
+                  <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 18 }}>{lot.gems} 💎</Text>
+                  <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 12 }}>
                     {(['Starter', 'Standard', 'Pro', 'Elite'])[i]}
                   </Text>
                 </View>
-                <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 20 }}>
+                <Text style={{ fontFamily: fontFamily.sansXBold, color: '#FACC15', fontSize: 20 }}>
                   {purchasingGemIdx === i ? '⏳' : `$${lot.price_usd}`}
                 </Text>
               </TouchableOpacity>
@@ -1169,8 +1169,8 @@ export default function ProfileScreen() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(250,204,21,0.08)', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: 'rgba(250,204,21,0.3)' }}>
                   <Text style={{ fontSize: 28, marginRight: 12 }}>⚡</Text>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: '#FACC15', fontWeight: '900', fontSize: 15 }}>{t.unlimitedActivated}</Text>
-                    <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{t.allCatalogForever}</Text>
+                    <Text style={{ fontFamily: fontFamily.sansBlack, color: '#FACC15', fontSize: 15 }}>{t.unlimitedActivated}</Text>
+                    <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 12, marginTop: 2 }}>{t.allCatalogForever}</Text>
                   </View>
                   <Text style={{ color: '#4ADE80', fontSize: 20 }}>✓</Text>
                 </View>
@@ -1195,8 +1195,8 @@ export default function ProfileScreen() {
               >
                 <Text style={{ fontSize: 28, marginRight: 12 }}>⚡</Text>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: '#FACC15', fontWeight: '900', fontSize: 15 }}>{t.unlimitedLifetimeTitle}</Text>
-                  <Text style={{ color: colors.muted, fontSize: 12, marginTop: 2 }}>{t.unlimitedLifetimeDesc}</Text>
+                  <Text style={{ fontFamily: fontFamily.sansBlack, color: '#FACC15', fontSize: 15 }}>{t.unlimitedLifetimeTitle}</Text>
+                  <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 12, marginTop: 2 }}>{t.unlimitedLifetimeDesc}</Text>
                 </View>
                 <Text style={{ color: '#FACC15', fontWeight: '800', fontSize: 20 }}>${UNLIMITED_PRICE_USD}</Text>
               </TouchableOpacity>
@@ -1243,7 +1243,7 @@ export default function ProfileScreen() {
             <Text style={s.tooltipDesc}>{t.streakFreezeDesc.replace('{{n}}', String(streak))}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
               <Text style={{ fontSize: 20 }}>💎</Text>
-              <Text style={{ fontSize: 24, fontWeight: '900', color: '#A78BFA' }}>10 gems</Text>
+              <Text style={{ fontFamily: fontFamily.sansBlack, fontSize: 24, color: '#A78BFA' }}>10 gems</Text>
             </View>
             {gems < 10 && (
               <Text style={{ fontFamily: 'Courier New', fontSize: 10, color: colors.error }}>{t.streakFreezeInsufficient.replace('{{n}}', String(gems))}</Text>
@@ -1378,7 +1378,7 @@ const s = StyleSheet.create({
   leagueBtn: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 1, borderWidth: 1, borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
   leagueBtnIcon: { fontSize: fontSize.md },
   leagueBtnImg: { width: 18, height: 18, borderRadius: 4 },
-  leagueBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, fontFamily_bold: fontFamily.sansBold },
+  leagueBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, fontWeight: '700' },
   xpCard: { borderWidth: 1, borderColor: palette.brand + '35', borderRadius: radius.md, backgroundColor: palette.surface1, padding: sp[4], gap: sp[2] + 2 },
   xpRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   xpLeft: { gap: 2 },
@@ -1464,7 +1464,7 @@ const s = StyleSheet.create({
   badgeImgLocked: { opacity: 0.3 },
   nextBadgeImg: { width: 34, height: 34, borderRadius: 8 },
   badgeLabel: { fontSize: fontSize.caption, fontFamily: fontFamily.sansBold, color: palette.fg, textAlign: 'center', marginTop: 2 },
-  badgeDesc: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 0.2, textAlign: 'center', lineHeight: 11 },
+  badgeDesc: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.muted, letterSpacing: 0.2, textAlign: 'center', lineHeight: 15 },
   nextBadgeCard: { flexDirection: 'row', alignItems: 'center', gap: sp[3], marginTop: sp[3], borderWidth: 1, borderColor: palette.brand + '25', borderRadius: radius.md, backgroundColor: palette.brandFaint, padding: sp[3] + 1 },
   nextBadgeIcon: { fontSize: 26, opacity: 0.85 },
   nextBadgeLabel: { fontSize: fontSize.xs, fontFamily: fontFamily.sansBold, color: palette.brandLight },
@@ -1496,7 +1496,7 @@ const s = StyleSheet.create({
   tooltipStatus: { borderRadius: radius.full, paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 2, borderWidth: 1 },
   tooltipStatusEarned: { borderColor: 'rgba(74,222,128,0.3)', backgroundColor: 'rgba(74,222,128,0.08)' },
   tooltipStatusLocked: { borderColor: palette.border, backgroundColor: 'transparent' },
-  tooltipStatusText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 0.5, fontFamily_bold: fontFamily.sansBold },
+  tooltipStatusText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 0.5, fontWeight: '700' },
   tooltipClose: { paddingVertical: sp[2] + 2, paddingHorizontal: sp[5] },
   reviewBtn: { backgroundColor: palette.brand, borderRadius: radius.full, paddingHorizontal: sp[6], paddingVertical: sp[3] },
   reviewBtnText: { fontFamily: fontFamily.sansBold, fontSize: fontSize.xs, color: palette.onBrand },

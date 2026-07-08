@@ -5,10 +5,11 @@ import {
   Platform, Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { palette } from '../../lib/design'
+import { palette, fontFamily, fontSize } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
 import { api, db, communityApi, COMMUNITY_SALONS, type CommunityMessage, type CommunitySalon } from '../../lib/api-client'
 import EmptyState from '../../components/EmptyState'
+import Icon from '../../lib/Icon'
 
 const MAX_LEN = 500
 
@@ -230,7 +231,7 @@ export default function CommunityScreen() {
               style={s.likeBtn}
               accessibilityRole="button"
             >
-              <Text style={[s.likeIcon, item.liked && s.likeIconOn]}>{item.liked ? '♥' : '♡'}</Text>
+              <Icon name={item.liked ? 'heart' : 'heartOutline'} size={16} color={item.liked ? palette.negative : palette.muted} />
               {item.likes > 0 && <Text style={[s.likeCount, item.liked && s.likeCountOn]}>{item.likes}</Text>}
             </TouchableOpacity>
             {mine && (
@@ -433,8 +434,8 @@ const s = StyleSheet.create({
     paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12,
     borderBottomWidth: 1, borderBottomColor: palette.border,
   },
-  topBarTitle: { fontSize: 20, fontWeight: '800', color: palette.fg, letterSpacing: -0.4 },
-  topBarSub: { fontSize: 12, color: palette.muted, marginTop: 2 },
+  topBarTitle: { fontFamily: fontFamily.sansXBold, fontSize: 20, color: palette.fg, letterSpacing: -0.4 },
+  topBarSub: { fontFamily: fontFamily.sans, fontSize: 12, color: palette.muted, marginTop: 2 },
 
   // Chips salons
   chipsWrap: { borderBottomWidth: 1, borderBottomColor: palette.border },
@@ -444,7 +445,7 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface1,
   },
   chipActive: { backgroundColor: palette.brandFaint, borderColor: palette.brand },
-  chipText: { fontSize: 13, fontWeight: '600', color: palette.muted },
+  chipText: { fontFamily: fontFamily.sansSemibold, fontSize: 13, color: palette.muted },
   chipTextActive: { color: palette.brandLight },
 
   // Liste
@@ -458,30 +459,28 @@ const s = StyleSheet.create({
     width: 40, height: 40, borderRadius: 20, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center',
   },
-  avatarText: { fontSize: 14, fontWeight: '800' },
+  avatarText: { fontFamily: fontFamily.sansXBold, fontSize: 14 },
   msgBody: { flex: 1 },
   msgHead: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  author: { fontSize: 14, fontWeight: '700', color: palette.fg, maxWidth: '55%' },
+  author: { fontFamily: fontFamily.sansBold, fontSize: 14, color: palette.fg, maxWidth: '55%' },
   youBadge: {
-    borderRadius: 100, paddingHorizontal: 6, paddingVertical: 1,
+    borderRadius: 100, paddingHorizontal: 7, paddingVertical: 2,
     backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '55',
   },
-  youBadgeText: { fontSize: 9, fontWeight: '800', color: palette.brandLight, letterSpacing: 0.4 },
+  youBadgeText: { fontFamily: fontFamily.sansXBold, fontSize: fontSize.caption, lineHeight: 15, color: palette.brandLight, letterSpacing: 0.4 },
   pinBadge: {
-    borderRadius: 100, paddingHorizontal: 6, paddingVertical: 1,
+    borderRadius: 100, paddingHorizontal: 7, paddingVertical: 2,
     backgroundColor: palette.warningFaint,
   },
-  pinBadgeText: { fontSize: 9, fontWeight: '700', color: palette.warning, letterSpacing: 0.3 },
-  time: { fontSize: 11, color: palette.dim, marginLeft: 'auto' },
-  content: { fontSize: 14, color: palette.fg2, lineHeight: 20, marginTop: 3 },
+  pinBadgeText: { fontFamily: fontFamily.sansBold, fontSize: fontSize.caption, lineHeight: 15, color: palette.warning, letterSpacing: 0.3 },
+  time: { fontFamily: fontFamily.sans, fontSize: 11, color: palette.muted, marginLeft: 'auto' },
+  content: { fontFamily: fontFamily.sans, fontSize: 14, color: palette.fg2, lineHeight: 20, marginTop: 3 },
   msgFooter: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 8 },
   likeBtn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  likeIcon: { fontSize: 16, color: palette.muted },
-  likeIconOn: { color: palette.negative },
-  likeCount: { fontSize: 12, color: palette.muted, fontWeight: '600' },
+  likeCount: { fontFamily: fontFamily.sansSemibold, fontSize: 12, color: palette.muted },
   likeCountOn: { color: palette.negative },
   inlineAction: {},
-  inlineActionText: { fontSize: 12, color: palette.muted, fontWeight: '600' },
+  inlineActionText: { fontFamily: fontFamily.sansSemibold, fontSize: 12, color: palette.muted },
 
   // Composer
   composer: {
@@ -494,22 +493,22 @@ const s = StyleSheet.create({
     paddingHorizontal: 8, paddingVertical: 6, marginBottom: 6,
     borderRadius: 8, backgroundColor: palette.brandFaint,
   },
-  editBannerText: { fontSize: 12, color: palette.brandLight, fontWeight: '600', flex: 1 },
-  editBannerCancel: { fontSize: 12, color: palette.muted, fontWeight: '600', marginLeft: 12 },
+  editBannerText: { fontFamily: fontFamily.sansSemibold, fontSize: 12, color: palette.brandLight, flex: 1 },
+  editBannerCancel: { fontFamily: fontFamily.sansSemibold, fontSize: 12, color: palette.muted, marginLeft: 12 },
   composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: {
     flex: 1, minHeight: 44, maxHeight: 120,
     borderRadius: 22, borderWidth: 1, borderColor: palette.border,
     backgroundColor: palette.surface1, color: palette.fg,
-    paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 14,
+    paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 14, fontFamily: fontFamily.sans,
   },
   sendBtn: {
     width: 44, height: 44, borderRadius: 22,
     backgroundColor: palette.brand, alignItems: 'center', justifyContent: 'center',
   },
   sendBtnDisabled: { backgroundColor: palette.surface3, opacity: 0.6 },
-  sendBtnText: { fontSize: 18, color: palette.onBrand, fontWeight: '900' },
-  charCount: { fontSize: 11, color: palette.dim, textAlign: 'right', marginTop: 4, marginRight: 6 },
+  sendBtnText: { fontFamily: fontFamily.sansBlack, fontSize: 18, color: palette.onBrand },
+  charCount: { fontFamily: fontFamily.sans, fontSize: 11, color: palette.dim, textAlign: 'right', marginTop: 4, marginRight: 6 },
 
   // Skeleton
   skelBlock: { backgroundColor: palette.surface2, borderColor: 'transparent' },

@@ -361,7 +361,7 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: sp[5], paddingVertical: sp[3], borderBottomWidth: 1, borderBottomColor: palette.border },
   topBarLeft: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
-  topBarTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 3, color: palette.fg, fontFamily_bold: fontFamily.sansBold },
+  topBarTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 3, color: palette.fg, fontWeight: '700' },
   lockBadge: { backgroundColor: palette.negativeFaint, borderWidth: 1, borderColor: palette.negative + '40', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
   lockBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: '#F87171' },
   activeBadge: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: radius.full, paddingHorizontal: sp[2], paddingVertical: 3 },
