@@ -571,7 +571,7 @@ export default function CourseDetailScreen() {
                 <Animated.Text
                   key={i}
                   style={[s.confettiDot, {
-                    color: ['#C4963A','#E0B86A','#4ADE80','#60A5FA','#F472B6','#FB923C'][i % 6],
+                    color: [palette.brand, palette.brandLight, palette.brandSubtle, palette.fg2, palette.brandDim, palette.brandLight][i % 6],
                     opacity: p.opacity,
                     transform: [{ translateX: p.x }, { translateY: p.y }, { scale: p.scale }],
                   }]}
