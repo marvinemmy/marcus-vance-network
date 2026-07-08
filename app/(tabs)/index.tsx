@@ -14,7 +14,7 @@ import OfflineBanner from '../../components/OfflineBanner'
 import Skeleton from '../../components/SkeletonLoader'
 import PremiumCTA from '../../components/PremiumCTA'
 import DailyChallenges from '../../components/DailyChallenges'
-import Icon from '../../lib/Icon'
+import Icon, { type IconName } from '../../lib/Icon'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { offlineAudioCount } from '../../lib/offlineSync'
 import { useLang } from '../../lib/LanguageContext'
@@ -335,11 +335,11 @@ export default function HomeScreen() {
         {/* ── Stats pill ── */}
         {stats && (
           <View style={s.statsPill}>
-            <StatCard value={stats.lessonsCompleted > 0 ? String(stats.lessonsCompleted) : '—'} label={t.homeStatLessons} icon="📖" />
+            <StatCard value={stats.lessonsCompleted > 0 ? String(stats.lessonsCompleted) : '—'} label={t.homeStatLessons} icon="book" />
             <View style={s.statsDivider} />
-            <StatCard value={stats.totalCourses > 0 ? String(stats.totalCourses) : '—'} label={t.navCourses} icon="📚" />
+            <StatCard value={stats.totalCourses > 0 ? String(stats.totalCourses) : '—'} label={t.navCourses} icon="courses" />
             <View style={s.statsDivider} />
-            <StatCard value={stats.totalPodcasts > 0 ? String(stats.totalPodcasts) : '—'} label={t.homeStatEpisodes} icon="🎙️" />
+            <StatCard value={stats.totalPodcasts > 0 ? String(stats.totalPodcasts) : '—'} label={t.homeStatEpisodes} icon="podcasts" />
           </View>
         )}
 
@@ -446,8 +446,9 @@ export default function HomeScreen() {
               onMore={() => router.push('/(tabs)/courses' as any)}
             >
               {featuredCourses.map((c, idx) => {
-                // Couleur stable : catégorie connue sinon repli dérivé du titre
-                const accent = c.category ? catColor(c.category) : stableAccent(c.title)
+                // Identité or/noir : accent doré de marque (on n'utilise plus une couleur
+                // catégorie/aléatoire pour le monogramme et le liseré des cartes cours).
+                const accent = palette.brandLight
                 return (
                   <TouchableOpacity
                     key={c.id}
@@ -593,10 +594,10 @@ function Section({
   )
 }
 
-function StatCard({ value, label, icon }: { value: string; label: string; icon: string }) {
+function StatCard({ value, label, icon }: { value: string; label: string; icon: IconName }) {
   return (
     <View style={stat.wrap}>
-      <Text style={stat.icon}>{icon}</Text>
+      <Icon name={icon} size={17} color={palette.brandLight} />
       <Text style={stat.value}>{value}</Text>
       <Text style={stat.label}>{label}</Text>
     </View>
