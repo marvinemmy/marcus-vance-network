@@ -336,9 +336,9 @@ export default function PodcastsScreen() {
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={0.7}
           >
-            <Animated.Text style={[s.favIcon, isFav && s.favIconActive, { transform: [{ scale: getFavScale(item.title) }] }]}>
-              {isFav ? '♥' : '♡'}
-            </Animated.Text>
+            <Animated.View style={{ transform: [{ scale: getFavScale(item.title) }] }}>
+              <Icon name={isFav ? 'heart' : 'heartOutline'} size={15} color={isFav ? palette.negative : 'rgba(255,255,255,0.5)'} />
+            </Animated.View>
           </TouchableOpacity>
           <Icon name="next" size={18} color={palette.dim} style={s.arrow} />
         </View>
@@ -355,7 +355,7 @@ export default function PodcastsScreen() {
         <View style={s.headerTop}>
           <Text style={s.eyebrow}>AUDIO</Text>
           <View style={s.creditsRow}>
-            <Text style={s.creditsIcon}>◈</Text>
+            <Icon name="credits" size={13} color={palette.brandLight} />
             <Text style={s.creditsVal}>{credits !== null ? credits : '—'}</Text>
             <Text style={s.creditsLabel}> {t.creditsLabel}</Text>
           </View>
@@ -445,7 +445,6 @@ const s = StyleSheet.create({
   headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: sp[2] },
   eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted },
   creditsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
-  creditsIcon: { fontSize: fontSize.caption, color: palette.brandLight },
   creditsVal: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, color: palette.brand, fontWeight: '700' },
   creditsLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight },
   heading: { fontSize: fontSize.h1, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -1, marginBottom: sp[1] },
@@ -482,8 +481,6 @@ const s = StyleSheet.create({
 
   cardRight: { flexDirection: 'row', alignItems: 'center', gap: sp[2], flexShrink: 0 },
   favBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: palette.border },
-  favIcon: { fontSize: 15, color: 'rgba(255,255,255,0.4)' },
-  favIconActive: { color: palette.negative },
 
   favSection: { marginBottom: sp[1] },
   favSectionTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.negative, paddingTop: sp[1], paddingBottom: sp[2] + 2, opacity: 0.85 },

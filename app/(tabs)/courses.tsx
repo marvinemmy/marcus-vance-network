@@ -472,18 +472,20 @@ export default function CoursesScreen() {
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={0.7}
           >
-            <Animated.Text style={[s.favIcon, isFav && s.favIconActive, { transform: [{ scale: getFavScale(item.id) }] }]}>
-              {isFav ? '♥' : '♡'}
-            </Animated.Text>
+            <Animated.View style={{ transform: [{ scale: getFavScale(item.id) }] }}>
+              <Icon name={isFav ? 'heart' : 'heartOutline'} size={18} color={isFav ? palette.negative : 'rgba(255,255,255,0.7)'} />
+            </Animated.View>
           </TouchableOpacity>
 
           {!accessible && (
             <View style={s.lockOverlay}>
               <Icon name="lock" size={22} />
-              {enoughCredits
-                ? <Text style={[s.lockCost, { color: '#4ADE80' }]}>🪙{cost} → {t.unlock}</Text>
-                : <Text style={[s.lockCost, { color: colors.gold2 }]}>🪙{cost}</Text>
-              }
+              <View style={s.lockCostRow}>
+                <Icon name="credits" size={13} color={enoughCredits ? '#4ADE80' : colors.gold2} />
+                <Text style={[s.lockCost, { color: enoughCredits ? '#4ADE80' : colors.gold2 }]}>
+                  {enoughCredits ? `${cost} → ${t.unlock}` : String(cost)}
+                </Text>
+              </View>
             </View>
           )}
         </View>
@@ -546,9 +548,10 @@ export default function CoursesScreen() {
                 </Text>
               </View>
             ) : (
-              <View style={[s.ctaPill, { borderColor: enoughCredits ? '#4ADE8050' : 'rgba(196,150,58,0.3)', backgroundColor: enoughCredits ? 'rgba(74,222,128,0.08)' : 'rgba(196,150,58,0.08)' }]}>
+              <View style={[s.ctaPill, s.ctaPillRow, { borderColor: enoughCredits ? '#4ADE8050' : 'rgba(196,150,58,0.3)', backgroundColor: enoughCredits ? 'rgba(74,222,128,0.08)' : 'rgba(196,150,58,0.08)' }]}>
+                <Icon name="credits" size={12} color={enoughCredits ? '#4ADE80' : colors.gold2} />
                 <Text style={[s.ctaPillText, { color: enoughCredits ? '#4ADE80' : colors.gold2 }]}>
-                  {enoughCredits ? `🪙${cost} → ${t.coursesUnlockFor}` : `🪙${cost} ${t.coursesCreditsNeeded}`}
+                  {enoughCredits ? `${cost} → ${t.coursesUnlockFor}` : `${cost} ${t.coursesCreditsNeeded}`}
                 </Text>
               </View>
             )}
@@ -982,7 +985,7 @@ const s = StyleSheet.create({
   levelBadge: { position: 'absolute', top: 10, left: 12, borderRadius: radius.full, borderWidth: 1, paddingHorizontal: sp[2], paddingVertical: 3 },
   levelBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, fontWeight: '700' },
   lockOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,10,10,0.55)', alignItems: 'center', justifyContent: 'center', gap: sp[1] },
-  lockEmoji: { fontSize: 22 },
+  lockCostRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   lockCost: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, fontWeight: '700' },
 
   cardBody: { padding: sp[4], gap: sp[2] },
@@ -1000,11 +1003,10 @@ const s = StyleSheet.create({
 
   cardFooter: {},
   ctaPill: { alignSelf: 'flex-start', paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 3, borderRadius: radius.full, borderWidth: 1 },
+  ctaPillRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   ctaPillText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, fontWeight: '700' },
 
   favBtn: { position: 'absolute', top: 10, right: 12, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.35)' },
-  favIcon: { fontSize: 17, color: 'rgba(255,255,255,0.5)' },
-  favIconActive: { color: palette.negative },
 
   favSection: { marginBottom: sp[1] },
   favSectionTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.negative, paddingHorizontal: sp[5], paddingTop: sp[3] + 2, paddingBottom: sp[2] + 2, opacity: 0.85 },

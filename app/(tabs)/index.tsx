@@ -261,7 +261,7 @@ export default function HomeScreen() {
               style={s.searchBtn}
               onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/search' as any) }}
             >
-              <Text style={s.searchIcon}>⌕</Text>
+              <Icon name="search" size={18} color={palette.brandLight} />
             </TouchableOpacity>
           </View>
 
@@ -479,15 +479,15 @@ export default function HomeScreen() {
           <Section label={t.homeQuickAccess}>
             <View style={s.quickGrid}>
               {([
-                { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.coursesLessons}` : t.coursesLibrary, icon: '▶', route: '/(tabs)/courses', color: palette.info },
-                { label: t.navPodcasts, sub: t.coursesLibrary, icon: '◉', route: '/(tabs)/podcasts', color: palette.purple },
+                { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.coursesLessons}` : t.coursesLibrary, icon: 'courses', route: '/(tabs)/courses', color: palette.info },
+                { label: t.navPodcasts, sub: t.coursesLibrary, icon: 'podcasts', route: '/(tabs)/podcasts', color: palette.purple },
                 // Coaching : vraie feature payante (8 coachs + paywall). Seul point d'entrée fiable
                 // une fois abonné (le bouton « S'abonner » disparaît). Onglet dé-masqué (href:null retiré).
-                { label: t.navCoaching, sub: t.coachLockSub, icon: '🎯', route: '/(tabs)/coaching', color: palette.brand },
+                { label: t.navCoaching, sub: t.coachLockSub, icon: 'coaching', route: '/(tabs)/coaching', color: palette.brand },
                 // Communauté : écran réel (état « Bientôt disponible » honnête). Onglet dé-masqué.
-                { label: t.navCommunity, sub: t.communitySoonBadge, icon: '💬', route: '/(tabs)/community', color: palette.purple },
-                { label: t.shopTitle, sub: t.homeShopSub, icon: '◆', route: '/shop', color: palette.content },
-                { label: t.homeP2PTitle, sub: t.homeP2PSub, icon: '⬡', route: '/p2p-stats', color: palette.brandLight },
+                { label: t.navCommunity, sub: t.communitySoonBadge, icon: 'community', route: '/(tabs)/community', color: palette.purple },
+                { label: t.shopTitle, sub: t.homeShopSub, icon: 'gems', route: '/shop', color: palette.content },
+                { label: t.homeP2PTitle, sub: t.homeP2PSub, icon: 'share', route: '/p2p-stats', color: palette.brandLight },
                 // NB : plus de tuile « IA » (onglet ai masqué = cul-de-sac) ni « Ligue »
                 // (atteinte depuis le Profil) — aucun lien de l'Accueil ne mène à un écran mort.
               ] as const).map(item => (
@@ -498,7 +498,7 @@ export default function HomeScreen() {
                   activeOpacity={0.8}
                 >
                   <View style={[s.quickIconWrap, { backgroundColor: item.color + '20' }]}>
-                    <Text style={[s.quickIconGlyph, { color: item.color }]}>{item.icon}</Text>
+                    <Icon name={item.icon} size={20} color={item.color} />
                   </View>
                   <Text style={s.quickLabel}>{item.label}</Text>
                   <Text style={s.quickSub}>{item.sub}</Text>
@@ -606,7 +606,6 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: palette.brand + '40',
     alignItems: 'center', justifyContent: 'center',
   },
-  searchIcon: { fontSize: 18, color: palette.brandLight },
   heroBody:   { position: 'absolute', left: sp[6], bottom: sp[8], right: sp[6], gap: sp[1] },
   heroTag:    { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3.5, color: palette.brandLight },
   heroGreeting: { fontSize: fontSize.md, fontFamily: fontFamily.sansMedium, color: palette.muted, marginTop: sp[2] },
@@ -716,7 +715,6 @@ const s = StyleSheet.create({
     borderRadius: radius.lg, padding: sp[4], gap: sp[1] + 2,
   },
   quickIconWrap:  { width: 36, height: 36, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', marginBottom: sp[1] },
-  quickIconGlyph: { fontSize: fontSize.lg },
   quickLabel: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.3 },
   quickSub:   { fontSize: fontSize.xs, color: palette.muted, fontFamily: fontFamily.sans },
 })

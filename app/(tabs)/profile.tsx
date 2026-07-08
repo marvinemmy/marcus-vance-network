@@ -584,7 +584,10 @@ export default function ProfileScreen() {
               {earnRate?.credits_per_p2p_hour != null && (
                 <View style={s.walletRate}>
                   <Text style={s.walletRateVal}>+{Number(earnRate.credits_per_p2p_hour).toFixed(1)}</Text>
-                  <Text style={s.walletRateLabel}>🪙/h P2P</Text>
+                  <View style={s.walletRateLabelRow}>
+                    <Icon name="credits" size={11} color={palette.muted} />
+                    <Text style={s.walletRateLabel}>/h P2P</Text>
+                  </View>
                 </View>
               )}
             </View>
@@ -1405,6 +1408,7 @@ const s = StyleSheet.create({
   walletLabel: { fontSize: fontSize.caption, color: palette.muted, marginTop: 1, fontFamily: fontFamily.sans },
   walletRate: { alignItems: 'flex-end' },
   walletRateVal: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBold, color: palette.positive },
+  walletRateLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   walletRateLabel: { fontSize: fontSize.caption, color: palette.muted, fontFamily: fontFamily.sans },
   walletLink: { paddingTop: sp[1], borderTopWidth: 1, borderTopColor: palette.border },
   walletLinkText: { fontSize: fontSize.sm, color: palette.brandLight, fontFamily: fontFamily.sansSemibold },
