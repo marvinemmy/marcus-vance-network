@@ -666,6 +666,8 @@ export type CommunityMessage = {
   // messages par ID plutôt que par nom d'affichage (collision « Membre » anonymes).
   user_id?: string
   mine?: boolean
+  // Palier de l'auteur (1..5), calculé côté serveur → badge à côté du nom.
+  author_level?: number
 }
 
 export const COMMUNITY_SALONS = [
@@ -673,6 +675,64 @@ export const COMMUNITY_SALONS = [
 ] as const
 
 export type CommunitySalon = (typeof COMMUNITY_SALONS)[number]
+
+// ── Salons par PAYS ──────────────────────────────────────────────────────────
+// Le backend stocke la valeur salon sous la forme `country:<code>`. `intl` =
+// International (repli par défaut). Chaque entrée porte sa clé i18n de nom.
+export const COMMUNITY_COUNTRIES = [
+  { code: 'intl', labelKey: 'countryIntl' },
+  { code: 'fr',   labelKey: 'countryFr' },
+  { code: 'be',   labelKey: 'countryBe' },
+  { code: 'ch',   labelKey: 'countryCh' },
+  { code: 'ca',   labelKey: 'countryCa' },
+  { code: 'sn',   labelKey: 'countrySn' },
+  { code: 'ci',   labelKey: 'countryCi' },
+  { code: 'ma',   labelKey: 'countryMa' },
+  { code: 'uk',   labelKey: 'countryUk' },
+  { code: 'us',   labelKey: 'countryUs' },
+] as const
+
+export type CommunityCountryCode = (typeof COMMUNITY_COUNTRIES)[number]['code']
+
+// Identifiant salon d'un pays (ce que le backend attend/stocke).
+export function countrySalonId(code: string): string {
+  return `country:${code}`
+}
+
+// Déduit le code pays du salon depuis le champ `country` du profil (texte libre :
+// nom ou code ISO). Repli 'intl' si non reconnu. Best-effort, sans invention.
+const _COUNTRY_ALIASES: Record<string, CommunityCountryCode> = {
+  fr: 'fr', france: 'fr',
+  be: 'be', belgique: 'be', belgium: 'be', belgien: 'be',
+  ch: 'ch', suisse: 'ch', switzerland: 'ch', schweiz: 'ch', svizzera: 'ch',
+  ca: 'ca', canada: 'ca',
+  sn: 'sn', senegal: 'sn', 'sénégal': 'sn',
+  ci: 'ci', 'côte d\'ivoire': 'ci', 'cote d\'ivoire': 'ci', 'ivory coast': 'ci',
+  ma: 'ma', maroc: 'ma', morocco: 'ma', marokko: 'ma',
+  uk: 'uk', gb: 'uk', 'royaume-uni': 'uk', 'united kingdom': 'uk', angleterre: 'uk', england: 'uk',
+  us: 'us', usa: 'us', 'états-unis': 'us', 'etats-unis': 'us', 'united states': 'us', america: 'us',
+}
+export function countryCodeFromProfile(country?: string | null): CommunityCountryCode {
+  if (!country) return 'intl'
+  const key = country.trim().toLowerCase()
+  return _COUNTRY_ALIASES[key] ?? 'intl'
+}
+
+// Palier de progression (renvoyé par /api/community/rank).
+export type CommunityRank = {
+  level: number
+  level_key: string
+  level_name: string
+  progress_to_next_pct: number
+  next_requirements: {
+    messages: number; likes: number; profile_pct: number; days: number
+    target_level: number; target_level_key: string; target_level_name: string
+  } | null
+  counts: {
+    messages: number; likes_received: number
+    profile_completion_pct: number; account_age_days: number
+  }
+}
 
 export const communityApi = {
   // Liste des messages d'un salon. Renvoie [] en cas d'erreur réseau — l'écran
@@ -707,6 +767,11 @@ export const communityApi = {
   // Supprime SON message (403 sinon, géré par l'appelant).
   async deleteMessage(id: string): Promise<{ ok: boolean }> {
     return await api(`/api/community/messages/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  },
+
+  // Palier de progression de l'utilisateur (calculé serveur, vraies métriques).
+  async getRank(): Promise<CommunityRank | null> {
+    try { return await api('/api/community/rank') } catch { return null }
   },
 }
 

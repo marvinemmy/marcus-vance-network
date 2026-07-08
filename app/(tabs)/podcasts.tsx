@@ -11,6 +11,7 @@ import { useCredits } from '../../lib/CreditsContext'
 import Screen from '../../components/ui/Screen'
 import ScreenHeader from '../../components/ui/ScreenHeader'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+import { categoryArt } from '../../lib/categoryArt'
 import Icon from '../../lib/Icon'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -297,7 +298,12 @@ export default function PodcastsScreen() {
               }}
             />
           ) : (
-            <Text style={[s.artInitials, { color: catTheme.color }]}>{initials(item.title)}</Text>
+            <>
+              {/* Vignette illustrée par catégorie (or/noir) + scrim, initiales par-dessus */}
+              <Image source={categoryArt(item.category)} style={s.artBg} resizeMode="cover" />
+              <View style={s.artScrim} />
+              <Text style={[s.artInitials, { color: palette.brandLight }]}>{initials(item.title)}</Text>
+            </>
           )}
         </View>
 
@@ -462,6 +468,8 @@ const s = StyleSheet.create({
 
   art: { width: 96, height: 96, borderRadius: radius.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' },
   artImg: { width: 96, height: 96, borderRadius: radius.lg },
+  artBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  artScrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(13,12,0,0.42)' },
   artInitials: { fontSize: 26, fontFamily: fontFamily.sansBlack, letterSpacing: -0.5 },
 
   info: { flex: 1, gap: 3 },

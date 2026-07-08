@@ -2,20 +2,24 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import {
   View, Text, StyleSheet, FlatList, TextInput, TouchableOpacity,
   ActivityIndicator, RefreshControl, ScrollView, KeyboardAvoidingView,
-  Platform, Alert,
+  Platform, Alert, Image,
 } from 'react-native'
 import Screen from '../../components/ui/Screen'
 import ScreenHeader from '../../components/ui/ScreenHeader'
 import { palette, fontFamily, fontSize } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
-import { api, db, communityApi, COMMUNITY_SALONS, type CommunityMessage, type CommunitySalon } from '../../lib/api-client'
+import {
+  api, db, communityApi, COMMUNITY_SALONS, COMMUNITY_COUNTRIES,
+  countrySalonId, countryCodeFromProfile,
+  type CommunityMessage, type CommunitySalon, type CommunityCountryCode, type CommunityRank,
+} from '../../lib/api-client'
 import EmptyState from '../../components/EmptyState'
 import Icon from '../../lib/Icon'
 
 const MAX_LEN = 500
 
 // Chaque salon → clés i18n (label court + description). Les clés salon* existent déjà
-// dans i18n.ts (traduites dans les 14 langues).
+// dans i18n.ts (traduites dans toutes les langues).
 const SALON_META: Record<CommunitySalon, { labelKey: string; descKey: string }> = {
   general:   { labelKey: 'salonGeneral',   descKey: 'salonGeneralDesc' },
   marketing: { labelKey: 'salonMarketing', descKey: 'salonMarketingDesc' },
@@ -25,21 +29,40 @@ const SALON_META: Record<CommunitySalon, { labelKey: string; descKey: string }> 
   annonces:  { labelKey: 'salonAnnonces',  descKey: 'salonAnnoncesDesc' },
 }
 
+// Médaillons de niveau — 5 images premium (or/noir : pousse bronze → couronne or).
+// require() STATIQUE par niveau (Metro exige des chemins littéraux).
+const LEVEL_BADGES: Record<number, any> = {
+  1: require('../../assets/levels/lvl_1_nouveau.jpg'),
+  2: require('../../assets/levels/lvl_2_membre.jpg'),
+  3: require('../../assets/levels/lvl_3_contributeur.jpg'),
+  4: require('../../assets/levels/lvl_4_mentor.jpg'),
+  5: require('../../assets/levels/lvl_5_vip.jpg'),
+}
+const levelBadge = (lvl?: number) => LEVEL_BADGES[Math.min(5, Math.max(1, lvl || 1))]
+const levelName = (tt: any, lvl: number) => tt[`rankLevel${Math.min(5, Math.max(1, lvl))}`]
+
 // Author string reproduit à l'identique la logique serveur
 // (`f"{first} {last[0]}." if last else first`) pour repérer MES messages côté client.
-// Le serveur reste l'autorité (403 sur edit/delete d'autrui) ; ceci ne fait qu'afficher
-// les actions sur les messages que je peux effectivement modifier.
 function computeAuthor(first?: string | null, last?: string | null): string {
   const f = (first || 'Membre').trim()
   const l = (last || '').trim()
   return l ? `${f} ${l[0]}.` : f
 }
 
+type Dimension = 'themes' | 'countries'
+
 export default function CommunityScreen() {
   const { t } = useLang()
   const tt = t as any
 
-  const [salon, setSalon] = useState<CommunitySalon>('general')
+  // Deux dimensions : salons THÉMATIQUES et salons PAYS. Chaque dimension garde sa
+  // propre sélection courante ; le salon actif est dérivé de la dimension active.
+  const [dimension, setDimension] = useState<Dimension>('themes')
+  const [themeSalon, setThemeSalon] = useState<CommunitySalon>('general')
+  const [countryCode, setCountryCode] = useState<CommunityCountryCode>('intl')
+
+  const activeSalon = dimension === 'themes' ? themeSalon : countrySalonId(countryCode)
+
   const [messages, setMessages] = useState<CommunityMessage[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -47,17 +70,20 @@ export default function CommunityScreen() {
   const [authed, setAuthed] = useState<boolean | null>(null)
   const [myAuthor, setMyAuthor] = useState<string>('')
   const [myUserId, setMyUserId] = useState<string>('')
+  const [rank, setRank] = useState<CommunityRank | null>(null)
 
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
 
   const listRef = useRef<FlatList<CommunityMessage>>(null)
-  // Quand on ouvre/charge un salon, on veut afficher les messages RÉCENTS (bas de liste).
-  // Ce drapeau déclenche un scrollToEnd au 1er rendu du contenu, puis se désarme.
   const pendingScrollRef = useRef(false)
 
-  // Session + identité (pour repérer mes messages)
+  const loadRank = useCallback(async () => {
+    try { setRank(await communityApi.getRank()) } catch { /* carte masquée si indisponible */ }
+  }, [])
+
+  // Session + identité (pour repérer mes messages + déduire mon salon pays par défaut)
   useEffect(() => {
     let active = true
     db.auth.getUser().then(async ({ data: { user } }) => {
@@ -67,13 +93,16 @@ export default function CommunityScreen() {
       setMyUserId(user.id)
       try {
         const profile = await api('/api/profile')
-        if (active) setMyAuthor(computeAuthor(profile?.first_name, profile?.last_name))
-      } catch { /* pas grave : les messages restent visibles, sans actions edit/delete */ }
+        if (!active) return
+        setMyAuthor(computeAuthor(profile?.first_name, profile?.last_name))
+        // Salon pays par défaut = pays du profil s'il est reconnu, sinon International.
+        setCountryCode(countryCodeFromProfile(profile?.country))
+      } catch { /* pas grave : les messages restent visibles */ }
     }).catch(() => { if (active) setAuthed(false) })
     return () => { active = false }
   }, [])
 
-  const load = useCallback(async (which: CommunitySalon) => {
+  const load = useCallback(async (which: string) => {
     setError(false)
     try {
       const rows = await communityApi.getMessages(which)
@@ -84,19 +113,22 @@ export default function CommunityScreen() {
     }
   }, [])
 
-  // Chargement initial + à chaque changement de salon
+  // Chargement initial + à chaque changement de salon actif
   useEffect(() => {
     if (authed !== true) return
     setLoading(true)
-    pendingScrollRef.current = true   // ouverture d'un salon → scroll vers le bas au rendu
-    load(salon).finally(() => setLoading(false))
-  }, [salon, authed, load])
+    pendingScrollRef.current = true
+    load(activeSalon).finally(() => setLoading(false))
+  }, [activeSalon, authed, load])
+
+  // Palier : chargé une fois connecté, rafraîchi au pull-to-refresh et après post.
+  useEffect(() => { if (authed === true) loadRank() }, [authed, loadRank])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    await load(salon)
+    await Promise.all([load(activeSalon), loadRank()])
     setRefreshing(false)
-  }, [salon, load])
+  }, [activeSalon, load, loadRank])
 
   const scrollToEnd = useCallback(() => {
     setTimeout(() => { try { listRef.current?.scrollToEnd({ animated: true }) } catch {} }, 120)
@@ -114,9 +146,10 @@ export default function CommunityScreen() {
         setMessages(prev => prev.map(m => (m.id === editingId ? { ...m, content } : m)))
         setEditingId(null)
       } else {
-        await communityApi.postMessage(salon, content)
+        await communityApi.postMessage(activeSalon, content)
         setDraft('')
-        await load(salon)
+        await load(activeSalon)
+        loadRank()   // poster fait progresser le palier
         scrollToEnd()
       }
       setDraft('')
@@ -125,10 +158,9 @@ export default function CommunityScreen() {
     } finally {
       setSending(false)
     }
-  }, [draft, sending, editingId, salon, load, scrollToEnd, t])
+  }, [draft, sending, editingId, activeSalon, load, loadRank, scrollToEnd, t])
 
   const onToggleLike = useCallback(async (msg: CommunityMessage) => {
-    // Optimiste : on inverse d'abord, on réconcilie avec la réponse serveur.
     setMessages(prev => prev.map(m =>
       m.id === msg.id
         ? { ...m, liked: !m.liked, likes: Math.max(0, (m.likes || 0) + (m.liked ? -1 : 1)) }
@@ -140,11 +172,8 @@ export default function CommunityScreen() {
         m.id === msg.id ? { ...m, liked: res.liked, likes: res.likes } : m
       ))
     } catch {
-      // rollback
       setMessages(prev => prev.map(m =>
-        m.id === msg.id
-          ? { ...m, liked: msg.liked, likes: msg.likes }
-          : m
+        m.id === msg.id ? { ...m, liked: msg.liked, likes: msg.likes } : m
       ))
     }
   }, [])
@@ -193,10 +222,6 @@ export default function CommunityScreen() {
   // ── Rendu ────────────────────────────────────────────────────────────────────
 
   const renderMessage = useCallback(({ item }: { item: CommunityMessage }) => {
-    // « Mes » messages détectés par user_id STABLE (renvoyé par le backend), pas par
-    // nom d'affichage. Repli si le backend ne renvoie pas encore user_id/mine : on
-    // n'autorise edit/delete QUE si l'auteur n'est pas le générique « Membre » (sinon
-    // tous les « Membre » anonymes se verraient offrir edit/delete sur les msgs d'autrui).
     const hasUserId = typeof item.user_id === 'string' && item.user_id.length > 0
     const mine = typeof item.mine === 'boolean'
       ? item.mine
@@ -204,6 +229,7 @@ export default function CommunityScreen() {
         ? item.user_id === myUserId
         : (!!myAuthor && item.author === myAuthor && !item.author.startsWith('Membre'))
     const pinned = item.is_pinned === 1 || item.is_pinned === true
+    const lvl = Math.min(5, Math.max(1, item.author_level || 1))
     return (
       <TouchableOpacity
         activeOpacity={mine ? 0.7 : 1}
@@ -215,6 +241,8 @@ export default function CommunityScreen() {
         </View>
         <View style={s.msgBody}>
           <View style={s.msgHead}>
+            {/* Badge de palier de l'auteur (médaillon or/noir) à côté du nom */}
+            <Image source={levelBadge(lvl)} style={s.authorBadge} accessibilityLabel={levelName(tt, lvl)} />
             <Text style={s.author} numberOfLines={1}>{item.author}</Text>
             {mine && (
               <View style={s.youBadge}><Text style={s.youBadgeText}>{tt.communityYou}</Text></View>
@@ -251,31 +279,101 @@ export default function CommunityScreen() {
     )
   }, [myAuthor, myUserId, t, tt, onToggleLike, onLongPressMine, startEdit, confirmDelete])
 
-  const SalonChips = (
-    <View style={s.chipsWrap}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={s.chipsRow}
-      >
-        {COMMUNITY_SALONS.map(sl => {
-          const active = sl === salon
+  // Sélecteur de DIMENSION (Thématiques / Pays)
+  const DimensionToggle = (
+    <View style={s.dimWrap}>
+      <View style={s.dimToggle}>
+        {(['themes', 'countries'] as Dimension[]).map(d => {
+          const active = d === dimension
           return (
             <TouchableOpacity
-              key={sl}
-              onPress={() => { if (sl !== salon) { setSalon(sl); cancelEdit() } }}
-              style={[s.chip, active && s.chipActive]}
-              activeOpacity={0.8}
+              key={d}
+              onPress={() => { if (d !== dimension) { setDimension(d); cancelEdit() } }}
+              style={[s.dimSeg, active && s.dimSegActive]}
+              activeOpacity={0.85}
             >
-              <Text style={[s.chipText, active && s.chipTextActive]} numberOfLines={1}>
-                {tt[SALON_META[sl].labelKey]}
+              <Text style={[s.dimSegText, active && s.dimSegTextActive]}>
+                {d === 'themes' ? tt.communityDimThemes : tt.communityDimCountries}
               </Text>
             </TouchableOpacity>
           )
         })}
+      </View>
+    </View>
+  )
+
+  // Chips du salon actif — thématiques OU pays selon la dimension
+  const Chips = (
+    <View style={s.chipsWrap}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipsRow}>
+        {dimension === 'themes'
+          ? COMMUNITY_SALONS.map(sl => {
+              const active = sl === themeSalon
+              return (
+                <TouchableOpacity
+                  key={sl}
+                  onPress={() => { if (sl !== themeSalon) { setThemeSalon(sl); cancelEdit() } }}
+                  style={[s.chip, active && s.chipActive]}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[s.chipText, active && s.chipTextActive]} numberOfLines={1}>
+                    {tt[SALON_META[sl].labelKey]}
+                  </Text>
+                </TouchableOpacity>
+              )
+            })
+          : COMMUNITY_COUNTRIES.map(c => {
+              const active = c.code === countryCode
+              return (
+                <TouchableOpacity
+                  key={c.code}
+                  onPress={() => { if (c.code !== countryCode) { setCountryCode(c.code); cancelEdit() } }}
+                  style={[s.chip, active && s.chipActive]}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[s.chipText, active && s.chipTextActive]} numberOfLines={1}>
+                    {tt[c.labelKey]}
+                  </Text>
+                </TouchableOpacity>
+              )
+            })}
       </ScrollView>
     </View>
   )
+
+  // Carte « Ta progression » — badge, palier, barre vers le suivant, ce qu'il reste
+  const RankCard = rank ? (() => {
+    const nr = rank.next_requirements
+    const parts: string[] = []
+    if (nr) {
+      if (nr.messages > 0) parts.push((tt.rankNeedMessages || '+{{n}}').replace('{{n}}', String(nr.messages)))
+      if (nr.likes > 0)    parts.push((tt.rankNeedLikes || '+{{n}}').replace('{{n}}', String(nr.likes)))
+      if (nr.profile_pct > 0) parts.push(tt.rankNeedProfile)
+      if (nr.days > 0)     parts.push((tt.rankNeedDays || '+{{n}}').replace('{{n}}', String(nr.days)))
+    }
+    return (
+      <View style={s.rankCard}>
+        <Image source={levelBadge(rank.level)} style={s.rankBadge} />
+        <View style={s.rankInfo}>
+          <Text style={s.rankCardTitle}>{tt.rankCardTitle}</Text>
+          <Text style={s.rankLevelName}>{levelName(tt, rank.level)}</Text>
+          {nr ? (
+            <>
+              <View style={s.rankBarTrack}>
+                <View style={[s.rankBarFill, { width: `${Math.max(3, Math.min(100, rank.progress_to_next_pct))}%` as any }]} />
+              </View>
+              <Text style={s.rankNextText} numberOfLines={2}>
+                {tt.rankNextLabel} : {levelName(tt, nr.target_level)}
+                {parts.length > 0 ? `  ·  ${tt.rankRemaining} ${parts.join(' · ')}` : ''}
+              </Text>
+            </>
+          ) : (
+            <Text style={s.rankMaxedText}>{tt.rankMaxed}</Text>
+          )}
+        </View>
+      </View>
+    )
+  })() : null
 
   // ── États bloquants ──────────────────────────────────────────────────────────
 
@@ -293,16 +391,19 @@ export default function CommunityScreen() {
       <ScreenHeader
         compact
         title={t.communityTitle}
-        subtitle={tt[SALON_META[salon].descKey]}
+        subtitle={dimension === 'themes' ? tt[SALON_META[themeSalon].descKey] : tt.communityCountryHint}
       />
 
-      {SalonChips}
+      {DimensionToggle}
+      {Chips}
 
       <KeyboardAvoidingView
         style={s.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
+        {RankCard}
+
         {loading || authed === null ? (
           <MessagesSkeleton />
         ) : error ? (
@@ -316,7 +417,7 @@ export default function CommunityScreen() {
               title={t.loadErrorTitle}
               subtitle={t.loadErrorSub}
               actionLabel={t.retry}
-              onAction={() => { setLoading(true); load(salon).finally(() => setLoading(false)) }}
+              onAction={() => { setLoading(true); load(activeSalon).finally(() => setLoading(false)) }}
               variant="empty"
             />
           </ScrollView>
@@ -339,8 +440,6 @@ export default function CommunityScreen() {
             showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.brand} />}
             onContentSizeChange={() => {
-              // Scroll vers le bas UNE fois à l'ouverture d'un salon (messages récents),
-              // puis on rend la main à l'utilisateur.
               if (pendingScrollRef.current) {
                 pendingScrollRef.current = false
                 try { listRef.current?.scrollToEnd({ animated: false }) } catch {}
@@ -414,7 +513,6 @@ function MessagesSkeleton() {
 
 function relativeTime(raw: string, t: any): string {
   if (!raw) return ''
-  // SQLite datetime('now') → "2026-07-07 12:34:56" (UTC, sans fuseau) : on force UTC.
   const iso = raw.includes('T') ? raw : raw.replace(' ', 'T') + (raw.endsWith('Z') ? '' : 'Z')
   const then = new Date(iso).getTime()
   if (isNaN(then)) return ''
@@ -431,6 +529,17 @@ const s = StyleSheet.create({
   flex: { flex: 1 },
   flexGrow: { flexGrow: 1 },
 
+  // Sélecteur de dimension (segmented control)
+  dimWrap: { paddingHorizontal: 16, paddingTop: 10 },
+  dimToggle: {
+    flexDirection: 'row', backgroundColor: palette.surface1, borderRadius: 100,
+    borderWidth: 1, borderColor: palette.border, padding: 3,
+  },
+  dimSeg: { flex: 1, paddingVertical: 7, borderRadius: 100, alignItems: 'center' },
+  dimSegActive: { backgroundColor: palette.brand },
+  dimSegText: { fontFamily: fontFamily.sansBold, fontSize: 13, color: palette.muted, letterSpacing: 0.3 },
+  dimSegTextActive: { color: palette.onBrand },
+
   // Chips salons
   chipsWrap: { borderBottomWidth: 1, borderBottomColor: palette.border },
   chipsRow: { paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
@@ -441,6 +550,28 @@ const s = StyleSheet.create({
   chipActive: { backgroundColor: palette.brandFaint, borderColor: palette.brand },
   chipText: { fontFamily: fontFamily.sansSemibold, fontSize: 13, color: palette.muted },
   chipTextActive: { color: palette.brandLight },
+
+  // Carte progression
+  rankCard: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    marginHorizontal: 16, marginTop: 12, marginBottom: 2,
+    padding: 12, borderRadius: 16,
+    backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.brandFaint,
+  },
+  rankBadge: { width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: palette.brand + '66' },
+  rankInfo: { flex: 1 },
+  rankCardTitle: {
+    fontFamily: fontFamily.mono, fontSize: 10, color: palette.muted,
+    letterSpacing: 1, textTransform: 'uppercase',
+  },
+  rankLevelName: { fontFamily: fontFamily.sansXBold, fontSize: 16, color: palette.brandLight, marginTop: 1 },
+  rankBarTrack: {
+    height: 6, borderRadius: 3, backgroundColor: palette.surface3,
+    marginTop: 7, overflow: 'hidden',
+  },
+  rankBarFill: { height: 6, borderRadius: 3, backgroundColor: palette.brand },
+  rankNextText: { fontFamily: fontFamily.sans, fontSize: 11, color: palette.muted, marginTop: 6, lineHeight: 15 },
+  rankMaxedText: { fontFamily: fontFamily.sansSemibold, fontSize: 12, color: palette.brand, marginTop: 6 },
 
   // Liste
   listContent: { paddingVertical: 8, paddingHorizontal: 16 },
@@ -456,7 +587,8 @@ const s = StyleSheet.create({
   avatarText: { fontFamily: fontFamily.sansXBold, fontSize: 14 },
   msgBody: { flex: 1 },
   msgHead: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  author: { fontFamily: fontFamily.sansBold, fontSize: 14, color: palette.fg, maxWidth: '55%' },
+  authorBadge: { width: 18, height: 18, borderRadius: 9 },
+  author: { fontFamily: fontFamily.sansBold, fontSize: 14, color: palette.fg, maxWidth: '50%' },
   youBadge: {
     borderRadius: 100, paddingHorizontal: 7, paddingVertical: 2,
     backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '55',

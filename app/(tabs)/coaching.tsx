@@ -391,14 +391,14 @@ const s = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: sp[3], alignItems: 'center' },
   statItemRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statItem: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.muted },
-  toneBar: { flexDirection: 'row', gap: sp[2], paddingHorizontal: sp[4], paddingVertical: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border },
-  // Roster COMPACT : bande basse de puces (avatar + nom côte à côte). On supprime le
-  // remplissage vertical excessif — hauteur ≈ avatar + padding (~48px), pas de « pilule géante ».
-  toneChip: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 2, paddingLeft: sp[1], paddingRight: sp[2] + 2, paddingVertical: sp[1], borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
+  toneBar: { flexDirection: 'row', gap: sp[1] + 2, paddingHorizontal: sp[4], paddingVertical: sp[1] + 1, borderBottomWidth: 1, borderBottomColor: palette.border },
+  // Roster COMPACT : bande fine de puces (avatar + nom côte à côte). Hauteur réduite au
+  // minimum (avatar 26 + padding serré) — c'était trop haut inutilement.
+  toneChip: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 1, paddingLeft: 3, paddingRight: sp[2], paddingVertical: 3, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
   toneChipActive: { borderColor: palette.brand, backgroundColor: palette.brandFaint },
-  toneChipMain: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 2 },
+  toneChipMain: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 1 },
   toneIcon: { fontSize: fontSize.sm },
-  toneAvatar: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: palette.brand + '55' },
+  toneAvatar: { width: 26, height: 26, borderRadius: 13, borderWidth: 1, borderColor: palette.brand + '55' },
   toneLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.muted, letterSpacing: 0.3 },
   toneLabelActive: { color: palette.brandLight },
   toneInfo: { fontSize: fontSize.xs, color: palette.dim },

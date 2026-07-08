@@ -4,7 +4,7 @@ import { Tabs } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
-import { palette } from '../../lib/design'
+import { palette, elevation, fontFamily } from '../../lib/design'
 import { NewContentProvider, useNewContent } from '../../lib/NewContentContext'
 import MiniPlayer from '../../components/MiniPlayer'
 import WalkthroughModal from '../../components/WalkthroughModal'
@@ -37,6 +37,8 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
     <View style={ti.item}>
       {focused && <View style={ti.indicator} />}
       <View style={ti.iconWrap}>
+        {/* Effet brillance à l'actif : halo doux derrière l'icône (pas de teinte or sur l'emoji) */}
+        {focused && <View style={ti.iconGlow} pointerEvents="none" />}
         <Icon name={tab.icon} size={24} active={focused} />
         {!!badge && badge > 0 && (
           <View style={ti.badge}>
@@ -44,12 +46,9 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
           </View>
         )}
       </View>
-      <Text
-        style={[ti.label, focused && ti.labelActive]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.8}
-      >{label}</Text>
+      {/* Police UNIFORME sur tous les onglets : plus de adjustsFontSizeToFit (source des
+          tailles incohérentes). 5 onglets core → chaque libellé tient sans rétrécir. */}
+      <Text style={[ti.label, focused && ti.labelActive]} numberOfLines={1}>{label}</Text>
     </View>
   )
 }
@@ -122,20 +121,21 @@ export default function TabsLayout() {
       <WalkthroughModal visible={showWalkthrough} onClose={closeWalkthrough} />
       <TabTour visible={showTour} onClose={() => setShowTour(false)} />
       <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
+        {/* NAV = 5 onglets core seulement (règle mobile : ≤5, sinon entassement + libellés
+            qui rétrécissent = « bordel »). Accueil · Cours · Podcasts · Communauté · Profil.
+            Recherche/Blog/Coaching/Événements/Ressources restent accessibles depuis l'Accueil
+            (bouton loupe du hero + grille Accès rapide) — aucun cul-de-sac. */}
         <Tabs.Screen name="index"     options={{ tabBarIcon: ({ focused }: any) => <TabItem name="index"     focused={focused} /> }} />
-        <Tabs.Screen name="search"    options={{ tabBarIcon: ({ focused }: any) => <TabItem name="search"    focused={focused} /> }} />
         <Tabs.Screen name="courses"   options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses"   focused={focused} badge={badge} /> }} />
         <Tabs.Screen name="podcasts"  options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="podcasts"  focused={focused} badge={badge} /> }} />
-        <Tabs.Screen name="blog"      options={{ tabBarIcon: ({ focused }: any) => <TabItem name="blog"      focused={focused} /> }} />
-        {/* Coaching visible : 8 coachs animaliers + offre décidée (18,99$/299$). Accès aussi via l'Accueil. */}
-        <Tabs.Screen name="coaching"  options={{ tabBarIcon: ({ focused }: any) => <TabItem name="coaching"  focused={focused} /> }} />
-        {/* Ressources masqué : aucun backend/contenu pour l'instant (route conservée) */}
-        <Tabs.Screen name="resources" options={{ href: null }} />
-        <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile"   focused={focused} /> }} />
-        {/* Communauté VISIBLE : vrai écran chat par salons branché au backend /api/community/messages
-            (liste/poster/like/éditer/supprimer). Plus de placeholder ni de faux paywall. */}
         <Tabs.Screen name="community" options={{ tabBarIcon: ({ focused }: any) => <TabItem name="community" focused={focused} /> }} />
-        <Tabs.Screen name="events"    options={{ tabBarIcon: ({ focused }: any) => <TabItem name="events"    focused={focused} /> }} />
+        <Tabs.Screen name="profile"   options={{ tabBarIcon: ({ focused }: any) => <TabItem name="profile"   focused={focused} /> }} />
+        {/* Masqués de la nav (routes conservées, atteints depuis l'Accueil) */}
+        <Tabs.Screen name="search"    options={{ href: null }} />
+        <Tabs.Screen name="blog"      options={{ href: null }} />
+        <Tabs.Screen name="coaching"  options={{ href: null }} />
+        <Tabs.Screen name="events"    options={{ href: null }} />
+        <Tabs.Screen name="resources" options={{ href: null }} />
         {/* IA (Marcus Intelligence) masquée — DÉCISION PRODUIT à confirmer par Marvin :
             offre/tarif de l'assistant IA non finalisés (coût d'inférence par message, quota
             gratuit vs payant). L'écran et le backend (/api/ai/chat, /api/ai/learning-path)
@@ -158,15 +158,22 @@ const ti = StyleSheet.create({
     width: 28, height: 2, borderRadius: 1,
     backgroundColor: palette.brand,
   },
-  iconWrap: { position: 'relative' },
-  // Icônes emoji : la couleur est ignorée par le rendu emoji → on distingue actif/inactif
-  // par l'OPACITÉ (l'indicateur doré + le libellé doré portent l'état sélectionné).
+  iconWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
+  // Effet BRILLANCE à l'actif : halo doux doré derrière l'emoji (l'emoji lui-même
+  // n'est pas teinté — le rendu emoji ignore la couleur). Donne le « clic qui brille ».
+  iconGlow: {
+    position: 'absolute',
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: palette.brandGlow,
+    ...elevation.brand,
+  },
+  // Icônes emoji : couleur ignorée par le rendu → actif/inactif via OPACITÉ + halo.
   icon: { fontSize: 19, opacity: 0.5 },
   iconActive: { opacity: 1 },
-  // fontSize 10 (micro) pour les libellés courts nets ; adjustsFontSizeToFit rétrécit
-  // les longs (« Communauté »/« Événements ») pour tenir sur 1 ligne sans troncature.
-  label: { fontSize: 10, color: palette.dim, letterSpacing: 0.1, textAlign: 'center', paddingHorizontal: 1 },
-  labelActive: { color: palette.brandLight },
+  // Police UNIFORME (11px) sur tous les onglets — 5 onglets core → tout tient sur 1 ligne
+  // sans adjustsFontSizeToFit (qui créait les tailles incohérentes).
+  label: { fontSize: 11, color: palette.dim, letterSpacing: 0.1, textAlign: 'center', paddingHorizontal: 1, fontFamily: fontFamily.sansMedium },
+  labelActive: { color: palette.brandLight, fontFamily: fontFamily.sansBold },
   badge: {
     position: 'absolute', top: -4, right: -8,
     minWidth: 16, height: 16, borderRadius: 8,

@@ -56,6 +56,16 @@ type RecentPodcast = {
   min_contribution?: number | null
 }
 
+// Fonds illustrés (or/noir, ligne fine) des cartes d'accès rapide — motif qui illustre
+// chaque destination, posé en semi-transparent derrière un scrim sombre.
+const QUICK_BG = {
+  cours:      require('../../assets/nav/bg_cours.jpg'),
+  podcasts:   require('../../assets/nav/bg_podcasts.jpg'),
+  coaching:   require('../../assets/nav/bg_coaching.jpg'),
+  communaute: require('../../assets/nav/bg_communaute.jpg'),
+  boutique:   require('../../assets/nav/bg_boutique.jpg'),
+} as const
+
 const CAT_COLORS: Record<string, string> = {
   marketing: palette.marketing,
   funnels: palette.purple,
@@ -322,15 +332,10 @@ export default function HomeScreen() {
               <Text style={s.coachNudgeText} numberOfLines={1}>{coachNudge}</Text>
               <Text style={s.coachNudgeArrow}>→</Text>
             </TouchableOpacity>
-
-            {contrib.nodeId ? (
-              <View style={s.nodeRow}>
-                <View style={s.nodePulse} />
-                <Text style={s.nodeLabel}>{contrib.nodeId} — {contrib.tierLabel}</Text>
-              </View>
-            ) : null}
           </View>
         </View>
+        {/* P2P entièrement retiré de l'Accueil (section + tuile + statut nœud) à la demande
+            de Marvin — la contribution réseau vit dans le Profil / l'écran P2P dédié. */}
 
         {/* ── Stats pill ── */}
         {stats && (
@@ -400,43 +405,8 @@ export default function HomeScreen() {
             </Section>
           ) : null}
 
-          {/* ── P2P Contribution ── */}
-          <Section label={t.homeP2PNetwork}>
-            {contrib.licenseKey !== null ? (
-              <TouchableOpacity
-                style={s.contribCard}
-                onPress={() => router.push('/p2p-stats' as any)}
-                activeOpacity={0.82}
-              >
-                <View style={s.contribHeader}>
-                  <Text style={s.contribTier}>{contrib.tierLabel.toUpperCase()}</Text>
-                  <Text style={s.contribPct}>{score}%</Text>
-                </View>
-                <View style={s.contribTrack}>
-                  <View style={[s.contribFill, { width: `${score}%` as any }]} />
-                </View>
-                {score < 100 && (
-                  <Text style={s.contribNext}>→ {t.homeP2PNetwork} {contrib.nextTierAt}%</Text>
-                )}
-                <Text style={s.contribHint}>{contrib.unlockHint}</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                style={s.p2pActivateCard}
-                onPress={() => router.push('/(tabs)/profile' as any)}
-                activeOpacity={0.82}
-              >
-                <View style={s.p2pActivateIconWrap}>
-                  <Text style={s.p2pActivateIcon}>⬡</Text>
-                </View>
-                <View style={s.p2pActivateBody}>
-                  <Text style={s.p2pActivateTitle}>{t.homeP2PJoinTitle}</Text>
-                  <Text style={s.p2pActivateSub}>{t.homeP2PJoinSub}</Text>
-                </View>
-                <Text style={s.arrow}>→</Text>
-              </TouchableOpacity>
-            )}
-          </Section>
+          {/* ── P2P retiré de l'Accueil (jugé inutile ici) : la contribution réseau vit
+              désormais uniquement dans le Profil / l'écran P2P dédié. ── */}
 
           {/* ── Featured Courses ── */}
           {featuredCourses.length > 0 && (
@@ -531,20 +501,19 @@ export default function HomeScreen() {
           )}
 
           {/* ── Quick Access ── */}
+          {/* Cartes avec FOND ILLUSTRÉ semi-transparent (or/noir, motif ligne fine) qui illustre
+              chaque destination — plus de cartes vides. Coaching/Boutique/Blog/Recherche/
+              Événements y sont exposés (ces onglets ne sont plus dans la nav du bas). */}
           <Section label={t.homeQuickAccess}>
             <View style={s.quickGrid}>
               {([
-                { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.coursesLessons}` : t.coursesLibrary, icon: 'courses', route: '/(tabs)/courses', color: palette.info },
-                { label: t.navPodcasts, sub: t.coursesLibrary, icon: 'podcasts', route: '/(tabs)/podcasts', color: palette.purple },
-                // Coaching : vraie feature payante (8 coachs + paywall). Seul point d'entrée fiable
-                // une fois abonné (le bouton « S'abonner » disparaît). Onglet dé-masqué (href:null retiré).
-                { label: t.navCoaching, sub: t.coachLockSub, icon: 'coaching', route: '/(tabs)/coaching', color: palette.brand },
-                // Communauté : écran réel (état « Bientôt disponible » honnête). Onglet dé-masqué.
-                { label: t.navCommunity, sub: t.communitySoonBadge, icon: 'community', route: '/(tabs)/community', color: palette.purple },
-                { label: t.shopTitle, sub: t.homeShopSub, icon: 'gems', route: '/shop', color: palette.content },
-                { label: t.homeP2PTitle, sub: t.homeP2PSub, icon: 'share', route: '/p2p-stats', color: palette.brandLight },
-                // NB : plus de tuile « IA » (onglet ai masqué = cul-de-sac) ni « Ligue »
-                // (atteinte depuis le Profil) — aucun lien de l'Accueil ne mène à un écran mort.
+                { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.coursesLessons}` : t.coursesLibrary, icon: 'courses', route: '/(tabs)/courses', color: palette.info, bg: QUICK_BG.cours },
+                { label: t.navPodcasts, sub: t.coursesLibrary, icon: 'podcasts', route: '/(tabs)/podcasts', color: palette.purple, bg: QUICK_BG.podcasts },
+                { label: t.navCoaching, sub: t.coachLockSub, icon: 'coaching', route: '/(tabs)/coaching', color: palette.brand, bg: QUICK_BG.coaching },
+                { label: t.navCommunity, sub: t.communitySoonBadge, icon: 'community', route: '/(tabs)/community', color: palette.purple, bg: QUICK_BG.communaute },
+                { label: t.shopTitle, sub: t.homeShopSub, icon: 'gems', route: '/shop', color: palette.content, bg: QUICK_BG.boutique },
+                { label: t.navBlog, sub: t.coursesLibrary, icon: 'blog', route: '/(tabs)/blog', color: palette.brandLight, bg: null },
+                // NB : aucun lien ne mène à un écran mort (IA/Ligue masqués car cul-de-sac).
               ] as const).map(item => (
                 <TouchableOpacity
                   key={item.label}
@@ -552,11 +521,17 @@ export default function HomeScreen() {
                   onPress={() => { Haptics.selectionAsync(); router.push(item.route as any) }}
                   activeOpacity={0.8}
                 >
-                  <View style={[s.quickIconWrap, { backgroundColor: item.color + '20' }]}>
-                    <Icon name={item.icon} size={20} color={item.color} />
+                  {item.bg && (
+                    <Image source={item.bg} style={s.quickBg} resizeMode="cover" pointerEvents="none" />
+                  )}
+                  <View style={s.quickBgScrim} pointerEvents="none" />
+                  <View style={s.quickCardInner}>
+                    <View style={[s.quickIconWrap, { backgroundColor: item.color + '20' }]}>
+                      <Icon name={item.icon} size={20} color={item.color} />
+                    </View>
+                    <Text style={s.quickLabel}>{item.label}</Text>
+                    <Text style={s.quickSub}>{item.sub}</Text>
                   </View>
-                  <Text style={s.quickLabel}>{item.label}</Text>
-                  <Text style={s.quickSub}>{item.sub}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -788,8 +763,13 @@ const s = StyleSheet.create({
   quickCard: {
     width: '47.5%', backgroundColor: palette.surface1,
     borderWidth: 1, borderColor: palette.border,
-    borderRadius: radius.lg, padding: sp[4], gap: sp[1] + 2,
+    borderRadius: radius.lg, overflow: 'hidden', position: 'relative',
+    minHeight: 108,
   },
+  // Fond illustré semi-transparent (motif or/noir) + scrim sombre pour garder le texte lisible.
+  quickBg:      { ...StyleSheet.absoluteFillObject, opacity: 0.16 },
+  quickBgScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,12,0,0.55)' },
+  quickCardInner: { padding: sp[4], gap: sp[1] + 2 },
   quickIconWrap:  { width: 36, height: 36, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', marginBottom: sp[1] },
   quickLabel: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.3 },
   quickSub:   { fontSize: fontSize.xs, color: palette.muted, fontFamily: fontFamily.sans },

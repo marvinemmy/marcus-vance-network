@@ -24,6 +24,7 @@ import PremiumCTA from '../../components/PremiumCTA'
 import { SkeletonCourse } from '../../components/SkeletonLoader'
 import { getCached, setCached, getOffline, setOffline } from '../../lib/cache'
 import Icon, { type IconName } from '../../lib/Icon'
+import { categoryArt } from '../../lib/categoryArt'
 
 type Course = {
   id: string
@@ -53,38 +54,21 @@ type CategoryNode = { category: string; count: number; subcategories: SubCategor
 type SortOption = 'az' | 'za' | 'rating' | 'popular'
 
 // Couleurs pour les 5 catégories principales
+// Identité OR/NOIR : toutes les puces catégorie partagent le MÊME style doré de marque
+// (fini le bleu/vert/orange hors-marque que Marvin a signalé). La distinction se fait par
+// le libellé, pas par une couleur aléatoire. Les badges de DIFFICULTÉ restent sémantiques
+// (vert/ambre/rouge) car c'est une convention universelle utile — cf. LEVEL_STYLES.
+const CHIP_GOLD = { border: 'rgba(196,150,58,0.4)', bg: 'rgba(196,150,58,0.08)', text: palette.brandLight }
+const CHIP_MUTED = { border: 'rgba(255,255,255,0.12)', bg: 'transparent', text: 'rgba(245,245,240,0.5)' }
 const CAT_CHIP: Record<string, { border: string; bg: string; text: string }> = {
-  all:         { border: 'rgba(255,255,255,0.12)', bg: 'transparent',             text: 'rgba(245,245,240,0.5)' },
-  Marketing:   { border: 'rgba(59,130,246,0.4)',   bg: 'rgba(59,130,246,0.08)',   text: '#60A5FA' },
-  Business:    { border: 'rgba(16,185,129,0.4)',   bg: 'rgba(16,185,129,0.08)',   text: '#34D399' },
-  Sales:       { border: 'rgba(249,115,22,0.4)',   bg: 'rgba(249,115,22,0.08)',   text: '#FB923C' },
-  'AI & Tech': { border: 'rgba(34,211,238,0.4)',   bg: 'rgba(34,211,238,0.08)',   text: '#22D3EE' },
-  Mindset:     { border: 'rgba(236,72,153,0.4)',   bg: 'rgba(236,72,153,0.08)',   text: '#F472B6' },
+  all:         CHIP_MUTED,
+  Marketing:   CHIP_GOLD,
+  Business:    CHIP_GOLD,
+  Sales:       CHIP_GOLD,
+  'AI & Tech': CHIP_GOLD,
+  Mindset:     CHIP_GOLD,
 }
 
-// Couleurs pour les sous-catégories (palette étendue)
-const SUBCAT_CHIP: Record<string, { border: string; bg: string; text: string }> = {
-  'Marketing':                { border: 'rgba(59,130,246,0.35)',  bg: 'rgba(59,130,246,0.06)',  text: '#93C5FD' },
-  'Marketing & Business':     { border: 'rgba(59,130,246,0.35)',  bg: 'rgba(59,130,246,0.06)',  text: '#93C5FD' },
-  'SEO & Trafic':             { border: 'rgba(163,230,53,0.35)',  bg: 'rgba(163,230,53,0.06)',  text: '#A3E635' },
-  'Email Marketing':          { border: 'rgba(56,189,248,0.35)',  bg: 'rgba(56,189,248,0.06)',  text: '#38BDF8' },
-  'Réseaux Sociaux':          { border: 'rgba(192,132,252,0.35)', bg: 'rgba(192,132,252,0.06)', text: '#C084FC' },
-  'Publicité':                { border: 'rgba(248,113,113,0.35)', bg: 'rgba(248,113,113,0.06)', text: '#F87171' },
-  'Advertising':              { border: 'rgba(248,113,113,0.35)', bg: 'rgba(248,113,113,0.06)', text: '#F87171' },
-  'Copywriting':              { border: 'rgba(253,224,71,0.35)',  bg: 'rgba(253,224,71,0.06)',  text: '#FDE047' },
-  'Content':                  { border: 'rgba(245,158,11,0.35)',  bg: 'rgba(245,158,11,0.06)',  text: '#FCD34D' },
-  'Création de Contenu':      { border: 'rgba(245,158,11,0.35)',  bg: 'rgba(245,158,11,0.06)',  text: '#FCD34D' },
-  'Business':                 { border: 'rgba(16,185,129,0.35)',  bg: 'rgba(16,185,129,0.06)',  text: '#34D399' },
-  'E-Commerce':               { border: 'rgba(52,211,153,0.35)',  bg: 'rgba(52,211,153,0.06)',  text: '#34D399' },
-  'Produits Digitaux':        { border: 'rgba(45,212,191,0.35)',  bg: 'rgba(45,212,191,0.06)',  text: '#2DD4BF' },
-  'Freelance & Agence':       { border: 'rgba(251,113,133,0.35)', bg: 'rgba(251,113,133,0.06)', text: '#FB7185' },
-  'Sales':                    { border: 'rgba(249,115,22,0.35)',  bg: 'rgba(249,115,22,0.06)',  text: '#FB923C' },
-  'Funnels':                  { border: 'rgba(139,92,246,0.35)',  bg: 'rgba(139,92,246,0.06)',  text: '#A78BFA' },
-  'AI & Tech':                { border: 'rgba(34,211,238,0.35)',  bg: 'rgba(34,211,238,0.06)',  text: '#22D3EE' },
-  'IA & Automatisation':      { border: 'rgba(34,211,238,0.35)',  bg: 'rgba(34,211,238,0.06)',  text: '#22D3EE' },
-  'Mindset':                  { border: 'rgba(236,72,153,0.35)',  bg: 'rgba(236,72,153,0.06)',  text: '#F472B6' },
-  'Développement Personnel':  { border: 'rgba(129,140,248,0.35)', bg: 'rgba(129,140,248,0.06)', text: '#818CF8' },
-}
 
 // Détecte un glyphe emoji/symbole « propre » vs un mojibake (ex. « ðŸ"£ » issu d'un
 // décodage Latin-1 d'un emoji UTF-8). On ne rend le thumbnail_icon brut QUE s'il est propre ;
@@ -486,6 +470,10 @@ export default function CoursesScreen() {
             />
           ) : (
             <View style={s.thumbFallback}>
+              {/* Vignette illustrée par catégorie (or/noir) en fond + scrim → miniature
+                  « personnalisée » au lieu d'une carte vide. */}
+              <Image source={categoryArt(item.category, item.subcategory)} style={s.thumbImg} resizeMode="cover" />
+              <View style={s.thumbScrim} />
               <View style={[s.thumbRing, { borderColor: accent + '30' }]} />
               {glyphClean
                 ? <Text style={[s.thumbIcon, { color: accent }]}>{item.thumbnail_icon}</Text>
@@ -700,7 +688,7 @@ export default function CoursesScreen() {
             data={subcats} keyExtractor={sc => sc.subcategory}
             contentContainerStyle={{ paddingHorizontal: 20, gap: 6 }}
             renderItem={({ item }) => {
-              const chip = SUBCAT_CHIP[item.subcategory] ?? { border: 'rgba(255,255,255,0.1)', bg: 'transparent', text: colors.muted }
+              const chip = CHIP_GOLD   // identité or/noir : surbrillance dorée uniforme (plus de couleurs par sous-catégorie)
               const isActive = activeSubcat === item.subcategory
               return (
                 <TouchableOpacity
@@ -1024,7 +1012,8 @@ const s = StyleSheet.create({
 
   cardThumb: { width: '100%', height: 110, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' },
   thumbImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  thumbFallback: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
+  thumbFallback: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  thumbScrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(13,12,0,0.42)' },
   thumbRing: { position: 'absolute', width: 80, height: 80, borderRadius: 40, borderWidth: 1 },
   thumbIcon: { fontSize: 38, fontFamily: fontFamily.sansBlack },
   levelBadge: { position: 'absolute', top: 10, left: 12, borderRadius: radius.full, borderWidth: 1, paddingHorizontal: sp[2], paddingVertical: 3 },
