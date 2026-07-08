@@ -11,7 +11,8 @@ import {
   Image,
 } from 'react-native'
 import { AppAlert as Alert } from '../../lib/alert'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import Screen from '../../components/ui/Screen'
+import ScreenHeader from '../../components/ui/ScreenHeader'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
@@ -427,23 +428,17 @@ export default function LessonScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-        <View style={s.header}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity>
-        </View>
+      <Screen edges={['top', 'bottom']} header={<ScreenHeader onBack={() => router.back()} />}>
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
-      </SafeAreaView>
+      </Screen>
     )
   }
 
   if (!lesson) {
     return (
-      <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-        <View style={s.header}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity>
-        </View>
+      <Screen edges={['top', 'bottom']} header={<ScreenHeader onBack={() => router.back()} />}>
         <EmptyState icon="📄" title={t.lessonNotFound} subtitle={t.lessonNotFoundSub} variant="empty" />
-      </SafeAreaView>
+      </Screen>
     )
   }
 
@@ -459,25 +454,29 @@ export default function LessonScreen() {
   const allAnswered = quizzes.every(q => selected[q.id] !== undefined)
 
   return (
-    <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Text style={s.back}>← {t.back}</Text>
-        </TouchableOpacity>
-        <Animated.View style={{ transform: [{ scale: celebScale }] }}>
-          {quizBlocked ? (
-            <View style={[s.doneBtn, { opacity: 0.4 }]}>
-              <Text style={s.doneBtnText}>{t.quizRequired}</Text>
-            </View>
-          ) : (
-            <TouchableOpacity style={[s.doneBtn, completed && s.doneBtnActive]} onPress={toggleComplete}>
-              <Text style={[s.doneBtnText, completed && s.doneBtnTextActive]}>
-                {completed ? `✓ ${t.done}` : t.quizMarkComplete}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </Animated.View>
-      </View>
+    <Screen
+      edges={['top', 'bottom']}
+      header={
+        <ScreenHeader
+          onBack={() => router.back()}
+          right={
+            <Animated.View style={{ transform: [{ scale: celebScale }] }}>
+              {quizBlocked ? (
+                <View style={[s.doneBtn, { opacity: 0.4 }]}>
+                  <Text style={s.doneBtnText}>{t.quizRequired}</Text>
+                </View>
+              ) : (
+                <TouchableOpacity style={[s.doneBtn, completed && s.doneBtnActive]} onPress={toggleComplete}>
+                  <Text style={[s.doneBtnText, completed && s.doneBtnTextActive]}>
+                    {completed ? `✓ ${t.done}` : t.quizMarkComplete}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </Animated.View>
+          }
+        />
+      }
+    >
 
       {(() => {
         const isCourseComplete = lessonNav.total > 0 && lessonNav.index + 1 >= lessonNav.total
@@ -800,7 +799,7 @@ export default function LessonScreen() {
           </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
@@ -811,14 +810,14 @@ const r = StyleSheet.create({
   para: { fontSize: 15, color: colors.fg2, lineHeight: 26, marginBottom: 4 },
   bold: { fontWeight: '800', color: colors.fg },
   italic: { fontStyle: 'italic', color: colors.fg2 },
-  code: { fontFamily: 'Courier New', fontSize: 13, color: colors.gold2, backgroundColor: 'rgba(196,150,58,0.08)', paddingHorizontal: 4, borderRadius: 3 },
+  code: { fontFamily: fontFamily.mono, fontSize: 13, color: colors.gold2, backgroundColor: 'rgba(196,150,58,0.08)', paddingHorizontal: 4, borderRadius: 3 },
   hr: { height: 1, backgroundColor: colors.border, marginVertical: 16 },
   link: { color: colors.info, textDecorationLine: 'underline' },
   blockquote: { borderLeftWidth: 3, borderLeftColor: colors.gold, paddingLeft: 14, paddingVertical: 4, backgroundColor: 'rgba(196,150,58,0.05)', borderRadius: 4, marginVertical: 4 },
   blockquoteText: { fontSize: 14, color: colors.fg2, lineHeight: 22, fontStyle: 'italic' },
   bulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 6 },
   bulletDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.gold, marginTop: 10, flexShrink: 0 },
-  numText: { fontFamily: 'Courier New', fontSize: 13, color: colors.gold2, minWidth: 20, marginTop: 5 },
+  numText: { fontFamily: fontFamily.mono, fontSize: 13, color: colors.gold2, minWidth: 20, marginTop: 5 },
   bulletText: { flex: 1, fontSize: 15, color: colors.fg2, lineHeight: 24 },
   videoCard: { borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(96,165,250,0.25)', backgroundColor: colors.bg2, marginVertical: 8 },
   videoThumbWrap: { position: 'relative', width: '100%', aspectRatio: 16 / 9 },
@@ -826,7 +825,7 @@ const r = StyleSheet.create({
   videoOverlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.35)' },
   videoPlayBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.9)', alignItems: 'center', justifyContent: 'center' },
   videoPlayIcon: { fontSize: 22, color: '#0A0A0A', marginLeft: 4 },
-  videoLabel: { fontFamily: 'Courier New', fontSize: 10, color: '#60A5FA', letterSpacing: 1, textAlign: 'center', paddingVertical: 10 },
+  videoLabel: { fontFamily: fontFamily.mono, fontSize: 10, color: '#60A5FA', letterSpacing: 1, textAlign: 'center', paddingVertical: 10 },
 })
 
 const s = StyleSheet.create({
@@ -835,7 +834,7 @@ const s = StyleSheet.create({
   back: { color: colors.gold2, fontSize: 14 },
   doneBtn: { borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 14, paddingVertical: 7 },
   doneBtnActive: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.1)' },
-  doneBtnText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, color: colors.muted },
+  doneBtnText: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 0.5, color: colors.muted },
   doneBtnTextActive: { color: colors.gold2 },
 
   celebOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', zIndex: 99 },
@@ -847,11 +846,11 @@ const s = StyleSheet.create({
   progressWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   progressTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.bg2, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 2, backgroundColor: colors.gold },
-  progressText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, color: colors.gold2, flexShrink: 0 },
+  progressText: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 0.5, color: colors.gold2, flexShrink: 0 },
   title: { fontSize: 24, fontWeight: '900', color: colors.fg, letterSpacing: -0.6, lineHeight: 30 },
   metaRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   metaChip: { borderWidth: 1, borderColor: colors.border, borderRadius: 100, paddingHorizontal: 12, paddingVertical: 5 },
-  metaChipText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
+  metaChipText: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.muted },
   videoChip: { borderColor: 'rgba(96,165,250,0.3)', backgroundColor: 'rgba(96,165,250,0.06)' },
   videoChipText: { color: '#60A5FA' },
   quizChip: { borderColor: 'rgba(196,150,58,0.3)', backgroundColor: 'rgba(196,150,58,0.07)' },
@@ -864,14 +863,14 @@ const s = StyleSheet.create({
   quizSection: { margin: 20, gap: 16 },
   quizHeader: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 20, gap: 4 },
   quizHeaderTitle: { fontSize: 16, fontWeight: '900', color: colors.gold2, letterSpacing: -0.3 },
-  quizHeaderSub: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
+  quizHeaderSub: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.muted },
 
   quizPassed: { backgroundColor: 'rgba(74,222,128,0.08)', borderWidth: 1, borderColor: 'rgba(74,222,128,0.25)', borderRadius: 16, padding: 20, alignItems: 'center', gap: 6 },
   quizPassedEmoji: { fontSize: 32 },
   quizPassedTitle: { fontSize: 16, fontWeight: '800', color: '#4ADE80' },
-  quizPassedScore: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted },
+  quizPassedScore: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.muted },
   ratingSection: { marginTop: 14, marginBottom: 10, alignItems: 'center', gap: 12, paddingTop: 16, paddingBottom: 18, borderTopWidth: 1, borderBottomWidth: 1, borderTopColor: 'rgba(74,222,128,0.2)', borderBottomColor: 'rgba(74,222,128,0.2)', width: '100%' },
-  ratingLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
+  ratingLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.muted },
   ratingThanks: { fontSize: 13, color: '#4ADE80', fontWeight: '600' },
 
   quizUnavailable: { backgroundColor: 'rgba(196,150,58,0.06)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.22)', borderRadius: 16, padding: 20, alignItems: 'center', gap: 8 },
@@ -881,7 +880,7 @@ const s = StyleSheet.create({
 
   quizCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, gap: 14 },
   quizQ: { fontSize: 15, color: colors.fg, lineHeight: 22, fontWeight: '600' },
-  quizQNum: { color: colors.gold2, fontFamily: 'Courier New' },
+  quizQNum: { color: colors.gold2, fontFamily: fontFamily.mono },
   quizOptions: { gap: 8 },
   optionBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: colors.border, backgroundColor: 'transparent' },
   optionBtnSelected: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.1)' },
@@ -893,11 +892,11 @@ const s = StyleSheet.create({
   submitBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingVertical: 16, alignItems: 'center' },
   submitBtnDisabled: { opacity: 0.4 },
   submitBtnText: { fontWeight: '800', fontSize: 15, color: '#0A0A0A' },
-  submitHint: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 0.5, color: colors.muted, textAlign: 'center', marginTop: -6 },
+  submitHint: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 0.5, color: colors.muted, textAlign: 'center', marginTop: -6 },
 
   quizFailed: { backgroundColor: 'rgba(239,68,68,0.07)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.2)', borderRadius: 14, padding: 16, gap: 4 },
   quizFailedTitle: { fontSize: 14, fontWeight: '700', color: '#F87171' },
-  quizFailedSub: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 0.5 },
+  quizFailedSub: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.muted, letterSpacing: 0.5 },
 
   resultCard: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 8 },
   resultCardOk: { borderColor: 'rgba(74,222,128,0.3)', backgroundColor: 'rgba(74,222,128,0.04)' },
@@ -914,10 +913,10 @@ const s = StyleSheet.create({
   resultOptMark: { fontSize: 13, fontWeight: '800', marginLeft: 8 },
 
   explanationBox: { backgroundColor: 'rgba(196,150,58,0.06)', borderRadius: 8, padding: 10, gap: 3 },
-  explanationLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.gold2 },
+  explanationLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.gold2 },
   explanationText: { fontSize: 13, color: colors.muted, lineHeight: 19 },
   hintBox: { backgroundColor: 'rgba(250,204,21,0.06)', borderRadius: 8, padding: 10, gap: 3, borderWidth: 1, borderColor: 'rgba(250,204,21,0.2)' },
-  hintLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: '#FACC15' },
+  hintLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: '#FACC15' },
   hintText: { fontSize: 12, color: colors.muted, lineHeight: 18, fontStyle: 'italic' },
 
   retryBtn: { borderWidth: 1, borderColor: colors.gold, borderRadius: 100, paddingVertical: 14, alignItems: 'center' },
@@ -926,18 +925,18 @@ const s = StyleSheet.create({
   // Bottom CTAs
   completeCta: { margin: 24, marginBottom: 12, padding: 18, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.bg1, alignItems: 'center' },
   completeCtaDone: { borderColor: 'rgba(196,150,58,0.3)', backgroundColor: 'rgba(196,150,58,0.06)' },
-  completeCtaText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted, textAlign: 'center' },
+  completeCtaText: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.muted, textAlign: 'center' },
   completeCtaTextDone: { color: colors.gold2 },
   nextLessonBtn: { marginHorizontal: 24, marginBottom: 32, borderRadius: 16, backgroundColor: colors.gold, overflow: 'hidden' },
   nextLessonInner: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 18, gap: 14 },
   nextLessonLeft: { flex: 1 },
-  nextLessonLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: '#0A0A0A', opacity: 0.6, marginBottom: 4 },
+  nextLessonLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: '#0A0A0A', opacity: 0.6, marginBottom: 4 },
   nextLessonTitle: { fontSize: 15, fontWeight: '800', color: '#0A0A0A', letterSpacing: -0.3 },
   nextLessonArrow: { fontSize: 20, color: '#0A0A0A', fontWeight: '900' },
 
   lessonNav: { flexDirection: 'row', gap: 12, marginHorizontal: 24, marginBottom: 32, marginTop: 4 },
   navBtn: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingVertical: 14, alignItems: 'center', backgroundColor: colors.bg1 },
   navBtnDisabled: { opacity: 0.3 },
-  navBtnText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.gold2 },
+  navBtnText: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.gold2 },
   navBtnTextDisabled: { color: colors.muted },
 })
