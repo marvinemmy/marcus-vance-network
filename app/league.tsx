@@ -10,6 +10,7 @@ import { colors } from '../lib/theme'
 import { useLang } from '../lib/LanguageContext'
 import { SkeletonLeague } from '../components/SkeletonLoader'
 import EmptyState from '../components/EmptyState'
+import Icon, { type IconName } from '../lib/Icon'
 
 type LeagueEntry = {
   rank: number
@@ -30,34 +31,37 @@ type LeagueData = {
   current_xp?: number
 }
 
-// Icônes en EMOJI (rendu garanti partout). Les anciens glyphes ⚐◎◈◆◉♦◼⬟⬡✦◇⊕✵⚜
-// s'affichaient en « tofu » (carrés vides □) sur beaucoup d'appareils Android → paliers
-// sans icône. Remplacés par des emoji universels. (Retour Marvin 07/07.)
+// Icônes = composant SVG maison <Icon> (paths, pas de glyphe police) → rendu garanti
+// partout, y compris Android où les anciens glyphes géométriques ⚐◎◈◆◉♦◼⬟⬡ tombaient
+// en « tofu » (□). Chaque palier : une forme <Icon> (progression rosette→médaille→
+// gemme→hexagone→couronne) DÉCLINÉE par couleur (`color`) — système cohérent premium.
 // `name` = clé canonique FR, mise en correspondance avec leagueTierNames (i18n) par index.
-const LEAGUE_TIERS = [
-  { name: 'Recrue',       icon: '🎖️', color: '#9CA3AF' },
-  { name: 'Novice',       icon: '🔰', color: '#6B7280' },
-  { name: 'Bronze',       icon: '🥉', color: '#CD7F32' },
-  { name: 'Cuivre',       icon: '🟤', color: '#B87333' },
-  { name: 'Argent',       icon: '🥈', color: '#A8A9AD' },
-  { name: 'Or',           icon: '🥇', color: '#FFD700' },
-  { name: 'Platine',      icon: '💠', color: '#E5E4E2' },
-  { name: 'Émeraude',     icon: '🟢', color: '#50C878' },
-  { name: 'Rubis',        icon: '🔴', color: '#E0115F' },
-  { name: 'Saphir',       icon: '🔵', color: '#0F52BA' },
-  { name: 'Diamant',      icon: '💎', color: '#B9F2FF' },
-  { name: 'Obsidienne',   icon: '🌑', color: '#4A0080' },
-  { name: 'Onyx',         icon: '⚫', color: '#353839' },
-  { name: 'Titane',       icon: '⚙️', color: '#878681' },
-  { name: 'Crystalite',   icon: '🔷', color: '#7DF9FF' },
-  { name: 'Mythril',      icon: '🔹', color: '#78C1F3' },
-  { name: 'Élite',        icon: '🌟', color: '#FF6B35' },
-  { name: 'Maître',       icon: '🏅', color: '#9B59B6' },
-  { name: 'Grand Maître', icon: '🏆', color: '#F39C12' },
-  { name: 'Légende',      icon: '👑', color: '#C4963A' },
+// `emoji` = repli texte, encore utile pour le message de partage (Share.share).
+const LEAGUE_TIERS: { name: string; ic: IconName; emoji: string; color: string }[] = [
+  { name: 'Recrue',       ic: 'rosette', emoji: '🎖️', color: '#9CA3AF' },
+  { name: 'Novice',       ic: 'sprout',  emoji: '🔰', color: '#6B7280' },
+  { name: 'Bronze',       ic: 'medal',   emoji: '🥉', color: '#CD7F32' },
+  { name: 'Cuivre',       ic: 'medal',   emoji: '🟤', color: '#B87333' },
+  { name: 'Argent',       ic: 'medal',   emoji: '🥈', color: '#A8A9AD' },
+  { name: 'Or',           ic: 'medal',   emoji: '🥇', color: '#FFD700' },
+  { name: 'Platine',      ic: 'diamond', emoji: '💠', color: '#E5E4E2' },
+  { name: 'Émeraude',     ic: 'diamond', emoji: '🟢', color: '#50C878' },
+  { name: 'Rubis',        ic: 'diamond', emoji: '🔴', color: '#E0115F' },
+  { name: 'Saphir',       ic: 'diamond', emoji: '🔵', color: '#0F52BA' },
+  { name: 'Diamant',      ic: 'gems',    emoji: '💎', color: '#B9F2FF' },
+  { name: 'Obsidienne',   ic: 'hexagon', emoji: '🌑', color: '#8B5CF6' },
+  { name: 'Onyx',         ic: 'hexagon', emoji: '⚫', color: '#6B7280' },
+  { name: 'Titane',       ic: 'hexagon', emoji: '⚙️', color: '#878681' },
+  { name: 'Crystalite',   ic: 'diamond', emoji: '🔷', color: '#7DF9FF' },
+  { name: 'Mythril',      ic: 'diamond', emoji: '🔹', color: '#78C1F3' },
+  { name: 'Élite',        ic: 'star',    emoji: '🌟', color: '#FF6B35' },
+  { name: 'Maître',       ic: 'rosette', emoji: '🏅', color: '#9B59B6' },
+  { name: 'Grand Maître', ic: 'trophy',  emoji: '🏆', color: '#F39C12' },
+  { name: 'Légende',      ic: 'crown',   emoji: '👑', color: '#C4963A' },
 ]
 
-const MEDALS = ['🥇', '🥈', '🥉']
+// Couleur de médaille pour le podium (top 3) du classement.
+const MEDAL_COLORS = ['#FFD700', '#A8A9AD', '#CD7F32']
 
 // Les 6 ligues réelles côté DB (schema.py) sont en anglais → mappées vers le nom de
 // palier FR utilisé dans LEAGUE_TIERS / leagueTierNames.
@@ -128,7 +132,7 @@ export default function LeagueScreen() {
       const members: any[] = res.members ?? res.entries ?? []
       setData({
         league: tierName || DEFAULT_LEAGUE_NAME,
-        league_icon: leagueObj.icon ?? tier?.icon ?? DEFAULT_LEAGUE_ICON,
+        league_icon: leagueObj.icon ?? tier?.emoji ?? DEFAULT_LEAGUE_ICON,
         league_color: leagueObj.color ?? tier?.color ?? DEFAULT_LEAGUE_COLOR,
         entries: members.map((m: any) => ({
           rank: m.position ?? m.rank ?? 1,
@@ -166,7 +170,7 @@ export default function LeagueScreen() {
   const renderEntry = useCallback(({ item }: { item: LeagueEntry }) => {
     const isTop3 = item.rank <= 3
     const isCurrent = !!item.is_current_user
-    const medal = item.rank <= 3 ? MEDALS[item.rank - 1] : null
+    const medalColor = item.rank <= 3 ? MEDAL_COLORS[item.rank - 1] : null
     const initials = item.initials ?? getInitials(item.name)
 
     return (
@@ -177,8 +181,8 @@ export default function LeagueScreen() {
       ]}>
         {/* Rank */}
         <View style={s.rankWrap}>
-          {medal ? (
-            <Text style={s.medal}>{medal}</Text>
+          {medalColor ? (
+            <Icon name="medal" size={22} color={medalColor} />
           ) : (
             <Text style={[s.rank, isCurrent && s.rankCurrent]}>#{item.rank}</Text>
           )}
@@ -218,7 +222,7 @@ export default function LeagueScreen() {
       {/* League hero */}
       <View style={[s.hero, { borderBottomColor: leagueColor + '20' }]}>
         <View style={[s.leagueIconWrap, { backgroundColor: leagueColor + '15', borderColor: leagueColor + '30' }]}>
-          <Text style={s.leagueIcon}>{data?.league_icon ?? DEFAULT_LEAGUE_ICON}</Text>
+          <Icon name={LEAGUE_TIERS[currentTierIdx >= 0 ? currentTierIdx : 5]?.ic ?? 'trophy'} size={40} color={leagueColor} />
         </View>
         <Text style={[s.leagueName, { color: leagueColor }]}>
           {currentTierLabel || tierLabel(5)}
@@ -262,7 +266,7 @@ export default function LeagueScreen() {
               accessibilityRole="button"
               accessibilityLabel={(t as any).share ?? 'Share'}
             >
-              <Text style={{ color: leagueColor, fontSize: 14 }}>🔗</Text>
+              <Icon name="share" size={16} color={leagueColor} />
             </TouchableOpacity>
           </View>
         )}
@@ -273,9 +277,12 @@ export default function LeagueScreen() {
             <View style={s.tierProgressLabels}>
               <Text style={[s.tierProgressCurrent, { color: leagueColor }]}>{currentTierLabel}</Text>
               <Text style={s.tierProgressArrow}>→</Text>
-              <Text style={[s.tierProgressNext, { color: LEAGUE_TIERS[currentTierIdx + 1].color }]}>
-                {LEAGUE_TIERS[currentTierIdx + 1].icon} {tierLabel(currentTierIdx + 1)}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Icon name={LEAGUE_TIERS[currentTierIdx + 1].ic} size={12} color={LEAGUE_TIERS[currentTierIdx + 1].color} />
+                <Text style={[s.tierProgressNext, { color: LEAGUE_TIERS[currentTierIdx + 1].color }]}>
+                  {tierLabel(currentTierIdx + 1)}
+                </Text>
+              </View>
             </View>
             <View style={s.tierProgressTrack}>
               <View style={[s.tierProgressFill, {
@@ -320,7 +327,7 @@ export default function LeagueScreen() {
               )}
 
               <View style={[s.tierIconWrap, { borderColor: isCurrentTier ? tier.color : (isPast ? tier.color + '60' : colors.border), backgroundColor: isCurrentTier ? tier.color + '20' : 'transparent' }]}>
-                <Text style={s.tierIcon}>{tier.icon}</Text>
+                <Icon name={tier.ic} size={16} color={isPast || isCurrentTier ? tier.color : colors.dim} />
               </View>
 
               <View style={s.tierBody}>
