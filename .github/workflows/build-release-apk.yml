@@ -75,7 +75,7 @@ jobs:
 
       - name: Decode release keystore
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 || secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 --decode --ignore-garbage > android/app/release.keystore
@@ -95,6 +95,9 @@ jobs:
           EXPO_PUBLIC_API_URL: 'https://api.marcusvance.com'
           EXPO_PUBLIC_APP_URL: 'https://marcusvance.com'
           EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_live_51PoGTXRobXDNv4TLXjbuQ33od3ddUaHm7UhCeUw7HKTrQ0MBtFsZEiwcdCI5MORDblLv8wvmUqjl3v5f9g4sPqAn00BTrHqhgP' }}
+          # Mot de passe du release.keystore (rotationné après la fuite → n'est plus 'android').
+          # Absent ici, gradle retombait sur 'android' → 'Failed to read key marcus-vance-key'.
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
