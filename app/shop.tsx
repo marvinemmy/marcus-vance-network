@@ -4,15 +4,16 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  ScrollView,
   ActivityIndicator,
   Linking,
 } from 'react-native'
 import { AppAlert as Alert } from '../lib/alert'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { colors } from '../lib/theme'
+import { fontFamily } from '../lib/design'
+import Screen from '../components/ui/Screen'
+import ScreenHeader from '../components/ui/ScreenHeader'
 import { GEM_LOTS, GEMS_COST, UNLIMITED_PRICE_USD, gemsApi, unlimitedApi } from '../lib/api-client'
 import { useStripePurchase } from '../lib/stripe'
 import { useProfile } from '../lib/useProfile'
@@ -74,21 +75,17 @@ export default function ShopScreen() {
   }
 
   return (
-    <SafeAreaView style={s.root} edges={['top']}>
-      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-
-        {/* Header */}
-        <View style={s.header}>
-          <TouchableOpacity onPress={() => router.back()} style={s.backBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} accessibilityRole="button" accessibilityLabel={t.back}>
-            <Icon name="back" size={18} color={colors.fg} />
-          </TouchableOpacity>
-          <View>
-            <Text style={s.eyebrow}>{t.shopTitle}</Text>
-            {gemBalance !== null && (
-              <Text style={s.balanceText}>💎 {gemBalance} gems</Text>
-            )}
-          </View>
-        </View>
+    <Screen
+      scroll
+      contentContainerStyle={s.scroll}
+      header={
+        <ScreenHeader
+          onBack={() => router.back()}
+          eyebrow={t.shopTitle}
+          subtitle={gemBalance !== null ? `💎 ${gemBalance} gems` : undefined}
+        />
+      }
+    >
 
         {/* ── ⚡ Accès Illimité ── */}
         {isUnlimited ? (
@@ -201,20 +198,12 @@ export default function ShopScreen() {
         <TouchableOpacity onPress={() => Linking.openURL('https://marcusvance.com/terms')} activeOpacity={0.7} style={s.cgvLink}>
           <Text style={s.cgvText}>{t.termsTitle} →</Text>
         </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
   scroll: { paddingHorizontal: 20, paddingBottom: 48 },
-
-  header: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 16, paddingBottom: 24 },
-  backBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  backText: { color: colors.fg, fontSize: 18, lineHeight: 22 },
-  eyebrow: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 4, color: colors.dim },
-  balanceText: { fontSize: 13, color: colors.gold2, fontWeight: '700', marginTop: 2 },
 
   // Already unlimited
   activatedCard: {
@@ -238,7 +227,7 @@ const s = StyleSheet.create({
     backgroundColor: colors.gold, borderRadius: 100,
     paddingHorizontal: 12, paddingVertical: 4,
   },
-  unlimitedBadgeText: { color: colors.bg, fontSize: 10, fontWeight: '800', letterSpacing: 2, fontFamily: 'Courier New' },
+  unlimitedBadgeText: { color: colors.bg, fontSize: 10, fontWeight: '800', letterSpacing: 2, fontFamily: fontFamily.mono },
   unlimitedIcon: { fontSize: 36, marginBottom: 8, marginTop: 8 },
   unlimitedTitle: { fontSize: 24, fontWeight: '900', color: colors.fg, letterSpacing: -0.6, marginBottom: 4 },
   unlimitedSub: { fontSize: 14, color: colors.muted, marginBottom: 20, lineHeight: 20 },
@@ -255,14 +244,14 @@ const s = StyleSheet.create({
 
   // Gems section header
   section: { marginBottom: 16 },
-  sectionLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted, marginBottom: 6 },
+  sectionLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 3, color: colors.muted, marginBottom: 6 },
   sectionDesc: { fontSize: 14, color: colors.fg2, marginBottom: 12, lineHeight: 20 },
   costRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   costBadge: {
     backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border,
     borderRadius: 100, paddingHorizontal: 12, paddingVertical: 6,
   },
-  costBadgeText: { fontFamily: 'Courier New', fontSize: 11, color: colors.muted },
+  costBadgeText: { fontFamily: fontFamily.mono, fontSize: 11, color: colors.muted },
 
   // Lot grid
   lotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 28 },
@@ -280,11 +269,11 @@ const s = StyleSheet.create({
     backgroundColor: colors.gold2, borderRadius: 100,
     paddingHorizontal: 8, paddingVertical: 3,
   },
-  lotBestBadgeText: { fontFamily: 'Courier New', fontSize: 10, fontWeight: '800', color: colors.bg, letterSpacing: 1 },
+  lotBestBadgeText: { fontFamily: fontFamily.mono, fontSize: 10, fontWeight: '800', color: colors.bg, letterSpacing: 1 },
   lotGems: { fontSize: 34, fontWeight: '900', color: colors.fg, letterSpacing: -1, marginTop: 4 },
   lotGemsLabel: { fontSize: 12, color: colors.gold2, marginBottom: 10 },
   lotPrice: { fontSize: 22, fontWeight: '800', color: colors.fg },
-  lotPerGem: { fontSize: 10, color: colors.dim, fontFamily: 'Courier New' },
+  lotPerGem: { fontSize: 10, color: colors.dim, fontFamily: fontFamily.mono },
   lotBuyBtn: { marginTop: 14, color: colors.muted, fontWeight: '700', fontSize: 13 },
   lotBuyBtnBest: { color: colors.gold2 },
 
