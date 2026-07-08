@@ -4,7 +4,8 @@ import {
   ActivityIndicator, RefreshControl, ScrollView, KeyboardAvoidingView,
   Platform, Alert,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import Screen from '../../components/ui/Screen'
+import ScreenHeader from '../../components/ui/ScreenHeader'
 import { palette, fontFamily, fontSize } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
 import { api, db, communityApi, COMMUNITY_SALONS, type CommunityMessage, type CommunitySalon } from '../../lib/api-client'
@@ -280,19 +281,20 @@ export default function CommunityScreen() {
 
   if (authed === false) {
     return (
-      <SafeAreaView style={s.root} edges={['top']}>
-        <View style={s.topBar}><Text style={s.topBarTitle}>{t.communityTitle}</Text></View>
+      <Screen>
+        <ScreenHeader compact title={t.communityTitle} />
         <EmptyState icon="🔒" title={tt.communitySignInTitle} subtitle={tt.communitySignInSub} variant="locked" />
-      </SafeAreaView>
+      </Screen>
     )
   }
 
   return (
-    <SafeAreaView style={s.root} edges={['top']}>
-      <View style={s.topBar}>
-        <Text style={s.topBarTitle}>{t.communityTitle}</Text>
-        <Text style={s.topBarSub} numberOfLines={1}>{tt[SALON_META[salon].descKey]}</Text>
-      </View>
+    <Screen>
+      <ScreenHeader
+        compact
+        title={t.communityTitle}
+        subtitle={tt[SALON_META[salon].descKey]}
+      />
 
       {SalonChips}
 
@@ -385,7 +387,7 @@ export default function CommunityScreen() {
           )}
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
@@ -426,16 +428,8 @@ function relativeTime(raw: string, t: any): string {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.bg },
   flex: { flex: 1 },
   flexGrow: { flexGrow: 1 },
-
-  topBar: {
-    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12,
-    borderBottomWidth: 1, borderBottomColor: palette.border,
-  },
-  topBarTitle: { fontFamily: fontFamily.sansXBold, fontSize: 20, color: palette.fg, letterSpacing: -0.4 },
-  topBarSub: { fontFamily: fontFamily.sans, fontSize: 12, color: palette.muted, marginTop: 2 },
 
   // Chips salons
   chipsWrap: { borderBottomWidth: 1, borderBottomColor: palette.border },
