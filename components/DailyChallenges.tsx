@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics'
 import { getDailyProgress, setDailyGoal, type DailyProgress } from '../lib/analytics'
 import { useLang } from '../lib/LanguageContext'
 import { palette, fontSize, fontFamily, sp, radius } from '../lib/design'
+import Icon, { type IconName } from '../lib/Icon'
 
 /**
  * Carte « Défis du jour » (rétention, idée SkillQuest). Lit l'activité RÉELLE du
@@ -31,17 +32,20 @@ export default function DailyChallenges({ refreshKey, style }: { refreshKey?: nu
 
   if (!p) return null
 
-  const challenges = [
-    { icon: '📖', label: t.dcLesson, done: p.lessons >= 1, onPress: undefined as undefined | (() => void) },
-    { icon: '📝', label: t.dcQuiz, done: p.quizzesPassed >= 1, onPress: undefined },
-    { icon: '🎯', label: t.dcGoal.replace('{{n}}', String(p.goal)), done: p.lessons >= p.goal, onPress: cycleGoal },
+  const challenges: { ic: IconName; label: string; done: boolean; onPress: undefined | (() => void) }[] = [
+    { ic: 'book', label: t.dcLesson, done: p.lessons >= 1, onPress: undefined },
+    { ic: 'edit', label: t.dcQuiz, done: p.quizzesPassed >= 1, onPress: undefined },
+    { ic: 'target', label: t.dcGoal.replace('{{n}}', String(p.goal)), done: p.lessons >= p.goal, onPress: cycleGoal },
   ]
   const doneCount = challenges.filter(c => c.done).length
 
   return (
     <View style={[s.card, style]}>
       <View style={s.header}>
-        <Text style={s.title}>⚡ {t.dailyChallengesTitle}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp[2] }}>
+          <Icon name="bolt" size={16} />
+          <Text style={s.title}>{t.dailyChallengesTitle}</Text>
+        </View>
         <Text style={s.count}>{doneCount}/3</Text>
       </View>
       <View style={s.list}>
@@ -49,11 +53,11 @@ export default function DailyChallenges({ refreshKey, style }: { refreshKey?: nu
           const Row: any = c.onPress ? TouchableOpacity : View
           return (
             <Row key={i} style={s.row} onPress={c.onPress} activeOpacity={0.6}>
-              <Text style={[s.icon, c.done && s.iconDone]}>{c.icon}</Text>
+              <View style={s.icon}><Icon name={c.ic} size={17} active={c.done} /></View>
               <Text style={[s.label, c.done && s.labelDone]}>{c.label}</Text>
-              {c.onPress && !c.done && <Text style={s.adjust}>✎</Text>}
+              {c.onPress && !c.done && <Icon name="edit" size={12} color={palette.dim} style={{ marginRight: sp[1] }} />}
               <View style={[s.check, c.done && s.checkDone]}>
-                <Text style={[s.checkMark, c.done && s.checkMarkDone]}>{c.done ? '✓' : ''}</Text>
+                {c.done && <Icon name="check" size={12} color={GREEN} />}
               </View>
             </Row>
           )
@@ -74,8 +78,7 @@ const s = StyleSheet.create({
   count: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.brandLight, letterSpacing: 1 },
   list: { gap: sp[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: sp[3] },
-  icon: { fontSize: fontSize.md, width: 26, textAlign: 'center', opacity: 0.5 },
-  iconDone: { opacity: 1 },
+  icon: { width: 26, alignItems: 'center' },
   label: { flex: 1, fontSize: fontSize.xs, color: palette.muted, fontFamily: fontFamily.sans },
   labelDone: { color: palette.fg },
   adjust: { fontSize: fontSize.caption, color: palette.dim, marginRight: sp[1] },

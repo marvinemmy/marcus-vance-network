@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react'
 import { View, Text, StyleSheet, Modal, Animated, Easing, TouchableOpacity, Pressable } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import { palette, fontSize, fontFamily, sp, radius } from '../lib/design'
+import Icon, { type IconName } from '../lib/Icon'
 
 /**
  * Écran de récompense cinématique (inspiré du dossier SkillQuest de Lucky North Star).
@@ -23,7 +24,7 @@ type Props = {
   onDismiss: () => void
 }
 
-const SPARKLES = ['✨', '⭐', '✦', '★', '✨', '✦'] as const
+const SPARKLES: IconName[] = ['sparkle', 'star', 'sparkle', 'star', 'sparkle', 'star']
 
 export default function RewardOverlay({ visible, variant, title, scoreLabel, score, buttonLabel, onDismiss }: Props) {
   const scrim = useRef(new Animated.Value(0)).current
@@ -33,7 +34,7 @@ export default function RewardOverlay({ visible, variant, title, scoreLabel, sco
   const sparkAnims = useRef(SPARKLES.map(() => new Animated.Value(0))).current
 
   const isCourse = variant === 'course'
-  const icon = isCourse ? '🎓' : '⭐'
+  const iconName: IconName = isCourse ? 'graduate' : 'star'
   const accent = isCourse ? '#E8B84B' : palette.brandLight
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export default function RewardOverlay({ visible, variant, title, scoreLabel, sco
           {/* Halo pulsant derrière l'icône */}
           <View style={st.iconWrap}>
             <Animated.View style={[st.halo, { backgroundColor: accent + '22', transform: [{ scale: haloScale }] }]} />
-            <Text style={st.icon}>{icon}</Text>
+            <Icon name={iconName} size={68} color={accent} />
             {/* Sparkles en éventail */}
             {SPARKLES.map((sp2, i) => {
               const angle = (i / SPARKLES.length) * Math.PI * 2
@@ -77,7 +78,7 @@ export default function RewardOverlay({ visible, variant, title, scoreLabel, sco
               const tx = Math.cos(angle) * R
               const ty = Math.sin(angle) * R
               return (
-                <Animated.Text
+                <Animated.View
                   key={i}
                   style={[
                     st.spark,
@@ -91,8 +92,8 @@ export default function RewardOverlay({ visible, variant, title, scoreLabel, sco
                     },
                   ]}
                 >
-                  {sp2}
-                </Animated.Text>
+                  <Icon name={sp2} size={18} color={accent} />
+                </Animated.View>
               )
             })}
           </View>

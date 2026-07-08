@@ -9,6 +9,7 @@ import * as Haptics from 'expo-haptics'
 import { api } from '../lib/api-client'
 import { palette } from '../lib/design'
 import { useLang } from '../lib/LanguageContext'
+import Icon from '../lib/Icon'
 
 // Plans qui donnent déjà l'accès → pas de CTA d'abonnement.
 const HAS_ACCESS = ['unlimited', 'coaching', 'coaching_community', 'bundle', 'premium']
@@ -39,7 +40,7 @@ export default function PremiumCTA({ style, compact = false }: { style?: StylePr
       accessibilityRole="button"
       accessibilityLabel={cta}
     >
-      <Text style={s.crown}>👑</Text>
+      <Icon name="crown" size={26} />
       <View style={s.body}>
         <Text style={s.title}>{title}</Text>
         {!compact && <Text style={s.sub} numberOfLines={2}>{sub}</Text>}

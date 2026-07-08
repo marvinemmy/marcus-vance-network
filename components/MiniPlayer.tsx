@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { useAudioPlayer, formatTime } from '../lib/audio-player'
 import { palette, fontSize, fontFamily } from '../lib/design'
+import Icon from '../lib/Icon'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
@@ -44,7 +45,7 @@ export default function MiniPlayer() {
           accessibilityRole="button"
           accessibilityLabel={playing ? 'Pause' : 'Lecture'}
         >
-          <Text style={s.btnIcon}>{playing ? '❙❙' : '▶'}</Text>
+          <Icon name={playing ? 'pause' : 'play'} size={15} color="#0A0A0A" />
         </TouchableOpacity>
       </View>
     </TouchableOpacity>

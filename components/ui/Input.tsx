@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { TextInput, View, Text, TouchableOpacity, StyleSheet, TextInputProps, StyleProp, ViewStyle } from 'react-native'
 import { palette, radius, sp, fontSize, fontFamily } from '../../lib/design'
+import Icon from '../Icon'
 
 type Props = TextInputProps & {
   label?: string
@@ -50,7 +51,7 @@ export default function Input({
             style={s.eyeBtn}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={s.eyeIcon}>{showPw ? '🙈' : '👁'}</Text>
+            <Icon name={showPw ? 'eyeOff' : 'eye'} size={18} color={palette.muted} />
           </TouchableOpacity>
         ) : right ? (
           <View style={s.right}>{right}</View>
