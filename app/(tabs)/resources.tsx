@@ -3,10 +3,11 @@ import {
   View, Text, FlatList, TouchableOpacity, TextInput,
   StyleSheet, RefreshControl, ActivityIndicator, Image, Linking,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { api } from '../../lib/api-client'
+import Screen from '../../components/ui/Screen'
+import ScreenHeader from '../../components/ui/ScreenHeader'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -209,13 +210,14 @@ export default function ResourcesScreen() {
   }
 
   return (
-    <SafeAreaView style={s.root} edges={['top']}>
+    <Screen>
       {/* Header */}
-      <View style={s.header}>
-        <Text style={s.eyebrow}>MARCUS VANCE</Text>
-        <Text style={s.title}>{t.navResources}</Text>
-        <Text style={s.sub}>Listicles · Templates · Guides · Ebooks</Text>
-      </View>
+      <ScreenHeader
+        eyebrow="MARCUS VANCE"
+        title={t.navResources}
+        subtitle="Listicles · Templates · Guides · Ebooks"
+        border={false}
+      />
 
       {/* Barre de recherche */}
       <View style={s.searchWrap}>
@@ -321,17 +323,11 @@ export default function ResourcesScreen() {
           }
         />
       )}
-    </SafeAreaView>
+    </Screen>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.bg },
-  header: { paddingHorizontal: sp[6], paddingTop: sp[3], paddingBottom: sp[4] },
-  eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted, marginBottom: sp[1] },
-  title: { fontSize: fontSize.h2, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -0.6, lineHeight: 30 },
-  sub: { fontSize: fontSize.sm, color: palette.muted, marginTop: sp[1], fontFamily: fontFamily.sans },
-
   searchWrap: { flexDirection: 'row', alignItems: 'center', marginHorizontal: sp[5], marginBottom: sp[3], paddingHorizontal: sp[3] + 2, height: 42, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm + 2, backgroundColor: palette.surface1, gap: sp[2] },
   searchIcon: { fontSize: fontSize.xs, color: palette.dim },
   search: { flex: 1, fontSize: fontSize.sm, color: palette.fg, fontFamily: fontFamily.sans },
