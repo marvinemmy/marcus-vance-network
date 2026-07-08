@@ -16,6 +16,8 @@ type Props = {
   color?: string
   align?: 'left' | 'center' | 'right'
   numberOfLines?: number
+  adjustsFontSizeToFit?: boolean
+  minimumFontScale?: number
   style?: StyleProp<TextStyle>
   children: React.ReactNode
   onPress?: () => void
@@ -54,6 +56,8 @@ export default function UIText({
   color = palette.fg,
   align = 'left',
   numberOfLines,
+  adjustsFontSizeToFit,
+  minimumFontScale,
   style,
   children,
   onPress,
@@ -64,6 +68,8 @@ export default function UIText({
   return (
     <RNText
       numberOfLines={numberOfLines}
+      adjustsFontSizeToFit={adjustsFontSizeToFit}
+      minimumFontScale={minimumFontScale}
       onPress={onPress}
       style={[
         variantStyle,

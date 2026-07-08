@@ -623,35 +623,35 @@ export default function ProfileScreen() {
               </View>
             </View>
           ) : (
-            <View style={[s.walletCard, { borderColor: 'rgba(167,139,250,0.35)' }]}>
+            <View style={[s.walletCard, { borderColor: 'rgba(196,150,58,0.35)' }]}>
               <View style={s.walletRow}>
                 <View style={s.walletMain}>
-                  <Icon name="gems" size={32} color="#A78BFA" />
+                  <Icon name="gems" size={32} color={palette.brandLight} />
                   <View>
-                    <Text style={[s.walletBalance, { color: '#A78BFA' }]}>{gems}</Text>
+                    <Text style={[s.walletBalance, { color: palette.brandLight }]}>{gems}</Text>
                     <Text style={s.walletLabel}>{t.gemsAvailable}</Text>
                   </View>
                 </View>
                 <TouchableOpacity
-                  style={[s.walletLink, { marginBottom: 0, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(167,139,250,0.15)' }]}
+                  style={[s.walletLink, { marginBottom: 0, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(196,150,58,0.15)' }]}
                   onPress={() => setShowGemsStore(true)}
                   activeOpacity={0.7}
                 >
-                  <Text style={[s.walletLinkText, { color: '#A78BFA' }]}>{t.buyGemsBtn}</Text>
+                  <Text style={[s.walletLinkText, { color: palette.brandLight }]}>{t.buyGemsBtn}</Text>
                 </TouchableOpacity>
               </View>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-                <View style={{ flex: 1, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
+                <View style={{ flex: 1, backgroundColor: 'rgba(196,150,58,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                    <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 13 }}>2</Text>
-                    <Icon name="gems" size={13} color="#A78BFA" />
+                    <Text style={{ fontFamily: fontFamily.sansBold, color: palette.brandLight, fontSize: 13 }}>2</Text>
+                    <Icon name="gems" size={13} color={palette.brandLight} />
                   </View>
                   <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.perCourse}</Text>
                 </View>
-                <View style={{ flex: 1, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
+                <View style={{ flex: 1, backgroundColor: 'rgba(196,150,58,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                    <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 13 }}>1</Text>
-                    <Icon name="gems" size={13} color="#A78BFA" />
+                    <Text style={{ fontFamily: fontFamily.sansBold, color: palette.brandLight, fontSize: 13 }}>1</Text>
+                    <Icon name="gems" size={13} color={palette.brandLight} />
                   </View>
                   <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.perPodcastSeries}</Text>
                 </View>
@@ -1146,12 +1146,12 @@ export default function ProfileScreen() {
       <Modal visible={showGemsStore} transparent animationType="slide" onRequestClose={() => setShowGemsStore(false)}>
         <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'flex-end' }} onPress={() => setShowGemsStore(false)}>
           <Pressable style={{ backgroundColor: '#111827', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 }} onPress={e => e.stopPropagation()}>
-            <Text style={{ fontFamily: fontFamily.sansBlack, color: '#A78BFA', fontSize: 22, marginBottom: 4 }}>{t.gemsStoreTitle}</Text>
+            <Text style={{ fontFamily: fontFamily.sansBlack, color: palette.brandLight, fontSize: 22, marginBottom: 4 }}>{t.gemsStoreTitle}</Text>
             <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 13, marginBottom: 20 }}>{t.gemsStoreDesc}</Text>
             {GEM_LOTS.map((lot, i) => (
               <TouchableOpacity
                 key={i}
-                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: purchasingGemIdx === i ? '#A78BFA' : 'rgba(167,139,250,0.25)' }}
+                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(196,150,58,0.1)', borderRadius: 14, padding: 16, marginBottom: 10, borderWidth: 1, borderColor: purchasingGemIdx === i ? palette.brandLight : 'rgba(196,150,58,0.25)' }}
                 onPress={async () => {
                   setPurchasingGemIdx(i)
                   const result = await buyWithStripe(
@@ -1171,8 +1171,8 @@ export default function ProfileScreen() {
               >
                 <View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 18 }}>{lot.gems}</Text>
-                    <Icon name="gems" size={16} color="#A78BFA" />
+                    <Text style={{ fontFamily: fontFamily.sansBold, color: palette.brandLight, fontSize: 18 }}>{lot.gems}</Text>
+                    <Icon name="gems" size={16} color={palette.brandLight} />
                   </View>
                   <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 12 }}>
                     {(['Starter', 'Standard', 'Pro', 'Elite'])[i]}
@@ -1265,9 +1265,9 @@ export default function ProfileScreen() {
             <Text style={s.tooltipIcon}>🧊</Text>
             <Text style={s.tooltipTitle}>Streak Freeze</Text>
             <Text style={s.tooltipDesc}>{t.streakFreezeDesc.replace('{{n}}', String(streak))}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
-              <Icon name="gems" size={20} color="#A78BFA" />
-              <Text style={{ fontFamily: fontFamily.sansBlack, fontSize: 24, color: '#A78BFA' }}>10 gems</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(196,150,58,0.1)', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
+              <Icon name="gems" size={20} color={palette.brandLight} />
+              <Text style={{ fontFamily: fontFamily.sansBlack, fontSize: 24, color: palette.brandLight }}>10 gems</Text>
             </View>
             {gems < 10 && (
               <Text style={{ fontFamily: fontFamily.mono, fontSize: 10, color: colors.error }}>{t.streakFreezeInsufficient.replace('{{n}}', String(gems))}</Text>

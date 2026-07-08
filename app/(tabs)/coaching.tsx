@@ -278,9 +278,12 @@ export default function CoachingScreen() {
         </View>
       </View>
       {/* Coach roster (spécialisé par domaine) */}
+      {/* flexGrow:0 → la ScrollView horizontale ne grandit PAS pour remplir la colonne
+          (sinon ses chips s'étirent à toute la hauteur → pilules géantes). Hauteur = contenu. */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={s.toneScroll}
         contentContainerStyle={s.toneBar}
       >
         {COACHES.map(c => (
@@ -391,10 +394,12 @@ const s = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: sp[3], alignItems: 'center' },
   statItemRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statItem: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.muted },
-  toneBar: { flexDirection: 'row', gap: sp[1] + 2, paddingHorizontal: sp[4], paddingVertical: sp[1] + 1, borderBottomWidth: 1, borderBottomColor: palette.border },
-  // Roster COMPACT : bande fine de puces (avatar + nom côte à côte). Hauteur réduite au
-  // minimum (avatar 26 + padding serré) — c'était trop haut inutilement.
-  toneChip: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 1, paddingLeft: 3, paddingRight: sp[2], paddingVertical: 3, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
+  // flexGrow:0 empêche la ScrollView de s'étirer verticalement dans la colonne.
+  toneScroll: { flexGrow: 0 },
+  toneBar: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 2, paddingHorizontal: sp[4], paddingVertical: sp[1] + 1, borderBottomWidth: 1, borderBottomColor: palette.border },
+  // Roster COMPACT : bande fine de puces (avatar + nom côte à côte). alignSelf center +
+  // hauteur = contenu (avatar 26 + padding) → plus de pilule géante.
+  toneChip: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: sp[1] + 1, paddingLeft: 3, paddingRight: sp[2], paddingVertical: 3, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
   toneChipActive: { borderColor: palette.brand, backgroundColor: palette.brandFaint },
   toneChipMain: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 1 },
   toneIcon: { fontSize: fontSize.sm },

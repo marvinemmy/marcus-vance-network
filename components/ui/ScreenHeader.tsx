@@ -59,7 +59,9 @@ export default function ScreenHeader({
             variant={compact ? 'h3' : 'h1'}
             weight="black"
             color={palette.fg}
-            numberOfLines={2}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
             style={s.title}
           >
             {title}

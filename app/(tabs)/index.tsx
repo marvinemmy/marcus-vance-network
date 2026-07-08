@@ -507,14 +507,16 @@ export default function HomeScreen() {
           <Section label={t.homeQuickAccess}>
             <View style={s.quickGrid}>
               {([
-                { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.coursesLessons}` : t.coursesLibrary, icon: 'courses', route: '/(tabs)/courses', color: palette.info, bg: QUICK_BG.cours },
-                { label: t.navPodcasts, sub: t.coursesLibrary, icon: 'podcasts', route: '/(tabs)/podcasts', color: palette.purple, bg: QUICK_BG.podcasts },
-                { label: t.navCoaching, sub: t.coachLockSub, icon: 'coaching', route: '/(tabs)/coaching', color: palette.brand, bg: QUICK_BG.coaching },
-                { label: t.navCommunity, sub: t.communitySoonBadge, icon: 'community', route: '/(tabs)/community', color: palette.purple, bg: QUICK_BG.communaute },
-                { label: t.shopTitle, sub: t.homeShopSub, icon: 'gems', route: '/shop', color: palette.content, bg: QUICK_BG.boutique },
+                // Identité or/noir : TOUTES les icônes en doré (fini bleu/violet). Distinction par
+                // le libellé + l'illustration de fond.
+                { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.coursesLessons}` : t.coursesLibrary, icon: 'courses', route: '/(tabs)/courses', color: palette.brandLight, bg: QUICK_BG.cours },
+                { label: t.navPodcasts, sub: t.coursesLibrary, icon: 'podcasts', route: '/(tabs)/podcasts', color: palette.brandLight, bg: QUICK_BG.podcasts },
+                { label: t.navCoaching, sub: t.coachLockSub, icon: 'coaching', route: '/(tabs)/coaching', color: palette.brandLight, bg: QUICK_BG.coaching },
+                { label: t.navCommunity, sub: t.communitySoonBadge, icon: 'community', route: '/(tabs)/community', color: palette.brandLight, bg: QUICK_BG.communaute },
+                { label: t.shopTitle, sub: t.homeShopSub, icon: 'gems', route: '/shop', color: palette.brandLight, bg: QUICK_BG.boutique },
                 { label: t.navBlog, sub: t.coursesLibrary, icon: 'blog', route: '/(tabs)/blog', color: palette.brandLight, bg: null },
                 // Événements : plus dans la nav du bas → SEUL point d'entrée = ici (sinon route morte).
-                { label: t.navEvents, sub: t.coursesLibrary, icon: 'events', route: '/(tabs)/events', color: palette.info, bg: null },
+                { label: t.navEvents, sub: t.coursesLibrary, icon: 'events', route: '/(tabs)/events', color: palette.brandLight, bg: null },
                 // NB : aucun lien ne mène à un écran mort (IA/Ligue masqués car cul-de-sac).
               ] as const).map(item => (
                 <TouchableOpacity
@@ -763,15 +765,17 @@ const s = StyleSheet.create({
   // Quick grid
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[2] + 2 },
   quickCard: {
-    width: '47.5%', backgroundColor: palette.surface1,
+    width: '47.5%', height: 128, backgroundColor: palette.surface1,
     borderWidth: 1, borderColor: palette.border,
     borderRadius: radius.lg, overflow: 'hidden', position: 'relative',
-    minHeight: 108,
   },
   // Fond illustré semi-transparent (motif or/noir) + scrim sombre pour garder le texte lisible.
-  quickBg:      { ...StyleSheet.absoluteFillObject, opacity: 0.16 },
-  quickBgScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,12,0,0.55)' },
-  quickCardInner: { padding: sp[4], gap: sp[1] + 2 },
+  // Opacité relevée (0.28) pour que l'illustration se voie sur toutes les cartes, pas seulement
+  // celles à motif dense ; scrim allégé côté bas via un dégradé simulé par le wrapper.
+  quickBg:      { ...StyleSheet.absoluteFillObject, opacity: 0.28 },
+  quickBgScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,12,0,0.45)' },
+  // Contenu ancré EN BAS de la tuile (label sur l'illustration) — hauteur fixe, plus d'étirement.
+  quickCardInner: { flex: 1, justifyContent: 'flex-end', padding: sp[4], gap: 2 },
   quickIconWrap:  { width: 36, height: 36, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', marginBottom: sp[1] },
   quickLabel: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.3 },
   quickSub:   { fontSize: fontSize.xs, color: palette.muted, fontFamily: fontFamily.sans },

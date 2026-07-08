@@ -236,8 +236,10 @@ export default function CommunityScreen() {
         onLongPress={mine ? () => onLongPressMine(item) : undefined}
         style={[s.msgRow, pinned && s.msgRowPinned]}
       >
-        <View style={[s.avatar, { backgroundColor: (item.accent || palette.brand) + '22', borderColor: (item.accent || palette.brand) + '55' }]}>
-          <Text style={[s.avatarText, { color: item.accent || palette.brand }]}>{item.initials || '?'}</Text>
+        {/* Identité or/noir : avatar TOUJOURS doré (on ignore item.accent aléatoire du serveur
+            qui donnait des ronds magenta/verts hors-marque). */}
+        <View style={[s.avatar, { backgroundColor: palette.brand + '22', borderColor: palette.brand + '55' }]}>
+          <Text style={[s.avatarText, { color: palette.brandLight }]}>{item.initials || '?'}</Text>
         </View>
         <View style={s.msgBody}>
           <View style={s.msgHead}>
