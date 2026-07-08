@@ -14,6 +14,7 @@ const colors = {
 }
 import { useLang } from '../../lib/LanguageContext'
 import EmptyState from '../../components/EmptyState'
+import Icon, { type IconName } from '../../lib/Icon'
 
 type LeagueEntry = {
   rank: number
@@ -34,32 +35,34 @@ type LeagueData = {
   current_xp?: number
 }
 
-// Icônes en EMOJI (rendu garanti partout). Les glyphes ⚐◎◈◆◉♦⬟⬡✦◇⊕✵⚜ s'affichaient
-// en « tofu » (carrés vides) sur beaucoup d'appareils → rangs sans icône. (Retour Marvin 06/07.)
-const LEAGUE_TIERS = [
-  { name: 'Recrue',       icon: '🎖️', color: '#9CA3AF' },
-  { name: 'Novice',       icon: '🔰', color: '#6B7280' },
-  { name: 'Bronze',       icon: '🥉', color: '#CD7F32' },
-  { name: 'Cuivre',       icon: '🟤', color: '#B87333' },
-  { name: 'Argent',       icon: '🥈', color: '#A8A9AD' },
-  { name: 'Or',           icon: '🥇', color: '#FFD700' },
-  { name: 'Platine',      icon: '💠', color: '#E5E4E2' },
-  { name: 'Émeraude',     icon: '🟢', color: '#50C878' },
-  { name: 'Rubis',        icon: '🔴', color: '#E0115F' },
-  { name: 'Saphir',       icon: '🔵', color: '#0F52BA' },
-  { name: 'Diamant',      icon: '💎', color: '#B9F2FF' },
-  { name: 'Obsidienne',   icon: '🌑', color: '#4A0080' },
-  { name: 'Onyx',         icon: '⚫', color: '#353839' },
-  { name: 'Titane',       icon: '⚙️', color: '#878681' },
-  { name: 'Crystalite',   icon: '🔷', color: '#7DF9FF' },
-  { name: 'Mythril',      icon: '🔹', color: '#78C1F3' },
-  { name: 'Élite',        icon: '🌟', color: '#FF6B35' },
-  { name: 'Maître',       icon: '🏅', color: '#9B59B6' },
-  { name: 'Grand Maître', icon: '🏆', color: '#F39C12' },
-  { name: 'Légende',      icon: '👑', color: '#C4963A' },
+// Icônes = composant SVG maison <Icon> (paths, pas de glyphe police) → rendu garanti
+// partout, y compris Android où les anciens glyphes géométriques tombaient en « tofu ».
+// Progression cohérente rosette→médaille→gemme→hexagone→couronne, déclinée par `color`.
+// `emoji` = repli texte conservé pour le message de partage (Share.share).
+const LEAGUE_TIERS: { name: string; ic: IconName; emoji: string; color: string }[] = [
+  { name: 'Recrue',       ic: 'rosette', emoji: '🎖️', color: '#9CA3AF' },
+  { name: 'Novice',       ic: 'sprout',  emoji: '🔰', color: '#6B7280' },
+  { name: 'Bronze',       ic: 'medal',   emoji: '🥉', color: '#CD7F32' },
+  { name: 'Cuivre',       ic: 'medal',   emoji: '🟤', color: '#B87333' },
+  { name: 'Argent',       ic: 'medal',   emoji: '🥈', color: '#A8A9AD' },
+  { name: 'Or',           ic: 'medal',   emoji: '🥇', color: '#FFD700' },
+  { name: 'Platine',      ic: 'diamond', emoji: '💠', color: '#E5E4E2' },
+  { name: 'Émeraude',     ic: 'diamond', emoji: '🟢', color: '#50C878' },
+  { name: 'Rubis',        ic: 'diamond', emoji: '🔴', color: '#E0115F' },
+  { name: 'Saphir',       ic: 'diamond', emoji: '🔵', color: '#0F52BA' },
+  { name: 'Diamant',      ic: 'gems',    emoji: '💎', color: '#B9F2FF' },
+  { name: 'Obsidienne',   ic: 'hexagon', emoji: '🌑', color: '#8B5CF6' },
+  { name: 'Onyx',         ic: 'hexagon', emoji: '⚫', color: '#6B7280' },
+  { name: 'Titane',       ic: 'hexagon', emoji: '⚙️', color: '#878681' },
+  { name: 'Crystalite',   ic: 'diamond', emoji: '🔷', color: '#7DF9FF' },
+  { name: 'Mythril',      ic: 'diamond', emoji: '🔹', color: '#78C1F3' },
+  { name: 'Élite',        ic: 'star',    emoji: '🌟', color: '#FF6B35' },
+  { name: 'Maître',       ic: 'rosette', emoji: '🏅', color: '#9B59B6' },
+  { name: 'Grand Maître', ic: 'trophy',  emoji: '🏆', color: '#F39C12' },
+  { name: 'Légende',      ic: 'crown',   emoji: '👑', color: '#C4963A' },
 ]
 
-const MEDALS = ['🥇', '🥈', '🥉']
+const MEDAL_COLORS = ['#FFD700', '#A8A9AD', '#CD7F32']
 
 const DEFAULT_LEAGUE_COLOR = '#FFD700'
 const DEFAULT_LEAGUE_NAME = 'Or'
@@ -123,7 +126,7 @@ export default function LeagueTabScreen() {
       const members: any[] = res.members ?? res.entries ?? []
       setData({
         league: tierName,
-        league_icon: leagueObj.icon ?? tier.icon,
+        league_icon: leagueObj.icon ?? tier.emoji,
         league_color: leagueObj.color ?? tier.color,
         entries: members.map((m: any) => ({
           rank: m.position ?? m.rank ?? 1,
@@ -162,14 +165,14 @@ export default function LeagueTabScreen() {
   const renderEntry = useCallback(({ item }: { item: LeagueEntry }) => {
     const isTop3 = item.rank <= 3
     const isCurrent = !!item.is_current_user
-    const medal = item.rank <= 3 ? MEDALS[item.rank - 1] : null
+    const medalColor = item.rank <= 3 ? MEDAL_COLORS[item.rank - 1] : null
     const initials = item.initials ?? getInitials(item.name)
 
     return (
       <View style={[s.entryRow, isCurrent && s.entryRowCurrent, isTop3 && s.entryRowTop3]}>
         <View style={s.rankWrap}>
-          {medal ? (
-            <Text style={s.medal}>{medal}</Text>
+          {medalColor ? (
+            <Icon name="medal" size={22} color={medalColor} />
           ) : (
             <Text style={[s.rank, isCurrent && s.rankCurrent]}>#{item.rank}</Text>
           )}
@@ -204,7 +207,7 @@ export default function LeagueTabScreen() {
     <>
       <View style={[s.hero, { borderBottomColor: leagueColor + '20' }]}>
         <View style={[s.leagueIconWrap, { backgroundColor: leagueColor + '15', borderColor: leagueColor + '30' }]}>
-          <Text style={s.leagueIcon}>{data?.league_icon ?? DEFAULT_LEAGUE_ICON}</Text>
+          <Icon name={LEAGUE_TIERS[currentTierIdx >= 0 ? currentTierIdx : 5]?.ic ?? 'trophy'} size={40} color={leagueColor} />
         </View>
         <Text style={[s.leagueName, { color: leagueColor }]}>{currentTierLabel || tierLabel(5)}</Text>
         <Text style={s.leagueSubtitle}>{t.leagueTitle}</Text>
@@ -240,7 +243,7 @@ export default function LeagueTabScreen() {
               accessibilityRole="button"
               accessibilityLabel={(t as any).share ?? 'Share'}
             >
-              <Text style={{ color: leagueColor, fontSize: 14 }}>🔗</Text>
+              <Icon name="share" size={16} color={leagueColor} />
             </TouchableOpacity>
           </View>
         )}
@@ -258,7 +261,10 @@ export default function LeagueTabScreen() {
             <View style={s.tierProgressLabels}>
               <Text style={[s.tierProgressCurrent, { color: leagueColor }]}>{t.leagueYou}</Text>
               <Text style={s.tierProgressArrow}>→</Text>
-              <Text style={[s.tierProgressNext, { color: leagueColor }]}>🥇 #1</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Icon name="medal" size={12} color="#FFD700" />
+                <Text style={[s.tierProgressNext, { color: leagueColor }]}>#1</Text>
+              </View>
             </View>
             <View style={s.tierProgressTrack}>
               <View style={[s.tierProgressFill, {
@@ -296,7 +302,7 @@ export default function LeagueTabScreen() {
                 <View style={[s.tierConnector, { backgroundColor: isPast || isCurrentTier ? tier.color + '40' : colors.border }]} />
               )}
               <View style={[s.tierIconWrap, { borderColor: isCurrentTier ? tier.color : (isPast ? tier.color + '60' : colors.border), backgroundColor: isCurrentTier ? tier.color + '20' : 'transparent' }]}>
-                <Text style={s.tierIcon}>{tier.icon}</Text>
+                <Icon name={tier.ic} size={16} color={isPast || isCurrentTier ? tier.color : colors.dim} />
               </View>
               <View style={s.tierBody}>
                 <Text style={[s.tierName, { color: isCurrentTier ? tier.color : (isPast ? colors.muted : colors.dim) }]}>
