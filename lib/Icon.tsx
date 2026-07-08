@@ -139,16 +139,184 @@ const ICONS = {
     { t: 'circle', cx: 18, cy: 19, r: 2.4 },
     { t: 'path', d: 'M8.1 10.8 15.9 6.2M8.1 13.2 15.9 17.8' },
   ],
+
+  // ── Étoiles / notation ──────────────────────────────────────────────────
+  // Étoile en contour (note non remplie) — pendant du `star` plein.
+  starOutline: [
+    { t: 'path', d: 'M12 2l2.9 6 6.6.6-5 4.3 1.6 6.5L12 17l-6.1 2.4L7.5 12.9l-5-4.3L9.1 8z' },
+  ],
+  sparkle: [
+    { t: 'path', f: true, d: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z' },
+  ],
+
+  // ── Lecture média ───────────────────────────────────────────────────────
+  play: [{ t: 'path', f: true, d: 'M7 4.5v15l12-7.5z' }],
+  pause: [
+    { t: 'rect', f: true, x: 7, y: 5, w: 3, h: 14, rx: 1 },
+    { t: 'rect', f: true, x: 14, y: 5, w: 3, h: 14, rx: 1 },
+  ],
+
+  // ── Récompenses / rangs ─────────────────────────────────────────────────
+  trophy: [
+    { t: 'path', d: 'M6 4h12v5a6 6 0 0 1-12 0z' },
+    { t: 'path', d: 'M6 5H3v2a3 3 0 0 0 3 3M18 5h3v2a3 3 0 0 0-3 3' },
+    { t: 'path', d: 'M12 15v3M8.5 21h7M10 21c0-1.5 4-1.5 4 0' },
+  ],
+  medal: [
+    { t: 'path', d: 'M8.5 3.5 6 9M15.5 3.5 18 9' },
+    { t: 'circle', cx: 12, cy: 15, r: 5 },
+    { t: 'path', d: 'M12 12.7v4.6M9.9 15h4.2' },
+  ],
+  crown: [
+    { t: 'path', d: 'M4 8l3 9h10l3-9-5 4-3-6-3 6-5-4z' },
+    { t: 'path', d: 'M6 20h12' },
+  ],
+  graduate: [
+    { t: 'path', d: 'M2 9l10-4 10 4-10 4z' },
+    { t: 'path', d: 'M6 11v4c0 1.5 3 3 6 3s6-1.5 6-3v-4' },
+    { t: 'path', d: 'M22 9v5' },
+  ],
+  // Rosette / médaille à ruban (🏅🎖) — cercle festonné + rubans.
+  rosette: [
+    { t: 'circle', cx: 12, cy: 9, r: 5 },
+    { t: 'path', d: 'M9 13l-2 8 5-3 5 3-2-8' },
+    { t: 'path', d: 'M12 6.5l1 2 2 .2-1.5 1.4.5 2L12 12l-1.5 1 .5-2L9.5 8.7l2-.2z' },
+  ],
+  diamond: [
+    { t: 'path', d: 'M12 3 21 12 12 21 3 12z' },
+    { t: 'path', d: 'M7.5 12 12 7.5 16.5 12 12 16.5z' },
+  ],
+  hexagon: [{ t: 'path', d: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z' }],
+
+  // ── Objets / actions ────────────────────────────────────────────────────
+  key: [
+    { t: 'circle', cx: 8, cy: 8, r: 4 },
+    { t: 'path', d: 'M11 11l8 8M16 16l2-2M18.5 18.5l2-2' },
+  ],
+  sprout: [
+    { t: 'path', d: 'M12 20v-7' },
+    { t: 'path', d: 'M12 13C12 9 9 8 5 8c0 4 3 5 7 5z' },
+    { t: 'path', d: 'M12 11c0-3 3-4 6-4 0 3-3 4-6 4z' },
+  ],
+  invoice: [
+    { t: 'path', d: 'M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z' },
+    { t: 'path', d: 'M9 8h6M9 12h6' },
+  ],
+  mail: [
+    { t: 'rect', x: 3, y: 5, w: 18, h: 14, rx: 2 },
+    { t: 'path', d: 'M3 7l9 6 9-6' },
+  ],
+  compass: [
+    { t: 'circle', cx: 12, cy: 12, r: 9 },
+    { t: 'path', f: true, d: 'M15.5 8.5 13 13l-4.5 2.5L11 11z' },
+  ],
+  book: [
+    { t: 'path', d: 'M12 6C10 4.5 7 4 4 4.5v13C7 17 10 17.5 12 19' },
+    { t: 'path', d: 'M12 6c2-1.5 5-2 8-1.5v13c-3-.5-6 0-8 1.5' },
+    { t: 'path', d: 'M12 6v13' },
+  ],
+  target: [
+    { t: 'circle', cx: 12, cy: 12, r: 9 },
+    { t: 'circle', cx: 12, cy: 12, r: 5 },
+    { t: 'circle', f: true, cx: 12, cy: 12, r: 1.6 },
+  ],
+  chart: [
+    { t: 'path', d: 'M4 4v16h16' },
+    { t: 'rect', f: true, x: 7, y: 12, w: 3, h: 6 },
+    { t: 'rect', f: true, x: 12, y: 8, w: 3, h: 10 },
+    { t: 'rect', f: true, x: 17, y: 14, w: 3, h: 4 },
+  ],
+  phone: [
+    { t: 'rect', x: 7, y: 2, w: 10, h: 20, rx: 2.5 },
+    { t: 'path', d: 'M10.5 18.5h3' },
+  ],
+  globe: [
+    { t: 'circle', cx: 12, cy: 12, r: 9 },
+    { t: 'path', d: 'M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' },
+  ],
+  download: [
+    { t: 'path', d: 'M12 3v11M8 10l4 4 4-4' },
+    { t: 'path', d: 'M5 20h14' },
+  ],
+  rocket: [
+    { t: 'path', d: 'M12 3c3 2 5 5 5 9l-2 3H9l-2-3c0-4 2-7 5-9z' },
+    { t: 'path', d: 'M9 15l-3 3M15 15l3 3M10 20c0 1 2 2 2 2s2-1 2-2' },
+    { t: 'circle', cx: 12, cy: 10, r: 1.6 },
+  ],
+  doc: [
+    { t: 'path', d: 'M6 3h8l4 4v14H6z' },
+    { t: 'path', d: 'M14 3v4h4M9 12h6M9 16h6' },
+  ],
+  list: [
+    { t: 'path', d: 'M8 6h11M8 12h11M8 18h11' },
+    { t: 'circle', f: true, cx: 4, cy: 6, r: 1.3 },
+    { t: 'circle', f: true, cx: 4, cy: 12, r: 1.3 },
+    { t: 'circle', f: true, cx: 4, cy: 18, r: 1.3 },
+  ],
+  warning: [
+    { t: 'path', d: 'M12 4 2.5 20h19z' },
+    { t: 'path', d: 'M12 10v5' },
+    { t: 'circle', f: true, cx: 12, cy: 17.3, r: 1.1 },
+  ],
+  refresh: [
+    { t: 'path', d: 'M20 12a8 8 0 1 1-2.3-5.6' },
+    { t: 'path', d: 'M20 4v4h-4' },
+  ],
+  arrowUp: [{ t: 'path', d: 'M12 20V5M6 11l6-6 6 6' }],
+  arrowDown: [{ t: 'path', d: 'M12 4v15M6 13l6 6 6-6' }],
+  settings: [
+    { t: 'circle', cx: 12, cy: 12, r: 3 },
+    { t: 'path', d: 'M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1' },
+  ],
+  link: [
+    { t: 'path', d: 'M9 15l6-6' },
+    { t: 'path', d: 'M10 6l1-1a4 4 0 0 1 6 6l-2 2' },
+    { t: 'path', d: 'M14 18l-1 1a4 4 0 0 1-6-6l2-2' },
+  ],
+  trash: [
+    { t: 'path', d: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13' },
+    { t: 'path', d: 'M10 11v6M14 11v6' },
+  ],
+  chat: [{ t: 'path', d: 'M4 5h16v11H9l-4 4z' }],
+  bulb: [
+    { t: 'path', d: 'M9 18h6M10 21h4' },
+    { t: 'path', d: 'M12 3a6 6 0 0 0-4 10.5c1 1 1.5 1.5 1.5 3.5h5c0-2 .5-2.5 1.5-3.5A6 6 0 0 0 12 3z' },
+  ],
+  flag: [{ t: 'path', d: 'M6 21V4M6 4h11l-2 3 2 3H6' }],
+
+  // ── Œil (afficher/masquer mot de passe) ─────────────────────────────────
+  eye: [
+    { t: 'path', d: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z' },
+    { t: 'circle', cx: 12, cy: 12, r: 3 },
+  ],
+  eyeOff: [
+    { t: 'path', d: 'M4 4l16 16' },
+    { t: 'path', d: 'M9.5 9.6A3 3 0 0 0 14.4 14.5M6.5 6.7C3.9 8.3 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.7 0 3.2-.5 4.5-1.2M17.5 15.2C20 13.6 21.5 12 21.5 12S18 5.5 12 5.5c-.7 0-1.4.1-2 .2' },
+  ],
 } satisfies Record<string, Shape[]>
 
-// Alias : noms d'onglets → nom canonique.
+// Alias : noms d'onglets / synonymes → nom canonique.
 const ALIAS: Record<string, keyof typeof ICONS> = {
   index: 'home',
   favorite: 'heart',
   fire: 'streak',
+  flame: 'streak',
   certif: 'certificate',
   credit: 'credits',
+  coin: 'credits',
   gem: 'gems',
+  bolt: 'xp',
+  energy: 'xp',
+  question: 'help',
+  x: 'close',
+  cap: 'graduate',
+  pen: 'blog',
+  edit: 'blog',
+  books: 'book',
+  mic: 'podcasts',
+  gear: 'settings',
+  news: 'blog',
+  headphones: 'podcasts',
 }
 
 export type IconName = keyof typeof ICONS | keyof typeof ALIAS
