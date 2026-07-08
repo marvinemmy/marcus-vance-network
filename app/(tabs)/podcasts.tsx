@@ -3,12 +3,13 @@ import {
   View, Text, FlatList, TouchableOpacity, StyleSheet, Animated,
   RefreshControl, Image,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { podcastsApi, api } from '../../lib/api-client'
 import { useCredits } from '../../lib/CreditsContext'
+import Screen from '../../components/ui/Screen'
+import ScreenHeader from '../../components/ui/ScreenHeader'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 import Icon from '../../lib/Icon'
 const colors = {
@@ -347,26 +348,23 @@ export default function PodcastsScreen() {
   }, [allSeries, favorites, toggleFavorite, getFavScale, t, colors])
 
   return (
-    <SafeAreaView style={s.root} edges={['top']}>
-      <OfflineBanner />
+    <Screen header={<OfflineBanner />}>
 
       {/* Header */}
-      <View style={s.header}>
-        <View style={s.headerTop}>
-          <Text style={s.eyebrow}>AUDIO</Text>
+      <ScreenHeader
+        eyebrow="AUDIO"
+        title={t.podcastsTitle}
+        subtitle={allSeries.length > 0
+          ? `${allSeries.length} ${t.podcastsSeries} · ${allSeries.reduce((n, s) => n + s.episodes.length, 0)} ${t.podcastsEpisodes}`
+          : undefined}
+        right={
           <View style={s.creditsRow}>
             <Icon name="credits" size={13} color={palette.brandLight} />
             <Text style={s.creditsVal}>{credits !== null ? credits : '—'}</Text>
             <Text style={s.creditsLabel}> {t.creditsLabel}</Text>
           </View>
-        </View>
-        <Text style={s.heading}>{t.podcastsTitle}</Text>
-        {allSeries.length > 0 && (
-          <Text style={s.subtitle}>
-            {allSeries.length} {t.podcastsSeries} · {allSeries.reduce((n, s) => n + s.episodes.length, 0)} {t.podcastsEpisodes}
-          </Text>
-        )}
-      </View>
+        }
+      />
 
       {/* Category filters */}
       <View style={s.filters}>
@@ -434,16 +432,11 @@ export default function PodcastsScreen() {
           }
         />
       )}
-    </SafeAreaView>
+    </Screen>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.bg },
-
-  header: { paddingHorizontal: sp[6], paddingTop: sp[6], paddingBottom: sp[3] + 2, borderBottomWidth: 1, borderBottomColor: palette.border },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: sp[2] },
-  eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted },
   creditsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
   creditsVal: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, color: palette.brand, fontWeight: '700' },
   creditsLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight },
