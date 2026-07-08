@@ -151,7 +151,7 @@ const s = StyleSheet.create({
   divider: { height: 2, width: 40, borderRadius: 1, marginBottom: 22 },
   excerpt: { fontSize: 16, color: colors.fg2, fontWeight: '600', lineHeight: 24, marginBottom: 24, fontStyle: 'italic' },
   content: { gap: 16 },
-  para: { fontSize: 15, color: colors.muted, lineHeight: 24 },
+  para: { fontSize: 15, color: colors.fg2, lineHeight: 24 },
   paraHeading: { fontSize: 18, fontWeight: '800', color: colors.fg, letterSpacing: -0.3, marginTop: 8 },
   errorText: { color: colors.muted, fontSize: 16 },
 })
