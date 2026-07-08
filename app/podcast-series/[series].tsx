@@ -11,6 +11,7 @@ import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { podcastsApi, creditsApi, gemsApi, GEMS_COST } from '../../lib/api-client'
 import { fetchAllServerProgress } from '../../lib/podcast-progress'
 import { useCredits } from '../../lib/CreditsContext'
+import Icon from '../../lib/Icon'
 import { palette, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -326,11 +327,11 @@ export default function PodcastSeriesScreen() {
             />
           ) : (accessible || isFirst)
             ? <Text style={[s.epNumText, { color: palette.color }]}>{item.episode_number}</Text>
-            : <Text style={s.lockIcon}>🔒</Text>
+            : <Icon name="lock" size={14} color={colors.dim} />
           }
           {!accessible && !isFirst && (
             <View style={s.epLockOverlay}>
-              <Text style={{ fontSize: 14 }}>🔒</Text>
+              <Icon name="lock" size={13} color={colors.muted} />
             </View>
           )}
           {completed && (
@@ -374,10 +375,10 @@ export default function PodcastSeriesScreen() {
         </View>
 
         {(accessible || isFirst)
-          ? <Text style={[s.playIcon, { color: palette.color }]}>▶</Text>
+          ? <Icon name="play" size={16} color={palette.color} />
           : cost > 0 && !enoughCredits
             ? <Text style={s.missingCredits}>+{cost - credits}</Text>
-            : <Text style={[s.playIcon, { color: palette.color }]}>🪙</Text>
+            : <Icon name="credits" size={18} color={palette.color} />
         }
       </TouchableOpacity>
     )
@@ -421,8 +422,9 @@ export default function PodcastSeriesScreen() {
         {/* Credits */}
         <View style={s.creditsRow}>
           <Text style={s.creditsLabel}>{t.creditsBalance}</Text>
-          <View style={[s.creditsBadge, { backgroundColor: palette.color }]}>
-            <Text style={s.creditsBadgeText}>🪙 {credits}</Text>
+          <View style={[s.creditsBadge, s.creditsBadgeRow, { backgroundColor: palette.color }]}>
+            <Icon name="credits" size={13} color="#0A0A0A" />
+            <Text style={s.creditsBadgeText}>{credits}</Text>
           </View>
         </View>
       </View>
@@ -449,13 +451,13 @@ export default function PodcastSeriesScreen() {
                   activeOpacity={0.85}
                 >
                   <View style={[s.resumeIcon, { borderColor: palette.color + '40' }]}>
-                    <Text style={{ color: palette.color, fontSize: 16 }}>▸</Text>
+                    <Icon name="play" size={14} color={palette.color} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.resumeLabel}>{t.podcastsResume}</Text>
                     <Text style={s.resumeTitle} numberOfLines={1}>{inProgressEp.episode_title}</Text>
                   </View>
-                  <Text style={[s.playIcon, { color: palette.color }]}>▶</Text>
+                  <Icon name="play" size={16} color={palette.color} />
                 </TouchableOpacity>
               )}
 
@@ -501,12 +503,18 @@ export default function PodcastSeriesScreen() {
 
             <View style={s.modalCostRow}>
               <View style={[s.modalCostBox, { borderColor: palette.color + '40' }]}>
-                <Text style={[s.modalCostNum, { color: palette.color }]}>🪙 {unlockModal?.cost}</Text>
+                <View style={s.modalCostNumRow}>
+                  <Icon name="credits" size={16} color={palette.color} />
+                  <Text style={[s.modalCostNum, { color: palette.color }]}>{unlockModal?.cost}</Text>
+                </View>
                 <Text style={s.modalCostLabel}>{t.podcastsCreditsNeeded}</Text>
               </View>
               <View style={s.modalArrow}><Text style={s.modalArrowText}>→</Text></View>
               <View style={[s.modalCostBox, { borderColor: credits >= (unlockModal?.cost ?? 0) ? '#4ADE80' : colors.border }]}>
-                <Text style={[s.modalCostNum, { color: credits >= (unlockModal?.cost ?? 0) ? '#4ADE80' : colors.dim }]}>🪙 {credits}</Text>
+                <View style={s.modalCostNumRow}>
+                  <Icon name="credits" size={16} color={credits >= (unlockModal?.cost ?? 0) ? '#4ADE80' : colors.dim} />
+                  <Text style={[s.modalCostNum, { color: credits >= (unlockModal?.cost ?? 0) ? '#4ADE80' : colors.dim }]}>{credits}</Text>
+                </View>
                 <Text style={s.modalCostLabel}>{t.creditsBalance}</Text>
               </View>
             </View>
@@ -587,6 +595,7 @@ const s = StyleSheet.create({
   creditsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   creditsLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
   creditsBadge: { borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
+  creditsBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   creditsBadgeText: { fontFamily: 'Courier New', fontSize: 11, fontWeight: '700', color: '#0A0A0A' },
 
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -643,6 +652,7 @@ const s = StyleSheet.create({
   modalTitle: { fontSize: 17, fontWeight: '800', color: colors.fg, textAlign: 'center', letterSpacing: -0.3 },
   modalCostRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 },
   modalCostBox: { flex: 1, borderWidth: 1, borderRadius: 12, padding: 12, alignItems: 'center', gap: 3 },
+  modalCostNumRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   modalCostNum: { fontFamily: 'Courier New', fontSize: 18, fontWeight: '900' },
   modalCostLabel: { fontSize: 10, color: colors.muted },
   modalArrow: { paddingHorizontal: 4 },
