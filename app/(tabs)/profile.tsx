@@ -525,7 +525,7 @@ export default function ProfileScreen() {
             >
               {xpData
                 ? <Image source={(LEAGUE_META[xpData.level] ?? LEAGUE_META[1]).img} style={s.leagueBtnImg} />
-                : <Text style={s.leagueBtnIcon}>🏅</Text>}
+                : <Icon name="rosette" size={18} color={leagueColor} />}
               <Text style={[s.leagueBtnText, { color: leagueColor }]}>
                 {xpData ? t[`league${xpData.league}` as keyof typeof t] ?? xpData.league : t.leagueBronze}
               </Text>
@@ -608,7 +608,7 @@ export default function ProfileScreen() {
             <View style={[s.walletCard, { borderColor: 'rgba(250,204,21,0.4)' }]}>
               <View style={s.walletRow}>
                 <View style={s.walletMain}>
-                  <Text style={{ fontSize: 32 }}>⚡</Text>
+                  <Icon name="bolt" size={32} color="#FACC15" />
                   <View>
                     <Text style={[s.walletBalance, { color: '#FACC15' }]}>{t.unlimitedLabel}</Text>
                     <Text style={s.walletLabel}>{t.unlimitedCatalogAccess}</Text>
@@ -636,11 +636,17 @@ export default function ProfileScreen() {
               </View>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
                 <View style={{ flex: 1, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
-                  <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 13 }}>2 💎</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 13 }}>2</Text>
+                    <Icon name="gems" size={13} color="#A78BFA" />
+                  </View>
                   <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.perCourse}</Text>
                 </View>
                 <View style={{ flex: 1, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 10, padding: 10, alignItems: 'center' }}>
-                  <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 13 }}>1 💎</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 13 }}>1</Text>
+                    <Icon name="gems" size={13} color="#A78BFA" />
+                  </View>
                   <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.perPodcastSeries}</Text>
                 </View>
                 <TouchableOpacity
@@ -648,7 +654,10 @@ export default function ProfileScreen() {
                   onPress={() => setShowGemsStore(true)}
                   activeOpacity={0.7}
                 >
-                  <Text style={{ fontFamily: fontFamily.sansBold, color: '#FACC15', fontSize: 13 }}>⚡ $299</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <Icon name="bolt" size={13} color="#FACC15" />
+                    <Text style={{ fontFamily: fontFamily.sansBold, color: '#FACC15', fontSize: 13 }}>$299</Text>
+                  </View>
                   <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 10, marginTop: 2 }}>{t.lifetimeAccess}</Text>
                 </TouchableOpacity>
               </View>
@@ -665,9 +674,12 @@ export default function ProfileScreen() {
               activeOpacity={0.7}
               disabled={managingPurchases}
             >
-              <Text style={s.managePurchasesBtnText}>
-                🧾 {managingPurchases ? t.managePurchasesLoading : t.managePurchases}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Icon name="invoice" size={16} />
+                <Text style={s.managePurchasesBtnText}>
+                  {managingPurchases ? t.managePurchasesLoading : t.managePurchases}
+                </Text>
+              </View>
               <Text style={s.managePurchasesBtnSub}>{t.managePurchasesSub}</Text>
             </TouchableOpacity>
           )}
@@ -832,7 +844,7 @@ export default function ProfileScreen() {
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/inbox' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 16 }}>📬</Text>
+                <Icon name="mail" size={18} />
                 <Text style={rs.label}>{t.inboxTitle}</Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -849,7 +861,7 @@ export default function ProfileScreen() {
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/referral' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 16 }}>🎁</Text>
+                <Icon name="gift" size={18} />
                 <Text style={rs.label}>{t.referralProfileLink ?? 'Parrainer un ami'}</Text>
               </View>
               <Text style={rs.actionText}>→</Text>
@@ -859,7 +871,7 @@ export default function ProfileScreen() {
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/league' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 16 }}>🏆</Text>
+                <Icon name="trophy" size={18} />
                 <Text style={rs.label}>{t.leagueTitle}</Text>
               </View>
               <Text style={rs.actionText}>→</Text>
@@ -869,7 +881,7 @@ export default function ProfileScreen() {
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/blog' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 16 }}>📝</Text>
+                <Icon name="edit" size={18} />
                 <Text style={rs.label}>Blog</Text>
               </View>
               <Text style={rs.actionText}>→</Text>
@@ -879,7 +891,7 @@ export default function ProfileScreen() {
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/faq' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 16 }}>❓</Text>
+                <Icon name="help" size={18} />
                 <Text style={rs.label}>{t.faqTitle}</Text>
               </View>
               <Text style={rs.actionText}>→</Text>
@@ -899,7 +911,7 @@ export default function ProfileScreen() {
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); openWalkthrough() }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 16 }}>🧭</Text>
+                <Icon name="compass" size={18} />
                 <Text style={rs.label}>{t.guideReplay}</Text>
               </View>
               <Text style={rs.actionText}>→</Text>
@@ -1152,7 +1164,10 @@ export default function ProfileScreen() {
                 activeOpacity={0.8}
               >
                 <View>
-                  <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 18 }}>{lot.gems} 💎</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <Text style={{ fontFamily: fontFamily.sansBold, color: '#A78BFA', fontSize: 18 }}>{lot.gems}</Text>
+                    <Icon name="gems" size={16} color="#A78BFA" />
+                  </View>
                   <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 12 }}>
                     {(['Starter', 'Standard', 'Pro', 'Elite'])[i]}
                   </Text>
@@ -1170,12 +1185,12 @@ export default function ProfileScreen() {
             {isUnlimited ? (
               <View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(250,204,21,0.08)', borderRadius: 14, padding: 16, borderWidth: 1, borderColor: 'rgba(250,204,21,0.3)' }}>
-                  <Text style={{ fontSize: 28, marginRight: 12 }}>⚡</Text>
+                  <Icon name="bolt" size={28} color="#FACC15" style={{ marginRight: 12 }} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontFamily: fontFamily.sansBlack, color: '#FACC15', fontSize: 15 }}>{t.unlimitedActivated}</Text>
                     <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 12, marginTop: 2 }}>{t.allCatalogForever}</Text>
                   </View>
-                  <Text style={{ color: '#4ADE80', fontSize: 20 }}>✓</Text>
+                  <Icon name="check" size={20} color="#4ADE80" />
                 </View>
               </View>
             ) : (
@@ -1196,7 +1211,7 @@ export default function ProfileScreen() {
                 }}
                 activeOpacity={0.8}
               >
-                <Text style={{ fontSize: 28, marginRight: 12 }}>⚡</Text>
+                <Icon name="bolt" size={28} color="#FACC15" style={{ marginRight: 12 }} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: fontFamily.sansBlack, color: '#FACC15', fontSize: 15 }}>{t.unlimitedLifetimeTitle}</Text>
                   <Text style={{ fontFamily: fontFamily.sans, color: colors.muted, fontSize: 12, marginTop: 2 }}>{t.unlimitedLifetimeDesc}</Text>
@@ -1212,7 +1227,7 @@ export default function ProfileScreen() {
       <Modal visible={xpBreakdownVisible} transparent animationType="fade" onRequestClose={() => setXpBreakdownVisible(false)}>
         <Pressable style={s.tooltipOverlay} onPress={() => setXpBreakdownVisible(false)}>
           <Pressable style={[s.tooltipBox, { gap: 14 }]} onPress={e => e.stopPropagation()}>
-            <Text style={s.tooltipIcon}>⭐</Text>
+            <Icon name="star" size={48} />
             <Text style={s.tooltipTitle}>{t.xpBreakdownTitle}</Text>
             {[
               { label: t.xpItemLesson, xp: '+50 XP' },
@@ -1245,7 +1260,7 @@ export default function ProfileScreen() {
             <Text style={s.tooltipTitle}>Streak Freeze</Text>
             <Text style={s.tooltipDesc}>{t.streakFreezeDesc.replace('{{n}}', String(streak))}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(167,139,250,0.1)', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 }}>
-              <Text style={{ fontSize: 20 }}>💎</Text>
+              <Icon name="gems" size={20} color="#A78BFA" />
               <Text style={{ fontFamily: fontFamily.sansBlack, fontSize: 24, color: '#A78BFA' }}>10 gems</Text>
             </View>
             {gems < 10 && (
