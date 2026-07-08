@@ -2,7 +2,6 @@
 import {
   View,
   Text,
-  ScrollView,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
@@ -12,7 +11,8 @@ import {
   Share,
 } from 'react-native'
 import { AppAlert as Alert } from '../../lib/alert'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import Screen from '../../components/ui/Screen'
+import ScreenHeader from '../../components/ui/ScreenHeader'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
@@ -426,23 +426,17 @@ export default function CourseDetailScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={s.root} edges={['top']}>
-        <View style={s.topBar}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.backText}>← {t.back}</Text></TouchableOpacity>
-        </View>
+      <Screen header={<ScreenHeader onBack={() => router.back()} />}>
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
-      </SafeAreaView>
+      </Screen>
     )
   }
 
   if (!course) {
     return (
-      <SafeAreaView style={s.root} edges={['top']}>
-        <View style={s.topBar}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.backText}>← {t.back}</Text></TouchableOpacity>
-        </View>
+      <Screen header={<ScreenHeader onBack={() => router.back()} />}>
         <Text style={s.notFound}>{t.courseNotFound}</Text>
-      </SafeAreaView>
+      </Screen>
     )
   }
 
@@ -457,42 +451,37 @@ export default function CourseDetailScreen() {
   // PAS le déblocage — pour ne jamais faire payer des crédits pour un cours vide.
   if (totalLessons === 0) {
     return (
-      <SafeAreaView style={s.root} edges={['top']}>
-        <View style={s.topBar}>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel={t.back}>
-            <Text style={s.backText}>← {t.back}</Text>
-          </TouchableOpacity>
-        </View>
+      <Screen header={<ScreenHeader onBack={() => router.back()} />}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
           <Text style={{ fontSize: 40, marginBottom: 12 }}>📄</Text>
           <Text style={[s.title, { textAlign: 'center', marginBottom: 8 }]}>{course.title}</Text>
           <Text style={{ color: colors.dim, textAlign: 'center' }}>{t.lessonContentSoon}</Text>
         </View>
-      </SafeAreaView>
+      </Screen>
     )
   }
 
   return (
-    <SafeAreaView style={s.root} edges={['top']}>
-      <View style={s.topBar}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel={t.back}>
-          <Text style={s.backText}>← {t.back}</Text>
-        </TouchableOpacity>
-        <View style={s.topBarRight}>
-          {completedLessons > 0 && (
-            <TouchableOpacity onPress={handleResetProgress} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Text style={s.resetText}>↺ {t.resetProgress}</Text>
-            </TouchableOpacity>
-          )}
-          <Text style={s.topProgress} accessibilityLabel={`${t.progressLabel} ${progressPct}%`}>{progressPct}%</Text>
-        </View>
-      </View>
-
-      <ScrollView
-        contentContainerStyle={s.scroll}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
-      >
+    <Screen
+      scroll
+      contentContainerStyle={s.scroll}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
+      header={
+        <ScreenHeader
+          onBack={() => router.back()}
+          right={
+            <View style={s.topBarRight}>
+              {completedLessons > 0 && (
+                <TouchableOpacity onPress={handleResetProgress} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                  <Text style={s.resetText}>↺ {t.resetProgress}</Text>
+                </TouchableOpacity>
+              )}
+              <Text style={s.topProgress} accessibilityLabel={`${t.progressLabel} ${progressPct}%`}>{progressPct}%</Text>
+            </View>
+          }
+        />
+      }
+    >
         {/* Hero */}
         <View style={s.hero}>
           <View style={s.heroMeta}>
@@ -790,8 +779,7 @@ export default function CourseDetailScreen() {
         })}
 
         <View style={{ height: 80 }} />
-      </ScrollView>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
@@ -805,7 +793,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 const ss = StyleSheet.create({
   stat: { alignItems: 'center', gap: 2 },
-  statLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
+  statLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted },
   statValue: { fontSize: 14, fontWeight: '800', color: colors.fg },
 })
 
@@ -814,25 +802,25 @@ const s = StyleSheet.create({
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   backText: { color: colors.gold2, fontSize: 14 },
   topBarRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  resetText: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 0.5 },
-  topProgress: { fontFamily: 'Courier New', fontSize: 12, color: colors.gold2 },
+  resetText: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.dim, letterSpacing: 0.5 },
+  topProgress: { fontFamily: fontFamily.mono, fontSize: 12, color: colors.gold2 },
   scroll: { paddingBottom: 80 },
   notFound: { color: colors.muted, textAlign: 'center', marginTop: 60, fontSize: 14 },
 
   hero: { padding: 24, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 16 },
   heroMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  eyebrow: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted },
+  eyebrow: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 3, color: colors.muted },
   levelBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 100 },
-  levelBadgeText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1 },
-  ratingDisplay: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, letterSpacing: 0.5 },
+  levelBadgeText: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1 },
+  ratingDisplay: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.gold2, letterSpacing: 0.5 },
   title: { fontSize: 28, fontWeight: '900', color: colors.fg, letterSpacing: -0.8, lineHeight: 32 },
   excerpt: { fontSize: 14, color: colors.fg2, lineHeight: 20 },
   descBlock: { backgroundColor: 'rgba(255,255,255,0.02)', borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14, gap: 8 },
-  descBlockTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted, marginBottom: 4 },
+  descBlockTitle: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted, marginBottom: 4 },
   descBlockText: { fontSize: 13, color: colors.fg2, lineHeight: 21 },
 
   infoBlock: { backgroundColor: 'rgba(255,255,255,0.03)', borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 14, gap: 8 },
-  infoBlockTitle: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted, marginBottom: 2 },
+  infoBlockTitle: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted, marginBottom: 2 },
   infoBlockRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   infoBlockDot: { fontSize: 11, color: colors.gold2, marginTop: 2, width: 14 },
   infoBlockText: { flex: 1, fontSize: 13, color: colors.fg2, lineHeight: 19 },
@@ -840,7 +828,7 @@ const s = StyleSheet.create({
   progressWrap: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   progressTrack: { flex: 1, height: 5, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 3 },
-  progressLabel: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, minWidth: 30, textAlign: 'right' },
+  progressLabel: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.gold2, minWidth: 30, textAlign: 'right' },
 
   confettiWrap: { position: 'absolute', top: '50%', left: '50%', alignItems: 'center', justifyContent: 'center' },
   confettiDot: { position: 'absolute', fontSize: 14, fontWeight: '900' },
@@ -856,7 +844,7 @@ const s = StyleSheet.create({
   },
   continueDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.gold, flexShrink: 0 },
   continueMid: { flex: 1 },
-  continueCta: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.gold2, marginBottom: 3 },
+  continueCta: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.gold2, marginBottom: 3 },
   continueTitle: { fontSize: 14, fontWeight: '700', color: colors.fg, letterSpacing: -0.2 },
   continueArrow: { fontSize: 16, color: colors.gold2 },
 
@@ -865,7 +853,7 @@ const s = StyleSheet.create({
   completeTitle: { fontSize: 18, fontWeight: '900', color: colors.gold2, letterSpacing: -0.4 },
   completeSub: { fontSize: 13, color: colors.muted, marginBottom: 6 },
   ratingWrap: { alignItems: 'center', gap: 10, width: '100%', paddingTop: 16, paddingBottom: 16, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.2)' },
-  ratingLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
+  ratingLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted },
   ratingThanks: { fontSize: 13, color: '#4ADE80', fontWeight: '600' },
   reviewWrap: { width: '100%', gap: 10, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.2)', alignItems: 'center' },
   reviewInput: { width: '100%', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 10, padding: 12, color: colors.fg, fontSize: 13, lineHeight: 20, backgroundColor: 'rgba(255,255,255,0.03)', textAlignVertical: 'top', minHeight: 90 },
@@ -877,8 +865,8 @@ const s = StyleSheet.create({
   shareBtnText: { fontSize: 13, fontWeight: '700', color: colors.gold2 },
 
   sectionControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
-  sectionControlsLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
-  expandAllBtn: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.gold2 },
+  sectionControlsLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted },
+  expandAllBtn: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.gold2 },
 
   section: { borderBottomWidth: 1, borderBottomColor: colors.border },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 18, backgroundColor: colors.bg1 },
@@ -888,7 +876,7 @@ const s = StyleSheet.create({
   sectionTitleDone: { color: colors.muted },
   sectionDoneIcon: { fontSize: 13, color: colors.gold2 },
   sectionMetaRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  sectionMeta: { fontSize: 11, color: colors.dim, fontFamily: 'Courier New' },
+  sectionMeta: { fontSize: 11, color: colors.dim, fontFamily: fontFamily.mono },
   sectionChevron: { fontSize: 10, color: colors.dim, marginLeft: 12 },
 
   lesson: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 24, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg },
@@ -902,9 +890,9 @@ const s = StyleSheet.create({
   lessonTitleDone: { color: colors.dim, textDecorationLine: 'line-through' },
   lessonMetaRow: { flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
   lessonMeta: { fontSize: 11, color: colors.dim },
-  videoTag: { fontFamily: 'Courier New', fontSize: 10, color: '#60A5FA', letterSpacing: 0.5 },
-  contentTag: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 0.5 },
-  quizTag: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2, letterSpacing: 0.5 },
-  nextTag: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold, letterSpacing: 1.5, backgroundColor: 'rgba(196,150,58,0.12)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  videoTag: { fontFamily: fontFamily.mono, fontSize: 10, color: '#60A5FA', letterSpacing: 0.5 },
+  contentTag: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.muted, letterSpacing: 0.5 },
+  quizTag: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.gold2, letterSpacing: 0.5 },
+  nextTag: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.gold, letterSpacing: 1.5, backgroundColor: 'rgba(196,150,58,0.12)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   lessonArrow: { fontSize: 12, color: colors.dim },
 })
