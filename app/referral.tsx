@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, ActivityIndicator } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { View, Text, StyleSheet, TouchableOpacity, Share, ActivityIndicator } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { api } from '../lib/api-client'
 import { useProfile } from '../lib/useProfile'
 import { useLang } from '../lib/LanguageContext'
+import Screen from '../components/ui/Screen'
+import ScreenHeader from '../components/ui/ScreenHeader'
 import { palette, fontSize, fontFamily, sp, radius } from '../lib/design'
 import Icon from '../lib/Icon'
 
@@ -112,21 +113,19 @@ export default function ReferralScreen() {
   // de code : un spinner, jamais un code dérivé d'une identité factice.
   if (loading || !ready) {
     return (
-      <SafeAreaView style={s.root} edges={['top']}>
+      <Screen>
         <ActivityIndicator color={palette.brandLight} style={{ marginTop: 80 }} />
-      </SafeAreaView>
+      </Screen>
     )
   }
 
   return (
-    <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-      <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Text style={s.back}>← {t.back}</Text>
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
+    <Screen
+      scroll
+      edges={['top', 'bottom']}
+      contentContainerStyle={s.scroll}
+      header={<ScreenHeader onBack={() => router.back()} />}
+    >
         {/* Hero */}
         <View style={s.hero}>
           <View style={s.heroEmoji}><Icon name="gift" size={52} /></View>
@@ -201,16 +200,12 @@ export default function ReferralScreen() {
             ))}
           </View>
         </View>
-      </ScrollView>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
 const GOLD = palette.brandLight
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.bg },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: sp[5], paddingVertical: sp[3] },
-  back: { fontSize: fontSize.sm, color: palette.muted, fontFamily: fontFamily.sans },
   scroll: { padding: sp[5], gap: sp[6], paddingBottom: sp[12] },
 
   // Hero
