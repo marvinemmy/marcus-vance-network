@@ -571,7 +571,10 @@ export default function ProfileScreen() {
 
         {/* Wallet Crédits */}
         <View style={s.group}>
-          <Text style={s.groupLabel}>{t.walletTitle}</Text>
+          <View style={s.groupLabelRow}>
+            <Icon name="credits" size={13} color={palette.brandLight} />
+            <Text style={[s.groupLabel, { marginBottom: 0 }]}>{t.walletTitle.replace(/[🪙️\s]+$/u, '')}</Text>
+          </View>
           <View style={s.walletCard}>
             <View style={s.walletRow}>
               <View style={s.walletMain}>
@@ -603,7 +606,10 @@ export default function ProfileScreen() {
 
         {/* Wallet Gems 💎 */}
         <View style={s.group}>
-          <Text style={s.groupLabel}>{t.gemsTitle}</Text>
+          <View style={s.groupLabelRow}>
+            <Icon name="gems" size={13} color={palette.brandLight} />
+            <Text style={[s.groupLabel, { marginBottom: 0 }]}>{t.gemsTitle.replace(/[💎️\s]+$/u, '')}</Text>
+          </View>
           {hasFullAccess ? (
             <View style={[s.walletCard, { borderColor: 'rgba(250,204,21,0.4)' }]}>
               <View style={s.walletRow}>
@@ -1389,6 +1395,7 @@ const s = StyleSheet.create({
   completionMissing: { fontSize: fontSize.micro, color: palette.dim, fontFamily: fontFamily.sans, marginTop: sp[1], textAlign: 'center' },
   group: { marginTop: sp[6], paddingHorizontal: sp[6] },
   groupLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted, marginBottom: sp[2] + 2 },
+  groupLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: sp[2] + 2 },
   card: { borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, backgroundColor: palette.surface1, overflow: 'hidden' },
 
   // XP Bar
