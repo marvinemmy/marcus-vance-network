@@ -313,7 +313,7 @@ export default function HomeScreen() {
                   {lastLesson.courseCategory ? (
                     <Text style={s.continueCategory}>{lastLesson.courseCategory.toUpperCase()}</Text>
                   ) : null}
-                  <Text style={s.continueTitle} numberOfLines={1}>{lastLesson.courseTitle}</Text>
+                  <Text style={s.continueTitle} numberOfLines={2}>{lastLesson.courseTitle}</Text>
                   <Text style={s.continueLesson} numberOfLines={1}>
                     {lastLesson.lessonTitle
                       ? `${lastLesson.lessonTitle} · ${relativeTime(lastLesson.completedAt, t)}`
