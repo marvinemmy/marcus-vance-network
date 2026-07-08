@@ -110,10 +110,11 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
           <View style={lk.planCta}><Text style={lk.planCtaText}>{t.coachPlanStart}</Text></View>
         </TouchableOpacity>
 
-        {/* Pack « Coaching + Communauté » retiré : la communauté et les live Q&A
-            ne sont pas encore livrés (community.tsx = « Bientôt »). Ne pas vendre
-            une fonctionnalité inexistante. À réintroduire quand le backend
-            communauté existe. */}
+        {/* La communauté est désormais LIVRÉE (community.tsx pleinement fonctionnel) et
+            incluse dans les plans ci-dessus — plus de tier « Coaching + Communauté » à
+            $69 (barème réel : $18.99/mois, $299 à vie). Voir note serveur : pour que le
+            plan « coaching » ouvre aussi la communauté, _COMMUNITY_PLANS doit inclure
+            'coaching' (aujourd'hui : unlimited/coaching_community/bundle uniquement). */}
 
         <View style={lk.orRow}>
           <View style={lk.orLine} />
@@ -180,10 +181,12 @@ export default function CoachingScreen() {
 
   const handleSubscribe = async (planKey: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    // Prix RÉELS alignés sur le barème serveur (PLAN_PRICES_USD) : coaching 18,99 $/mois,
+    // unlimited 299 $ à vie. Le montant débité vient TOUJOURS du serveur via plan_key ;
+    // ces valeurs ne servent qu'à l'affichage/label. (Ancien tier « bundle » $69 retiré.)
     const plans: Record<string, { price_usd: number; label: string }> = {
-      coaching:  { price_usd: 18.99,  label: `${t.coachPlanName} $18.99${t.coachPlanPerMonth}` },
-      bundle:    { price_usd: 69,  label: 'Coaching + Community $69/month' },
-      unlimited: { price_usd: 299, label: `${t.coachUnlimitedName} $299` },
+      coaching:  { price_usd: 18.99, label: `${t.coachPlanName} $18.99${t.coachPlanPerMonth}` },
+      unlimited: { price_usd: 299,   label: `${t.coachUnlimitedName} $299` },
     }
     const plan = plans[planKey]
     if (!plan) return
@@ -420,7 +423,7 @@ const s = StyleSheet.create({
   bubble: { flexDirection: 'row', gap: sp[2], alignItems: 'flex-end' },
   bubbleUser: { justifyContent: 'flex-end' },
   bubbleAI: { justifyContent: 'flex-start' },
-  aiAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(167,139,250,0.15)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.3)', alignItems: 'center', justifyContent: 'center', marginBottom: sp[1] },
+  aiAvatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '4D', alignItems: 'center', justifyContent: 'center', marginBottom: sp[1] },
   aiAvatarText: { fontSize: fontSize.md },
   aiAvatarImg: { width: 32, height: 32, borderRadius: 16 },
   bubbleBody: { maxWidth: '80%', borderRadius: radius.lg, padding: sp[3] },
@@ -458,16 +461,16 @@ const lk = StyleSheet.create({
   featureDesc: { fontSize: fontSize.sm, color: palette.muted, lineHeight: 18, fontFamily: fontFamily.sans },
   plans: { gap: sp[3] },
   planCard: { backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.lg, padding: sp[5], gap: sp[2] },
-  planCardHighlight: { borderColor: 'rgba(167,139,250,0.5)', backgroundColor: 'rgba(167,139,250,0.04)' },
+  planCardHighlight: { borderColor: palette.brand + '80', backgroundColor: palette.brandGlow },
   planHeader: { flexDirection: 'row', alignItems: 'center', gap: sp[2] + 2 },
   planName: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg },
-  planBadge: { backgroundColor: 'rgba(167,139,250,0.15)', borderRadius: radius.full, paddingHorizontal: sp[2], paddingVertical: 3 },
-  planBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: '#A78BFA' },
+  planBadge: { backgroundColor: palette.brandFaint, borderRadius: radius.full, paddingHorizontal: sp[2], paddingVertical: 3 },
+  planBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.brandLight },
   planPrice: { fontSize: fontSize.h1, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -1 },
   planPer: { fontSize: fontSize.sm, fontFamily: fontFamily.sans, color: palette.muted },
   planDesc: { fontSize: fontSize.sm, color: palette.muted, lineHeight: 18, fontFamily: fontFamily.sans },
-  planCta: { backgroundColor: 'rgba(167,139,250,0.12)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.35)', borderRadius: radius.sm + 2, padding: sp[3], alignItems: 'center', marginTop: sp[1] },
-  planCtaText: { fontSize: fontSize.xs, fontFamily: fontFamily.sansBold, color: '#A78BFA' },
+  planCta: { backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '59', borderRadius: radius.sm + 2, padding: sp[3], alignItems: 'center', marginTop: sp[1] },
+  planCtaText: { fontSize: fontSize.xs, fontFamily: fontFamily.sansBold, color: palette.brandLight },
   orRow: { flexDirection: 'row', alignItems: 'center', gap: sp[3] },
   orLine: { flex: 1, height: 1, backgroundColor: palette.border },
   orText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.dim, letterSpacing: 2 },
