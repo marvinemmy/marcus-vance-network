@@ -17,6 +17,7 @@ const colors = {
 }
 import { useLang } from '../../lib/LanguageContext'
 import EmptyState from '../../components/EmptyState'
+import Icon, { type IconName } from '../../lib/Icon'
 
 type Resource = {
   id: string
@@ -46,23 +47,23 @@ function resourceFileUrl(item: Resource): string | null {
 
 type CategoryMeta = { category: string; count: number }
 
-const TYPE_ICONS: Record<string, string> = {
-  listicle:   '📋',
-  template:   '📄',
-  ebook:      '📘',
-  guide:      '📖',
-  checklist:  '✅',
-  default:    '📄',
-}
-
-function guessIcon(item: Resource): string {
-  const t = (item.title + (item.tags?.join(' ') ?? '')).toLowerCase()
-  if (t.includes('template') || t.includes('modèle')) return TYPE_ICONS.template
-  if (t.includes('ebook') || t.includes('e-book') || t.includes('livre')) return TYPE_ICONS.ebook
-  if (t.includes('guide') || t.includes('manuel')) return TYPE_ICONS.guide
-  if (t.includes('checklist') || t.includes('liste')) return TYPE_ICONS.checklist
-  if (t.includes('top') || t.match(/\d+\s+(façons|astuces|conseils|erreurs|étapes)/)) return TYPE_ICONS.listicle
-  return item.thumbnail_icon ?? TYPE_ICONS.default
+// Type de ressource → icône de marque dorée (Icon), déduite du titre/tags puis repli par
+// catégorie. On n'affiche plus l'emoji brut (thumbnail_icon souvent cassé/mojibake) : toutes
+// les cartes rendent une icône dorée cohérente.
+function resourceIcon(item: Resource): IconName {
+  const txt = (item.title + ' ' + (item.tags?.join(' ') ?? '')).toLowerCase()
+  if (txt.includes('template') || txt.includes('modèle'))                       return 'doc'
+  if (txt.includes('ebook') || txt.includes('e-book') || txt.includes('livre')) return 'book'
+  if (txt.includes('guide') || txt.includes('manuel'))                          return 'book'
+  if (txt.includes('checklist') || txt.includes('liste'))                       return 'check'
+  if (txt.includes('top') || /\d+\s+(façons|astuces|conseils|erreurs|étapes)/.test(txt)) return 'list'
+  const c = (item.category ?? '').toLowerCase()
+  if (c.includes('market'))                          return 'chart'
+  if (c.includes('financ') || c.includes('argent'))  return 'credits'
+  if (c.includes('business') || c.includes('sales')) return 'target'
+  if (c.includes('mind'))                            return 'bulb'
+  if (c.includes('content') || c.includes('brand'))  return 'blog'
+  return 'doc'
 }
 
 export default function ResourcesScreen() {
@@ -138,9 +139,9 @@ export default function ResourcesScreen() {
   }
 
   const renderItem = ({ item }: { item: Resource }) => {
-    const accent = item.thumbnail_color ?? '#6366F1'
-    const bg = item.thumbnail_bg ?? 'rgba(99,102,241,0.08)'
-    const icon = guessIcon(item)
+    // Identité or/noir : on IGNORE thumbnail_color/thumbnail_bg (indigo aléatoire hors-marque).
+    const accent = colors.gold2
+    const bg = 'rgba(196,150,58,0.08)'
     const difficulty = getDifficulty(item)
     const visibleTags = item.tags.slice(0, 3)
     const fileUrl = resourceFileUrl(item)
@@ -159,7 +160,7 @@ export default function ResourcesScreen() {
       >
         <View style={[s.cardAccent, { backgroundColor: accent }]} />
         <View style={[s.iconBox, { backgroundColor: bg }]}>
-          <Text style={s.iconText}>{icon}</Text>
+          <Icon name={resourceIcon(item)} size={22} />
         </View>
         <View style={s.cardBody}>
           <View style={s.cardTitleRow}>
