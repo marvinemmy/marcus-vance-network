@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+import { renderMarkdown } from '../../lib/markdown'
 import { useLang } from '../../lib/LanguageContext'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -193,9 +194,10 @@ export default function AIScreen() {
       )}
       <View style={s.msgCol}>
         <View style={[s.bubble, item.role === 'user' ? s.bubbleUser : s.bubbleAI]}>
-          <Text style={[s.bubbleText, item.role === 'user' ? s.textUser : s.textAI]}>
-            {item.content}
-          </Text>
+          {item.role === 'assistant'
+            ? <View>{renderMarkdown(item.content)}</View>
+            : <Text style={[s.bubbleText, s.textUser]}>{item.content}</Text>
+          }
         </View>
         <Text style={[s.ts, item.role === 'user' ? s.tsRight : s.tsLeft]}>{formatTime(item.ts, lang)}</Text>
       </View>
@@ -352,7 +354,6 @@ const s = StyleSheet.create({
   bubbleAI: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 4 },
   bubbleText: { fontSize: 15, lineHeight: 22 },
   textUser: { color: '#0A0A0A', fontWeight: '600' },
-  textAI: { color: colors.fg },
   ts: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 0.5 },
   tsLeft: { textAlign: 'left', marginLeft: 4 },
   tsRight: { textAlign: 'right', marginRight: 4 },
