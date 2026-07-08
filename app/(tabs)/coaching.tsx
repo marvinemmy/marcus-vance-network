@@ -38,15 +38,15 @@ const PLAN_ACCESS = ['unlimited', 'coaching', 'coaching_community', 'bundle']
 // Strategy). Les clés correspondent au backend (COACH_PERSONAS). Noms = noms propres.
 // `img` = avatar illustré du coach (assets/coaches/). `icon` (emoji) conservé
 // en repli léger. require() doit être statique (Metro) → littéral par coach.
-const COACHES: { key: CoachKey; icon: string; name: string; img: any }[] = [
-  { key: 'strategy',   icon: '🦁', name: 'Leo',   img: require('../../assets/coaches/coach_strategy_leo.jpg') },
-  { key: 'sales',      icon: '🦊', name: 'Rex',   img: require('../../assets/coaches/coach_sales_rex.jpg') },
-  { key: 'marketing',  icon: '🐺', name: 'Axel',  img: require('../../assets/coaches/coach_marketing_axel.jpg') },
-  { key: 'finance',    icon: '🐊', name: 'Croc',  img: require('../../assets/coaches/coach_finance_croc.jpg') },
-  { key: 'leadership', icon: '🦅', name: 'Aiko',  img: require('../../assets/coaches/coach_leadership_aiko.jpg') },
-  { key: 'mindset',    icon: '🦍', name: 'Kong',  img: require('../../assets/coaches/coach_mindset_kong.jpg') },
-  { key: 'branding',   icon: '🐻', name: 'Bruno', img: require('../../assets/coaches/coach_branding_bruno.jpg') },
-  { key: 'hr',         icon: '🦏', name: 'Max',   img: require('../../assets/coaches/coach_hr_max.jpg') },
+const COACHES: { key: CoachKey; icon: string; name: string; spec: string; img: any }[] = [
+  { key: 'strategy',   icon: '🦁', name: 'Leo',   spec: 'Strategy & Planning',   img: require('../../assets/coaches/coach_strategy_leo.jpg') },
+  { key: 'sales',      icon: '🦊', name: 'Rex',   spec: 'Sales & Negotiation',   img: require('../../assets/coaches/coach_sales_rex.jpg') },
+  { key: 'marketing',  icon: '🐺', name: 'Axel',  spec: 'Marketing & Growth',    img: require('../../assets/coaches/coach_marketing_axel.jpg') },
+  { key: 'finance',    icon: '🐊', name: 'Croc',  spec: 'Finance & Management',  img: require('../../assets/coaches/coach_finance_croc.jpg') },
+  { key: 'leadership', icon: '🦅', name: 'Aiko',  spec: 'Leadership & Influence', img: require('../../assets/coaches/coach_leadership_aiko.jpg') },
+  { key: 'mindset',    icon: '🦍', name: 'Kong',  spec: 'Mindset & Execution',   img: require('../../assets/coaches/coach_mindset_kong.jpg') },
+  { key: 'branding',   icon: '🐻', name: 'Bruno', spec: 'Branding & Creative',   img: require('../../assets/coaches/coach_branding_bruno.jpg') },
+  { key: 'hr',         icon: '🦏', name: 'Max',   spec: 'HR & Team',             img: require('../../assets/coaches/coach_hr_max.jpg') },
 ]
 
 function starterPrompts(t: T): string[] {
@@ -63,6 +63,21 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
         <Text style={lk.heroIcon}>🧠</Text>
         <Text style={lk.heroTitle}>{t.coachLockTitle}</Text>
         <Text style={lk.heroSub}>{t.coachLockSub}</Text>
+      </View>
+
+      {/* Vitrine des 8 coachs = accroche de conversion (le différenciateur visible AVANT l'abo). */}
+      <View style={lk.showcase}>
+        <Text style={lk.showcaseLabel}>{(t as any).coachMeetLabel ?? 'MEET YOUR 8 AI COACHES'}</Text>
+        <View style={lk.coachGrid}>
+          {COACHES.map(c => (
+            <View key={c.key} style={lk.coachCard}>
+              <Image source={c.img} style={lk.coachCardImg} />
+              <Text style={lk.coachCardName}>{c.name}</Text>
+              <Text style={lk.coachCardSpec} numberOfLines={2}>{c.spec}</Text>
+            </View>
+          ))}
+        </View>
+        <Text style={lk.showcaseHint}>{(t as any).coachMeetHint ?? '🔒 Subscribe to chat with any coach, anytime.'}</Text>
       </View>
 
       <View style={lk.features}>
@@ -413,6 +428,14 @@ const lk = StyleSheet.create({
   heroIcon: { fontSize: 52 },
   heroTitle: { fontSize: fontSize.h3, fontFamily: fontFamily.sansBlack, color: palette.fg, textAlign: 'center', letterSpacing: -0.5 },
   heroSub: { fontSize: fontSize.sm, color: palette.muted, textAlign: 'center', lineHeight: 21, fontFamily: fontFamily.sans },
+  showcase: { gap: sp[3], alignItems: 'center' },
+  showcaseLabel: { fontSize: fontSize.micro, fontFamily: fontFamily.mono, color: palette.brandLight, letterSpacing: 2 },
+  coachGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%' },
+  coachCard: { width: '23%', alignItems: 'center', gap: 4, marginBottom: sp[3] },
+  coachCardImg: { width: 60, height: 60, borderRadius: 30, borderWidth: 1, borderColor: palette.brand + '66' },
+  coachCardName: { fontSize: fontSize.xs, fontFamily: fontFamily.sansBold, color: palette.fg },
+  coachCardSpec: { fontSize: fontSize.micro, color: palette.muted, textAlign: 'center', lineHeight: 13, fontFamily: fontFamily.sans },
+  showcaseHint: { fontSize: fontSize.sm, color: palette.muted, textAlign: 'center', fontFamily: fontFamily.sans },
   features: { gap: sp[4] },
   featureRow: { flexDirection: 'row', alignItems: 'flex-start', gap: sp[3] + 2 },
   featureIcon: { fontSize: 22, width: 32, textAlign: 'center', marginTop: 2 },
