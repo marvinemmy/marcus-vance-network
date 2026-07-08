@@ -10,9 +10,10 @@ import {
   Image,
 } from 'react-native'
 import { AppAlert as Alert } from '../../lib/alert'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { api } from '../../lib/api-client'
+import Screen from '../../components/ui/Screen'
+import ScreenHeader from '../../components/ui/ScreenHeader'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
 import EmptyState from '../../components/EmptyState'
@@ -105,14 +106,11 @@ export default function EventsScreen() {
   )
 
   return (
-    <SafeAreaView style={s.root} edges={['top']}>
-      <View style={s.header}>
-        {/* Le bandeau « LIVE » ne s'affiche QUE s'il y a réellement des événements.
-            La table events n'est jamais seedée → afficher « LIVE » en permanence était
-            mensonger. Sans événement, on tombe sur l'empty state honnête ci-dessous. */}
-        {items.length > 0 && <Text style={s.eyebrow}>{t.eventsLive}</Text>}
-        <Text style={s.title}>{t.eventsTitle}</Text>
-      </View>
+    <Screen>
+      {/* Le bandeau « LIVE » ne s'affiche QUE s'il y a réellement des événements.
+          La table events n'est jamais seedée → afficher « LIVE » en permanence était
+          mensonger. Sans événement, on tombe sur l'empty state honnête ci-dessous. */}
+      <ScreenHeader eyebrow={items.length > 0 ? t.eventsLive : undefined} title={t.eventsTitle} />
       {loading ? (
         <View style={s.center}><ActivityIndicator color={colors.gold} /></View>
       ) : (
@@ -134,15 +132,11 @@ export default function EventsScreen() {
           }
         />
       )}
-    </SafeAreaView>
+    </Screen>
   )
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  header: { paddingHorizontal: sp[6], paddingTop: sp[6], paddingBottom: sp[3], borderBottomWidth: 1, borderBottomColor: colors.border },
-  eyebrow: { fontFamily: fontFamily.mono, fontSize: 11, letterSpacing: 3, color: colors.muted },
-  title: { fontSize: fontSize.h1, fontFamily: fontFamily.sansBlack, color: colors.fg, marginTop: 4, letterSpacing: -0.5 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   emptyWrap: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: sp[6] },
   empty: { alignItems: 'center', gap: sp[3] },
