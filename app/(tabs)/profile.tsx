@@ -18,7 +18,8 @@ import {
   FlatList,
 } from 'react-native'
 import { AppAlert as Alert } from '../../lib/alert'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import Screen from '../../components/ui/Screen'
+import ScreenHeader from '../../components/ui/ScreenHeader'
 import * as ImagePicker from 'expo-image-picker'
 import * as FileSystem from 'expo-file-system/legacy'
 import * as Haptics from 'expo-haptics'
@@ -408,9 +409,9 @@ export default function ProfileScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={s.root} edges={['top']}>
+      <Screen>
         <SkeletonProfile />
-      </SafeAreaView>
+      </Screen>
     )
   }
 
@@ -442,8 +443,7 @@ export default function ProfileScreen() {
   const xpPct = xpData && xpData.xp_to_next > 0 ? Math.min(100, Math.round((xpData.xp / xpData.xp_to_next) * 100)) : 0
 
   return (
-    <SafeAreaView style={s.root} edges={['top']}>
-      <OfflineBanner />
+    <Screen header={<OfflineBanner />}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView
         contentContainerStyle={s.scroll}
@@ -452,10 +452,10 @@ export default function ProfileScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
       >
         {/* Header */}
-        <View style={s.header}>
-          <Text style={s.eyebrow}>{t.profileSettings.toUpperCase()}</Text>
-          <View style={s.headerRow}>
-            <Text style={s.title}>{profile?.first_name ? `${t.homeGreeting}, ${profile.first_name}` : t.profileTitle}</Text>
+        <ScreenHeader
+          eyebrow={t.profileSettings.toUpperCase()}
+          title={profile?.first_name ? `${t.homeGreeting}, ${profile.first_name}` : t.profileTitle}
+          right={
             <View style={s.headerActions}>
               {editing && (
                 <TouchableOpacity style={s.cancelBtn} onPress={cancelEdit} disabled={saving}>
@@ -473,8 +473,8 @@ export default function ProfileScreen() {
                 }
               </TouchableOpacity>
             </View>
-          </View>
-        </View>
+          }
+        />
 
         {/* Avatar */}
         <View style={s.avatarSection}>
@@ -1040,7 +1040,7 @@ export default function ProfileScreen() {
               <View style={[s.notifRow, { borderTopWidth: 1, borderTopColor: colors.border }]}>
                 <View style={{ gap: 2 }}>
                   <Text style={s.notifLabel}>{t.profileDnd}</Text>
-                  <Text style={{ fontFamily: 'Courier New', fontSize: 10, color: colors.dim }}>{dndFrom}h – {dndTo}h</Text>
+                  <Text style={{ fontFamily: fontFamily.mono, fontSize: 10, color: colors.dim }}>{dndFrom}h – {dndTo}h</Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <TouchableOpacity style={s.dndChip} onPress={() => { setDndTarget('from'); setShowDndPicker(true) }}>
@@ -1224,10 +1224,10 @@ export default function ProfileScreen() {
             ].map(row => (
               <View key={row.label} style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', paddingVertical: 3, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                 <Text style={{ fontSize: 13, color: colors.muted }}>{row.label}</Text>
-                <Text style={{ fontFamily: 'Courier New', fontSize: 12, color: colors.gold2 }}>{row.xp}</Text>
+                <Text style={{ fontFamily: fontFamily.mono, fontSize: 12, color: colors.gold2 }}>{row.xp}</Text>
               </View>
             ))}
-            <Text style={{ fontFamily: 'Courier New', fontSize: 10, color: colors.dim, textAlign: 'center', marginTop: 4 }}>
+            <Text style={{ fontFamily: fontFamily.mono, fontSize: 10, color: colors.dim, textAlign: 'center', marginTop: 4 }}>
               {t.xpTotalLine.replace('{{xp}}', String(xpData?.xp ?? 0)).replace('{{lvl}}', String(xpData?.level ?? 1))}
             </Text>
             <TouchableOpacity style={s.tooltipClose} onPress={() => setXpBreakdownVisible(false)}>
@@ -1249,7 +1249,7 @@ export default function ProfileScreen() {
               <Text style={{ fontFamily: fontFamily.sansBlack, fontSize: 24, color: '#A78BFA' }}>10 gems</Text>
             </View>
             {gems < 10 && (
-              <Text style={{ fontFamily: 'Courier New', fontSize: 10, color: colors.error }}>{t.streakFreezeInsufficient.replace('{{n}}', String(gems))}</Text>
+              <Text style={{ fontFamily: fontFamily.mono, fontSize: 10, color: colors.error }}>{t.streakFreezeInsufficient.replace('{{n}}', String(gems))}</Text>
             )}
             <TouchableOpacity
               style={[s.reviewBtn, { width: '100%', alignItems: 'center', opacity: gems >= 10 ? 1 : 0.4 }]}
@@ -1304,7 +1304,7 @@ export default function ProfileScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
