@@ -619,6 +619,12 @@ export type T = {
   coachFeat4Title: string; coachFeat4Desc: string; coachFeat5Title: string; coachFeat5Desc: string
   coachPlanName: string; coachPlanRecommended: string; coachPlanPerMonth: string; coachPlanDesc: string; coachPlanStart: string
   coachOr: string; coachUnlimitedName: string; coachUnlimitedPer: string; coachUnlimitedDesc: string; coachUnlimitedCta: string
+  // Essai gratuit + upsell coach (hook de conversion). Optionnels : définis fr/en/es,
+  // les autres langues retombent sur le fallback anglais dans coaching.tsx.
+  coachTrialBadge?: string; coachTrialLeft?: string; coachTrialLeftOne?: string; coachTrialUnlock?: string
+  coachUpsellTitle?: string; coachUpsellSub?: string; coachUpsellCta?: string; coachUpsellLifetime?: string
+  coachMeetLabel?: string; coachMeetHint?: string
+  coachGuarantee?: string; coachCancel?: string; coachSecure?: string
   // League
   leagueColName: string
   aiOfflineCourses: string
@@ -1372,6 +1378,19 @@ const fr: T = {
   coachUnlimitedPer: ' une fois',
   coachUnlimitedDesc: 'Tous les cours et podcasts — accès permanent (coaching vendu séparément)',
   coachUnlimitedCta: 'Accès illimité →',
+  coachTrialBadge: 'ESSAI GRATUIT',
+  coachTrialLeft: 'messages gratuits restants',
+  coachTrialLeftOne: 'message gratuit restant',
+  coachTrialUnlock: 'Débloquer l\'illimité →',
+  coachUpsellTitle: 'Tu as épuisé tes messages gratuits',
+  coachUpsellSub: 'Continue avec les 8 coachs, sans limite. Garantie remboursé 7 jours.',
+  coachUpsellCta: 'S\'abonner · 18,99 $/mois',
+  coachUpsellLifetime: 'ou accès à vie · 299 $',
+  coachMeetLabel: 'VOICI TES 8 COACHS IA',
+  coachMeetHint: '🔒 Abonne-toi pour discuter avec n\'importe quel coach, à tout moment.',
+  coachGuarantee: 'Garantie remboursé sous 7 jours',
+  coachCancel: 'Annulable à tout moment',
+  coachSecure: 'Paiement sécurisé · Google Pay & cartes',
   leagueColName: 'Nom',
   aiOfflineCourses: 'Pour débuter, ouvrez l\'onglet **Cours** et filtrez sur les fondamentaux (marketing, business en ligne). Commencez par un cours sans pré-requis, terminez-le avant de passer au suivant : la progression dans l\'ordre est ce qui fait la différence.',
   aiOfflineP2P: 'Le réseau P2P fonctionne sur un système de contribution. Plus vous participez (cours suivis, téléchargements, activité), plus votre score monte et plus vous débloquez de contenu. Activez votre licence dans **Profil** pour commencer.',
@@ -2122,6 +2141,19 @@ const en: T = {
   coachUnlimitedPer: ' one time',
   coachUnlimitedDesc: 'All courses and podcasts — permanent access (coaching sold separately)',
   coachUnlimitedCta: 'Unlimited access →',
+  coachTrialBadge: 'FREE TRIAL',
+  coachTrialLeft: 'free messages left',
+  coachTrialLeftOne: 'free message left',
+  coachTrialUnlock: 'Unlock unlimited →',
+  coachUpsellTitle: 'You\'re out of free messages',
+  coachUpsellSub: 'Keep going with all 8 coaches — no limits. 7-day money-back guarantee.',
+  coachUpsellCta: 'Subscribe · $18.99/mo',
+  coachUpsellLifetime: 'or unlock lifetime · $299',
+  coachMeetLabel: 'MEET YOUR 8 AI COACHES',
+  coachMeetHint: '🔒 Subscribe to chat with any coach, anytime.',
+  coachGuarantee: '7-day money-back guarantee',
+  coachCancel: 'Cancel anytime',
+  coachSecure: 'Secure payment · Google Pay & cards',
   leagueColName: 'Name',
   aiOfflineCourses: 'To get started, open the **Courses** tab and filter on the fundamentals (marketing, online business). Begin with a course that has no prerequisites and finish it before moving to the next: progressing in order is what makes the difference.',
   aiOfflineP2P: 'The P2P network runs on a contribution system. The more you participate (courses taken, downloads, activity), the higher your score and the more content you unlock. Activate your license in **Profile** to get started.',
@@ -2860,6 +2892,19 @@ const es: T = {
   coachUnlimitedPer: ' pago único',
   coachUnlimitedDesc: 'Todos los cursos y podcasts — acceso permanente (coaching aparte)',
   coachUnlimitedCta: 'Acceso ilimitado →',
+  coachTrialBadge: 'PRUEBA GRATIS',
+  coachTrialLeft: 'mensajes gratis restantes',
+  coachTrialLeftOne: 'mensaje gratis restante',
+  coachTrialUnlock: 'Desbloquear ilimitado →',
+  coachUpsellTitle: 'Se acabaron tus mensajes gratis',
+  coachUpsellSub: 'Sigue con los 8 coaches, sin límites. Garantía de reembolso de 7 días.',
+  coachUpsellCta: 'Suscribirse · 18,99 $/mes',
+  coachUpsellLifetime: 'o acceso de por vida · 299 $',
+  coachMeetLabel: 'CONOCE A TUS 8 COACHES IA',
+  coachMeetHint: '🔒 Suscríbete para chatear con cualquier coach, cuando quieras.',
+  coachGuarantee: 'Garantía de reembolso de 7 días',
+  coachCancel: 'Cancela cuando quieras',
+  coachSecure: 'Pago seguro · Google Pay y tarjetas',
   leagueColName: 'Nombre',
   aiOfflineCourses: 'Para empezar, abre la pestaña **Cursos** y filtra por los fundamentos (marketing, negocio en línea). Empieza con un curso sin requisitos previos y termínalo antes de pasar al siguiente: avanzar en orden es lo que marca la diferencia.',
   aiOfflineP2P: 'La red P2P funciona con un sistema de contribución. Cuanto más participes (cursos realizados, descargas, actividad), más sube tu puntuación y más contenido desbloqueas. Activa tu licencia en **Perfil** para empezar.',

@@ -112,9 +112,8 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
 
         {/* La communauté est désormais LIVRÉE (community.tsx pleinement fonctionnel) et
             incluse dans les plans ci-dessus — plus de tier « Coaching + Communauté » à
-            $69 (barème réel : $18.99/mois, $299 à vie). Voir note serveur : pour que le
-            plan « coaching » ouvre aussi la communauté, _COMMUNITY_PLANS doit inclure
-            'coaching' (aujourd'hui : unlimited/coaching_community/bundle uniquement). */}
+            $69 (barème réel : $18.99/mois, $299 à vie). Serveur à jour : _COMMUNITY_PLANS
+            inclut bien 'coaching' → le plan phare ouvre AUSSI la communauté. */}
 
         <View style={lk.orRow}>
           <View style={lk.orLine} />
@@ -130,6 +129,20 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
             <Text style={[lk.planCtaText, { color: colors.gold2 }]}>{t.coachUnlimitedCta}</Text>
           </View>
         </TouchableOpacity>
+
+        {/* Réassurance = leviers de conversion (réduit le risque perçu à l'achat). */}
+        <View style={lk.reassure}>
+          {[
+            (t as any).coachGuarantee ?? '7-day money-back guarantee',
+            (t as any).coachCancel ?? 'Cancel anytime',
+            (t as any).coachSecure ?? 'Secure payment · Google Pay & cards',
+          ].map((line) => (
+            <View key={line} style={lk.reassureRow}>
+              <Text style={lk.reassureCheck}>✓</Text>
+              <Text style={lk.reassureText}>{line}</Text>
+            </View>
+          ))}
+        </View>
       </View>
     </ScrollView>
   )
@@ -144,6 +157,8 @@ export default function CoachingScreen() {
   const [sending, setSending] = useState(false)
   const [loading, setLoading] = useState(true)
   const [coach, setCoach] = useState<CoachKey>('strategy')
+  // Accès / essai gratuit du coach (hook de conversion). Source = serveur (/coach/status).
+  const [coachAccess, setCoachAccess] = useState<{ paid: boolean; remaining: number | null; limit: number } | null>(null)
   const scrollRef = useRef<ScrollView>(null)
   const { buyWithStripe } = useStripePurchase()
 
@@ -163,21 +178,42 @@ export default function CoachingScreen() {
   const loadHistory = useCallback(async () => {
     try {
       const res = await api('/api/coach/history')
-      if (res && Array.isArray(res)) {
-        setMessages(res.map((m: any, i: number) => ({
-          role: m.role,
+      // Le serveur renvoie { messages: [...] } ; on tolère aussi un array nu (robustesse).
+      // (Avant : on testait Array.isArray(res) → toujours false → l'historique ne
+      // s'affichait JAMAIS.)
+      const arr: any[] = Array.isArray(res) ? res : (res?.messages ?? [])
+      if (arr.length) {
+        setMessages(arr.map((m: any, i: number) => ({
+          role: m.role === 'user' ? 'user' : 'assistant',
           content: m.content,
-          ts: Date.now() - (res.length - i) * 60000,
+          ts: Date.now() - (arr.length - i) * 60000,
         })))
       }
     } catch {}
   }, [])
 
-  useEffect(() => {
-    Promise.all([loadProfile(), loadHistory()]).finally(() => setLoading(false))
-  }, [loadProfile, loadHistory])
+  const loadAccess = useCallback(async () => {
+    try {
+      const st = await api('/api/coach/status')
+      setCoachAccess({
+        paid: !!st?.paid || PLAN_ACCESS.includes(st?.plan ?? ''),
+        remaining: typeof st?.trial_remaining === 'number' ? st.trial_remaining : null,
+        limit: typeof st?.trial_limit === 'number' ? st.trial_limit : 3,
+      })
+    } catch {
+      // Au doute, on laisse tenter l'essai (mieux vaut proposer que bloquer).
+      setCoachAccess({ paid: false, remaining: null, limit: 3 })
+    }
+  }, [])
 
-  const hasAccess = PLAN_ACCESS.includes(profile?.plan ?? '')
+  useEffect(() => {
+    Promise.all([loadProfile(), loadHistory(), loadAccess()]).finally(() => setLoading(false))
+  }, [loadProfile, loadHistory, loadAccess])
+
+  const paid = coachAccess?.paid ?? PLAN_ACCESS.includes(profile?.plan ?? '')
+  const trialRemaining = coachAccess?.remaining ?? null
+  // Essai épuisé = free user dont il ne reste aucun message gratuit.
+  const exhausted = !paid && trialRemaining !== null && trialRemaining <= 0
 
   const handleSubscribe = async (planKey: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
@@ -205,6 +241,8 @@ export default function CoachingScreen() {
   const sendMessage = async (text?: string) => {
     const content = (text ?? input).trim()
     if (!content || sending) return
+    // Essai épuisé → on n'envoie rien : la barre d'upsell a déjà remplacé l'input.
+    if (!paid && exhausted) return
     Haptics.selectionAsync()
     setInput('')
     const userMsg: Message = { role: 'user', content, ts: Date.now() }
@@ -228,6 +266,15 @@ export default function CoachingScreen() {
       })
       const reply = res?.reply ?? t.coachingFallback
       setMessages(prev => [...prev, { role: 'assistant', content: reply, ts: Date.now() }])
+      // Essai gratuit : le serveur renvoie le nb de messages restants (null = illimité/payant).
+      // Quand il tombe à 0, `exhausted` devient vrai → l'input laisse place au paywall inline.
+      if (!paid && typeof res?.trial_remaining === 'number') {
+        setCoachAccess(a => ({
+          paid: false,
+          remaining: res.trial_remaining,
+          limit: a?.limit ?? res?.trial_limit ?? 3,
+        }))
+      }
     } catch {
       setMessages(prev => [...prev, { role: 'assistant', content: t.coachingConnError, ts: Date.now() }])
     } finally {
@@ -242,7 +289,11 @@ export default function CoachingScreen() {
     </SafeAreaView>
   )
 
-  if (!hasAccess) return (
+  // Free user épuisé SANS conversation à montrer → plein paywall (poussée de conversion
+  // maximale : vitrine des 8 coachs + plans + garantie). Un free user avec des essais
+  // restants OU un historique à lire tombe dans le chat (avec bandeau / upsell inline)
+  // pour GOÛTER le produit avant le mur — c'est le hook install→abonné.
+  if (!paid && exhausted && messages.length === 0) return (
     <SafeAreaView style={s.root} edges={['top']}>
       <View style={s.topBar}>
         <Text style={s.topBarTitle}>{t.coachingTitle}</Text>
@@ -261,7 +312,11 @@ export default function CoachingScreen() {
       <View style={s.topBar}>
         <View style={s.topBarLeft}>
           <Text style={s.topBarTitle}>{t.coachingTitle}</Text>
-          <View style={s.activeBadge}><Text style={s.activeBadgeText}>{t.coachingActive}</Text></View>
+          {paid ? (
+            <View style={s.activeBadge}><Text style={s.activeBadgeText}>{t.coachingActive}</Text></View>
+          ) : (
+            <View style={s.trialBadge}><Text style={s.trialBadgeText}>{(t as any).coachTrialBadge ?? 'FREE TRIAL'}</Text></View>
+          )}
         </View>
         <View style={s.statsRow}>
           <View style={s.statItemRow}>
@@ -309,6 +364,25 @@ export default function CoachingScreen() {
           </View>
         ))}
       </ScrollView>
+
+      {/* Bandeau d'essai gratuit — rend la valeur du compteur VISIBLE (rareté = conversion).
+          Tapoter → ouvre l'abonnement (Payment Sheet = étape de confirmation). */}
+      {!paid && !exhausted && trialRemaining !== null && (
+        <TouchableOpacity
+          style={s.trialBanner}
+          activeOpacity={0.85}
+          onPress={() => { Haptics.selectionAsync(); handleSubscribe('coaching') }}
+          accessibilityRole="button"
+        >
+          <Icon name="crown" size={16} />
+          <Text style={s.trialBannerText}>
+            {trialRemaining} {trialRemaining === 1
+              ? ((t as any).coachTrialLeftOne ?? 'free message left')
+              : ((t as any).coachTrialLeft ?? 'free messages left')}
+          </Text>
+          <Text style={s.trialBannerCta}>{(t as any).coachTrialUnlock ?? 'Unlock unlimited →'}</Text>
+        </TouchableOpacity>
+      )}
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -361,25 +435,48 @@ export default function CoachingScreen() {
           )}
         </ScrollView>
 
-        <View style={s.inputBar}>
-          <TextInput
-            style={s.input}
-            value={input}
-            onChangeText={setInput}
-            placeholder={t.coachingPlaceholder}
-            placeholderTextColor={colors.dim}
-            multiline
-            maxLength={1000}
-            returnKeyType="default"
-          />
-          <TouchableOpacity
-            style={[s.sendBtn, (!input.trim() || sending) && { opacity: 0.4 }]}
-            onPress={() => sendMessage()}
-            disabled={!input.trim() || sending}
-          >
-            <Text style={s.sendBtnText}>↑</Text>
-          </TouchableOpacity>
-        </View>
+        {(!paid && exhausted) ? (
+          // Essai épuisé APRÈS avoir goûté le coach → mur de conversion inline (l'input
+          // disparaît). Le dernier message reste lisible au-dessus : on convertit à chaud.
+          <View style={s.upsellBar}>
+            <Text style={s.upsellTitle}>{(t as any).coachUpsellTitle ?? 'You’re out of free messages'}</Text>
+            <Text style={s.upsellSub}>{(t as any).coachUpsellSub ?? 'Keep going with all 8 coaches — no limits. 7-day money-back guarantee.'}</Text>
+            <TouchableOpacity
+              style={s.upsellPrimary}
+              activeOpacity={0.85}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); handleSubscribe('coaching') }}
+            >
+              <Text style={s.upsellPrimaryText}>{(t as any).coachUpsellCta ?? 'Subscribe · $18.99/mo'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={s.upsellSecondary}
+              activeOpacity={0.7}
+              onPress={() => { Haptics.selectionAsync(); handleSubscribe('unlimited') }}
+            >
+              <Text style={s.upsellSecondaryText}>{(t as any).coachUpsellLifetime ?? 'or unlock lifetime · $299'}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={s.inputBar}>
+            <TextInput
+              style={s.input}
+              value={input}
+              onChangeText={setInput}
+              placeholder={t.coachingPlaceholder}
+              placeholderTextColor={colors.dim}
+              multiline
+              maxLength={1000}
+              returnKeyType="default"
+            />
+            <TouchableOpacity
+              style={[s.sendBtn, (!input.trim() || sending) && { opacity: 0.4 }]}
+              onPress={() => sendMessage()}
+              disabled={!input.trim() || sending}
+            >
+              <Text style={s.sendBtnText}>↑</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
@@ -394,6 +491,20 @@ const s = StyleSheet.create({
   lockBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: '#F87171' },
   activeBadge: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: radius.full, paddingHorizontal: sp[2], paddingVertical: 3 },
   activeBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: '#4ADE80', letterSpacing: 0.5 },
+  trialBadge: { backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '55', borderRadius: radius.full, paddingHorizontal: sp[2], paddingVertical: 2 },
+  trialBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight, letterSpacing: 0.5 },
+  // Bandeau d'essai : fine bande dorée, compteur + CTA sur une ligne.
+  trialBanner: { flexDirection: 'row', alignItems: 'center', gap: sp[2], paddingHorizontal: sp[4], paddingVertical: sp[2] + 1, backgroundColor: palette.brandFaint, borderTopWidth: 1, borderBottomWidth: 1, borderColor: palette.brand + '30' },
+  trialBannerText: { flex: 1, fontFamily: fontFamily.sansBold, fontSize: fontSize.xs, color: palette.fg },
+  trialBannerCta: { fontFamily: fontFamily.sansBold, fontSize: fontSize.xs, color: palette.brandLight },
+  // Barre d'upsell inline (essai épuisé) — remplace l'input.
+  upsellBar: { padding: sp[4], gap: sp[2], borderTopWidth: 1, borderTopColor: palette.brand + '40', backgroundColor: palette.brandGlow },
+  upsellTitle: { fontFamily: fontFamily.sansBlack, fontSize: fontSize.md, color: palette.fg },
+  upsellSub: { fontFamily: fontFamily.sans, fontSize: fontSize.xs, color: palette.muted, lineHeight: 17 },
+  upsellPrimary: { backgroundColor: palette.brand, borderRadius: radius.full, paddingVertical: sp[3], alignItems: 'center', marginTop: sp[1] },
+  upsellPrimaryText: { color: palette.onBrand, fontFamily: fontFamily.sansBlack, fontSize: fontSize.sm },
+  upsellSecondary: { alignItems: 'center', paddingVertical: sp[1] },
+  upsellSecondaryText: { color: palette.brandLight, fontFamily: fontFamily.sansBold, fontSize: fontSize.xs },
   statsRow: { flexDirection: 'row', gap: sp[3], alignItems: 'center' },
   statItemRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statItem: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.muted },
@@ -474,4 +585,8 @@ const lk = StyleSheet.create({
   orRow: { flexDirection: 'row', alignItems: 'center', gap: sp[3] },
   orLine: { flex: 1, height: 1, backgroundColor: palette.border },
   orText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.dim, letterSpacing: 2 },
+  reassure: { gap: sp[2], marginTop: sp[3], alignItems: 'center' },
+  reassureRow: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
+  reassureCheck: { color: palette.positive, fontSize: fontSize.sm, fontFamily: fontFamily.sansBold },
+  reassureText: { color: palette.muted, fontSize: fontSize.xs, fontFamily: fontFamily.sans },
 })
