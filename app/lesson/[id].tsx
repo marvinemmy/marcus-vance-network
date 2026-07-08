@@ -20,6 +20,7 @@ import { useFederated } from '../../lib/useFederated'
 import { recordLessonToday, recordQuizPassToday } from '../../lib/analytics'
 import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, fontSize, fontFamily } from '../../lib/design'
+import Icon from '../../lib/Icon'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, fg2: palette.fg2, muted: palette.muted, dim: palette.dim,
@@ -763,7 +764,7 @@ export default function LessonScreen() {
                 <Text style={s.nextLessonLabel}>{t.quizNextLesson.replace(' →', '').toUpperCase()}</Text>
                 <Text style={s.nextLessonTitle} numberOfLines={2}>{nextLesson.title}</Text>
               </View>
-              <Text style={s.nextLessonArrow}>→</Text>
+              <Icon name="next" size={20} color="#0A0A0A" style={s.nextLessonArrow} />
             </View>
           </TouchableOpacity>
         )}

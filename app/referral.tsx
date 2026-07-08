@@ -7,6 +7,7 @@ import { api } from '../lib/api-client'
 import { useProfile } from '../lib/useProfile'
 import { useLang } from '../lib/LanguageContext'
 import { palette, fontSize, fontFamily, sp, radius } from '../lib/design'
+import Icon from '../lib/Icon'
 
 /**
  * Parrainage (idée SkillQuest — boucle de croissance). 100 % HONNÊTE :
@@ -128,7 +129,7 @@ export default function ReferralScreen() {
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {/* Hero */}
         <View style={s.hero}>
-          <Text style={s.heroEmoji}>🎁</Text>
+          <View style={s.heroEmoji}><Icon name="gift" size={52} /></View>
           <Text style={s.eyebrow}>{(t.referralEyebrow ?? 'Invite & gagne').toUpperCase()}</Text>
           <Text style={s.headline}>{t.referralHeadline ?? 'Parraine un ami, gagnez tous les deux'}</Text>
           <Text style={s.intro}>
@@ -167,7 +168,8 @@ export default function ReferralScreen() {
 
         {/* Partager */}
         <TouchableOpacity style={[s.shareBtn, !code && { opacity: 0.5 }]} onPress={share} activeOpacity={0.85} disabled={!code}>
-          <Text style={s.shareBtnText}>🔗 {t.referralShareBtn ?? 'Partager mon lien'}</Text>
+          <Icon name="share" size={17} color={palette.onBrand} />
+          <Text style={s.shareBtnText}>{t.referralShareBtn ?? 'Partager mon lien'}</Text>
         </TouchableOpacity>
 
         {/* Compteur de filleuls — 0 tant qu'aucun backend ne le confirme (honnête) */}
@@ -240,7 +242,7 @@ const s = StyleSheet.create({
   codeLink: { fontSize: fontSize.caption, fontFamily: fontFamily.mono, color: palette.muted, maxWidth: '100%' },
 
   // Share
-  shareBtn: { backgroundColor: GOLD, borderRadius: radius.full, paddingVertical: sp[4], alignItems: 'center' },
+  shareBtn: { flexDirection: 'row', gap: sp[2], backgroundColor: GOLD, borderRadius: radius.full, paddingVertical: sp[4], alignItems: 'center', justifyContent: 'center' },
   shareBtnText: { color: palette.onBrand, fontFamily: fontFamily.sansBold, fontSize: fontSize.sm, letterSpacing: 0.2 },
 
   // Count

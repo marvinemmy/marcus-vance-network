@@ -128,6 +128,17 @@ const ICONS = {
   heart: [
     { t: 'path', f: true, d: 'M12 20S4 14.5 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5.5-8 11-8 11z' },
   ],
+  // Cœur en contour (favori non actif) — pendant du `heart` plein.
+  heartOutline: [
+    { t: 'path', d: 'M12 20S4 14.5 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5.5-8 11-8 11z' },
+  ],
+  // Partage — trois nœuds reliés (style share-2 Feather).
+  share: [
+    { t: 'circle', cx: 18, cy: 5, r: 2.4 },
+    { t: 'circle', cx: 6, cy: 12, r: 2.4 },
+    { t: 'circle', cx: 18, cy: 19, r: 2.4 },
+    { t: 'path', d: 'M8.1 10.8 15.9 6.2M8.1 13.2 15.9 17.8' },
+  ],
 } satisfies Record<string, Shape[]>
 
 // Alias : noms d'onglets → nom canonique.

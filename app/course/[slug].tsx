@@ -20,6 +20,7 @@ import { db, api, creditsApi } from '../../lib/api-client'
 import { useFederated } from '../../lib/useFederated'
 import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, radius, fontSize, fontFamily } from '../../lib/design'
+import Icon from '../../lib/Icon'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, fg2: palette.fg2, muted: palette.muted, dim: palette.dim,
@@ -622,7 +623,7 @@ export default function CourseDetailScreen() {
                 <Text style={s.continueCta}>{t.continueBtn}</Text>
                 <Text style={s.continueTitle} numberOfLines={1}>{nextLesson.lesson.title}</Text>
               </View>
-              <Text style={s.continueArrow}>→</Text>
+              <Icon name="next" size={16} style={s.continueArrow} />
             </TouchableOpacity>
           ) : progressPct >= 100 ? (
             <View style={s.completeBanner}>
@@ -668,7 +669,8 @@ export default function CourseDetailScreen() {
                 }}
                 activeOpacity={0.8}
               >
-                <Text style={s.shareBtnText}>🔗 {t.courseShareAchievement}</Text>
+                <Icon name="share" size={15} color={colors.gold2} />
+                <Text style={s.shareBtnText}>{t.courseShareAchievement}</Text>
               </TouchableOpacity>
 
               {/* Avis texte */}
@@ -779,7 +781,7 @@ export default function CourseDetailScreen() {
                         {isNext ? <Text style={s.nextTag}>{t.nextLessonTag}</Text> : null}
                       </View>
                     </View>
-                    {lesson.content && <Text style={s.lessonArrow}>→</Text>}
+                    {lesson.content && <Icon name="next" size={12} color={colors.dim} style={s.lessonArrow} />}
                   </TouchableOpacity>
                 )
               })}

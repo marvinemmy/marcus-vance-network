@@ -10,6 +10,7 @@ import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { podcastsApi, api } from '../../lib/api-client'
 import { useCredits } from '../../lib/CreditsContext'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+import Icon from '../../lib/Icon'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
@@ -319,7 +320,9 @@ export default function PodcastsScreen() {
             </View>
             {item.lockedCount > 0 && item.unlockCost > 0 && (
               <View style={s.lockChip}>
-                <Text style={s.lockChipText}>🔒 🪙 {item.unlockCost}</Text>
+                <Icon name="lock" size={11} color={palette.brandLight} />
+                <Icon name="credits" size={11} color={palette.brandLight} />
+                <Text style={s.lockChipText}>{item.unlockCost}</Text>
               </View>
             )}
           </View>
@@ -337,7 +340,7 @@ export default function PodcastsScreen() {
               {isFav ? '♥' : '♡'}
             </Animated.Text>
           </TouchableOpacity>
-          <Text style={s.arrow}>→</Text>
+          <Icon name="next" size={18} color={palette.dim} style={s.arrow} />
         </View>
       </TouchableOpacity>
     )
@@ -474,7 +477,7 @@ const s = StyleSheet.create({
 
   freeChip: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: radius.full, paddingHorizontal: 7, paddingVertical: 2 },
   freeChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: '#4ADE80' },
-  lockChip: { backgroundColor: palette.brandFaint, borderRadius: radius.full, paddingHorizontal: 7, paddingVertical: 2 },
+  lockChip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.brandFaint, borderRadius: radius.full, paddingHorizontal: 7, paddingVertical: 2 },
   lockChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight },
 
   cardRight: { flexDirection: 'row', alignItems: 'center', gap: sp[2], flexShrink: 0 },

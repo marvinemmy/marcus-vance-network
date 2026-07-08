@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import { api } from '../../lib/api-client'
 import { palette, fontSize, fontFamily } from '../../lib/design'
+import Icon from '../../lib/Icon'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
@@ -163,7 +164,7 @@ export default function BlogTabScreen() {
             return meta ? <Text style={s.articleMeta}>{meta}</Text> : null
           })()}
         </View>
-        <Text style={s.articleArrow}>→</Text>
+        <Icon name="next" size={16} style={s.articleArrow} />
       </TouchableOpacity>
     )
   }

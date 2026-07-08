@@ -9,6 +9,7 @@ import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { api } from '../../lib/api-client'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+import Icon from '../../lib/Icon'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
@@ -119,7 +120,7 @@ export default function SearchScreen() {
           </>
         )}
       </View>
-      <Text style={s.arrow}>→</Text>
+      <Icon name="next" size={14} color={colors.dim} />
     </TouchableOpacity>
   ), [navigate])
 
@@ -218,7 +219,7 @@ export default function SearchScreen() {
                   >
                     <Text style={s.recentIcon}>↩</Text>
                     <Text style={s.recentText}>{term}</Text>
-                    <Text style={s.arrow}>→</Text>
+                    <Icon name="next" size={14} color={colors.dim} />
                   </TouchableOpacity>
                 ))}
               </View>
