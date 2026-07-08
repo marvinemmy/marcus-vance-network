@@ -566,7 +566,10 @@ export default function CoursesScreen() {
   // sinon le hook n'est appelé qu'après chargement -> "Rendered more hooks than during the previous render").
   const favHeader = useMemo(() => favoriteCourses.length > 0 ? (
     <View style={s.favSection}>
-      <Text style={s.favSectionTitle}>♥ {t.favoritesTitle}</Text>
+      <View style={s.favSectionTitleRow}>
+        <Icon name="heart" size={13} color={palette.negative} />
+        <Text style={[s.favSectionTitle, { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, opacity: 1 }]}>{t.favoritesTitle}</Text>
+      </View>
       {favoriteCourses.map(item => (
         <View key={item.id}>
           {renderItem({ item })}
@@ -852,12 +855,18 @@ export default function CoursesScreen() {
 
                   <View style={s.modalCostRow}>
                     <View style={[s.modalCostBox, { borderColor: accent + '40' }]}>
-                      <Text style={[s.modalCostNum, { color: accent }]}>🪙 {cost}</Text>
+                      <View style={s.modalCostNumRow}>
+                        <Icon name="credits" size={16} color={accent} />
+                        <Text style={[s.modalCostNum, { color: accent }]}>{cost}</Text>
+                      </View>
                       <Text style={s.modalCostLabel}>{t.coursesCreditsNeeded}</Text>
                     </View>
                     <Text style={s.modalArrow}>→</Text>
                     <View style={[s.modalCostBox, { borderColor: enough ? '#4ADE8040' : colors.border }]}>
-                      <Text style={[s.modalCostNum, { color: enough ? '#4ADE80' : colors.dim }]}>🪙 {credits}</Text>
+                      <View style={s.modalCostNumRow}>
+                        <Icon name="credits" size={16} color={enough ? '#4ADE80' : colors.dim} />
+                        <Text style={[s.modalCostNum, { color: enough ? '#4ADE80' : colors.dim }]}>{credits}</Text>
+                      </View>
                       <Text style={s.modalCostLabel}>{t.creditsBalance}</Text>
                     </View>
                   </View>
@@ -1011,6 +1020,7 @@ const s = StyleSheet.create({
 
   favSection: { marginBottom: sp[1] },
   favSectionTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.negative, paddingHorizontal: sp[5], paddingTop: sp[3] + 2, paddingBottom: sp[2] + 2, opacity: 0.85 },
+  favSectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: sp[5], paddingTop: sp[3] + 2, paddingBottom: sp[2] + 2, opacity: 0.85 },
   favDivider: { height: 1, backgroundColor: palette.border, marginHorizontal: sp[5], marginTop: sp[1], marginBottom: sp[4] },
 
   loadMoreWrap: { paddingVertical: sp[5], alignItems: 'center' },
@@ -1049,6 +1059,7 @@ const s = StyleSheet.create({
   modalTitle: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBold, color: palette.fg, textAlign: 'center', letterSpacing: -0.3 },
   modalCostRow: { flexDirection: 'row', alignItems: 'center', gap: sp[3], marginTop: sp[1] + 2, width: '100%' },
   modalCostBox: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: sp[3], alignItems: 'center', gap: 3 },
+  modalCostNumRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   modalCostNum: { fontFamily: fontFamily.mono, fontSize: fontSize.h4, fontWeight: '900' },
   modalCostLabel: { fontSize: fontSize.caption, color: palette.muted, fontFamily: fontFamily.sans },
   modalArrow: { fontSize: fontSize.h3, color: palette.dim },
