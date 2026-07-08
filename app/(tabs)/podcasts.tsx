@@ -304,7 +304,7 @@ export default function PodcastsScreen() {
         {/* Info */}
         <View style={s.info}>
           {item.category && (
-            <Text style={[s.cat, { color: catTheme.color }]}>{item.category.toUpperCase()}</Text>
+            <Text style={[s.cat, { color: palette.brandLight }]}>{item.category.toUpperCase()}</Text>
           )}
           <Text style={s.title} numberOfLines={2}>{item.title}</Text>
           <View style={s.meta}>
@@ -415,7 +415,10 @@ export default function PodcastsScreen() {
           renderItem={renderSeries}
           ListHeaderComponent={favoriteSeries.length > 0 ? (
             <View style={s.favSection}>
-              <Text style={s.favSectionTitle}>♥ {t.favoritesTitle}</Text>
+              <View style={s.favSectionTitleRow}>
+                <Icon name="heart" size={13} color={palette.negative} />
+                <Text style={s.favSectionTitle}>{t.favoritesTitle}</Text>
+              </View>
               {favoriteSeries.map(item => (
                 <View key={item.title}>
                   {renderSeries({ item })}
@@ -476,7 +479,8 @@ const s = StyleSheet.create({
   favBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: palette.border },
 
   favSection: { marginBottom: sp[1] },
-  favSectionTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.negative, paddingTop: sp[1], paddingBottom: sp[2] + 2, opacity: 0.85 },
+  favSectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: sp[1], paddingBottom: sp[2] + 2, opacity: 0.85 },
+  favSectionTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.negative },
   favDivider: { height: 1, backgroundColor: palette.border, marginTop: sp[1], marginBottom: sp[2] + 2 },
 
   arrow: { color: palette.dim, fontSize: fontSize.h4, flexShrink: 0 },
