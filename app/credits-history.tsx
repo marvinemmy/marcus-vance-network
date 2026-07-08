@@ -10,6 +10,7 @@ import { colors } from '../lib/theme'
 import { useLang } from '../lib/LanguageContext'
 import type { Lang, T } from '../lib/i18n'
 import EmptyState from '../components/EmptyState'
+import Icon, { type IconName } from '../lib/Icon'
 
 type TxEntry = {
   id: string
@@ -90,13 +91,15 @@ export default function CreditsHistoryScreen() {
   const renderItem = ({ item }: { item: TxEntry }) => {
     const positive = item.delta > 0
     const label = reasonLabel(item.reason, t)
-    const icon = item.type === 'gem' ? '💎' : '◈'
+    const isGem = item.type === 'gem'
+    const curIcon: IconName = isGem ? 'gems' : 'credits'
+    const curColor = isGem ? '#A78BFA' : colors.gold2
     const color = positive ? '#4ADE80' : '#F87171'
 
     return (
       <View style={s.row}>
         <View style={s.rowLeft}>
-          <Text style={s.rowIcon}>{icon}</Text>
+          <View style={s.rowIcon}><Icon name={curIcon} size={20} color={curColor} /></View>
           <View style={s.rowInfo}>
             <Text style={s.rowLabel} numberOfLines={1}>{label}</Text>
             {item.item_id && (
@@ -105,9 +108,10 @@ export default function CreditsHistoryScreen() {
             <Text style={s.rowDate}>{fmtDate(item.created_at, lang)}</Text>
           </View>
         </View>
-        <Text style={[s.rowDelta, { color }]}>
-          {positive ? '+' : ''}{item.delta} {item.type === 'gem' ? '💎' : '◈'}
-        </Text>
+        <View style={s.rowDeltaWrap}>
+          <Text style={[s.rowDelta, { color }]}>{positive ? '+' : ''}{item.delta}</Text>
+          <Icon name={curIcon} size={14} color={curColor} />
+        </View>
       </View>
     )
   }
@@ -117,11 +121,17 @@ export default function CreditsHistoryScreen() {
       <View style={s.balanceRow}>
         <View style={s.balanceCard}>
           <Text style={s.balanceLabel}>{t.txP2PCredits.toUpperCase()}</Text>
-          <Text style={s.balanceValue}>◈ {balance}</Text>
+          <View style={s.balanceValueRow}>
+            <Icon name="credits" size={20} color={colors.gold2} />
+            <Text style={s.balanceValue}>{balance}</Text>
+          </View>
         </View>
         <View style={[s.balanceCard, { borderColor: 'rgba(167,139,250,0.3)' }]}>
           <Text style={s.balanceLabel}>GEMS</Text>
-          <Text style={[s.balanceValue, { color: '#A78BFA' }]}>💎 {gems}</Text>
+          <View style={s.balanceValueRow}>
+            <Icon name="gems" size={20} color="#A78BFA" />
+            <Text style={[s.balanceValue, { color: '#A78BFA' }]}>{gems}</Text>
+          </View>
         </View>
       </View>
       {entries.length > 0 && (
@@ -202,12 +212,14 @@ const s = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: colors.border,
   },
   rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
-  rowIcon: { fontSize: 22, width: 28, textAlign: 'center' },
+  rowIcon: { width: 28, alignItems: 'center' },
   rowInfo: { flex: 1, gap: 2 },
   rowLabel: { fontSize: 14, fontWeight: '600', color: colors.fg },
   rowItem: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 0.5 },
   rowDate: { fontFamily: 'Courier New', fontSize: 10, color: colors.muted, letterSpacing: 0.3 },
-  rowDelta: { fontSize: 15, fontWeight: '800', fontFamily: 'Courier New', marginLeft: 12 },
+  rowDeltaWrap: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 12 },
+  rowDelta: { fontSize: 15, fontWeight: '800', fontFamily: 'Courier New' },
+  balanceValueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 
   empty: { alignItems: 'center', paddingVertical: 60, gap: 10, paddingHorizontal: 40 },
   emptyIcon: { fontSize: 48 },

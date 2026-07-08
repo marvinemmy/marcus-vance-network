@@ -140,11 +140,13 @@ export default function ShopScreen() {
           <Text style={s.sectionLabel}>{t.gemsStoreTitle}</Text>
           <Text style={s.sectionDesc}>{t.gemsStoreDesc}</Text>
           <View style={s.costRow}>
-            <View style={s.costBadge}>
-              <Text style={s.costBadgeText}>💎 {GEMS_COST.course} {t.perCourse}</Text>
+            <View style={[s.costBadge, s.costBadgeRow]}>
+              <Icon name="gems" size={12} color={colors.gold2} />
+              <Text style={s.costBadgeText}>{GEMS_COST.course} {t.perCourse}</Text>
             </View>
-            <View style={s.costBadge}>
-              <Text style={s.costBadgeText}>💎 {GEMS_COST.podcast} {t.perPodcastSeries}</Text>
+            <View style={[s.costBadge, s.costBadgeRow]}>
+              <Icon name="gems" size={12} color={colors.gold2} />
+              <Text style={s.costBadgeText}>{GEMS_COST.podcast} {t.perPodcastSeries}</Text>
             </View>
           </View>
         </View>
@@ -168,7 +170,10 @@ export default function ShopScreen() {
                   </View>
                 )}
                 <Text style={[s.lotGems, isBest && { color: colors.gold }]}>{lot.gems}</Text>
-                <Text style={s.lotGemsLabel}>💎 gems</Text>
+                <View style={s.lotGemsLabelRow}>
+                  <Icon name="gems" size={12} color={colors.gold2} />
+                  <Text style={s.lotGemsLabel}>gems</Text>
+                </View>
                 <Text style={s.lotPrice}>${lot.price_usd}</Text>
                 <Text style={s.lotPerGem}>${perGem}/gem</Text>
                 {isLoading
@@ -182,7 +187,10 @@ export default function ShopScreen() {
 
         {/* ── Earn Free Credits ── */}
         <View style={s.earnSection}>
-          <Text style={s.earnTitle}>🪙 {t.shopEarnTitle}</Text>
+          <View style={s.earnTitleRow}>
+            <Icon name="credits" size={16} />
+            <Text style={s.earnTitle}>{t.shopEarnTitle}</Text>
+          </View>
           <Text style={s.earnDesc}>{t.shopEarnDesc}</Text>
           <TouchableOpacity
             style={s.earnBtn}
@@ -252,6 +260,9 @@ const s = StyleSheet.create({
     borderRadius: 100, paddingHorizontal: 12, paddingVertical: 6,
   },
   costBadgeText: { fontFamily: fontFamily.mono, fontSize: 11, color: colors.muted },
+  costBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  lotGemsLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 10 },
+  earnTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
   // Lot grid
   lotGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 28 },
@@ -271,7 +282,7 @@ const s = StyleSheet.create({
   },
   lotBestBadgeText: { fontFamily: fontFamily.mono, fontSize: 10, fontWeight: '800', color: colors.bg, letterSpacing: 1 },
   lotGems: { fontSize: 34, fontWeight: '900', color: colors.fg, letterSpacing: -1, marginTop: 4 },
-  lotGemsLabel: { fontSize: 12, color: colors.gold2, marginBottom: 10 },
+  lotGemsLabel: { fontSize: 12, color: colors.gold2 },
   lotPrice: { fontSize: 22, fontWeight: '800', color: colors.fg },
   lotPerGem: { fontSize: 10, color: colors.dim, fontFamily: fontFamily.mono },
   lotBuyBtn: { marginTop: 14, color: colors.muted, fontWeight: '700', fontSize: 13 },
