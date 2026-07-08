@@ -86,6 +86,28 @@ function initials(title?: string | null): string {
     || title[0]?.toUpperCase() || 'MV'
 }
 
+// ── Coach du jour ─────────────────────────────────────────────────
+// Le coach animalier (feature payante) devient présent DÈS l'accueil : il salue
+// l'utilisateur et pousse la prochaine leçon. Rotation DÉTERMINISTE par jour
+// (même coach toute la journée pour tout le monde) — aucun aléatoire.
+const HOME_COACHES = [
+  { name: 'Leo',   img: require('../../assets/coaches/coach_strategy_leo.jpg') },
+  { name: 'Rex',   img: require('../../assets/coaches/coach_sales_rex.jpg') },
+  { name: 'Axel',  img: require('../../assets/coaches/coach_marketing_axel.jpg') },
+  { name: 'Croc',  img: require('../../assets/coaches/coach_finance_croc.jpg') },
+  { name: 'Aiko',  img: require('../../assets/coaches/coach_leadership_aiko.jpg') },
+  { name: 'Kong',  img: require('../../assets/coaches/coach_mindset_kong.jpg') },
+  { name: 'Bruno', img: require('../../assets/coaches/coach_branding_bruno.jpg') },
+  { name: 'Max',   img: require('../../assets/coaches/coach_hr_max.jpg') },
+] as const
+
+function coachOfTheDay() {
+  const now = new Date()
+  const start = new Date(now.getFullYear(), 0, 0)
+  const day = Math.floor((now.getTime() - start.getTime()) / 86400000)
+  return HOME_COACHES[day % HOME_COACHES.length]
+}
+
 function relativeTime(iso: string, t: T): string {
   const diff = Date.now() - new Date(iso).getTime()
   const mins = Math.floor(diff / 60000)
@@ -212,6 +234,21 @@ export default function HomeScreen() {
   const hour = new Date().getHours()
   const greeting = hour < 12 ? t.homeGoodMorning : hour < 18 ? t.homeGoodAfternoon : t.homeGoodEvening
 
+  // Coach du jour + nudge : réutilise lastLesson / homeStartFirstCourse existants
+  // pour pousser la prochaine action, sans logique nouvelle ni chaîne non traduite.
+  const coach = coachOfTheDay()
+  const coachNudge = lastLesson
+    ? `${t.homeContinue} · ${lastLesson.lessonTitle || lastLesson.courseTitle}`
+    : t.homeStartFirstCourse
+  const pushNext = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    if (lastLesson) {
+      router.push({ pathname: '/course/[slug]', params: { slug: lastLesson.courseSlug } })
+    } else {
+      router.push('/(tabs)/courses' as any)
+    }
+  }, [lastLesson])
+
   if (loading) {
     return (
       <Screen header={<OfflineBanner />}>
@@ -264,8 +301,28 @@ export default function HomeScreen() {
 
           <View style={s.heroBody}>
             <Text style={s.heroTag}>M A R C U S  V A N C E</Text>
-            <Text style={s.heroGreeting}>{greeting},</Text>
-            <Text style={s.heroName}>{firstName || t.homeExplorer}.</Text>
+            <View style={s.heroCoachRow}>
+              <TouchableOpacity
+                style={s.coachAvatarWrap}
+                onPress={pushNext}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+              >
+                <Image source={coach.img} style={s.coachAvatar} />
+                <View style={s.coachDot} pointerEvents="none" />
+              </TouchableOpacity>
+              <View style={s.heroTextCol}>
+                <Text style={s.heroGreeting}>{greeting},</Text>
+                <Text style={s.heroName} numberOfLines={1}>{firstName || t.homeExplorer}.</Text>
+              </View>
+            </View>
+
+            <TouchableOpacity style={s.coachNudge} onPress={pushNext} activeOpacity={0.82}>
+              <Text style={s.coachNudgeName}>{coach.name}</Text>
+              <Text style={s.coachNudgeText} numberOfLines={1}>{coachNudge}</Text>
+              <Text style={s.coachNudgeArrow}>→</Text>
+            </TouchableOpacity>
+
             {contrib.nodeId ? (
               <View style={s.nodeRow}>
                 <View style={s.nodePulse} />
@@ -602,8 +659,32 @@ const s = StyleSheet.create({
   },
   heroBody:   { position: 'absolute', left: sp[6], bottom: sp[8], right: sp[6], gap: sp[1] },
   heroTag:    { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3.5, color: palette.brandLight },
-  heroGreeting: { fontSize: fontSize.md, fontFamily: fontFamily.sansMedium, color: palette.muted, marginTop: sp[2] },
-  heroName:   { fontSize: 38, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -2, lineHeight: 42 },
+  heroCoachRow: { flexDirection: 'row', alignItems: 'center', gap: sp[3], marginTop: sp[2] },
+  heroTextCol: { flex: 1 },
+  coachAvatarWrap: {
+    width: 56, height: 56, borderRadius: 28,
+    borderWidth: 2, borderColor: palette.brand + '99',
+    overflow: 'hidden', backgroundColor: palette.surface2, position: 'relative',
+    ...elevation.brand,
+  },
+  coachAvatar: { width: '100%', height: '100%' },
+  coachDot: {
+    position: 'absolute', right: 1, bottom: 1,
+    width: 12, height: 12, borderRadius: 6,
+    backgroundColor: palette.positive, borderWidth: 2, borderColor: '#0D0C00',
+  },
+  heroGreeting: { fontSize: fontSize.md, fontFamily: fontFamily.sansMedium, color: palette.muted },
+  heroName:   { fontSize: 34, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -1.5, lineHeight: 38 },
+  coachNudge: {
+    flexDirection: 'row', alignItems: 'center', gap: sp[2], alignSelf: 'flex-start',
+    marginTop: sp[3], maxWidth: '100%',
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    borderWidth: 1, borderColor: palette.brand + '33',
+    borderRadius: radius.full, paddingHorizontal: sp[3], paddingVertical: sp[1] + 2,
+  },
+  coachNudgeName: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.brandLight },
+  coachNudgeText: { flexShrink: 1, fontSize: fontSize.xs, color: palette.fg2, fontFamily: fontFamily.sansMedium },
+  coachNudgeArrow: { fontSize: fontSize.sm, color: palette.brandLight },
   nodeRow:    { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 2, marginTop: sp[2] },
   nodePulse:  { width: 6, height: 6, borderRadius: 3, backgroundColor: palette.positive },
   nodeLabel:  { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted },
