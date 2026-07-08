@@ -27,6 +27,7 @@ import { renderMarkdown } from '../../lib/markdown'
 import { useLang } from '../../lib/LanguageContext'
 import { useLocalSearchParams, router } from 'expo-router'
 import type { T } from '../../lib/i18n'
+import Icon, { type IconName } from '../../lib/Icon'
 
 type Profile = { plan?: string; first_name?: string; xp?: number; streak_days?: number; lessons_count?: number }
 type Message = { role: 'user' | 'assistant'; content: string; ts: number }
@@ -60,7 +61,7 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
   return (
     <ScrollView contentContainerStyle={lk.scroll} showsVerticalScrollIndicator={false}>
       <View style={lk.hero}>
-        <Text style={lk.heroIcon}>🧠</Text>
+        <Icon name="bulb" size={52} />
         <Text style={lk.heroTitle}>{t.coachLockTitle}</Text>
         <Text style={lk.heroSub}>{t.coachLockSub}</Text>
       </View>
@@ -81,15 +82,15 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
       </View>
 
       <View style={lk.features}>
-        {[
-          { icon: '🎯', title: t.coachFeat1Title, desc: t.coachFeat1Desc },
-          { icon: '📊', title: t.coachFeat2Title, desc: t.coachFeat2Desc },
-          { icon: '⚡', title: t.coachFeat3Title, desc: t.coachFeat3Desc },
-          { icon: '🔍', title: t.coachFeat4Title, desc: t.coachFeat4Desc },
-          { icon: '📱', title: t.coachFeat5Title, desc: t.coachFeat5Desc },
-        ].map(f => (
-          <View key={f.icon} style={lk.featureRow}>
-            <Text style={lk.featureIcon}>{f.icon}</Text>
+        {([
+          { ic: 'target', title: t.coachFeat1Title, desc: t.coachFeat1Desc },
+          { ic: 'chart', title: t.coachFeat2Title, desc: t.coachFeat2Desc },
+          { ic: 'bolt', title: t.coachFeat3Title, desc: t.coachFeat3Desc },
+          { ic: 'search', title: t.coachFeat4Title, desc: t.coachFeat4Desc },
+          { ic: 'phone', title: t.coachFeat5Title, desc: t.coachFeat5Desc },
+        ] as { ic: IconName; title: string; desc: string }[]).map(f => (
+          <View key={f.ic} style={lk.featureRow}>
+            <View style={lk.featureIcon}><Icon name={f.ic} size={22} /></View>
             <View style={lk.featureBody}>
               <Text style={lk.featureTitle}>{f.title}</Text>
               <Text style={lk.featureDesc}>{f.desc}</Text>
@@ -260,13 +261,19 @@ export default function CoachingScreen() {
           <View style={s.activeBadge}><Text style={s.activeBadgeText}>{t.coachingActive}</Text></View>
         </View>
         <View style={s.statsRow}>
-          <Text style={s.statItem}>🔥 {profile?.streak_days ?? 0}j</Text>
-          <Text style={s.statItem}>⭐ {profile?.xp ?? 0} XP</Text>
+          <View style={s.statItemRow}>
+            <Icon name="streak" size={13} />
+            <Text style={s.statItem}>{profile?.streak_days ?? 0}j</Text>
+          </View>
+          <View style={s.statItemRow}>
+            <Icon name="star" size={13} />
+            <Text style={s.statItem}>{profile?.xp ?? 0} XP</Text>
+          </View>
           <TouchableOpacity
             onPress={() => { Haptics.selectionAsync(); setMessages([]) }}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={s.statItem}>🗑</Text>
+            <Icon name="trash" size={15} color={colors.muted} />
           </TouchableOpacity>
         </View>
       </View>
@@ -381,7 +388,8 @@ const s = StyleSheet.create({
   lockBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: '#F87171' },
   activeBadge: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: radius.full, paddingHorizontal: sp[2], paddingVertical: 3 },
   activeBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: '#4ADE80', letterSpacing: 0.5 },
-  statsRow: { flexDirection: 'row', gap: sp[3] },
+  statsRow: { flexDirection: 'row', gap: sp[3], alignItems: 'center' },
+  statItemRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statItem: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.muted },
   toneBar: { flexDirection: 'row', gap: sp[2], paddingHorizontal: sp[4], paddingVertical: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border },
   toneChip: { flexDirection: 'row', alignItems: 'center', gap: sp[2], paddingLeft: sp[1] + 1, paddingRight: sp[3], paddingVertical: sp[1] + 1, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
@@ -438,7 +446,7 @@ const lk = StyleSheet.create({
   showcaseHint: { fontSize: fontSize.sm, color: palette.muted, textAlign: 'center', fontFamily: fontFamily.sans },
   features: { gap: sp[4] },
   featureRow: { flexDirection: 'row', alignItems: 'flex-start', gap: sp[3] + 2 },
-  featureIcon: { fontSize: 22, width: 32, textAlign: 'center', marginTop: 2 },
+  featureIcon: { width: 32, alignItems: 'center', marginTop: 2 },
   featureBody: { flex: 1, gap: 3 },
   featureTitle: { fontSize: fontSize.sm, fontFamily: fontFamily.sansBold, color: palette.fg },
   featureDesc: { fontSize: fontSize.sm, color: palette.muted, lineHeight: 18, fontFamily: fontFamily.sans },
