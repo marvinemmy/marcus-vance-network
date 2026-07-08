@@ -23,7 +23,7 @@ import EmptyState from '../../components/EmptyState'
 import PremiumCTA from '../../components/PremiumCTA'
 import { SkeletonCourse } from '../../components/SkeletonLoader'
 import { getCached, setCached, getOffline, setOffline } from '../../lib/cache'
-import Icon from '../../lib/Icon'
+import Icon, { type IconName } from '../../lib/Icon'
 
 type Course = {
   id: string
@@ -86,9 +86,39 @@ const SUBCAT_CHIP: Record<string, { border: string; bg: string; text: string }> 
   'Développement Personnel':  { border: 'rgba(129,140,248,0.35)', bg: 'rgba(129,140,248,0.06)', text: '#818CF8' },
 }
 
-const CAT_ACCENT: Record<string, string> = {
-  marketing: '#3B82F6', business: '#10B981', sales: '#F97316',
-  'ai & tech': '#22D3EE', mindset: '#EC4899',
+// Détecte un glyphe emoji/symbole « propre » vs un mojibake (ex. « ðŸ"£ » issu d'un
+// décodage Latin-1 d'un emoji UTF-8). On ne rend le thumbnail_icon brut QUE s'il est propre ;
+// sinon on retombe sur une icône de marque dorée (voir categoryIcon).
+function isCleanGlyph(s?: string | null): boolean {
+  if (!s) return false
+  const str = s.trim()
+  if (!str) return false
+  for (const ch of str) {
+    const cp = ch.codePointAt(0)!
+    const ok =
+      cp >= 0x1F000 ||                    // emoji & pictogrammes (plan astral)
+      (cp >= 0x2600 && cp <= 0x27BF) ||   // symboles divers & dingbats
+      (cp >= 0x2190 && cp <= 0x21FF) ||   // flèches
+      (cp >= 0x2B00 && cp <= 0x2BFF) ||   // symboles/flèches divers
+      (cp >= 0x25A0 && cp <= 0x25FF) ||   // formes géométriques (◈ ◉)
+      cp === 0xFE0F || cp === 0x200D ||   // variation selector 16, ZWJ
+      (cp >= 0x1F1E6 && cp <= 0x1F1FF)    // indicateurs régionaux
+    if (!ok) return false
+  }
+  return true
+}
+
+// Catégorie → icône de marque (dorée) pour les cartes sans vignette exploitable.
+function categoryIcon(category?: string | null, subcategory?: string | null): IconName {
+  const c = `${category ?? ''} ${subcategory ?? ''}`.toLowerCase()
+  if (c.includes('market'))                                                 return 'chart'
+  if (c.includes('financ') || c.includes('argent') || c.includes('money'))  return 'credits'
+  if (c.includes('sales') || c.includes('vente'))                           return 'target'
+  if (c.includes('business') || c.includes('commerce'))                     return 'target'
+  if (c.includes('mind') || c.includes('développ') || c.includes('perso'))  return 'bulb'
+  if (c.includes('content') || c.includes('contenu') || c.includes('copy') || c.includes('brand') || c.includes('writ')) return 'blog'
+  if (c.includes('ai') || c.includes('tech') || c.includes('auto'))         return 'rocket'
+  return 'book'
 }
 
 const LEVEL_STYLES: Record<string, { label_key: 'coursesBeginner' | 'coursesIntermediate' | 'coursesExpert'; color: string; bg: string }> = {
@@ -425,9 +455,10 @@ export default function CoursesScreen() {
     const accessible = item.is_unlocked === true || item.is_accessible === true || (item.credit_cost ?? 0) === 0
     const cost = item.credit_cost ?? 0
     const enoughCredits = credits >= cost
-    const accent = item.thumbnail_color ?? CAT_ACCENT[item.category?.toLowerCase() ?? ''] ?? CAT_ACCENT[item.subcategory?.toLowerCase() ?? ''] ?? colors.gold2
-    const bg = item.thumbnail_bg ?? 'rgba(196,150,58,0.1)'
-    const icon = item.thumbnail_icon ?? '◈'
+    // Identité or/noir : on IGNORE thumbnail_color/thumbnail_bg (couleurs aléatoires hors-marque).
+    const accent = colors.gold2
+    const bg = 'rgba(196,150,58,0.08)'
+    const glyphClean = isCleanGlyph(item.thumbnail_icon)
     const catKey = item.category ?? ''
     const catChip = CAT_CHIP[catKey] ?? CAT_CHIP.all
     const _lvl = normalizeLevel(item.level); const levelStyle = _lvl ? LEVEL_STYLES[_lvl] : null
@@ -456,7 +487,9 @@ export default function CoursesScreen() {
           ) : (
             <View style={s.thumbFallback}>
               <View style={[s.thumbRing, { borderColor: accent + '30' }]} />
-              <Text style={[s.thumbIcon, { color: accent }]}>{icon}</Text>
+              {glyphClean
+                ? <Text style={[s.thumbIcon, { color: accent }]}>{item.thumbnail_icon}</Text>
+                : <Icon name={categoryIcon(item.category, item.subcategory)} size={40} />}
             </View>
           )}
 
@@ -821,9 +854,9 @@ export default function CoursesScreen() {
           <View style={s.modalSheet}>
             {unlockModal?.course && (() => {
               const c = unlockModal.course
-              const accent = c.thumbnail_color ?? CAT_ACCENT[c.category?.toLowerCase() ?? ''] ?? colors.gold2
-              const bg = c.thumbnail_bg ?? 'rgba(196,150,58,0.1)'
-              const icon = c.thumbnail_icon ?? '◈'
+              const accent = colors.gold2
+              const bg = 'rgba(196,150,58,0.08)'
+              const glyphClean = isCleanGlyph(c.thumbnail_icon)
               const _lvl = normalizeLevel(c.level); const levelStyle = _lvl ? LEVEL_STYLES[_lvl] : null
               const cost = c.credit_cost ?? 0
               const enough = credits >= cost
@@ -831,7 +864,9 @@ export default function CoursesScreen() {
               return (
                 <>
                   <View style={[s.modalThumb, { backgroundColor: bg, borderColor: accent + '30' }]}>
-                    <Text style={[s.modalIcon, { color: accent }]}>{icon}</Text>
+                    {glyphClean
+                      ? <Text style={[s.modalIcon, { color: accent }]}>{c.thumbnail_icon}</Text>
+                      : <Icon name={categoryIcon(c.category, c.subcategory)} size={34} />}
                   </View>
 
                   <View style={s.modalMeta}>
