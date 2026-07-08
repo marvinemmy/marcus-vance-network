@@ -33,6 +33,7 @@ import { clearAllCaches } from '../../lib/cache'
 import { useProfile } from '../../lib/useProfile'
 import { useContribution } from '../../lib/useContribution'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
+import { badgeImage } from '../../lib/badgeImages'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2, bg3: palette.surface3,
   border: palette.border, fg: palette.fg, fg2: palette.fg2, muted: palette.muted, dim: palette.dim,
@@ -51,6 +52,8 @@ import Icon from '../../lib/Icon'
 
 type Badge = {
   id: string
+  /** Code stable côté DB (ex. five_courses) — clé de mapping vers l'illustration. */
+  code?: string
   icon: string
   label: string
   description: string
@@ -773,7 +776,10 @@ export default function ProfileScreen() {
             <Text style={s.badgesCount}>{earnedCount}/{displayBadges.length} {t.badgesEarned.toLowerCase()}</Text>
           </View>
           <View style={s.badgesGrid}>
-            {displayBadges.map(badge => (
+            {displayBadges.map(badge => {
+              // Illustration dédiée si mappée (code DB > id), sinon repli emoji.
+              const img = badgeImage(badge.code ?? badge.id)
+              return (
               <TouchableOpacity
                 key={badge.id}
                 style={[s.badgeCard, !badge.earned && s.badgeCardLocked]}
@@ -784,22 +790,29 @@ export default function ProfileScreen() {
                 activeOpacity={0.8}
               >
                 {badge.earned ? (
-                  <Text style={s.badgeIcon}>{badge.icon}</Text>
+                  img
+                    ? <Image source={img} style={s.badgeImg} />
+                    : <Text style={s.badgeIcon}>{badge.icon}</Text>
                 ) : (
                   <View style={s.badgeLockedWrap}>
-                    <Text style={[s.badgeIcon, { opacity: 0.2 }]}>{badge.icon !== '○' ? badge.icon : '🏅'}</Text>
+                    {img
+                      ? <Image source={img} style={[s.badgeImg, s.badgeImgLocked]} />
+                      : <Text style={[s.badgeIcon, { opacity: 0.2 }]}>{badge.icon !== '○' ? badge.icon : '🏅'}</Text>}
                     <Icon name="lock" size={13} style={s.badgeLockIcon} />
                   </View>
                 )}
                 <Text style={[s.badgeLabel, !badge.earned && { color: colors.muted }]}>{badge.label}</Text>
                 <Text style={s.badgeDesc}>{badge.description}</Text>
               </TouchableOpacity>
-            ))}
+              )
+            })}
           </View>
           {/* Prochaine étape : badge non débloqué le plus proche */}
           {nextBadge && (
             <View style={s.nextBadgeCard}>
-              <Text style={s.nextBadgeIcon}>{nextBadge.icon !== '○' ? nextBadge.icon : '🏅'}</Text>
+              {badgeImage(nextBadge.code ?? nextBadge.id)
+                ? <Image source={badgeImage(nextBadge.code ?? nextBadge.id)!} style={s.nextBadgeImg} />
+                : <Text style={s.nextBadgeIcon}>{nextBadge.icon !== '○' ? nextBadge.icon : '🏅'}</Text>}
               <View style={{ flex: 1 }}>
                 <Text style={s.nextBadgeLabel}>{t.profileNextStep} : {nextBadge.label}</Text>
                 <Text style={s.nextBadgeDesc}>{nextBadge.description}</Text>
@@ -1091,7 +1104,9 @@ export default function ProfileScreen() {
       >
         <Pressable style={s.tooltipBackdrop} onPress={() => setTooltipBadge(null)}>
           <View style={s.tooltipCard}>
-            <Text style={s.tooltipIcon}>{tooltipBadge?.icon !== '○' ? tooltipBadge?.icon : '🏅'}</Text>
+            {badgeImage(tooltipBadge?.code ?? tooltipBadge?.id)
+              ? <Image source={badgeImage(tooltipBadge?.code ?? tooltipBadge?.id)!} style={s.tooltipImg} />
+              : <Text style={s.tooltipIcon}>{tooltipBadge?.icon !== '○' ? tooltipBadge?.icon : '🏅'}</Text>}
             <Text style={s.tooltipTitle}>{tooltipBadge?.label}</Text>
             <Text style={s.tooltipDesc}>{tooltipBadge?.description}</Text>
             <View style={[s.tooltipStatus, tooltipBadge?.earned ? s.tooltipStatusEarned : s.tooltipStatusLocked]}>
@@ -1445,6 +1460,9 @@ const s = StyleSheet.create({
   badgeLockedWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
   badgeLockIcon: { position: 'absolute', fontSize: fontSize.caption, bottom: -2, right: -4 },
   badgeIcon: { fontSize: 24 },
+  badgeImg: { width: 46, height: 46, borderRadius: 10 },
+  badgeImgLocked: { opacity: 0.3 },
+  nextBadgeImg: { width: 34, height: 34, borderRadius: 8 },
   badgeLabel: { fontSize: fontSize.caption, fontFamily: fontFamily.sansBold, color: palette.fg, textAlign: 'center', marginTop: 2 },
   badgeDesc: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 0.2, textAlign: 'center', lineHeight: 11 },
   nextBadgeCard: { flexDirection: 'row', alignItems: 'center', gap: sp[3], marginTop: sp[3], borderWidth: 1, borderColor: palette.brand + '25', borderRadius: radius.md, backgroundColor: palette.brandFaint, padding: sp[3] + 1 },
@@ -1472,6 +1490,7 @@ const s = StyleSheet.create({
   tooltipBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center', padding: sp[10] },
   tooltipCard: { backgroundColor: palette.surface1, borderRadius: radius.xl, borderWidth: 1, borderColor: palette.border, padding: sp[6], alignItems: 'center', gap: sp[2] + 2, width: '100%', maxWidth: 280 },
   tooltipIcon: { fontSize: 48 },
+  tooltipImg: { width: 72, height: 72, borderRadius: 14 },
   tooltipTitle: { fontSize: fontSize.h4, fontFamily: fontFamily.sansBlack, color: palette.fg, textAlign: 'center' },
   tooltipDesc: { fontSize: fontSize.xs, color: palette.muted, textAlign: 'center', lineHeight: 19, fontFamily: fontFamily.sans },
   tooltipStatus: { borderRadius: radius.full, paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 2, borderWidth: 1 },
