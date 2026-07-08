@@ -17,6 +17,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { fetchPodcastById } from '../../lib/podcasts-cdn'
+import Screen from '../../components/ui/Screen'
+import ScreenHeader from '../../components/ui/ScreenHeader'
 import { api, gemsApi, creditsApi, GEMS_COST } from '../../lib/api-client'
 import { getLocalPos, saveServerPos, fetchServerPos, COMPLETED_RATIO } from '../../lib/podcast-progress'
 import { useAudioPlayer, formatTime } from '../../lib/audio-player'
@@ -389,19 +391,17 @@ export default function PodcastDetailScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-        <View style={s.header}><TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity></View>
+      <Screen edges={['top', 'bottom']} header={<ScreenHeader onBack={() => router.back()} border={false} />}>
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
-      </SafeAreaView>
+      </Screen>
     )
   }
 
   if (!episode) {
     return (
-      <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-        <View style={s.header}><TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity></View>
+      <Screen edges={['top', 'bottom']} header={<ScreenHeader onBack={() => router.back()} border={false} />}>
         <Text style={s.notFound}>{t.pdNotFound}</Text>
-      </SafeAreaView>
+      </Screen>
     )
   }
 
@@ -423,20 +423,23 @@ export default function PodcastDetailScreen() {
       ) : null}
 
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-        <View style={s.header}>
-          <TouchableOpacity onPress={() => router.back()}><Text style={s.back}>← {t.back}</Text></TouchableOpacity>
-          <View style={s.headerRight}>
-            {isPreview && <View style={s.previewBadge}><Text style={s.previewBadgeText}>{t.pdPreviewBadge}</Text></View>}
-            {downloaded && !isPreview && <Text style={s.offlineBadge}>{t.pdOfflineBadge}</Text>}
-            {!isPreview && (
-              <TouchableOpacity onPress={() => toggleFav(episode.id)} style={s.favBtn}>
-                <Text style={[s.favIcon, isFavorite(episode.id) && s.favIconActive]}>
-                  {isFavorite(episode.id) ? '♥' : '♡'}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
+        <ScreenHeader
+          onBack={() => router.back()}
+          border={false}
+          right={
+            <View style={s.headerRight}>
+              {isPreview && <View style={s.previewBadge}><Text style={s.previewBadgeText}>{t.pdPreviewBadge}</Text></View>}
+              {downloaded && !isPreview && <Text style={s.offlineBadge}>{t.pdOfflineBadge}</Text>}
+              {!isPreview && (
+                <TouchableOpacity onPress={() => toggleFav(episode.id)} style={s.favBtn}>
+                  <Text style={[s.favIcon, isFavorite(episode.id) && s.favIconActive]}>
+                    {isFavorite(episode.id) ? '♥' : '♡'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          }
+        />
 
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
           {/* Artwork thumbnail + oscillateur overlay */}
@@ -647,7 +650,7 @@ const s = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
   back: { color: colors.gold2, fontSize: 14 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  offlineBadge: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: '#4ADE80' },
+  offlineBadge: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: '#4ADE80' },
   favBtn: { padding: 4 },
   favIcon: { fontSize: 22, color: colors.dim },
   favIconActive: { color: '#FF6B8A' },
@@ -665,7 +668,7 @@ const s = StyleSheet.create({
   artworkThumb: { width: '100%', height: '100%' },
   artworkFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg2 },
   artworkIcon: { fontSize: 64, color: colors.gold },
-  series: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.gold2, marginBottom: 10, marginTop: 8, textAlign: 'center' },
+  series: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 3, color: colors.gold2, marginBottom: 10, marginTop: 8, textAlign: 'center' },
   title: { fontSize: 22, fontWeight: '900', color: colors.fg, letterSpacing: -0.5, textAlign: 'center', marginBottom: 6, lineHeight: 28 },
   meta: { fontSize: 12, color: colors.dim, marginBottom: 28, textAlign: 'center' },
   notFound: { color: colors.muted, textAlign: 'center', marginTop: 60, fontSize: 14 },
@@ -674,11 +677,11 @@ const s = StyleSheet.create({
   progressFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 2 },
   progressThumb: { position: 'absolute', top: -6, width: 16, height: 16, borderRadius: 8, backgroundColor: colors.gold, marginLeft: -8 },
   progressTimes: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
-  timeText: { fontSize: 11, color: colors.dim, fontFamily: 'Courier New' },
+  timeText: { fontSize: 11, color: colors.dim, fontFamily: fontFamily.mono },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 36, marginBottom: 20 },
   skipBtn: { alignItems: 'center', gap: 3, paddingHorizontal: 8 },
   skipIcon: { fontSize: 22, color: colors.muted },
-  skipLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted },
+  skipLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.muted },
   playBtn: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
   playBtnDisabled: { backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.border },
   playIcon: { color: '#0A0A0A', fontSize: 22, fontWeight: '900' },
@@ -688,7 +691,7 @@ const s = StyleSheet.create({
   rateRow: { flexDirection: 'row', gap: 8, marginBottom: 28 },
   rateBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 100, borderWidth: 1, borderColor: colors.border },
   rateBtnActive: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.1)' },
-  rateText: { fontFamily: 'Courier New', fontSize: 11, color: colors.muted },
+  rateText: { fontFamily: fontFamily.mono, fontSize: 11, color: colors.muted },
   rateTextActive: { color: colors.gold2 },
   errorBanner: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.3)', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 16, backgroundColor: 'rgba(255,80,80,0.05)', width: '100%' },
   errorText: { fontSize: 12, color: colors.error, textAlign: 'center' as const },
@@ -698,13 +701,13 @@ const s = StyleSheet.create({
   downloadProgress: { width: '100%', gap: 8 },
   downloadProgressTrack: { height: 3, backgroundColor: colors.border, borderRadius: 2, overflow: 'hidden', width: '100%' },
   downloadProgressFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 2 },
-  downloadText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.muted, textAlign: 'center' as const },
+  downloadText: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.muted, textAlign: 'center' as const },
   downloadTextDone: { color: '#4ADE80' },
   desc: { width: '100%' },
-  descLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 3, color: colors.muted, marginBottom: 12 },
+  descLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 3, color: colors.muted, marginBottom: 12 },
   descText: { fontSize: 14, color: colors.muted, lineHeight: 22 },
   previewBadge: { backgroundColor: 'rgba(196,150,58,0.12)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: 100, paddingHorizontal: 10, paddingVertical: 4 },
-  previewBadgeText: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 1, color: colors.gold2 },
+  previewBadgeText: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.gold2 },
   previewMarker: { position: 'absolute', top: -5, width: 2, height: 14, backgroundColor: colors.gold, borderRadius: 1 },
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,10,10,0.92)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   overlayCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', borderRadius: 24, padding: 28, width: '100%', alignItems: 'center', gap: 14, position: 'relative' },
@@ -715,8 +718,8 @@ const s = StyleSheet.create({
   overlayBody: { fontSize: 14, color: colors.dim, textAlign: 'center', lineHeight: 21 },
   overlayProgressWrap: { width: '100%', gap: 8 },
   overlayProgressRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  overlayProgressLabel: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2, color: colors.muted },
-  overlayProgressValue: { fontFamily: 'Courier New', fontSize: 10, color: colors.gold2 },
+  overlayProgressLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted },
+  overlayProgressValue: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.gold2 },
   overlayBar: { height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden', position: 'relative' },
   overlayBarFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 3 },
   overlayBarTarget: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: colors.fg },
