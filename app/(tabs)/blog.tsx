@@ -243,7 +243,7 @@ const s = StyleSheet.create({
   articleIconText: { fontSize: 22 },
   articleIconInitials: { fontSize: 16, fontWeight: '900', letterSpacing: 0.5 },
   articleBody: { flex: 1, gap: 3 },
-  articleCat: { fontFamily: 'Courier New', fontSize: 7, letterSpacing: 2 },
+  articleCat: { fontFamily: 'Courier New', fontSize: fontSize.micro, letterSpacing: 1.5 },
   articleTitle: { fontSize: 14, fontWeight: '800', color: colors.fg, letterSpacing: -0.2, lineHeight: 19 },
   articleMeta: { fontFamily: 'Courier New', fontSize: 10, color: colors.dim, letterSpacing: 0.3, marginTop: 2 },
   articleArrow: { fontSize: 16, color: colors.gold2 },

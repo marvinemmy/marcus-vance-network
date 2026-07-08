@@ -44,7 +44,12 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
           </View>
         )}
       </View>
-      <Text style={[ti.label, focused && ti.labelActive]} numberOfLines={1}>{label}</Text>
+      <Text
+        style={[ti.label, focused && ti.labelActive]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+      >{label}</Text>
     </View>
   )
 }
@@ -158,7 +163,9 @@ const ti = StyleSheet.create({
   // par l'OPACITÉ (l'indicateur doré + le libellé doré portent l'état sélectionné).
   icon: { fontSize: 19, opacity: 0.5 },
   iconActive: { opacity: 1 },
-  label: { fontSize: 8.5, color: palette.dim, letterSpacing: 0.2, maxWidth: 70, textAlign: 'center' },
+  // fontSize 10 (micro) pour les libellés courts nets ; adjustsFontSizeToFit rétrécit
+  // les longs (« Communauté »/« Événements ») pour tenir sur 1 ligne sans troncature.
+  label: { fontSize: 10, color: palette.dim, letterSpacing: 0.1, textAlign: 'center', paddingHorizontal: 1 },
   labelActive: { color: palette.brandLight },
   badge: {
     position: 'absolute', top: -4, right: -8,
