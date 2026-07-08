@@ -3,11 +3,12 @@ import {
   View, Text, FlatList, TouchableOpacity, TextInput, Animated,
   StyleSheet, RefreshControl, Modal, Pressable, ActivityIndicator, Image, Keyboard,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { creditsApi, gemsApi, GEMS_COST, api } from '../../lib/api-client'
 import { useCredits } from '../../lib/CreditsContext'
+import Screen from '../../components/ui/Screen'
+import ScreenHeader from '../../components/ui/ScreenHeader'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 // backward compat alias
 const colors = {
@@ -576,13 +577,14 @@ export default function CoursesScreen() {
   ) : null, [favoriteCourses, renderItem, t])
 
   return (
-    <SafeAreaView style={s.root} edges={['top']}>
-      <OfflineBanner />
+    <Screen header={<OfflineBanner />}>
 
       {/* Header */}
-      <View style={s.header}>
-        <View style={s.headerTop}>
-          <Text style={s.eyebrow}>{t.library}</Text>
+      <ScreenHeader
+        eyebrow={t.library}
+        title={t.coursesTitle}
+        border={false}
+        right={
           <View style={s.headerRight}>
             {/* Sort button */}
             <TouchableOpacity
@@ -598,11 +600,12 @@ export default function CoursesScreen() {
               <Text style={s.creditsUnit}> {t.creditsLabel}</Text>
             </View>
           </View>
-        </View>
-        <Text style={s.title}>{t.coursesTitle}</Text>
+        }
+      />
 
+      <View style={s.headerSub}>
         {/* S'abonner — débloque tout le catalogue (masqué si déjà abonné) */}
-        <PremiumCTA style={{ marginTop: 14 }} compact />
+        <PremiumCTA compact />
 
         {/* Search bar */}
         <View style={s.searchWrap}>
@@ -918,17 +921,15 @@ export default function CoursesScreen() {
           </View>
         </Pressable>
       </Modal>
-    </SafeAreaView>
+    </Screen>
   )
 }
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.bg },
 
-  header: { paddingHorizontal: sp[6], paddingTop: sp[6], paddingBottom: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border, gap: sp[2] },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  headerSub: { paddingHorizontal: sp[6], paddingBottom: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border, gap: sp[3] },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
-  eyebrow: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3, color: palette.muted },
   creditsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
   creditsIcon: { fontSize: fontSize.caption, color: palette.brandLight },
   creditsVal: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, color: palette.brand, fontWeight: '700' },
