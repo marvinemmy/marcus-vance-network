@@ -137,22 +137,23 @@ class CreditManager:
         amount = gb * CREDIT_PER_GB_BANDWIDTH
         return self._add(amount, "earn", f"Bande passante {gb:.3f} Go")
 
-    def earn_for_contribution(self, minutes: float) -> float:
-        """RÈGLE EN DUR : 1 crédit / heure de contribution effective, plafond
-        10 crédits/jour (= 10 h/jour). Demande Marvin 2026-07-03.
+    def earn_capped(self, amount: float, reason_detail: str = "") -> float:
+        """Crédite `amount` crédits pour une contribution RÉELLE, borné au plafond
+        journalier dur (MAX_CONTRIBUTION_CREDITS_PER_DAY, anti-inflation).
 
-        `minutes` = temps de contribution effective à créditer. Le montant
-        au-delà du plafond du jour est écrêté (jamais crédité), pas reporté.
-        Retourne le montant RÉELLEMENT crédité (0.0 si le plafond du jour est
-        atteint). Idempotent vis-à-vis du plafond : rappeler la méthode ne peut
-        pas dépasser 10 crédits de contribution sur une même journée civile.
+        SOURCE UNIQUE DU PLAFOND. `amount` = crédits calculés à partir du TRAVAIL
+        réellement effectué (valeur retournée par la tâche : 1/grounding, Go servis,
+        Mo stockés…), JAMAIS une durée d'exécution — la durée est falsifiable (un
+        nœud peut padder son wall-clock par un sleep pour gonfler ses crédits sans
+        fournir de travail utile). Le montant au-delà du plafond du jour est écrêté
+        (jamais crédité), pas reporté. Retourne le montant RÉELLEMENT crédité (0.0
+        si le plafond du jour est atteint).
+
+        Check + ajout ATOMIQUES sous UN SEUL verrou (sinon TOCTOU : 4 workers
+        lisent already=9 et accordent chacun 1 → 11/j). L'écriture passe par
+        _add_locked qui NE re-prend PAS le verrou.
         """
-        minutes = max(0.0, float(minutes))
-        requested = (minutes / 60.0) * CREDIT_PER_CONTRIBUTION_HOUR
-
-        # Check + ajout ATOMIQUES sous UN SEUL verrou (sinon TOCTOU : 4 workers
-        # lisent already=9 et accordent chacun 1 → 11/j). L'écriture passe par
-        # _add_locked qui NE re-prend PAS le verrou.
+        requested = max(0.0, float(amount))
         with self._lock:
             already_today = self._contribution_credits_today_locked()
             remaining_cap = max(0.0, MAX_CONTRIBUTION_CREDITS_PER_DAY - already_today)
@@ -161,11 +162,35 @@ class CreditManager:
                 log.info("Plafond contribution atteint (%.2f/%.0f crédits aujourd'hui) — 0 crédité",
                          already_today, MAX_CONTRIBUTION_CREDITS_PER_DAY)
                 return 0.0
-            return self._add_locked(
+            suffix = f" {reason_detail}" if reason_detail else ""
+            self._add_locked(
                 granted, "earn",
-                f"{_CONTRIB_TAG} contribution {minutes:.1f} min "
+                f"{_CONTRIB_TAG} contribution{suffix} "
                 f"({already_today + granted:.2f}/{MAX_CONTRIBUTION_CREDITS_PER_DAY:.0f}/j)",
             )
+            # Retourne le montant RÉELLEMENT crédité (pas le solde) : contrat cohérent
+            # avec le cas plafond (0.0) et avec la docstring.
+            return granted
+
+    def earn_for_contribution(self, minutes: float) -> float:
+        """RÈGLE EN DUR : 1 crédit / heure de contribution effective, plafond
+        10 crédits/jour (= 10 h/jour). Demande Marvin 2026-07-03.
+
+        `minutes` = temps de contribution effective à créditer. Délègue à
+        `earn_capped()` (source unique du plafond). Le montant au-delà du plafond
+        du jour est écrêté (jamais crédité), pas reporté. Retourne le montant
+        RÉELLEMENT crédité (0.0 si le plafond du jour est atteint). Idempotent
+        vis-à-vis du plafond : rappeler la méthode ne peut pas dépasser 10 crédits
+        de contribution sur une même journée civile.
+
+        NB : le crédit PAR TÂCHE passe désormais par earn_capped(credits_earned)
+        côté node.py — la valeur réelle du travail retournée par la tâche, PAS la
+        durée d'exécution (falsifiable). Cette méthode reste pour le crédit basé
+        sur une durée de contribution mesurée localement de façon fiable.
+        """
+        minutes = max(0.0, float(minutes))
+        amount = (minutes / 60.0) * CREDIT_PER_CONTRIBUTION_HOUR
+        return self.earn_capped(amount, reason_detail=f"{minutes:.1f} min")
 
     def _contribution_credits_today_locked(self) -> float:
         """Somme des crédits de CONTRIBUTION gagnés aujourd'hui, en jour civil UTC.

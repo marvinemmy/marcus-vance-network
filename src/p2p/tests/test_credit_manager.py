@@ -146,17 +146,19 @@ class TestHMACIntegrity:
             cm2 = CreditManager()
         assert cm2.balance == 0.0  # remis à 0 car tamper détecté
 
-    def test_legacy_file_without_checksum_accepted(self, tmp_path):
-        """Les anciens fichiers sans checksum doivent être acceptés (migration)."""
+    def test_file_without_checksum_rejected(self, tmp_path):
+        """Un fichier SANS checksum est REJETÉ (solde remis à 0) : l'accepter
+        permettait de forger un solde en écrivant credits.json sans checksum.
+        Le ledger local n'est qu'un cache ; l'autorité est le serveur borné."""
         credits_file = tmp_path / "credits.json"
-        legacy = {"balance": 50.0, "total_earned": 50.0, "total_spent": 0.0, "history": []}
-        credits_file.write_text(json.dumps(legacy), encoding="utf-8")
+        unsigned = {"balance": 50.0, "total_earned": 50.0, "total_spent": 0.0, "history": []}
+        credits_file.write_text(json.dumps(unsigned), encoding="utf-8")
 
         from credit_manager import CreditManager
         with patch("credit_manager.CREDITS_FILE", credits_file), \
              patch("credit_manager._HMAC_SECRET", b"test-secret"):
             cm = CreditManager()
-        assert cm.balance == 50.0
+        assert cm.balance == 0.0  # non signé → rejeté, jamais crédité
 
     def test_checksum_added_on_first_save_after_legacy(self, tmp_path):
         """Après chargement d'un fichier legacy, la prochaine save ajoute le checksum."""
@@ -191,6 +193,64 @@ class TestThreadSafety:
             for t in threads:
                 t.join()
             assert cm.balance == pytest.approx(n_threads * CREDIT_PER_TASK)
+
+
+# ── Tests earn_capped (crédit par VALEUR de travail, plafond journalier) ────────
+
+class TestEarnCapped:
+
+    def test_credite_la_valeur_demandee(self, tmp_path):
+        from credit_manager import CreditManager
+        credits_file = tmp_path / "credits.json"
+        with patch("credit_manager.CREDITS_FILE", credits_file), \
+             patch("credit_manager._HMAC_SECRET", b"test-secret"):
+            cm = CreditManager()
+            granted = cm.earn_capped(3.0, reason_detail="tâche gui_grounding")
+        assert granted == pytest.approx(3.0)
+        assert cm.balance == pytest.approx(3.0)
+
+    def test_plafond_journalier_ecrete(self, tmp_path):
+        """La somme des crédits de contribution d'une journée ne peut dépasser
+        MAX_CONTRIBUTION_CREDITS_PER_DAY, même en cumulant plusieurs tâches."""
+        from credit_manager import CreditManager, MAX_CONTRIBUTION_CREDITS_PER_DAY
+        credits_file = tmp_path / "credits.json"
+        with patch("credit_manager.CREDITS_FILE", credits_file), \
+             patch("credit_manager._HMAC_SECRET", b"test-secret"):
+            cm = CreditManager()
+            # Demande 8 puis 8 → total demandé 16, mais plafond = 10.
+            g1 = cm.earn_capped(8.0)
+            g2 = cm.earn_capped(8.0)
+        assert g1 == pytest.approx(8.0)
+        # Le 2e est écrêté au headroom restant (10 - 8 = 2).
+        assert g2 == pytest.approx(MAX_CONTRIBUTION_CREDITS_PER_DAY - 8.0)
+        # Un 3e ne rapporte plus rien (plafond atteint).
+        with patch("credit_manager.CREDITS_FILE", credits_file), \
+             patch("credit_manager._HMAC_SECRET", b"test-secret"):
+            g3 = cm.earn_capped(5.0)
+        assert g3 == 0.0
+
+    def test_partage_le_plafond_avec_earn_for_contribution(self, tmp_path):
+        """earn_capped et earn_for_contribution puisent dans le MÊME plafond
+        journalier (les deux sont taggées contribution)."""
+        from credit_manager import CreditManager, MAX_CONTRIBUTION_CREDITS_PER_DAY
+        credits_file = tmp_path / "credits.json"
+        with patch("credit_manager.CREDITS_FILE", credits_file), \
+             patch("credit_manager._HMAC_SECRET", b"test-secret"):
+            cm = CreditManager()
+            cm.earn_for_contribution(minutes=600.0)  # 10 h → 10 crédits (plafond)
+            extra = cm.earn_capped(4.0)              # plus de headroom
+        assert extra == 0.0
+        assert cm.balance == pytest.approx(MAX_CONTRIBUTION_CREDITS_PER_DAY)
+
+    def test_montant_negatif_ne_credite_rien(self, tmp_path):
+        from credit_manager import CreditManager
+        credits_file = tmp_path / "credits.json"
+        with patch("credit_manager.CREDITS_FILE", credits_file), \
+             patch("credit_manager._HMAC_SECRET", b"test-secret"):
+            cm = CreditManager()
+            granted = cm.earn_capped(-5.0)
+        assert granted == 0.0
+        assert cm.balance == 0.0
 
 
 # ── Tests streak bonus ─────────────────────────────────────────────────────────

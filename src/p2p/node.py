@@ -47,15 +47,18 @@ log = get_logger("p2p.node", LOG_FILE)
 # ── Callback crédits ──────────────────────────────────────────────────────
 
 def _on_task_complete(task: Task, credits_earned: float, credit_mgr: CreditManager) -> None:
-    """Appelé par le TaskManager à la fin de chaque tâche."""
+    """Appelé par le TaskManager à la fin de chaque tâche.
+
+    Crédite selon la VALEUR RÉELLE du travail effectué — `credits_earned`, la
+    valeur retournée par `_execute` de la tâche (1/grounding réel, Go réellement
+    servis, Mo réellement stockés ; 0 pour une inférence simulée ou un type
+    inconnu). JAMAIS selon `task.duration_sec` : la durée est FALSIFIABLE — un
+    nœud peut allonger son wall-clock (sleep, tâche factice qui dort) pour gonfler
+    ses crédits sans fournir de travail utile. Le plafond journalier dur
+    (anti-inflation) est appliqué par `earn_capped`.
+    """
     if credits_earned > 0:
-        # RÈGLE EN DUR (Marvin 2026-07-03) : 1 crédit / heure de contribution
-        # EFFECTIVE (temps réel passé sur la tâche), plafond dur 10 crédits/jour.
-        # C'est le modèle de rémunération canonique du réseau. Le plafond est
-        # géré par earn_for_contribution() → au-delà de 10 h/j, écrêté à 0.
-        dur = task.duration_sec or 0
-        if dur > 0:
-            credit_mgr.earn_for_contribution(minutes=dur / 60.0)
+        credit_mgr.earn_capped(credits_earned, reason_detail=f"tâche {task.type}")
 
 
 # ── Classe principale du nœud ─────────────────────────────────────────────

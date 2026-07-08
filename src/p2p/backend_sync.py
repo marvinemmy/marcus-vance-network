@@ -6,11 +6,20 @@ NOTE : ce script vise une instance Supabase RÉELLE (API auth/REST `/auth/v1`,
 (api.marcusvance.com). Il est conservé tel quel ; seul son nom de fichier a
 changé (anciennement supabase_sync.py) pour lever toute ambiguïté.
 
-Le nœud P2P accumule des crédits dans data/credits.json (sur le PC).
-Ce script lit le solde, le normalise en score 0–100, et le pousse
-dans profiles.contribution_score toutes les SYNC_INTERVAL secondes.
+NON-FALSIFIABILITÉ (2026-07-08) : le score poussé est dérivé UNIQUEMENT du
+LEDGER SERVEUR borné (profiles.p2p_credits, écrit seulement par earn_p2p_credits
+côté serveur : règle 1 crédit/h, 10/j max), et JAMAIS du solde local credits.json.
+Ce dernier est forgeable (sa clé HMAC dérive du NODE_ID lisible localement) → un
+utilisateur qui l'édite pourrait sinon débloquer du contenu gratuitement. Si le
+ledger serveur est injoignable, on NE pousse RIEN (aucun repli sur le local).
 
 L'app mobile lit contribution_score → le contenu se débloque.
+
+⚠️ Limite connue : ce script détient un JWT à écriture ; il ne PEUT donc pas être
+l'ultime rempart (un porteur du JWT pourrait PATCH contribution_score directement).
+Le rempart réel = une policy RLS / un trigger côté serveur qui recalcule le score
+depuis le ledger et refuse toute écriture cliente. Ce correctif ferme le vecteur
+credits.json (le plus accessible) ; il ne prétend pas fermer le vecteur JWT.
 
 Usage :
     python backend_sync.py --login                  # sauvegarder les credentials une fois
@@ -214,7 +223,12 @@ def refresh_token(creds: dict) -> dict | None:
 # ── Score calculation ──────────────────────────────────────────────────────────
 
 def get_local_balance() -> float:
-    """Lit le solde de crédits local depuis credits.json."""
+    """Lit le solde de crédits local depuis credits.json.
+
+    ⚠️ CACHE D'AFFICHAGE UNIQUEMENT — forgeable, NON autoritatif. NE JAMAIS s'en
+    servir pour dériver le score poussé (cf. get_server_ledger_balance). Conservé
+    seulement pour l'affichage indicatif dans print_status().
+    """
     try:
         data = json.loads(CREDITS_FILE.read_text(encoding="utf-8"))
         return float(data.get("balance", 0))
@@ -222,8 +236,68 @@ def get_local_balance() -> float:
         return 0.0
 
 
+def get_server_ledger_balance(creds: dict, _retried: bool = False) -> "float | None":
+    """Lit le solde de crédits P2P depuis le LEDGER SERVEUR borné
+    (profiles.p2p_credits) — l'UNIQUE source d'autorité du score.
+
+    Le ledger serveur n'est écrit que par earn_p2p_credits() (règle 1 crédit/h,
+    10/j max, verrou anti-double-crédit) : un utilisateur ne peut pas le gonfler en
+    éditant un fichier local. Retourne None si le serveur est injoignable/en erreur
+    — l'appelant NE DOIT alors PAS retomber sur le solde local credits.json.
+
+    Sur 401, tente UN refresh de token + UN SEUL re-essai (`_retried`, param interne),
+    comme push_score : si le 401 persiste, on abandonne (None) sans boucler.
+    """
+    if not SUPABASE_URL or not SUPABASE_ANON_KEY:
+        return None
+    user_id = creds.get("user_id", "")
+    if not user_id:
+        return None
+
+    headers = {
+        "apikey":        SUPABASE_ANON_KEY,
+        "Authorization": f"Bearer {creds.get('access_token', '')}",
+        "Accept":        "application/json",
+    }
+    r = _http_get(
+        f"{SUPABASE_URL}/rest/v1/profiles?id=eq.{user_id}&select=p2p_credits",
+        headers=headers,
+    )
+
+    if r["status_code"] == 401:
+        if _retried:
+            print("[sync] 401 persistant sur lecture ledger — abandon (relogin requis ?)")
+            return None
+        new_creds = refresh_token(creds)
+        if new_creds:
+            creds.update(new_creds)
+            return get_server_ledger_balance(creds, _retried=True)
+        return None
+
+    if r["status_code"] not in (200, 206):
+        print(f"[sync] Lecture ledger serveur échouée {r['status_code']} : {r['text'][:200]}")
+        return None
+
+    data = r["json"]
+    # REST Supabase renvoie un tableau de lignes ; profil absent = tableau vide.
+    if isinstance(data, list) and data:
+        try:
+            return max(0.0, float(data[0].get("p2p_credits", 0) or 0))
+        except (TypeError, ValueError):
+            return None
+    if isinstance(data, list):
+        # Aucune ligne : profil non provisionné → 0 crédit borné (pas None : le
+        # serveur a répondu, il n'y a simplement rien encore).
+        return 0.0
+    return None
+
+
 def credits_to_score(balance: float) -> int:
-    """Normalise les crédits en score 0–100."""
+    """Normalise les crédits en score 0–100.
+
+    À N'appliquer QU'au solde du ledger serveur borné (get_server_ledger_balance),
+    jamais au solde local forgeable.
+    """
     return min(100, int((balance / MAX_CREDITS) * 100))
 
 
@@ -328,19 +402,22 @@ def get_hw_fingerprint() -> str:
 # ── Sync loop ──────────────────────────────────────────────────────────────────
 
 def sync_once(creds: dict) -> bool:
-    balance = get_local_balance()
-    score   = credits_to_score(balance)
     node_id = get_node_id()
 
-    # Applique le bonus streak si CreditManager est disponible
-    streak_bonus = 1.0
-    if _CREDIT_MANAGER_AVAILABLE:
-        try:
-            cm = _CreditManager()
-            streak_bonus = cm.get_streak_bonus()
-        except Exception:
-            streak_bonus = 1.0
-    score = min(100, int(score * streak_bonus))
+    # SOURCE UNIQUE DU SCORE = ledger serveur borné (profiles.p2p_credits, écrit
+    # seulement par earn_p2p_credits). On ne dérive PLUS le score du solde local
+    # credits.json (forgeable). Le streak bonus (dérivé de l'historique local, lui
+    # aussi forgeable) est également retiré du calcul du score poussé.
+    balance = get_server_ledger_balance(creds)
+    if balance is None:
+        # Serveur injoignable / erreur → on NE pousse RIEN. Aucun repli sur le
+        # solde local : mieux vaut ne pas synchroniser que pousser un score forgeable.
+        write_status(None, None, False)
+        now = datetime.now().strftime("%H:%M:%S")
+        print(f"[{now}] ✗  ledger serveur injoignable — sync ignorée (aucun repli local)  node={node_id}")
+        return False
+
+    score = credits_to_score(balance)
 
     ok = push_score(creds, score, node_id)
     if ok:
@@ -349,9 +426,8 @@ def sync_once(creds: dict) -> bool:
 
     now    = datetime.now().strftime("%H:%M:%S")
     status = "✓" if ok else "✗"
-    bonus_str = f" (x{streak_bonus})" if streak_bonus != 1.0 else ""
     hw_fp  = get_hw_fingerprint()
-    print(f"[{now}] {status}  balance={balance:.1f} → score={score}%{bonus_str}  node={node_id}  hw={hw_fp[:8]}")
+    print(f"[{now}] {status}  ledger_serveur={balance:.1f} → score={score}%  node={node_id}  hw={hw_fp[:8]}")
     return ok
 
 
@@ -360,10 +436,10 @@ def sync_once_with_retry(creds: dict, max_retries: int = 3) -> bool:
 
     Le délai d'attente est calculé par la fonction pure ``sync_backoff`` (même
     pattern que ``task_manager.retry_delay``). Aucun crédit n'est jamais perdu :
-    la sync pousse un SNAPSHOT absolu du solde local (PATCH contribution_score),
-    elle ne transfère pas de crédits. Un échec ne mute pas credits.json ; la
-    prochaine tentative repousse simplement le solde courant (idempotent → ni
-    perte ni double-comptage).
+    la sync pousse un SNAPSHOT absolu du score dérivé du LEDGER SERVEUR borné
+    (PATCH contribution_score), elle ne transfère pas de crédits. Un échec ne mute
+    rien ; la prochaine tentative relit le ledger serveur et repousse le score
+    courant (idempotent → ni perte ni double-comptage).
     """
     for attempt in range(1, max_retries + 1):
         try:
@@ -405,26 +481,30 @@ def run_daemon(creds: dict):
 
 
 def print_status():
-    balance = get_local_balance()
-    score   = credits_to_score(balance)
+    local_balance = get_local_balance()  # cache d'affichage, NON autoritatif
     node_id = get_node_id()
     creds   = load_creds()
 
     try:
         sync_status = json.loads(STATUS_FILE.read_text(encoding="utf-8"))
-        last = sync_status.get("last_sync", "jamais")[:19]
+        last = (sync_status.get("last_sync") or "jamais")[:19]
         last_ok = "✓" if sync_status.get("ok") else "✗"
+        synced_score = sync_status.get("score")
+        synced_balance = sync_status.get("balance")
     except Exception:
         last, last_ok = "jamais", "—"
+        synced_score, synced_balance = None, None
 
     print(f"\n{'='*48}")
     print(f"  P2P → Supabase Sync Status")
     print(f"{'='*48}")
-    print(f"  Utilisateur    : {creds.get('email', 'non connecté')}")
-    print(f"  Nœud           : {node_id}")
-    print(f"  Crédits locaux : {balance:.1f} / {MAX_CREDITS}")
-    print(f"  Score Supabase : {score}%")
-    print(f"  Dernier sync   : {last} {last_ok}")
+    print(f"  Utilisateur          : {creds.get('email', 'non connecté')}")
+    print(f"  Nœud                 : {node_id}")
+    print(f"  Cache local (indic.) : {local_balance:.1f}  (non autoritatif)")
+    if synced_balance is not None:
+        print(f"  Ledger serveur       : {synced_balance:.1f} / {MAX_CREDITS}")
+    print(f"  Score poussé         : {synced_score if synced_score is not None else '—'}%")
+    print(f"  Dernier sync         : {last} {last_ok}")
     print(f"{'='*48}\n")
 
 
