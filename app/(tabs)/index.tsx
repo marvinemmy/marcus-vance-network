@@ -513,6 +513,8 @@ export default function HomeScreen() {
                 { label: t.navCommunity, sub: t.communitySoonBadge, icon: 'community', route: '/(tabs)/community', color: palette.purple, bg: QUICK_BG.communaute },
                 { label: t.shopTitle, sub: t.homeShopSub, icon: 'gems', route: '/shop', color: palette.content, bg: QUICK_BG.boutique },
                 { label: t.navBlog, sub: t.coursesLibrary, icon: 'blog', route: '/(tabs)/blog', color: palette.brandLight, bg: null },
+                // Événements : plus dans la nav du bas → SEUL point d'entrée = ici (sinon route morte).
+                { label: t.navEvents, sub: t.coursesLibrary, icon: 'events', route: '/(tabs)/events', color: palette.info, bg: null },
                 // NB : aucun lien ne mène à un écran mort (IA/Ligue masqués car cul-de-sac).
               ] as const).map(item => (
                 <TouchableOpacity

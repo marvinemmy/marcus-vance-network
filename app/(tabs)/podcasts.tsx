@@ -33,13 +33,16 @@ const CATS = [
   { key: 'wellness',     label: 'Wellness'     },
 ]
 
+// Identité OR/NOIR : toutes les catégories partagent l'accent doré de marque (fini
+// l'arc-en-ciel bleu/violet/vert/rose). La distinction se fait par le libellé + la vignette.
+const GOLD_THEME = { color: palette.brandLight, bg: 'rgba(196,150,58,0.10)', border: 'rgba(196,150,58,0.35)' }
 const CAT_COLORS: Record<string, { color: string; bg: string; border: string }> = {
-  marketing:    { color: '#60A5FA', bg: 'rgba(59,130,246,0.1)',  border: 'rgba(59,130,246,0.35)' },
-  technology:   { color: '#A78BFA', bg: 'rgba(139,92,246,0.1)',  border: 'rgba(139,92,246,0.35)' },
-  business:     { color: '#34D399', bg: 'rgba(16,185,129,0.1)',  border: 'rgba(16,185,129,0.35)' },
-  productivity: { color: '#FCD34D', bg: 'rgba(245,158,11,0.1)',  border: 'rgba(245,158,11,0.35)' },
-  mindset:      { color: '#F472B6', bg: 'rgba(236,72,153,0.1)',  border: 'rgba(236,72,153,0.35)' },
-  wellness:     { color: '#86EFAC', bg: 'rgba(74,222,128,0.1)',  border: 'rgba(74,222,128,0.35)' },
+  marketing:    GOLD_THEME,
+  technology:   GOLD_THEME,
+  business:     GOLD_THEME,
+  productivity: GOLD_THEME,
+  mindset:      GOLD_THEME,
+  wellness:     GOLD_THEME,
 }
 
 type Episode = {
@@ -99,15 +102,8 @@ function initials(title: string): string {
   return title.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || title[0]?.toUpperCase() || 'MV'
 }
 
-// Repli artwork : palette stable dérivée du titre (séries sans catégorie connue)
-const FALLBACK_ACCENTS: { color: string; bg: string; border: string }[] = [
-  { color: '#60A5FA', bg: 'rgba(59,130,246,0.1)',  border: 'rgba(59,130,246,0.35)' },
-  { color: '#A78BFA', bg: 'rgba(139,92,246,0.1)',  border: 'rgba(139,92,246,0.35)' },
-  { color: '#34D399', bg: 'rgba(16,185,129,0.1)',  border: 'rgba(16,185,129,0.35)' },
-  { color: '#FCD34D', bg: 'rgba(245,158,11,0.1)',  border: 'rgba(245,158,11,0.35)' },
-  { color: '#F472B6', bg: 'rgba(236,72,153,0.1)',  border: 'rgba(236,72,153,0.35)' },
-  { color: '#86EFAC', bg: 'rgba(74,222,128,0.1)',  border: 'rgba(74,222,128,0.35)' },
-]
+// Repli artwork : accent doré de marque uniforme (fini l'arc-en-ciel dérivé du titre).
+const FALLBACK_ACCENTS: { color: string; bg: string; border: string }[] = [GOLD_THEME]
 
 function stableAccent(key: string): { color: string; bg: string; border: string } {
   let h = 0

@@ -31,18 +31,18 @@ type Article = {
   author_name: string | null
 }
 
+// Identité OR/NOIR : accent doré de marque pour toutes les catégories (fini l'arc-en-ciel).
 const CAT_COLORS: Record<string, string> = {
-  Marketing: '#EF4444',
-  Business: '#F59E0B',
-  'AI & Tech': '#6366F1',
-  Sales: '#10B981',
-  Mindset: '#8B5CF6',
-  Content: '#EC4899',
+  Marketing: palette.brandLight,
+  Business: palette.brandLight,
+  'AI & Tech': palette.brandLight,
+  Sales: palette.brandLight,
+  Mindset: palette.brandLight,
+  Content: palette.brandLight,
 }
 
-// Repli stable (cohérent podcasts.tsx) : couleur dérivée du titre + initiales,
-// quand ni icône de catégorie ni accent connu ne sont disponibles.
-const FALLBACK_ACCENTS = ['#60A5FA', '#A78BFA', '#34D399', '#FCD34D', '#F472B6', '#86EFAC']
+// Repli stable : accent doré uniforme (plus de couleur dérivée du titre).
+const FALLBACK_ACCENTS = [palette.brandLight]
 function stableAccent(key: string): string {
   let h = 0
   for (let i = 0; i < (key?.length ?? 0); i++) h = (h * 31 + key.charCodeAt(i)) | 0
