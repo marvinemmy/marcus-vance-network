@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native'
+import { useState, useEffect, useRef, useCallback, useContext, createContext, type ReactNode } from 'react'
+import { View, Text, TouchableOpacity, StyleSheet, Animated, useWindowDimensions } from 'react-native'
 import { Tabs } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
@@ -28,8 +28,41 @@ const TABS: { name: string; icon: IconName; labelKey: string; label: string }[] 
   { name: 'profile',   icon: 'profile',   labelKey: 'navProfile',   label: 'Profil' },
 ]
 
+// ── Taille des libellés : MESURÉE, pas devinée ─────────────────────────────
+// Un libellé tronqué (« Communau… ») vient toujours du même piège : le libellé tient
+// en Medium mais l'onglet ACTIF passe en Bold (plus large) et déborde. Et aucune
+// heuristique « largeur ≈ nb_caractères × ratio » ne survit aux 13 langues (cyrillique
+// « Сообщество », CJK « コミュニティ », devanagari, arabe).
+// Donc : chaque onglet mesure son libellé une fois (Text invisible, TOUJOURS en Bold =
+// le pire cas), publie sa largeur naturelle, et la barre en déduit UNE taille commune
+// aux 5 onglets = la plus grande qui fait tenir le plus large. Uniforme par construction
+// (le défaut d'`adjustsFontSizeToFit` était justement de donner 5 tailles différentes).
+const LABEL_BASE = 11    // taille cible quand tout tient
+const LABEL_MIN = 8.5    // plancher de lisibilité — en dessous, on laisse l'ellipse
+const LABEL_GUTTER = 6   // marge de respiration entre 2 libellés voisins (dp)
+const CORE_TABS = 5
+
+type LabelSize = { size: number; report: (name: string, width: number) => void }
+const LabelSizeCtx = createContext<LabelSize>({ size: LABEL_BASE, report: () => {} })
+
+function LabelSizeProvider({ children }: { children: ReactNode }) {
+  const { width } = useWindowDimensions()
+  const [widths, setWidths] = useState<Record<string, number>>({})
+  // Mesure faite à LABEL_BASE : elle ne dépend jamais de `size` → pas de boucle de rétroaction.
+  const report = useCallback((name: string, w: number) => {
+    setWidths(prev => (Math.abs((prev[name] ?? 0) - w) < 0.5 ? prev : { ...prev, [name]: w }))
+  }, [])
+  const avail = width / CORE_TABS - LABEL_GUTTER
+  const widest = Math.max(0, ...Object.values(widths))
+  // Tant qu'aucune mesure n'est remontée (1er rendu), on garde LABEL_BASE : `numberOfLines={1}`
+  // reste le filet de sécurité. Les libellés ne « sautent » que sur la 1re frame.
+  const size = widest > avail ? Math.max(LABEL_MIN, LABEL_BASE * (avail / widest)) : LABEL_BASE
+  return <LabelSizeCtx.Provider value={{ size, report }}>{children}</LabelSizeCtx.Provider>
+}
+
 function TabItem({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) {
   const { t } = useLang()
+  const { size, report } = useContext(LabelSizeCtx)
   const tab = TABS.find(tb => tb.name === name)
   // Indicateur d'onglet actif DISCRET : un simple trait doré qui s'étire sous l'onglet.
   // (Auparavant : halo doré 40px + `elevation.brand` derrière l'icône + rebond scale 1.22 —
@@ -60,9 +93,24 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
           </View>
         )}
       </View>
-      {/* Police UNIFORME sur tous les onglets : plus de adjustsFontSizeToFit (source des
-          tailles incohérentes). 5 onglets core → chaque libellé tient sans rétrécir. */}
-      <Text style={[ti.label, focused && ti.labelActive]} numberOfLines={1}>{label}</Text>
+      {/* Sonde de mesure : invisible, hors flux, toujours en Bold (= le libellé actif, le
+          plus large). `width: 999` garantit une seule ligne non tronquée → `lines[0].width`
+          est la largeur NATURELLE du texte. */}
+      <Text
+        style={ti.probe}
+        numberOfLines={1}
+        pointerEvents="none"
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        onTextLayout={e => report(name, e.nativeEvent.lines[0]?.width ?? 0)}
+      >
+        {label}
+      </Text>
+      {/* Police UNIFORME sur tous les onglets (même `size` pour les 5, cf. LabelSizeProvider) :
+          plus de adjustsFontSizeToFit, qui donnait 5 tailles différentes. */}
+      <Text style={[ti.label, { fontSize: size }, focused && ti.labelActive]} numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   )
 }
@@ -81,33 +129,35 @@ function TabBar({ state, descriptors, navigation }: any) {
   return (
     <SafeAreaView edges={['bottom']} style={s.wrapper}>
       <MiniPlayer />
-      <View style={s.bar}>
-        {state.routes.map((route: any, index: number) => {
-          const { options } = descriptors[route.key]
-          if (!options.tabBarIcon) return null
-          const focused = state.index === index
-          const badge = route.name === 'courses' ? coursesBadge : route.name === 'podcasts' ? podcastsBadge : route.name === 'profile' ? inboxUnread : 0
-          return (
-            <TouchableOpacity
-              key={route.key}
-              style={s.tabBtn}
-              accessibilityRole="button"
-              accessibilityLabel={(() => { const tb = TABS.find(x => x.name === route.name); return (tb && (t as any)[tb.labelKey]) ?? tb?.label ?? route.name })()}
-              accessibilityState={{ selected: focused }}
-              onPress={() => {
-                Haptics.selectionAsync()
-                if (route.name === 'courses') clearCoursesBadge()
-                if (route.name === 'podcasts') clearPodcastsBadge()
-                navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
-                if (!focused) navigation.navigate(route.name)
-              }}
-              activeOpacity={0.7}
-            >
-              {options.tabBarIcon({ focused, badge })}
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      <LabelSizeProvider>
+        <View style={s.bar}>
+          {state.routes.map((route: any, index: number) => {
+            const { options } = descriptors[route.key]
+            if (!options.tabBarIcon) return null
+            const focused = state.index === index
+            const badge = route.name === 'courses' ? coursesBadge : route.name === 'podcasts' ? podcastsBadge : route.name === 'profile' ? inboxUnread : 0
+            return (
+              <TouchableOpacity
+                key={route.key}
+                style={s.tabBtn}
+                accessibilityRole="button"
+                accessibilityLabel={(() => { const tb = TABS.find(x => x.name === route.name); return (tb && (t as any)[tb.labelKey]) ?? tb?.label ?? route.name })()}
+                accessibilityState={{ selected: focused }}
+                onPress={() => {
+                  Haptics.selectionAsync()
+                  if (route.name === 'courses') clearCoursesBadge()
+                  if (route.name === 'podcasts') clearPodcastsBadge()
+                  navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
+                  if (!focused) navigation.navigate(route.name)
+                }}
+                activeOpacity={0.7}
+              >
+                {options.tabBarIcon({ focused, badge })}
+              </TouchableOpacity>
+            )
+          })}
+        </View>
+      </LabelSizeProvider>
     </SafeAreaView>
   )
 }
@@ -175,9 +225,18 @@ const ti = StyleSheet.create({
     backgroundColor: palette.brand,
   },
   iconWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
-  // Police UNIFORME (11px) sur tous les onglets — 5 onglets core → tout tient sur 1 ligne
-  // sans adjustsFontSizeToFit (qui créait les tailles incohérentes).
-  label: { fontSize: 11, color: palette.muted, letterSpacing: 0.1, textAlign: 'center', paddingHorizontal: 1, fontFamily: fontFamily.sansMedium },
+  // Sonde de mesure — invisible, ne prend aucune place, jamais lue par le lecteur d'écran.
+  // PAS de `letterSpacing` ici ni sur `label` : l'espacement est en points fixes, il ne suit
+  // pas la taille de police. La largeur cesserait d'être proportionnelle à `fontSize`, et la
+  // règle de trois du provider déborderait de quelques dixièmes de point — soit exactement
+  // l'ellipse qu'on cherche à supprimer. À 11dp, 0.1dp de tracking ne se voyait pas.
+  probe: {
+    position: 'absolute', top: 0, left: 0, width: 999,
+    opacity: 0,
+    fontSize: LABEL_BASE, fontFamily: fontFamily.sansBold,
+  },
+  // `fontSize` est injecté à l'exécution (taille commune aux 5 onglets, cf. LabelSizeProvider).
+  label: { color: palette.muted, textAlign: 'center', paddingHorizontal: 1, fontFamily: fontFamily.sansMedium },
   labelActive: { color: palette.brand, fontFamily: fontFamily.sansBold },
   badge: {
     position: 'absolute', top: -4, right: -8,
