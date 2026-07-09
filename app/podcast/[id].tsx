@@ -31,7 +31,6 @@ import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, fontSize, fontFamily } from '../../lib/design'
 import Icon from '../../lib/Icon'
 import BrandThumb from '../../components/BrandThumb'
-import { categoryArt } from '../../lib/categoryArt'
 import { liveArtwork } from '../../lib/thumbnail'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -418,22 +417,31 @@ export default function PodcastDetailScreen() {
 
   // Artwork distant filtré : celui de la base pointe vers realbizcourses.com (expiré) et rend
   // des couvertures d'ebook bleues, hors marque. `liveArtwork()` ne laisse passer que nos hôtes ;
-  // sinon on retombe sur la tuile or/noir de la catégorie (fond) + le sigil de la série (pochette).
+  // sinon le fond ET la pochette rendent la MÊME scène or/noir, celle de la série.
   const seedKey = episode.series_title || episode.id
   // Un hôte de marque peut quand même servir un 404 (les artworks jsDelivr le font) : sans le
   // `onError` ci-dessous, le fond flouté resterait vide derrière l'overlay.
   const bgArtwork = liveArtwork(episode.artwork_url ?? episode.thumbnail_url, bgFailedUrl)
-  const bgSource = bgArtwork ? { uri: bgArtwork } : categoryArt(episode.category, null, seedKey)
 
   return (
     <View style={s.root}>
-      {/* Fond flouté : artwork de marque si disponible, sinon la tuile de la catégorie. */}
-      <Image
-        source={bgSource}
-        style={s.bgImage}
-        blurRadius={22}
-        onError={() => bgArtwork && setBgFailedUrl(bgArtwork)}
-      />
+      {/* Fond : artwork de marque flouté si disponible, sinon la scène de la série en grand.
+          La scène est déjà une composition douce — la flouter n'ajouterait rien. */}
+      {bgArtwork ? (
+        <Image
+          source={{ uri: bgArtwork }}
+          style={s.bgImage}
+          blurRadius={22}
+          onError={() => setBgFailedUrl(bgArtwork)}
+        />
+      ) : (
+        <BrandThumb
+          seedKey={seedKey}
+          category={episode.category}
+          label={episode.series_title}
+          style={s.bgImage}
+        />
+      )}
       <View style={s.bgOverlay} />
 
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>

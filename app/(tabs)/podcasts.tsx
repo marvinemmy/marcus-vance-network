@@ -276,15 +276,14 @@ export default function PodcastsScreen() {
         }}
         activeOpacity={0.82}
       >
-        {/* Artwork — vignette de marque, unique par série. L'artwork distant hérité pointe vers
-            realbizcourses.com (expiré) : ses couvertures d'ebook bleues sont écartées par
-            `brandArtwork()`, y compris quand l'appareil les a encore en cache. */}
+        {/* Artwork — scène or/noir UNIQUE, dérivée du titre de la série. L'artwork distant
+            hérité pointe vers realbizcourses.com (expiré) : ses couvertures d'ebook bleues
+            sont écartées par `brandArtwork()`, y compris quand l'appareil les a en cache. */}
         <BrandThumb
           seedKey={item.title}
           category={item.category}
           artworkUrl={item.artworkUrl}
           label={item.title}
-          showInitials
           style={[s.art, { borderColor: catTheme.border }]}
         />
 

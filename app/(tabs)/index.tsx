@@ -430,8 +430,8 @@ export default function HomeScreen() {
                     activeOpacity={0.8}
                   >
                     <View style={[s.courseAccent, { backgroundColor: accent }]} />
-                    {/* Vignette de marque, UNIQUE par cours : tuile or/noir de la catégorie +
-                        sigil dérivé du slug (fini « le même cercle doré » partout). */}
+                    {/* Vignette de marque, UNIQUE par cours : scène or/noir entièrement dérivée
+                        du slug (fini « le même cercle doré » et l'image partagée par catégorie). */}
                     <BrandThumb
                       seedKey={c.slug}
                       category={c.category}
@@ -491,7 +491,6 @@ export default function HomeScreen() {
                           category={item.category}
                           artworkUrl={item.artwork_url}
                           label={item.series_title}
-                          showInitials
                           style={ep.artworkImg}
                         />
                         {locked && (
