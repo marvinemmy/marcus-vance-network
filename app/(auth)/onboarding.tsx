@@ -4,10 +4,10 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { ONBOARDING_SEEN_KEY } from './index'
-
+import { AppAlert as Alert } from '../../lib/alert'
 // Création de compte = sur le SITE (email+mdp+question de sécurité). L'app NE crée
 // jamais de compte → pour un NOUVEL utilisateur, la porte d'entrée est le signup web.
-const SIGNUP_URL = 'https://marcusvance.com/signup'
+import { SIGNUP_URL } from '../../lib/links'
 
 // Mémorise que l'onboarding a été vu, PUIS navigue — l'index n'y renverra plus.
 function leaveOnboarding(dest: '/(auth)/login') {
@@ -79,7 +79,15 @@ export default function OnboardingScreen() {
   // l'écran de connexion (au retour du navigateur, il n'a plus qu'à se connecter).
   async function openSignup() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
-    try { await Linking.openURL(SIGNUP_URL) } catch {}
+    try {
+      await Linking.openURL(SIGNUP_URL)
+    } catch {
+      // Aucun navigateur pour prendre l'intent : le tap ne doit pas rester sans effet.
+      // On affiche l'adresse (recopiable) et on reste sur l'onboarding pour réessayer.
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      Alert.alert(t.onboardingCreateAccount, SIGNUP_URL)
+      return
+    }
     leaveOnboarding('/(auth)/login')
   }
 
@@ -169,16 +177,18 @@ export default function OnboardingScreen() {
           <>
             {/* Compte créé sur le SITE (email+mdp). L'app NE crée jamais de compte, mais
                 un NOUVEL utilisateur DOIT pouvoir entrer : action PRINCIPALE = créer un
-                compte (ouvre le signup web) ; action secondaire = se connecter (déjà inscrit). */}
+                compte (ouvre le signup web) ; action secondaire = se connecter (déjà inscrit).
+                Libellé `onboardingCreateAccount` (« Créer mon compte → ») et pas le
+                `createAccountBtn` du login : ici c'est un engagement, pas un renvoi. */}
             <TouchableOpacity
               style={[s.btn, { backgroundColor: slide.accent }]}
               onPress={openSignup}
               activeOpacity={0.85}
               accessibilityRole="button"
-              accessibilityLabel={t.createAccountBtn}
+              accessibilityLabel={t.onboardingCreateAccount}
               accessibilityHint={t.createAccountWebHint}
             >
-              <Text style={s.btnText}>{t.createAccountBtn}</Text>
+              <Text style={s.btnText}>{t.onboardingCreateAccount}</Text>
             </TouchableOpacity>
             <Text style={s.webHint}>{t.createAccountWebHint}</Text>
             <TouchableOpacity
