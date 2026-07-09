@@ -5,7 +5,7 @@ import {
 } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
-import { creditsApi, gemsApi, GEMS_COST, api } from '../../lib/api-client'
+import { api } from '../../lib/api-client'
 import { useCredits } from '../../lib/CreditsContext'
 import Screen from '../../components/ui/Screen'
 import ScreenHeader from '../../components/ui/ScreenHeader'
@@ -95,7 +95,10 @@ const PAGE_SIZE = 20
 // Clé de persistance des filtres/tri (snapshot sans TTL, cf. getOffline/setOffline).
 const FILTERS_KEY = 'courses_filters_v1'
 
-type UnlockModal = { course: Course; visible: boolean }
+// Le déblocage (crédits ET gemmes) vit dans l'écran de détail `course/[slug].tsx` :
+// la liste ouvre toujours le détail, même verrouillé. Un ancien Modal de déblocage
+// vivait ici sans être jamais ouvert — c'était le SEUL point d'entrée gemmes du
+// parcours cours, donc les gemmes achetées étaient inutilisables. Supprimé.
 
 export default function CoursesScreen() {
   const { t } = useLang()
@@ -114,12 +117,7 @@ export default function CoursesScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [fetchError, setFetchError] = useState(false)
   const { credits, refresh: refreshCredits } = useCredits() // solde partagé (source unique)
-  const [gems, setGems] = useState<number>(0)
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
-  const [unlockModal, setUnlockModal] = useState<UnlockModal | null>(null)
-  const [unlocking, setUnlocking] = useState(false)
-  const [unlockingGems, setUnlockingGems] = useState(false)
-  const [unlockError, setUnlockError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const listRef = useRef<FlatList<Course>>(null)
@@ -178,8 +176,6 @@ export default function CoursesScreen() {
   const loadCredits = useCallback(async () => {
     try {
       await refreshCredits() // crédits via le contexte partagé
-      const gemsRes = await gemsApi.getBalance().catch(() => null)
-      if (gemsRes?.balance != null) setGems(gemsRes.balance)
     } catch {}
   }, [])
 
@@ -327,56 +323,6 @@ export default function CoursesScreen() {
     rating: t.coursesSortRating,
     popular: t.coursesSortPopular,
   }), [t])
-
-  const doUnlock = async () => {
-    if (!unlockModal) return
-    setUnlocking(true)
-    setUnlockError(null)
-    try {
-      const res = await creditsApi.unlock(unlockModal.course.id, 'course', unlockModal.course.credit_cost ?? 0)
-      if (res.ok) {
-        refreshCredits()
-        setCourses(prev => prev.map(c =>
-          c.id === unlockModal.course.id ? { ...c, is_accessible: true } : c
-        ))
-        setUnlockModal(null)
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-        router.push({ pathname: '/course/[slug]', params: { slug: unlockModal.course.slug } })
-      } else {
-        setUnlockError(res.message ?? t.creditsNotEnough)
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      }
-    } catch {
-      setUnlockError(t.errUnknown)
-    } finally {
-      setUnlocking(false)
-    }
-  }
-
-  const doUnlockWithGems = async () => {
-    if (!unlockModal) return
-    setUnlockingGems(true)
-    setUnlockError(null)
-    try {
-      const res = await gemsApi.unlock(unlockModal.course.id, 'course')
-      if (res.ok) {
-        setGems(res.balance)
-        setCourses(prev => prev.map(c =>
-          c.id === unlockModal.course.id ? { ...c, is_accessible: true } : c
-        ))
-        setUnlockModal(null)
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-        router.push({ pathname: '/course/[slug]', params: { slug: unlockModal.course.slug } })
-      } else {
-        setUnlockError(t.gemsInsufficient)
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      }
-    } catch (e: any) {
-      setUnlockError(e.message || t.errUnknown)
-    } finally {
-      setUnlockingGems(false)
-    }
-  }
 
   const handleCoursePress = (item: Course) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
@@ -785,130 +731,6 @@ export default function CoursesScreen() {
         </Pressable>
       </Modal>
 
-      {/* Unlock modal */}
-      <Modal
-        visible={!!unlockModal?.visible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setUnlockModal(null)}
-      >
-        <Pressable style={s.modalBackdrop} onPress={() => setUnlockModal(null)}>
-          <View style={s.modalSheet}>
-            {unlockModal?.course && (() => {
-              const c = unlockModal.course
-              const accent = colors.gold2
-              const _lvl = normalizeLevel(c.level); const levelStyle = _lvl ? LEVEL_STYLES[_lvl] : null
-              const cost = c.credit_cost ?? 0
-              const enough = credits >= cost
-
-              return (
-                <>
-                  {/* Même vignette que dans la liste : le cours qu'on déverrouille reste reconnaissable. */}
-                  <BrandThumb
-                    seedKey={c.slug || c.id}
-                    category={c.category}
-                    subcategory={c.subcategory}
-                    artworkUrl={c.thumbnail_url}
-                    label={c.title}
-                    style={[s.modalThumb, { borderColor: accent + '30' }]}
-                  />
-
-                  <View style={s.modalMeta}>
-                    {levelStyle && (
-                      <View style={[s.levelBadge, { backgroundColor: levelStyle.bg, borderColor: levelStyle.color + '40' }]}>
-                        <Text style={[s.levelBadgeText, { color: levelStyle.color }]}>{t[levelStyle.label_key]}</Text>
-                      </View>
-                    )}
-                    <Text style={[s.catPillText, { color: CAT_CHIP[c.category ?? '']?.text ?? colors.muted }]}>
-                      {c.category?.toUpperCase()}
-                    </Text>
-                  </View>
-
-                  <Text style={s.modalTitle} numberOfLines={2}>{c.title}</Text>
-
-                  {c.section_count != null && (
-                    <Text style={s.modalMeta2}>
-                      {c.section_count} {t.coursesSections} · {c.lesson_count} {t.coursesLessons}
-                    </Text>
-                  )}
-
-                  <View style={s.modalCostRow}>
-                    <View style={[s.modalCostBox, { borderColor: accent + '40' }]}>
-                      <View style={s.modalCostNumRow}>
-                        <Icon name="credits" size={16} color={accent} />
-                        <Text style={[s.modalCostNum, { color: accent }]}>{cost}</Text>
-                      </View>
-                      <Text style={s.modalCostLabel}>{t.coursesCreditsNeeded}</Text>
-                    </View>
-                    <Text style={s.modalArrow}>→</Text>
-                    <View style={[s.modalCostBox, { borderColor: enough ? '#4ADE8040' : colors.border }]}>
-                      <View style={s.modalCostNumRow}>
-                        <Icon name="credits" size={16} color={enough ? '#4ADE80' : colors.dim} />
-                        <Text style={[s.modalCostNum, { color: enough ? '#4ADE80' : colors.dim }]}>{credits}</Text>
-                      </View>
-                      <Text style={s.modalCostLabel}>{t.creditsBalance}</Text>
-                    </View>
-                  </View>
-
-                  {unlockError && (
-                    <View style={s.errorBox}>
-                      <Text style={s.errorText}>{unlockError}</Text>
-                    </View>
-                  )}
-
-                  {enough ? (
-                    <TouchableOpacity
-                      style={[s.modalBtn, { backgroundColor: accent }]}
-                      onPress={doUnlock}
-                      disabled={unlocking}
-                      activeOpacity={0.85}
-                    >
-                      {unlocking
-                        ? <ActivityIndicator color="#0A0A0A" />
-                        : <Text style={s.modalBtnText}>{t.coursesUnlockFor} — 🪙{cost}</Text>
-                      }
-                    </TouchableOpacity>
-                  ) : (
-                    <>
-                      <View style={s.insufficientBox}>
-                        <Text style={s.insufficientText}>{t.podcastsInsufficientCredits}</Text>
-                        <Text style={s.missingText}>+{cost - credits} {t.creditsMissing}</Text>
-                      </View>
-                      {/* Gems alternative */}
-                      {gems >= GEMS_COST.course ? (
-                        <TouchableOpacity
-                          style={[s.modalBtn, { backgroundColor: '#7C3AED', marginBottom: 10 }]}
-                          onPress={doUnlockWithGems}
-                          disabled={unlockingGems}
-                          activeOpacity={0.85}
-                        >
-                          {unlockingGems
-                            ? <ActivityIndicator color="#fff" />
-                            : <Text style={[s.modalBtnText, { color: '#fff' }]}>
-                                {`💎 ${t.coursesUnlockFor} (${GEMS_COST.course} 💎) — ${gems} 💎`}
-                              </Text>
-                          }
-                        </TouchableOpacity>
-                      ) : (
-                        <TouchableOpacity
-                          style={[s.modalBtn, { backgroundColor: colors.gold, marginBottom: 10 }]}
-                          onPress={() => { setUnlockModal(null); router.push('/shop' as any) }}
-                          activeOpacity={0.85}
-                        >
-                          <Text style={s.modalBtnText}>💎 {t.buyGemsBtn} →</Text>
-                        </TouchableOpacity>
-                      )}
-                      <TouchableOpacity style={s.modalBtnSecondary} onPress={() => setUnlockModal(null)}>
-                        <Text style={s.modalBtnSecondaryText}>{t.close}</Text>
-                      </TouchableOpacity>
-                    </>
-                  )}
-                </>
-              )
-            })()}
-          </View>
-        </Pressable>
-      </Modal>
     </Screen>
   )
 }
@@ -1019,32 +841,6 @@ const s = StyleSheet.create({
   sortOptionTextActive: { color: palette.fg, fontFamily: fontFamily.sansBold },
   sortCheckmark: { fontSize: fontSize.xs, color: palette.brandLight },
 
-  // Modal
+  // Backdrop partagé (feuille de tri).
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
-  modalSheet: {
-    backgroundColor: palette.surface1,
-    borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
-    borderTopWidth: 1, borderColor: palette.border,
-    padding: sp[7], paddingBottom: 44,
-    alignItems: 'center', gap: sp[3] + 2,
-  },
-  modalThumb: { width: 76, height: 76, borderRadius: radius.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  modalMeta: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
-  modalMeta2: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted },
-  modalTitle: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBold, color: palette.fg, textAlign: 'center', letterSpacing: -0.3 },
-  modalCostRow: { flexDirection: 'row', alignItems: 'center', gap: sp[3], marginTop: sp[1] + 2, width: '100%' },
-  modalCostBox: { flex: 1, borderWidth: 1, borderRadius: radius.md, padding: sp[3], alignItems: 'center', gap: 3 },
-  modalCostNumRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  modalCostNum: { fontFamily: fontFamily.mono, fontSize: fontSize.h4, fontWeight: '900' },
-  modalCostLabel: { fontSize: fontSize.caption, color: palette.muted, fontFamily: fontFamily.sans },
-  modalArrow: { fontSize: fontSize.h3, color: palette.dim },
-  errorBox: { backgroundColor: palette.negativeFaint, borderRadius: radius.sm + 2, padding: sp[2] + 2, width: '100%' },
-  errorText: { color: '#F87171', fontSize: fontSize.xs, textAlign: 'center', fontFamily: fontFamily.sans },
-  modalBtn: { width: '100%', borderRadius: radius.full, paddingVertical: sp[4], alignItems: 'center', marginTop: sp[1] },
-  modalBtnText: { fontFamily: fontFamily.sansBold, fontSize: fontSize.md, color: palette.onBrand },
-  insufficientBox: { width: '100%', backgroundColor: palette.brandFaint, borderRadius: radius.md, padding: sp[3] + 2, alignItems: 'center', gap: sp[1] },
-  insufficientText: { fontSize: fontSize.xs, color: palette.muted, textAlign: 'center', lineHeight: 19, fontFamily: fontFamily.sans },
-  missingText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.warning },
-  modalBtnSecondary: { paddingVertical: sp[3] + 2, alignItems: 'center', width: '100%' },
-  modalBtnSecondaryText: { color: palette.muted, fontSize: fontSize.md, fontFamily: fontFamily.sans },
 })

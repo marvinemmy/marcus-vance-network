@@ -16,7 +16,7 @@ import ScreenHeader from '../../components/ui/ScreenHeader'
 import { useLocalSearchParams, router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
-import { db, api, creditsApi } from '../../lib/api-client'
+import { db, api, creditsApi, gemsApi, GEMS_COST } from '../../lib/api-client'
 import { useFederated } from '../../lib/useFederated'
 import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, radius, fontSize, fontFamily } from '../../lib/design'
@@ -118,8 +118,17 @@ export default function CourseDetailScreen() {
   const [unlocked, setUnlocked] = useState(lockedParam !== '1')
   const [unlocking, setUnlocking] = useState(false)
   const [credits, setCredits] = useState(0)
+  // Les gemmes sont l'unique monnaie ACHETABLE (lots 25–200 $, cf. `GEM_LOTS`). Sans cette
+  // voie ici, un acheteur de gemmes n'avait AUCUN moyen de débloquer un cours : le seul
+  // bouton gemmes de l'app vivait dans un Modal de `courses.tsx` qui n'était jamais ouvert.
+  const [gems, setGems] = useState(0)
+  const [unlockingGems, setUnlockingGems] = useState(false)
+  const gemCost = GEMS_COST.course
   const unlockCost = Number(costParam) || Number(course?.credit_cost ?? 0) || 0
-  useEffect(() => { creditsApi.getBalance().then(r => setCredits(r.balance ?? 0)).catch(() => {}) }, [])
+  useEffect(() => {
+    creditsApi.getBalance().then(r => setCredits(r.balance ?? 0)).catch(() => {})
+    gemsApi.getBalance().then(r => setGems(r.balance ?? 0)).catch(() => {})
+  }, [])
 
   // FedAvg : signal de complétion de cours
   const [nodeUuid, setNodeUuid] = useState<string | null>(null)
@@ -414,7 +423,7 @@ export default function CourseDetailScreen() {
   // CONFIRMATION avant de dépenser des crédits — avant, un seul tap débitait
   // le solde sans demander ni accuser réception (risque de dépense accidentelle).
   function doUnlock() {
-    if (!course || unlocking) return
+    if (!course || unlocking || unlockingGems) return
     if (credits < unlockCost) { Alert.alert('🔒', t.creditsNotEnough); return }
     Alert.alert(
       t.unlock,
@@ -422,6 +431,43 @@ export default function CourseDetailScreen() {
       [
         { text: t.cancel, style: 'cancel' },
         { text: t.unlock, onPress: performUnlock },
+      ],
+    )
+  }
+
+  async function performUnlockWithGems() {
+    if (!course || unlockingGems) return
+    setUnlockingGems(true)
+    try {
+      const res = await gemsApi.unlock(course.id, 'course')
+      if (res.ok) {
+        setUnlocked(true)
+        setGems(res.balance ?? gems - gemCost)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        Alert.alert('✓', t.creditsUnlockSuccess)
+      } else {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+        Alert.alert('💎', t.gemsInsufficient)
+      }
+    } catch (e: any) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      Alert.alert('💎', e?.message || t.errUnknown)
+    } finally {
+      setUnlockingGems(false)
+    }
+  }
+
+  // Même garde-fou que pour les crédits : les gemmes ont été ACHETÉES, un tap accidentel
+  // ne doit jamais les consommer en silence.
+  function doUnlockWithGems() {
+    if (!course || unlocking || unlockingGems) return
+    if (gems < gemCost) { Alert.alert('💎', t.gemsInsufficient); return }
+    Alert.alert(
+      t.unlock,
+      `💎 ${gemCost} — ${course.title}`,
+      [
+        { text: t.cancel, style: 'cancel' },
+        { text: t.unlock, onPress: performUnlockWithGems },
       ],
     )
   }
@@ -604,19 +650,58 @@ export default function CourseDetailScreen() {
 
           {/* Déblocage (détail consultable, leçons verrouillées) */}
           {!unlocked ? (
-            <View style={{ backgroundColor: 'rgba(196,150,58,0.08)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: radius.lg, padding: 16, marginTop: 4 }}>
-              <Text style={{ color: colors.fg, fontWeight: '800', fontSize: 14, marginBottom: 10 }}>🔒 {t.unlock}</Text>
+            <View style={s.unlockBox}>
+              <Text style={s.unlockBoxTitle}>🔒 {t.unlock}</Text>
               <TouchableOpacity
                 onPress={doUnlock}
-                disabled={unlocking}
+                disabled={unlocking || unlockingGems}
                 activeOpacity={0.85}
-                style={{ backgroundColor: credits >= unlockCost ? colors.gold : colors.bg2, borderRadius: radius.full, paddingVertical: 12, alignItems: 'center' }}
+                accessibilityRole="button"
+                style={[s.unlockBtn, { backgroundColor: credits >= unlockCost ? colors.gold : colors.bg2 }]}
               >
                 {unlocking
                   ? <ActivityIndicator color="#0A0A0A" size="small" />
-                  : <Text style={{ color: credits >= unlockCost ? '#0A0A0A' : colors.muted, fontWeight: '800', fontSize: 14 }}>{credits >= unlockCost ? `🪙 ${unlockCost} → ${t.coursesUnlockFor}` : `🪙 ${unlockCost} ${t.coursesCreditsNeeded}`}</Text>
+                  : <Text style={[s.unlockBtnText, { color: credits >= unlockCost ? '#0A0A0A' : colors.muted }]}>{credits >= unlockCost ? `🪙 ${unlockCost} → ${t.coursesUnlockFor}` : `🪙 ${unlockCost} ${t.coursesCreditsNeeded}`}</Text>
                 }
               </TouchableOpacity>
+
+              {/* Voie GEMMES — la seule monnaie achetable. Proposée quand les crédits ne
+                  suffisent pas : soit on dépense les gemmes en solde, soit on renvoie vers
+                  la boutique. Sans ça, l'argent dépensé en gemmes reste inutilisable. */}
+              {credits < unlockCost && (
+                <>
+                  <Text style={s.unlockOr}>— {t.or} —</Text>
+                  {gems >= gemCost ? (
+                    <TouchableOpacity
+                      onPress={doUnlockWithGems}
+                      disabled={unlocking || unlockingGems}
+                      activeOpacity={0.85}
+                      accessibilityRole="button"
+                      style={[s.unlockBtn, s.unlockBtnGems]}
+                    >
+                      {unlockingGems
+                        ? <ActivityIndicator color="#FFFFFF" size="small" />
+                        : <Text style={[s.unlockBtnText, { color: '#FFFFFF' }]}>
+                            {t.pdUnlockGems.replace('{{cost}}', String(gemCost)).replace('{{balance}}', String(gems))}
+                          </Text>
+                      }
+                    </TouchableOpacity>
+                  ) : (
+                    <>
+                      <TouchableOpacity
+                        onPress={() => { Haptics.selectionAsync(); router.push('/shop' as any) }}
+                        disabled={unlocking || unlockingGems}
+                        activeOpacity={0.85}
+                        accessibilityRole="button"
+                        style={[s.unlockBtn, { backgroundColor: colors.gold }]}
+                      >
+                        <Text style={[s.unlockBtnText, { color: '#0A0A0A' }]}>{t.pdBuyGems}</Text>
+                      </TouchableOpacity>
+                      <Text style={s.unlockHint}>{t.gemsInsufficient}</Text>
+                    </>
+                  )}
+                </>
+              )}
             </View>
           ) : progressPct < 100 && nextLesson ? (
             <TouchableOpacity style={s.continueBtn} onPress={handleContinue} activeOpacity={0.8}>
@@ -851,6 +936,14 @@ const s = StyleSheet.create({
 
   statsRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   statDiv: { width: 1, height: 24, backgroundColor: colors.border },
+
+  unlockBox: { backgroundColor: 'rgba(196,150,58,0.08)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: radius.lg, padding: 16, marginTop: 4 },
+  unlockBoxTitle: { color: colors.fg, fontWeight: '800', fontSize: 14, marginBottom: 10 },
+  unlockBtn: { borderRadius: radius.full, paddingVertical: 12, alignItems: 'center' },
+  unlockBtnGems: { backgroundColor: '#7C3AED' },
+  unlockBtnText: { fontWeight: '800', fontSize: 14 },
+  unlockOr: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted, textAlign: 'center', paddingVertical: 10 },
+  unlockHint: { fontSize: 11, color: colors.muted, textAlign: 'center', marginTop: 8 },
 
   continueBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
