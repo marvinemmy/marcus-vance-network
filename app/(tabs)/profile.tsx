@@ -559,7 +559,7 @@ export default function ProfileScreen() {
             <Text style={s.groupLabel}>{t.xpTitle.toUpperCase()}</Text>
             <TouchableOpacity
               style={[s.leagueBtn, { borderColor: leagueColor + '40', backgroundColor: leagueColor + '10' }]}
-              onPress={() => router.push('/league' as any)}
+              onPress={() => router.push('/(tabs)/league' as any)}
             >
               {xpData
                 ? <Image source={(LEAGUE_META[xpData.level] ?? LEAGUE_META[1]).img} style={s.leagueBtnImg} />
@@ -600,7 +600,7 @@ export default function ProfileScreen() {
             </View>
             <View style={s.xpMeta}>
               <Text style={s.xpMetaText}>{xpData?.xp ?? 0} / {xpData?.xp_to_next ?? 100} XP</Text>
-              <TouchableOpacity onPress={() => router.push('/league' as any)}>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/league' as any)}>
                 <Text style={[s.leagueLink, { color: leagueColor }]}>{t.leagueViewBtn} →</Text>
               </TouchableOpacity>
             </View>
@@ -912,7 +912,7 @@ export default function ProfileScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/league' as any) }}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/(tabs)/league' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Icon name="trophy" size={18} />
@@ -922,7 +922,7 @@ export default function ProfileScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/blog' as any) }}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/(tabs)/blog' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Icon name="edit" size={18} />
