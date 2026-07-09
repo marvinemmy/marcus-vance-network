@@ -33,21 +33,33 @@ type Profile = { plan?: string; first_name?: string; xp?: number; streak_days?: 
 type Message = { role: 'user' | 'assistant'; content: string; ts: number }
 type CoachKey = 'strategy' | 'sales' | 'marketing' | 'finance' | 'leadership' | 'mindset' | 'branding' | 'hr'
 
-const PLAN_ACCESS = ['unlimited', 'coaching', 'coaching_community', 'bundle']
+// Plans qui ouvrent le coach. MIROIR de `_PAID_COACH_PLANS` (server/app_routers/
+// profiles_router.py) : 'unlimited' (catalogue à vie, 299 $) N'OUVRE PAS le coaching —
+// l'inférence a un coût récurrent, elle ne peut pas être vendue une fois pour toujours.
+const PLAN_ACCESS = ['coaching', 'coaching_community', 'bundle', 'premium']
 
 // Roster de 8 coachs spécialisés (aligné sur le design SkillQuest, doc AI Coach Data
 // Strategy). Les clés correspondent au backend (COACH_PERSONAS). Noms = noms propres.
 // `img` = avatar illustré du coach (assets/coaches/). `icon` (emoji) conservé
 // en repli léger. require() doit être statique (Metro) → littéral par coach.
-const COACHES: { key: CoachKey; icon: string; name: string; spec: string; img: any }[] = [
-  { key: 'strategy',   icon: '🦁', name: 'Leo',   spec: 'Strategy & Planning',   img: require('../../assets/coaches/coach_strategy_leo.jpg') },
-  { key: 'sales',      icon: '🦊', name: 'Rex',   spec: 'Sales & Negotiation',   img: require('../../assets/coaches/coach_sales_rex.jpg') },
-  { key: 'marketing',  icon: '🐺', name: 'Axel',  spec: 'Marketing & Growth',    img: require('../../assets/coaches/coach_marketing_axel.jpg') },
-  { key: 'finance',    icon: '🐊', name: 'Croc',  spec: 'Finance & Management',  img: require('../../assets/coaches/coach_finance_croc.jpg') },
-  { key: 'leadership', icon: '🦅', name: 'Aiko',  spec: 'Leadership & Influence', img: require('../../assets/coaches/coach_leadership_aiko.jpg') },
-  { key: 'mindset',    icon: '🦍', name: 'Kong',  spec: 'Mindset & Execution',   img: require('../../assets/coaches/coach_mindset_kong.jpg') },
-  { key: 'branding',   icon: '🐻', name: 'Bruno', spec: 'Branding & Creative',   img: require('../../assets/coaches/coach_branding_bruno.jpg') },
-  { key: 'hr',         icon: '🦏', name: 'Max',   spec: 'HR & Team',             img: require('../../assets/coaches/coach_hr_max.jpg') },
+// La spécialité vient de l'i18n (`coachDomain*`, mêmes libellés que /coach/[id]) —
+// elle était codée en dur en anglais sur le paywall, y compris en japonais ou en arabe.
+const SPEC_KEY: Record<CoachKey, keyof T> = {
+  strategy: 'coachDomainStrategy', sales: 'coachDomainSales',
+  marketing: 'coachDomainMarketing', finance: 'coachDomainFinance',
+  leadership: 'coachDomainLeadership', mindset: 'coachDomainMindset',
+  branding: 'coachDomainBranding', hr: 'coachDomainHr',
+}
+
+const COACHES: { key: CoachKey; icon: string; name: string; img: any }[] = [
+  { key: 'strategy',   icon: '🦁', name: 'Leo',   img: require('../../assets/coaches/coach_strategy_leo.jpg') },
+  { key: 'sales',      icon: '🦊', name: 'Rex',   img: require('../../assets/coaches/coach_sales_rex.jpg') },
+  { key: 'marketing',  icon: '🐺', name: 'Axel',  img: require('../../assets/coaches/coach_marketing_axel.jpg') },
+  { key: 'finance',    icon: '🐊', name: 'Croc',  img: require('../../assets/coaches/coach_finance_croc.jpg') },
+  { key: 'leadership', icon: '🦅', name: 'Aiko',  img: require('../../assets/coaches/coach_leadership_aiko.jpg') },
+  { key: 'mindset',    icon: '🦍', name: 'Kong',  img: require('../../assets/coaches/coach_mindset_kong.jpg') },
+  { key: 'branding',   icon: '🐻', name: 'Bruno', img: require('../../assets/coaches/coach_branding_bruno.jpg') },
+  { key: 'hr',         icon: '🦏', name: 'Max',   img: require('../../assets/coaches/coach_hr_max.jpg') },
 ]
 
 function starterPrompts(t: T): string[] {
@@ -68,17 +80,17 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
 
       {/* Vitrine des 8 coachs = accroche de conversion (le différenciateur visible AVANT l'abo). */}
       <View style={lk.showcase}>
-        <Text style={lk.showcaseLabel}>{(t as any).coachMeetLabel ?? 'MEET YOUR 8 AI COACHES'}</Text>
+        <Text style={lk.showcaseLabel}>{t.coachMeetLabel}</Text>
         <View style={lk.coachGrid}>
           {COACHES.map(c => (
             <View key={c.key} style={lk.coachCard}>
               <Image source={c.img} style={lk.coachCardImg} />
               <Text style={lk.coachCardName}>{c.name}</Text>
-              <Text style={lk.coachCardSpec} numberOfLines={2}>{c.spec}</Text>
+              <Text style={lk.coachCardSpec} numberOfLines={2}>{t[SPEC_KEY[c.key]]}</Text>
             </View>
           ))}
         </View>
-        <Text style={lk.showcaseHint}>{(t as any).coachMeetHint ?? '🔒 Subscribe to chat with any coach, anytime.'}</Text>
+        <Text style={lk.showcaseHint}>{t.coachMeetHint}</Text>
       </View>
 
       <View style={lk.features}>
@@ -110,14 +122,18 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
           <View style={lk.planCta}><Text style={lk.planCtaText}>{t.coachPlanStart}</Text></View>
         </TouchableOpacity>
 
-        {/* La communauté est désormais LIVRÉE (community.tsx pleinement fonctionnel) et
-            incluse dans les plans ci-dessus — plus de tier « Coaching + Communauté » à
-            $69 (barème réel : $18.99/mois, $299 à vie). Serveur à jour : _COMMUNITY_PLANS
-            inclut bien 'coaching' → le plan phare ouvre AUSSI la communauté. */}
+        {/* Le plan phare $18.99/mois ouvre le coaching ET la communauté (community.tsx est
+            livré ; serveur : _COMMUNITY_PLANS contient 'coaching'). Le tier « Coaching +
+            Communauté » à $69 n'existe donc plus.
+
+            Le catalogue à vie ($299) est une offre SÉPARÉE, pas une seconde façon de
+            débloquer le coach : il n'ouvre ni le chat ni les 8 coachs. On l'annonce comme
+            tel (bandeau « offre séparée », pas un « OU ») — avant, la carte disait
+            « coaching vendu séparément » alors que le plan l'ouvrait quand même. */}
 
         <View style={lk.orRow}>
           <View style={lk.orLine} />
-          <Text style={lk.orText}>{t.coachOr.toUpperCase()}</Text>
+          <Text style={lk.orText}>{t.coachUnlimitedEyebrow.toUpperCase()}</Text>
           <View style={lk.orLine} />
         </View>
 
@@ -132,11 +148,7 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
 
         {/* Réassurance = leviers de conversion (réduit le risque perçu à l'achat). */}
         <View style={lk.reassure}>
-          {[
-            (t as any).coachGuarantee ?? '7-day money-back guarantee',
-            (t as any).coachCancel ?? 'Cancel anytime',
-            (t as any).coachSecure ?? 'Secure payment · Google Pay & cards',
-          ].map((line) => (
+          {[t.coachGuarantee, t.coachCancel, t.coachSecure].map((line) => (
             <View key={line} style={lk.reassureRow}>
               <Text style={lk.reassureCheck}>✓</Text>
               <Text style={lk.reassureText}>{line}</Text>
@@ -231,8 +243,12 @@ export default function CoachingScreen() {
       { first_name: undefined, last_name: undefined, email: undefined }
     )
     if (result.ok) {
-      Alert.alert(t.coachingActivatedTitle, t.coachingActivatedMsg)
+      // 'unlimited' = catalogue à vie, PAS le coaching : annoncer « coaching activé »
+      // après cet achat promettait un accès que le serveur n'accorde pas.
+      if (planKey === 'unlimited') Alert.alert(t.unlimitedLifetimeTitle, t.unlimitedActivated)
+      else Alert.alert(t.coachingActivatedTitle, t.coachingActivatedMsg)
       loadProfile()
+      loadAccess()
     } else if (result.error !== 'cancelled') {
       Alert.alert(t.error, result.error)
     }
@@ -315,7 +331,7 @@ export default function CoachingScreen() {
           {paid ? (
             <View style={s.activeBadge}><Text style={s.activeBadgeText}>{t.coachingActive}</Text></View>
           ) : (
-            <View style={s.trialBadge}><Text style={s.trialBadgeText}>{(t as any).coachTrialBadge ?? 'FREE TRIAL'}</Text></View>
+            <View style={s.trialBadge}><Text style={s.trialBadgeText}>{t.coachTrialBadge}</Text></View>
           )}
         </View>
         <View style={s.statsRow}>
@@ -376,11 +392,9 @@ export default function CoachingScreen() {
         >
           <Icon name="crown" size={16} />
           <Text style={s.trialBannerText}>
-            {trialRemaining} {trialRemaining === 1
-              ? ((t as any).coachTrialLeftOne ?? 'free message left')
-              : ((t as any).coachTrialLeft ?? 'free messages left')}
+            {trialRemaining} {trialRemaining === 1 ? t.coachTrialLeftOne : t.coachTrialLeft}
           </Text>
-          <Text style={s.trialBannerCta}>{(t as any).coachTrialUnlock ?? 'Unlock unlimited →'}</Text>
+          <Text style={s.trialBannerCta}>{t.coachTrialUnlock}</Text>
         </TouchableOpacity>
       )}
 
@@ -438,22 +452,18 @@ export default function CoachingScreen() {
         {(!paid && exhausted) ? (
           // Essai épuisé APRÈS avoir goûté le coach → mur de conversion inline (l'input
           // disparaît). Le dernier message reste lisible au-dessus : on convertit à chaud.
+          // Un seul CTA : le coaching. L'ancien « ou débloquer à vie · 299 $ » vendait ici
+          // le catalogue, qui ne rend PAS la parole au coach — l'utilisateur payait 299 $
+          // et restait bloqué au même mur.
           <View style={s.upsellBar}>
-            <Text style={s.upsellTitle}>{(t as any).coachUpsellTitle ?? 'You’re out of free messages'}</Text>
-            <Text style={s.upsellSub}>{(t as any).coachUpsellSub ?? 'Keep going with all 8 coaches — no limits. 7-day money-back guarantee.'}</Text>
+            <Text style={s.upsellTitle}>{t.coachUpsellTitle}</Text>
+            <Text style={s.upsellSub}>{t.coachUpsellSub}</Text>
             <TouchableOpacity
               style={s.upsellPrimary}
               activeOpacity={0.85}
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); handleSubscribe('coaching') }}
             >
-              <Text style={s.upsellPrimaryText}>{(t as any).coachUpsellCta ?? 'Subscribe · $18.99/mo'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={s.upsellSecondary}
-              activeOpacity={0.7}
-              onPress={() => { Haptics.selectionAsync(); handleSubscribe('unlimited') }}
-            >
-              <Text style={s.upsellSecondaryText}>{(t as any).coachUpsellLifetime ?? 'or unlock lifetime · $299'}</Text>
+              <Text style={s.upsellPrimaryText}>{t.coachUpsellCta}</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -503,8 +513,6 @@ const s = StyleSheet.create({
   upsellSub: { fontFamily: fontFamily.sans, fontSize: fontSize.xs, color: palette.muted, lineHeight: 17 },
   upsellPrimary: { backgroundColor: palette.brand, borderRadius: radius.full, paddingVertical: sp[3], alignItems: 'center', marginTop: sp[1] },
   upsellPrimaryText: { color: palette.onBrand, fontFamily: fontFamily.sansBlack, fontSize: fontSize.sm },
-  upsellSecondary: { alignItems: 'center', paddingVertical: sp[1] },
-  upsellSecondaryText: { color: palette.brandLight, fontFamily: fontFamily.sansBold, fontSize: fontSize.xs },
   statsRow: { flexDirection: 'row', gap: sp[3], alignItems: 'center' },
   statItemRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   statItem: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, color: palette.muted },
