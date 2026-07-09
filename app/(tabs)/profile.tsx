@@ -1131,10 +1131,24 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Sign out */}
+        {/* Sign out + suppression de compte */}
         <View style={s.group}>
           <TouchableOpacity style={s.signOutBtn} onPress={handleSignOut} accessibilityRole="button">
             <Text style={s.signOutText}>{t.profileSignOut}</Text>
+          </TouchableOpacity>
+          {/* Exigée par App Store 5.1.1(v) et Google Play : la suppression doit être
+              atteignable dans l'app, pas seulement promise par les CGU/confidentialité. */}
+          <TouchableOpacity
+            style={[s.deleteAccountBtn, deletingAccount && s.deleteAccountBtnBusy]}
+            onPress={handleDeleteAccount}
+            disabled={deletingAccount}
+            accessibilityRole="button"
+            accessibilityLabel={t.deleteAccountBtn}
+            accessibilityState={{ disabled: deletingAccount, busy: deletingAccount }}
+          >
+            {deletingAccount
+              ? <ActivityIndicator size="small" color={palette.negative} />
+              : <Text style={s.deleteAccountText}>{t.deleteAccountBtn}</Text>}
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -1545,6 +1559,11 @@ const s = StyleSheet.create({
 
   signOutBtn: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.25)', borderRadius: radius.md, backgroundColor: 'rgba(255,80,80,0.05)', paddingVertical: sp[4], alignItems: 'center' },
   signOutText: { color: palette.negative, fontSize: fontSize.md, fontFamily: fontFamily.sansBold },
+  // Volontairement plus discret que la déconnexion (action destructive, pas courante),
+  // mais >= 44 px de hauteur tactile pour rester atteignable/accessible.
+  deleteAccountBtn: { marginTop: sp[3], minHeight: 44, paddingVertical: sp[3], alignItems: 'center', justifyContent: 'center' },
+  deleteAccountBtnBusy: { opacity: 0.6 },
+  deleteAccountText: { color: palette.negative, fontSize: fontSize.sm, fontFamily: fontFamily.sans, textDecorationLine: 'underline' },
 
   // Shared modal overlay
   tooltipOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', alignItems: 'center', justifyContent: 'center', padding: sp[7] },
