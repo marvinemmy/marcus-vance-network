@@ -16,9 +16,14 @@
  * Les largeurs de caractères sont approchées (pas de moteur de rendu ici) : la marge est
  * prise dans le sens conservateur, on préfère un faux échec à un vrai débordement.
  *
+ * On verrouille aussi le FOND ILLUSTRÉ de chaque tuile : il a longtemps manqué à Blog et
+ * Événements (`bg: null`), et Ressources n'avait même pas de tuile alors que son onglet est
+ * masqué de la nav — route morte. Toute tuile doit avoir un fond, et ce fond doit exister
+ * sur le disque (`scripts/make-nav-backgrounds.py` les fabrique).
+ *
  *   node scripts/test-quick-tiles-layout.mjs
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -29,10 +34,36 @@ const I18N = readFileSync(join(ROOT, 'lib/i18n.ts'), 'utf8')
 const failures = []
 const check = (ok, msg) => { if (!ok) failures.push(msg) }
 
-// ── 1. Contrat de style ────────────────────────────────────────────────────────
 const quickCard = HOME.match(/quickCard:\s*\{([\s\S]*?)\n  \}/)?.[1] ?? ''
 const quickInner = HOME.match(/quickCardInner:\s*\{([^}]*)\}/)?.[1] ?? ''
 
+// ── 0. Fond illustré : une tuile sans fond est une tuile vide ──────────────────
+// (Le bug d'origine : `bg: null` sur Blog/Événements, et un fond à SUJET CENTRÉ sur les
+//  autres — recadré par `cover`, il disparaissait. Seule Communauté, motif allover, tenait.)
+const quickBgBlock = HOME.match(/const QUICK_BG = \{([\s\S]*?)\n\} as const/)?.[1] ?? ''
+const bgKeys = [...quickBgBlock.matchAll(/^\s*(\w+):\s*require\('([^']+)'\)/gm)]
+check(bgKeys.length >= 8, `QUICK_BG doit déclarer un fond par tuile (${bgKeys.length} trouvé(s))`)
+for (const [, key, rel] of bgKeys) {
+  check(existsSync(join(ROOT, 'app/(tabs)', rel)), `fond manquant sur le disque : ${key} → ${rel}`)
+}
+
+const tilesBlock = HOME.match(/<View style=\{s\.quickGrid\}>([\s\S]*?)\n\s*<\/View>\s*\n\s*<\/Section>/)?.[1] ?? ''
+const tileDefs = [...tilesBlock.matchAll(/\{\s*label:[\s\S]*?bg:\s*([^\s,}]+)/g)].map(m => m[1])
+check(tileDefs.length === 8, `la grille doit compter 8 tuiles (rangées pleines de 2) — ${tileDefs.length} trouvée(s)`)
+for (const bg of tileDefs) {
+  check(bg.startsWith('QUICK_BG.'), `tuile sans fond illustré (bg: ${bg}) — chaque carte doit en avoir un`)
+}
+check(!/bg:\s*null/.test(tilesBlock), 'plus aucune tuile ne doit avoir `bg: null`')
+// Ressources : onglet masqué de la nav du bas → cette tuile est son seul point d'entrée.
+check(/route:\s*'\/\(tabs\)\/resources'/.test(tilesBlock), 'la tuile Ressources doit exister (sinon la route est morte)')
+
+// Le fond doit primer sur le scrim, sinon on retombe sur des tuiles quasi vides.
+const bgOpacity = Number(HOME.match(/quickBg:\s*\{[^}]*opacity:\s*([\d.]+)/)?.[1])
+const scrimAlpha = Number(HOME.match(/quickBgScrim:[^}]*rgba\([\d\s,]+,\s*([\d.]+)\)/)?.[1])
+check(bgOpacity >= 0.5, `le motif doit rester visible : opacity ${bgOpacity} < 0.5`)
+check(scrimAlpha <= 0.35, `scrim trop opaque (${scrimAlpha}) : il éteindrait le motif`)
+
+// ── 1. Contrat de style ────────────────────────────────────────────────────────
 check(/minHeight:\s*128/.test(quickCard), 'quickCard doit utiliser minHeight (hauteur non figée)')
 check(!/(^|[^n])\bheight:\s*\d/.test(quickCard), 'quickCard ne doit PAS figer `height` : le contenu rognerait')
 check(/justifyContent:\s*'flex-end'/.test(quickCard), "quickCard doit ancrer son contenu en bas (justifyContent: 'flex-end')")
@@ -127,7 +158,7 @@ function values(key) {
   if (!out.length) throw new Error(`clé i18n introuvable : ${key}`)
   return out
 }
-// (titre, sous-titre) des 7 tuiles, dans l'ordre du code.
+// (titre, sous-titre) des 8 tuiles, dans l'ordre du code.
 const TILES = [
   ['navCourses', 'coursesLibrary'],
   ['navPodcasts', 'homePodcastsSub'],
@@ -135,16 +166,20 @@ const TILES = [
   ['navCommunity', 'homeCommunitySub'],
   ['shopTitle', 'homeShopSub'],
   ['navBlog', 'homeBlogSub'],
+  ['navResources', 'homeResourcesSub'],
   ['navEvents', 'homeEventsSub'],
 ]
+check(TILES.length === tileDefs.length, `le test couvre ${TILES.length} tuiles, la grille en rend ${tileDefs.length}`)
+
+// Police système normale, puis « gros texte » plafonné par maxFontSizeMultiplier.
+const FONT_SCALES = [[1, 1], [LABEL.maxScale, SUB.maxScale]]
 
 let worst = { h: 0, who: '' }
 for (const screen of SCREENS) {
   // Le padding et l'icône ne suivent PAS l'échelle de police : seule la typo grandit.
   const avail = Math.floor(CARD_W_PCT * (screen - 2 * BODY_PAD)) - 2 * PAD
   check(avail > 0, `largeur de texte positive à ${screen}pt`)
-  // Police système normale, puis « gros texte » plafonné par maxFontSizeMultiplier.
-  for (const [labelFs, subFs] of [[1, 1], [LABEL.maxScale, SUB.maxScale]]) {
+  for (const [labelFs, subFs] of FONT_SCALES) {
     for (const [labelKey, subKey] of TILES) {
       for (const text of values(labelKey)) {
         const m = measure(text, avail, LABEL, labelFs)
@@ -178,6 +213,8 @@ if (failures.length) {
   for (const f of failures) console.error('  •', f)
   process.exit(1)
 }
+console.log('✓ %d tuiles, toutes avec un fond illustré présent sur le disque (motif %s, scrim %s)',
+  tileDefs.length, bgOpacity, scrimAlpha)
 console.log('✓ contrat de style : contenu dans le flux, pas d\'elevation, hauteur non figée')
 console.log('✓ %d tuiles × %d langues × %d largeurs × %d échelles de police : titre + icône + sous-titre, aucune troncature',
   TILES.length, values('navCourses').length, SCREENS.length, FONT_SCALES.length)

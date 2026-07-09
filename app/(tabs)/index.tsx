@@ -58,14 +58,23 @@ type RecentPodcast = {
   min_contribution?: number | null
 }
 
-// Fonds illustrés (or/noir, ligne fine) des cartes d'accès rapide — motif qui illustre
-// chaque destination, posé en semi-transparent derrière un scrim sombre.
+// Fonds illustrés (or/noir, ligne fine) des cartes d'accès rapide — un par destination,
+// posé en semi-transparent derrière un scrim sombre.
+//
+// Contrainte de FORME, pas juste de contenu : la tuile fait ~150×140pt et le fond est en
+// `resizeMode="cover"` → une illustration à SUJET CENTRÉ (un livre, un sac) se fait rogner
+// et disparaît. Chaque fond doit donc être un MOTIF ALLOVER (petits motifs répartis bord à
+// bord), lisible quel que soit le recadrage. `scripts/test-quick-tiles-layout.mjs` vérifie
+// qu'aucune tuile ne reste sans fond.
 const QUICK_BG = {
   cours:      require('../../assets/nav/bg_cours.jpg'),
   podcasts:   require('../../assets/nav/bg_podcasts.jpg'),
   coaching:   require('../../assets/nav/bg_coaching.jpg'),
   communaute: require('../../assets/nav/bg_communaute.jpg'),
   boutique:   require('../../assets/nav/bg_boutique.jpg'),
+  blog:       require('../../assets/nav/bg_blog.jpg'),
+  ressources: require('../../assets/nav/bg_ressources.jpg'),
+  evenements: require('../../assets/nav/bg_evenements.jpg'),
 } as const
 
 // Zone tactile ≥44px (cible mini) pour les petits boutons du hero (rang, recherche).
@@ -503,9 +512,10 @@ export default function HomeScreen() {
           )}
 
           {/* ── Quick Access ── */}
-          {/* Cartes avec FOND ILLUSTRÉ semi-transparent (or/noir, motif ligne fine) qui illustre
-              chaque destination — plus de cartes vides. Coaching/Boutique/Blog/Recherche/
-              Événements y sont exposés (ces onglets ne sont plus dans la nav du bas). */}
+          {/* Cartes avec FOND ILLUSTRÉ semi-transparent (or/noir, motif allover) qui illustre
+              chaque destination — plus AUCUNE carte vide. Coaching/Boutique/Blog/Ressources/
+              Événements y sont exposés (ces onglets ne sont plus dans la nav du bas), donc
+              8 tuiles = 4 rangées pleines de 2 : pas de tuile orpheline en fin de grille. */}
           <Section label={t.homeQuickAccess}>
             <View style={s.quickGrid}>
               {([
@@ -516,9 +526,11 @@ export default function HomeScreen() {
                 { label: t.navCoaching, sub: t.homeCoachingSub, icon: 'coaching', route: '/(tabs)/coaching', color: palette.brandLight, bg: QUICK_BG.coaching },
                 { label: t.navCommunity, sub: t.homeCommunitySub, icon: 'community', route: '/(tabs)/community', color: palette.brandLight, bg: QUICK_BG.communaute },
                 { label: t.shopTitle, sub: t.homeShopSub, icon: 'gems', route: '/shop', color: palette.brandLight, bg: QUICK_BG.boutique },
-                { label: t.navBlog, sub: t.homeBlogSub, icon: 'blog', route: '/(tabs)/blog', color: palette.brandLight, bg: null },
-                // Événements : plus dans la nav du bas → SEUL point d'entrée = ici (sinon route morte).
-                { label: t.navEvents, sub: t.homeEventsSub, icon: 'events', route: '/(tabs)/events', color: palette.brandLight, bg: null },
+                { label: t.navBlog, sub: t.homeBlogSub, icon: 'blog', route: '/(tabs)/blog', color: palette.brandLight, bg: QUICK_BG.blog },
+                // Ressources & Événements : plus dans la nav du bas → SEUL point d'entrée = ici
+                // (sinon routes mortes, atteignables par aucun écran).
+                { label: t.navResources, sub: t.homeResourcesSub, icon: 'resources', route: '/(tabs)/resources', color: palette.brandLight, bg: QUICK_BG.ressources },
+                { label: t.navEvents, sub: t.homeEventsSub, icon: 'events', route: '/(tabs)/events', color: palette.brandLight, bg: QUICK_BG.evenements },
                 // NB : aucun lien ne mène à un écran mort (IA/Ligue masqués car cul-de-sac).
               ] as const).map(item => (
                 <TouchableOpacity
@@ -527,9 +539,7 @@ export default function HomeScreen() {
                   onPress={() => { Haptics.selectionAsync(); router.push(item.route as any) }}
                   activeOpacity={0.8}
                 >
-                  {item.bg && (
-                    <Image source={item.bg} style={s.quickBg} resizeMode="cover" pointerEvents="none" />
-                  )}
+                  <Image source={item.bg} style={s.quickBg} resizeMode="cover" pointerEvents="none" />
                   <View style={s.quickBgScrim} pointerEvents="none" />
                   <View style={s.quickCardInner}>
                     <View style={[s.quickIconWrap, { backgroundColor: item.color + '20' }]}>
@@ -779,14 +789,22 @@ const s = StyleSheet.create({
   // rangée adoptent la hauteur de la plus haute : rangées régulières sans rien rogner.
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[2] + 2 },
   quickCard: {
-    width: '47.5%', minHeight: 128, backgroundColor: palette.surface1,
-    borderWidth: 1, borderColor: palette.border,
+    // Fond QUASI NOIR (et non surface1, gris bleuté) : le motif doré du fond illustré n'a de
+    // contraste que sur du noir. Filet doré très dilué au lieu du liseré blanc.
+    width: '47.5%', minHeight: 128, backgroundColor: palette.bg,
+    borderWidth: 1, borderColor: palette.brandDim + '4D',
     borderRadius: radius.lg, overflow: 'hidden', position: 'relative',
     justifyContent: 'flex-end',
   },
-  // Fond illustré semi-transparent (motif or/noir) + scrim sombre pour garder le texte lisible.
-  quickBg:      { ...StyleSheet.absoluteFillObject, opacity: 0.28, zIndex: 0 },
-  quickBgScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,12,0,0.45)', zIndex: 1 },
+  // Fond illustré + scrim sombre pour garder le texte lisible.
+  // Réglage : 0.28 d'opacité SOUS un scrim à 0.45 ne laissait passer que ~15 % du motif —
+  // les tuiles paraissaient vides (seule Communauté, motif assez dense, survivait). On monte
+  // le motif et on allège le scrim : c'est l'asset lui-même qui s'éteint vers le bas (dégradé
+  // cuit par `scripts/make-nav-backgrounds.py`, faute de LinearGradient ici), donc le scrim
+  // plat n'a plus à être opaque pour protéger le texte.
+  // Valeurs mesurées à ce réglage : contraste titre ≥ 10.7, sous-titre ≥ 3.5 (pire pixel).
+  quickBg:      { ...StyleSheet.absoluteFillObject, opacity: 0.62, zIndex: 0 },
+  quickBgScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(5,6,9,0.3)', zIndex: 1 },
   // Contenu dans le FLUX (plus d'`absolute`) : il dicte la hauteur de la tuile, donc un
   // sous-titre qui passe sur deux lignes pousse la carte au lieu de rogner l'icône et le
   // titre par le haut. `zIndex: 2` suffit à le poser au-dessus de l'illustration ; surtout

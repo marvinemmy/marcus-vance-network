@@ -4,7 +4,7 @@ import { Tabs } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
-import { palette, elevation, fontFamily } from '../../lib/design'
+import { palette, fontFamily } from '../../lib/design'
 import { NewContentProvider, useNewContent } from '../../lib/NewContentContext'
 import MiniPlayer from '../../components/MiniPlayer'
 import WalkthroughModal from '../../components/WalkthroughModal'
@@ -31,35 +31,29 @@ const TABS: { name: string; icon: IconName; labelKey: string; label: string }[] 
 function TabItem({ name, focused, badge }: { name: string; focused: boolean; badge?: number }) {
   const { t } = useLang()
   const tab = TABS.find(tb => tb.name === name)
-  // Effet BRILLANCE au clic : quand l'onglet devient actif, le halo doré s'allume (opacité)
-  // et l'icône fait un petit rebond (scale) → feedback visuel « qui brille ». Hooks avant
-  // tout return conditionnel (règle des hooks).
-  const glow = useRef(new Animated.Value(focused ? 1 : 0)).current
-  const scale = useRef(new Animated.Value(1)).current
+  // Indicateur d'onglet actif DISCRET : un simple trait doré qui s'étire sous l'onglet.
+  // (Auparavant : halo doré 40px + `elevation.brand` derrière l'icône + rebond scale 1.22 —
+  // sur Android l'elevation débordait du cercle et donnait une tache criarde. Supprimé :
+  // l'état actif se lit déjà à l'icône pleine + au libellé doré.) Hooks avant tout return
+  // conditionnel (règle des hooks).
+  const on = useRef(new Animated.Value(focused ? 1 : 0)).current
   useEffect(() => {
-    if (focused) {
-      Animated.parallel([
-        Animated.timing(glow, { toValue: 1, duration: 180, useNativeDriver: true }),
-        Animated.sequence([
-          Animated.spring(scale, { toValue: 1.22, useNativeDriver: true, speed: 40, bounciness: 14 }),
-          Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }),
-        ]),
-      ]).start()
-    } else {
-      Animated.timing(glow, { toValue: 0, duration: 160, useNativeDriver: true }).start()
-    }
-  }, [focused, glow, scale])
+    Animated.timing(on, {
+      toValue: focused ? 1 : 0,
+      duration: focused ? 160 : 120,
+      useNativeDriver: true,
+    }).start()
+  }, [focused, on])
   if (!tab) return null
   const label = (t as any)[tab.labelKey] ?? tab.label
   return (
     <View style={ti.item}>
-      {focused && <View style={ti.indicator} />}
+      <Animated.View
+        style={[ti.indicator, { opacity: on, transform: [{ scaleX: on }] }]}
+        pointerEvents="none"
+      />
       <View style={ti.iconWrap}>
-        {/* Halo doré animé (brillance) derrière l'icône à l'activation */}
-        <Animated.View style={[ti.iconGlow, { opacity: glow }]} pointerEvents="none" />
-        <Animated.View style={{ transform: [{ scale }] }}>
-          <Icon name={tab.icon} size={24} active={focused} />
-        </Animated.View>
+        <Icon name={tab.icon} size={24} active={focused} />
         {!!badge && badge > 0 && (
           <View style={ti.badge}>
             <Text style={ti.badgeText}>{badge > 9 ? '9+' : badge}</Text>
@@ -173,37 +167,33 @@ export default function TabsLayout() {
 
 const ti = StyleSheet.create({
   item: { alignItems: 'center', gap: 2, paddingVertical: 4, paddingHorizontal: 0, position: 'relative' },
+  // Trait doré fin, ancré en haut de l'onglet. C'est le SEUL ornement de l'état actif :
+  // pas d'ombre, pas de halo, pas de fond coloré (or/noir sobre).
   indicator: {
     position: 'absolute', top: 0,
-    width: 28, height: 2, borderRadius: 1,
+    width: 20, height: 2, borderRadius: 1,
     backgroundColor: palette.brand,
   },
   iconWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
-  // Effet BRILLANCE à l'actif : halo doux doré derrière l'icône. L'icône (lib/Icon)
-  // gère elle-même son état actif/inactif via la prop `active`. « Le clic qui brille ».
-  iconGlow: {
-    position: 'absolute',
-    width: 40, height: 40, borderRadius: 20,
-    backgroundColor: palette.brandGlow,
-    ...elevation.brand,
-  },
   // Police UNIFORME (11px) sur tous les onglets — 5 onglets core → tout tient sur 1 ligne
   // sans adjustsFontSizeToFit (qui créait les tailles incohérentes).
-  label: { fontSize: 11, color: palette.dim, letterSpacing: 0.1, textAlign: 'center', paddingHorizontal: 1, fontFamily: fontFamily.sansMedium },
-  labelActive: { color: palette.brandLight, fontFamily: fontFamily.sansBold },
+  label: { fontSize: 11, color: palette.muted, letterSpacing: 0.1, textAlign: 'center', paddingHorizontal: 1, fontFamily: fontFamily.sansMedium },
+  labelActive: { color: palette.brand, fontFamily: fontFamily.sansBold },
   badge: {
     position: 'absolute', top: -4, right: -8,
     minWidth: 16, height: 16, borderRadius: 8,
     backgroundColor: palette.brandLight,
     alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: 3,
-    borderWidth: 1.5, borderColor: palette.bg,
+    borderWidth: 1.5, borderColor: palette.surface0,   // = fond de la barre (s.wrapper)
   },
   badgeText: { fontSize: 10, fontWeight: '900', color: palette.onBrand },
 })
 
 const s = StyleSheet.create({
-  wrapper: { backgroundColor: palette.surface1, borderTopWidth: 1, borderTopColor: palette.border },
+  // Barre presque noire (surface0) + filet doré très dilué : la nav s'efface au profit du
+  // contenu au lieu de former un bandeau gris clair au bas de l'écran.
+  wrapper: { backgroundColor: palette.surface0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.brandDim + '55' },
   bar: { flexDirection: 'row', height: 66, width: '100%', justifyContent: 'space-evenly', alignItems: 'stretch' },
   tabBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', minWidth: 0 },
 })
