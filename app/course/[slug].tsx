@@ -680,8 +680,8 @@ export default function CourseDetailScreen() {
                       style={[s.unlockBtn, s.unlockBtnGems]}
                     >
                       {unlockingGems
-                        ? <ActivityIndicator color="#FFFFFF" size="small" />
-                        : <Text style={[s.unlockBtnText, { color: '#FFFFFF' }]}>
+                        ? <ActivityIndicator color={palette.onBrand} size="small" />
+                        : <Text style={[s.unlockBtnText, { color: palette.onBrand }]}>
                             {t.pdUnlockGems.replace('{{cost}}', String(gemCost)).replace('{{balance}}', String(gems))}
                           </Text>
                       }
@@ -940,7 +940,9 @@ const s = StyleSheet.create({
   unlockBox: { backgroundColor: 'rgba(196,150,58,0.08)', borderWidth: 1, borderColor: 'rgba(196,150,58,0.3)', borderRadius: radius.lg, padding: 16, marginTop: 4 },
   unlockBoxTitle: { color: colors.fg, fontWeight: '800', fontSize: 14, marginBottom: 10 },
   unlockBtn: { borderRadius: radius.full, paddingVertical: 12, alignItems: 'center' },
-  unlockBtnGems: { backgroundColor: '#7C3AED' },
+  // Gemmes = or clair, crédits = or vif : même convention que credits-history.tsx.
+  // Identité stricte or/noir (pas de violet) — la distinction tient à la nuance + au libellé.
+  unlockBtnGems: { backgroundColor: colors.gold3 },
   unlockBtnText: { fontWeight: '800', fontSize: 14 },
   unlockOr: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted, textAlign: 'center', paddingVertical: 10 },
   unlockHint: { fontSize: 11, color: colors.muted, textAlign: 'center', marginTop: 8 },

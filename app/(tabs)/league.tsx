@@ -39,32 +39,40 @@ type LeagueData = {
 // partout, y compris Android où les anciens glyphes géométriques tombaient en « tofu ».
 // Progression cohérente rosette→médaille→gemme→hexagone→couronne, déclinée par `color`.
 // `emoji` = repli texte conservé pour le message de partage (Share.share).
+//
+// Couleurs : rampe MÉTALLIQUE or/noir (identité de marque), pierre → cuivre → argent → or,
+// brillance croissante avec le rang. Aucune teinte hors-marque (l'ancien arc-en-ciel violet /
+// bleu / vert / rose / orange est parti) : la couleur ne dit plus QUE le rang, la distinction
+// entre paliers tient au nom et à l'icône — même règle que les vignettes de podcasts.
 const LEAGUE_TIERS: { name: string; ic: IconName; emoji: string; color: string }[] = [
-  { name: 'Recrue',       ic: 'rosette', emoji: '🎖️', color: '#9CA3AF' },
-  { name: 'Novice',       ic: 'sprout',  emoji: '🔰', color: '#6B7280' },
+  { name: 'Recrue',       ic: 'rosette', emoji: '🎖️', color: '#6E6E6E' },
+  { name: 'Novice',       ic: 'sprout',  emoji: '🔰', color: '#888D92' },
   { name: 'Bronze',       ic: 'medal',   emoji: '🥉', color: '#CD7F32' },
   { name: 'Cuivre',       ic: 'medal',   emoji: '🟤', color: '#B87333' },
   { name: 'Argent',       ic: 'medal',   emoji: '🥈', color: '#A8A9AD' },
-  { name: 'Or',           ic: 'medal',   emoji: '🥇', color: '#FFD700' },
+  { name: 'Or',           ic: 'medal',   emoji: '🥇', color: '#C4963A' },
   { name: 'Platine',      ic: 'diamond', emoji: '💠', color: '#E5E4E2' },
-  { name: 'Émeraude',     ic: 'diamond', emoji: '🟢', color: '#50C878' },
-  { name: 'Rubis',        ic: 'diamond', emoji: '🔴', color: '#E0115F' },
-  { name: 'Saphir',       ic: 'diamond', emoji: '🔵', color: '#0F52BA' },
-  { name: 'Diamant',      ic: 'gems',    emoji: '💎', color: '#B9F2FF' },
-  { name: 'Obsidienne',   ic: 'hexagon', emoji: '🌑', color: '#8B5CF6' },
-  { name: 'Onyx',         ic: 'hexagon', emoji: '⚫', color: '#6B7280' },
-  { name: 'Titane',       ic: 'hexagon', emoji: '⚙️', color: '#878681' },
-  { name: 'Crystalite',   ic: 'diamond', emoji: '🔷', color: '#7DF9FF' },
-  { name: 'Mythril',      ic: 'diamond', emoji: '🔹', color: '#78C1F3' },
-  { name: 'Élite',        ic: 'star',    emoji: '🌟', color: '#FF6B35' },
-  { name: 'Maître',       ic: 'rosette', emoji: '🏅', color: '#9B59B6' },
-  { name: 'Grand Maître', ic: 'trophy',  emoji: '🏆', color: '#F39C12' },
-  { name: 'Légende',      ic: 'crown',   emoji: '👑', color: '#C4963A' },
+  // Ère « gemmes » : la rampe repart de l'or profond (brandDim) et monte jusqu'à l'or pâle
+  // (brandSubtle) réservé à Légende — 13 pas régulièrement espacés.
+  { name: 'Émeraude',     ic: 'diamond', emoji: '🟢', color: '#8B6A28' },
+  { name: 'Rubis',        ic: 'diamond', emoji: '🔴', color: '#947231' },
+  { name: 'Saphir',       ic: 'diamond', emoji: '🔵', color: '#9C7B39' },
+  { name: 'Diamant',      ic: 'gems',    emoji: '💎', color: '#A58342' },
+  { name: 'Obsidienne',   ic: 'hexagon', emoji: '🌑', color: '#AD8B4B' },
+  { name: 'Onyx',         ic: 'hexagon', emoji: '⚫', color: '#B69453' },
+  { name: 'Titane',       ic: 'hexagon', emoji: '⚙️', color: '#BE9C5C' },
+  { name: 'Crystalite',   ic: 'diamond', emoji: '🔷', color: '#C7A465' },
+  { name: 'Mythril',      ic: 'diamond', emoji: '🔹', color: '#D0AD6D' },
+  { name: 'Élite',        ic: 'star',    emoji: '🌟', color: '#D8B576' },
+  { name: 'Maître',       ic: 'rosette', emoji: '🏅', color: '#E1BD7F' },
+  { name: 'Grand Maître', ic: 'trophy',  emoji: '🏆', color: '#E9C687' },
+  { name: 'Légende',      ic: 'crown',   emoji: '👑', color: '#F2CE90' },
 ]
 
-const MEDAL_COLORS = ['#FFD700', '#A8A9AD', '#CD7F32']
+// Podium : or de marque (brandLight) plutôt que le jaune pur #FFD700, puis argent et bronze.
+const MEDAL_COLORS = ['#E8B84B', '#A8A9AD', '#CD7F32']
 
-const DEFAULT_LEAGUE_COLOR = '#FFD700'
+const DEFAULT_LEAGUE_COLOR = '#C4963A'
 const DEFAULT_LEAGUE_NAME = 'Or'
 const DEFAULT_LEAGUE_ICON = '🥇'
 
@@ -262,7 +270,7 @@ export default function LeagueTabScreen() {
               <Text style={[s.tierProgressCurrent, { color: leagueColor }]}>{t.leagueYou}</Text>
               <Text style={s.tierProgressArrow}>→</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Icon name="medal" size={12} color="#FFD700" />
+                <Icon name="medal" size={12} color={palette.brandLight} />
                 <Text style={[s.tierProgressNext, { color: leagueColor }]}>#1</Text>
               </View>
             </View>

@@ -738,8 +738,9 @@ const s = StyleSheet.create({
   overlayHint: { fontSize: 12, color: colors.muted, textAlign: 'center', fontStyle: 'italic', lineHeight: 18 },
   overlayCtaBtn: { backgroundColor: colors.gold, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 28, width: '100%', alignItems: 'center' },
   overlayCtaText: { fontSize: 15, fontWeight: '800', color: colors.bg, letterSpacing: -0.3 },
-  overlayGemsBtn: { backgroundColor: '#7C3AED', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 28, width: '100%', alignItems: 'center' },
-  overlayGemsBtnText: { fontSize: 14, fontWeight: '700', color: '#fff' },
+  // Gemmes = or clair, crédits = or vif (cf. credits-history.tsx) : identité or/noir, pas de violet.
+  overlayGemsBtn: { backgroundColor: palette.brandSubtle, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 28, width: '100%', alignItems: 'center' },
+  overlayGemsBtnText: { fontSize: 14, fontWeight: '700', color: palette.onBrand },
   overlaySecondaryBtn: { paddingVertical: 8 },
   overlaySecondaryText: { fontSize: 13, color: colors.dim },
 })

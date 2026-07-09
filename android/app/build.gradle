@@ -105,7 +105,7 @@ android {
         // `Constants.expoConfig.version` (= app.json) : les deux divergeaient (1.8.18 vs
         // 1.8.41). Le workflow build-android.yml la redérive de app.json au build ;
         // `scripts/test-version-sync.mjs` verrouille l'égalité.
-        versionName "1.8.41"
+        versionName "1.8.42"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
 

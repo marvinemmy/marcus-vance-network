@@ -554,15 +554,17 @@ export default function PodcastSeriesScreen() {
                 {/* Déblocage gems — 1 💎 = CET épisode (comme les crédits ci-dessus).
                     L'API gemsApi.unlock(episode.id) ne débloque qu'un épisode : pas de
                     fausse promesse « toute la série ». */}
+                {/* Gemmes = or clair, crédits = or vif (cf. credits-history.tsx) : identité or/noir,
+                    pas de violet. Solde insuffisant → bouton éteint, comme la voie crédits. */}
                 <TouchableOpacity
-                  style={[s.modalBtn, { backgroundColor: gems >= GEMS_COST.podcast ? '#7C3AED' : 'rgba(124,58,237,0.3)', marginBottom: 10 }]}
+                  style={[s.modalBtn, { backgroundColor: gems >= GEMS_COST.podcast ? palette.brandSubtle : colors.bg2, marginBottom: 10 }]}
                   onPress={doUnlockWithGems}
                   disabled={unlockingGems || gems < GEMS_COST.podcast}
                   activeOpacity={0.85}
                 >
                   {unlockingGems
-                    ? <ActivityIndicator color="#fff" />
-                    : <Text style={[s.modalBtnText, { color: '#fff' }]}>
+                    ? <ActivityIndicator color={palette.onBrand} />
+                    : <Text style={[s.modalBtnText, { color: gems >= GEMS_COST.podcast ? palette.onBrand : colors.muted }]}>
                         {gems >= GEMS_COST.podcast
                           ? t.pdUnlockGems.replace('{{cost}}', String(GEMS_COST.podcast)).replace('{{balance}}', String(gems))
                           : t.podcastsGemsNeed1}
