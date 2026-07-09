@@ -31,7 +31,11 @@ import { LANG_LABELS, LANG_FLAGS, SUPPORTED_LANGS, type Lang } from '../../lib/i
 import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
 
-const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0'
+// Version RÉELLE du build : `expoConfig.version` vient de app.json, d'où le workflow
+// build-android dérive aussi le `versionName` natif — les deux ne peuvent plus diverger.
+// Pas de repli inventé : '1.0.0' affichait un numéro jamais publié. Sans valeur, on
+// n'affiche pas de version plutôt que d'en afficher une fausse.
+const APP_VERSION = Constants.expoConfig?.version ?? null
 const OTA_VERSION = 38
 
 export default function LoginScreen() {
@@ -237,7 +241,7 @@ export default function LoginScreen() {
           </TouchableOpacity>
         </View>
 
-        <Text style={s.version}>v{APP_VERSION} · OTA v{OTA_VERSION}</Text>
+        <Text style={s.version}>{APP_VERSION ? `v${APP_VERSION} · ` : ''}OTA v{OTA_VERSION}</Text>
       </ScrollView>
 
       {/* Language picker modal */}

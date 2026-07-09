@@ -83,8 +83,18 @@ jobs:
 
       - name: Update versionCode and versionName
         run: |
-          sed -i 's/versionCode [0-9]*/versionCode 26073185/' android/app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "1.8.35"/' android/app/build.gradle
+          # versionName : dérivé de app.json, jamais écrit en dur. Un littéral ici
+          # (ancien "1.8.35") produisait un APK dont la version native contredisait
+          # celle affichée dans l'app (lue depuis app.json via expo-constants).
+          VERSION=$(node -p "require('./app.json').expo.version")
+          echo "versionName = $VERSION (source: app.json)"
+          # sed ANCRÉ en début de ligne + `[0-9]+` : l'ancien `versionCode [0-9]*` matchait
+          # aussi ZÉRO chiffre, donc réécrivait les lignes de commentaire qui citent
+          # « versionCode » (`// versionCode : ENTIER…` → `// versionCode 26073185:`).
+          # Ancré, seules les vraies directives (indentées, sans `//`) sont patchées.
+          sed -i -E 's/^([[:space:]]*)versionCode [0-9]+/\1versionCode 26073185/' android/app/build.gradle
+          sed -i -E "s/^([[:space:]]*)versionName \"[^\"]*\"/\1versionName \"$VERSION\"/" android/app/build.gradle
+          grep -nE '^[[:space:]]*version(Code|Name) ' android/app/build.gradle
 
       - name: Patch gradle.properties for CI
         run: |
