@@ -32,7 +32,7 @@ import { palette, fontSize, fontFamily } from '../../lib/design'
 import Icon from '../../lib/Icon'
 import BrandThumb from '../../components/BrandThumb'
 import { categoryArt } from '../../lib/categoryArt'
-import { brandArtwork } from '../../lib/thumbnail'
+import { liveArtwork } from '../../lib/thumbnail'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
@@ -146,6 +146,8 @@ export default function PodcastDetailScreen() {
   const [downloading, setDownloading] = useState(false)
   const [dlProgress, setDlProgress] = useState(0)
   const [showUnlockOverlay, setShowUnlockOverlay] = useState(false)
+  // URL d'artwork dont le chargement a échoué (404) → le fond retombe sur la tuile locale.
+  const [bgFailedUrl, setBgFailedUrl] = useState<string | null>(null)
   const [gems, setGems] = useState(0)
   const [unlockingGems, setUnlockingGems] = useState(false)
   // Déblocage RÉEL de CET épisode (source serveur /api/unlocks) + déblocage
@@ -415,18 +417,23 @@ export default function PodcastDetailScreen() {
   const progress = durationSec > 0 ? positionSec / durationSec : 0
 
   // Artwork distant filtré : celui de la base pointe vers realbizcourses.com (expiré) et rend
-  // des couvertures d'ebook bleues, hors marque. `brandArtwork()` ne laisse passer que nos hôtes ;
+  // des couvertures d'ebook bleues, hors marque. `liveArtwork()` ne laisse passer que nos hôtes ;
   // sinon on retombe sur la tuile or/noir de la catégorie (fond) + le sigil de la série (pochette).
   const seedKey = episode.series_title || episode.id
-  const safeArtworkUrl = brandArtwork(episode.artwork_url ?? episode.thumbnail_url)
-  const bgSource = safeArtworkUrl
-    ? { uri: safeArtworkUrl }
-    : categoryArt(episode.category, null, seedKey)
+  // Un hôte de marque peut quand même servir un 404 (les artworks jsDelivr le font) : sans le
+  // `onError` ci-dessous, le fond flouté resterait vide derrière l'overlay.
+  const bgArtwork = liveArtwork(episode.artwork_url ?? episode.thumbnail_url, bgFailedUrl)
+  const bgSource = bgArtwork ? { uri: bgArtwork } : categoryArt(episode.category, null, seedKey)
 
   return (
     <View style={s.root}>
       {/* Fond flouté : artwork de marque si disponible, sinon la tuile de la catégorie. */}
-      <Image source={bgSource} style={s.bgImage} blurRadius={22} />
+      <Image
+        source={bgSource}
+        style={s.bgImage}
+        blurRadius={22}
+        onError={() => bgArtwork && setBgFailedUrl(bgArtwork)}
+      />
       <View style={s.bgOverlay} />
 
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>

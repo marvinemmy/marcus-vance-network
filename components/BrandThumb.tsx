@@ -18,7 +18,7 @@ import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Polygon, Stop } from 
 
 import { categoryArt } from '../lib/categoryArt'
 import { palette } from '../lib/design'
-import { brandArtwork, initialsOf, sigilFor, type Sigil } from '../lib/thumbnail'
+import { initialsOf, liveArtwork, sigilFor, type Sigil } from '../lib/thumbnail'
 
 // ── Géométrie des motifs ───────────────────────────────────────────────────────
 // Toutes les formes vivent dans une viewBox 100×100 centrée en (50,50). `preserveAspectRatio`
@@ -217,8 +217,10 @@ function BrandThumbImpl({
   children,
   style,
 }: BrandThumbProps) {
-  const [remoteFailed, setRemoteFailed] = useState(false)
-  const safeUrl = remoteFailed ? null : brandArtwork(artworkUrl)
+  // On retient l'URL qui a échoué, pas un booléen : ce composant est mémoïsé et recyclé
+  // dans des FlatList, et un `remoteFailed = true` collerait à l'item suivant.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const safeUrl = liveArtwork(artworkUrl, failedUrl)
 
   if (safeUrl) {
     return (
@@ -228,7 +230,7 @@ function BrandThumbImpl({
           style={StyleSheet.absoluteFill}
           resizeMode="cover"
           accessibilityIgnoresInvertColors
-          onError={() => setRemoteFailed(true)}
+          onError={() => setFailedUrl(safeUrl)}
         />
       </View>
     )

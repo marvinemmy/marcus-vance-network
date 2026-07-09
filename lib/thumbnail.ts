@@ -76,6 +76,23 @@ export function brandArtwork(url?: string | null): string | null {
   return BRAND_HOSTS.includes(host) ? u : null
 }
 
+/**
+ * L'artwork à AFFICHER : celui de marque, sauf s'il a déjà échoué au chargement.
+ *
+ * L'allowlist seule ne suffit pas. Un hôte de marque peut servir un 404 : les 9 épisodes
+ * dont l'artwork pointe vers `cdn.jsdelivr.net/gh/marvinemmy/mv-podcast-audio@main/…`
+ * franchissent la porte, puis le dépôt répond 404 (vérifié). Sans repli, le cadre reste vide.
+ *
+ * `failedUrl` mémorise l'URL EXACTE qui a levé `onError`, et non un simple booléen : un
+ * composant recyclé (FlatList) ou un écran de détail réutilisé d'un épisode à l'autre
+ * n'hérite pas de l'échec du précédent, et n'affiche donc pas le sigil à la place d'un
+ * artwork valide. `null` signifie « rends la vignette de marque » — jamais « n'affiche rien ».
+ */
+export function liveArtwork(url?: string | null, failedUrl?: string | null): string | null {
+  const safe = brandArtwork(url)
+  return safe && safe !== failedUrl ? safe : null
+}
+
 // ── Pollinations (déterministe) ────────────────────────────────────────────────
 
 /** Mots-clés visuels par famille de catégorie. Aucun humain : Marvin a signalé les « dos d'homme ». */

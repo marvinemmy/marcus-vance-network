@@ -317,7 +317,7 @@ export default function PodcastSeriesScreen() {
       <TouchableOpacity
         style={[s.epItem, !accessible && !isFirst && s.epLocked]}
         accessibilityRole="button"
-        accessibilityLabel={`${item.title}${(accessible || isFirst) ? '' : ` — ${t.locked}`}${completed ? ` — ${t.podcastsHeard}` : ''}`}
+        accessibilityLabel={`${item.episode_title}${(accessible || isFirst) ? '' : ` — ${t.locked}`}${completed ? ` — ${t.podcastsHeard}` : ''}`}
         onPress={() => handleEpisodePress(item, isFirst)}
         activeOpacity={0.8}
       >

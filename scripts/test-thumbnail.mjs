@@ -1,28 +1,39 @@
-// Tests des deux garanties des vignettes de marque (lib/thumbnail.ts) :
+// Tests des garanties des vignettes de marque (lib/thumbnail.ts) :
 //   1. `brandArtwork()` n'accepte QUE nos hôtes (les couvertures d'ebook bleues sont écartées).
-//   2. `sigilFor()` produit des emblèmes distincts et STABLES (fini « le même cercle doré »).
+//   2. `liveArtwork()` retombe sur la tuile locale quand un hôte de marque sert un 404.
+//   3. `sigilFor()` produit des emblèmes distincts et STABLES (fini « le même cercle doré »).
+//   4. Aucun écran ne rend un artwork distant sans repli.
 //
 // Usage : node scripts/test-thumbnail.mjs
-// On compile le seul module testé (`tsc -p .` fait un OOM sur le laptop de dev, 3.7 Go).
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const out = mkdtempSync(join(tmpdir(), 'mvn-thumb-'))
-process.on('exit', () => rmSync(out, { recursive: true, force: true }))
-// On invoque l'entrée JS de tsc via node : le shim `.bin/tsc.cmd` n'est plus spawnable
-// sans shell depuis Node 24 (EINVAL).
-execFileSync(
-  process.execPath,
-  ['node_modules/typescript/bin/tsc',
-   'lib/thumbnail.ts', '--ignoreConfig', '--target', 'es2020', '--module', 'es2020',
-   '--skipLibCheck', '--outDir', out],
-  { stdio: 'inherit' },
-)
-const { brandArtwork, sigilFor, artVariant, initialsOf } =
-  await import(pathToFileURL(join(out, 'thumbnail.js')).href)
+// Chargement du module testé. Deux chemins, parce que le laptop de dev n'a pas toujours de
+// `node_modules` (et que `tsc -p .` y fait un OOM à 3,7 Go) :
+//   - typescript installé → on compile le SEUL fichier testé ;
+//   - sinon → Node ≥ 22.6 efface les types à la volée, la syntaxe de thumbnail.ts est effaçable.
+async function loadThumbnail() {
+  if (!existsSync('node_modules/typescript/bin/tsc')) {
+    return import(pathToFileURL(join(process.cwd(), 'lib', 'thumbnail.ts')).href)
+  }
+  const out = mkdtempSync(join(tmpdir(), 'mvn-thumb-'))
+  process.on('exit', () => rmSync(out, { recursive: true, force: true }))
+  // On invoque l'entrée JS de tsc via node : le shim `.bin/tsc.cmd` n'est plus spawnable
+  // sans shell depuis Node 24 (EINVAL).
+  execFileSync(
+    process.execPath,
+    ['node_modules/typescript/bin/tsc',
+     'lib/thumbnail.ts', '--ignoreConfig', '--target', 'es2020', '--module', 'es2020',
+     '--skipLibCheck', '--outDir', out],
+    { stdio: 'inherit' },
+  )
+  return import(pathToFileURL(join(out, 'thumbnail.js')).href)
+}
+
+const { brandArtwork, liveArtwork, sigilFor, artVariant, initialsOf } = await loadThumbnail()
 
 let failed = 0
 const check = (name, cond, detail = '') => {
@@ -56,6 +67,20 @@ const ACCEPTED = [
 for (const url of ACCEPTED) {
   check(`accepte ${url}`, brandArtwork(url) === url.trim(), `→ ${brandArtwork(url)}`)
 }
+
+// ── 1 bis. Repli après échec de chargement (404 sur un hôte de marque) ────────
+// Les 9 épisodes dont l'artwork pointe vers cdn.jsdelivr.net/gh/marvinemmy/mv-podcast-audio
+// franchissent l'allowlist, puis le dépôt répond 404 : `liveArtwork` doit alors rendre la main
+// à la tuile or/noir. Et l'échec doit rester attaché à SON URL, pas contaminer l'item suivant.
+const DEAD_JSDELIVR = 'https://cdn.jsdelivr.net/gh/marvinemmy/mv-podcast-audio@main/x/artwork.png'
+const LIVE_A = 'https://api.marcusvance.com/static/a.jpg'
+const LIVE_B = 'https://api.marcusvance.com/static/b.jpg'
+
+check('liveArtwork laisse passer un artwork de marque jamais tombé', liveArtwork(LIVE_A, null) === LIVE_A)
+check('liveArtwork écarte un hôte hors marque', liveArtwork('https://realbizcourses.com/c.jpg', null) === null)
+check('liveArtwork retombe sur la tuile après un 404', liveArtwork(DEAD_JSDELIVR, DEAD_JSDELIVR) === null)
+check("l'échec de A ne contamine pas B", liveArtwork(LIVE_B, LIVE_A) === LIVE_B)
+check('un artwork absent reste absent', liveArtwork(null, null) === null)
 
 // ── 2. Unicité et stabilité des sigils ────────────────────────────────────────
 const key = s => `${s.motif}|${s.rot}|${s.count}|${s.ring}|${s.flip}|${s.scale.toFixed(3)}`
@@ -112,13 +137,50 @@ check(
   offenders.join(', '),
 )
 
-// Tout écran qui lit un champ d'artwork doit s'appuyer sur BrandThumb ou brandArtwork.
+// Tout écran qui lit un champ d'artwork doit s'appuyer sur BrandThumb, brandArtwork ou liveArtwork.
 const unguarded = screens.filter(f => {
   const src = read(f, 'utf8')
   if (!/\b(artwork_url|thumbnail_url)\b/.test(src)) return false
-  return !/BrandThumb|brandArtwork/.test(src)
+  return !/BrandThumb|brandArtwork|liveArtwork/.test(src)
 })
-check('tout écran lisant un artwork passe par BrandThumb/brandArtwork', unguarded.length === 0, unguarded.join(', '))
+check('tout écran lisant un artwork passe par BrandThumb/brandArtwork/liveArtwork', unguarded.length === 0, unguarded.join(', '))
+
+// Une allowlist ne garantit pas qu'une URL RÉPOND : l'artwork jsDelivr de nos podcasts est
+// un 404 (le dépôt mv-podcast-audio n'existe plus). Sur la surface « artwork de contenu »,
+// toute <Image> distante doit donc porter un `onError` qui rend la main à la tuile or/noir —
+// sinon on affiche un cadre vide, ce que faisait le fond flouté de l'écran épisode.
+//
+// La surface se définit d'elle-même : tout écran qui lit un champ d'artwork, plus le composant
+// qui les rend tous. Un futur écran de cours/podcast y entre sans qu'on touche à ce test.
+// (Hors surface, et non couverts ici : avatars, images d'événements, miniatures YouTube —
+// ils ont leurs propres placeholders et leur propre repli à écrire.)
+const artworkSurface = [
+  ...screens.filter(f => /\b(artwork_url|thumbnail_url)\b/.test(read(f, 'utf8'))),
+  join('components', 'BrandThumb.tsx'),
+]
+const remoteImages = artworkSurface.flatMap(f => {
+  const src = read(f, 'utf8')
+  // Chaque balise <Image …/> entière, non gourmande. `bgSource` est l'union {uri}|require().
+  return [...src.matchAll(/<Image\b[\s\S]*?\/>/g)]
+    .map(m => m[0])
+    .filter(tag => /\buri:/.test(tag) || /source=\{bgSource\}/.test(tag))
+    .map(tag => ({ file: f, tag }))
+})
+const noFallback = remoteImages.filter(({ tag }) => !/onError=/.test(tag))
+check(
+  `les ${remoteImages.length} <Image> d'artwork distantes ont un repli onError`,
+  remoteImages.length >= 2 && noFallback.length === 0,
+  noFallback.map(o => o.file).join(', ') || 'aucune <Image> distante trouvée — le scan ne mord plus',
+)
+
+// L'écran épisode retombe explicitement sur la tuile de catégorie, pas sur du vide.
+const epScreen = read(join('app', 'podcast', '[id].tsx'), 'utf8')
+check("l'écran épisode replie son fond sur categoryArt", /bgArtwork\s*\?\s*\{\s*uri:[\s\S]*?:\s*categoryArt\(/.test(epScreen))
+check("l'écran épisode mémorise l'URL tombée", /setBgFailedUrl\(bgArtwork\)/.test(epScreen))
+
+// L'écran série rend la vignette de marque (et non l'artwork brut de la base).
+const serieScreen = read(join('app', 'podcast-series', '[series].tsx'), 'utf8')
+check("l'écran série rend une vignette de marque", /<BrandThumb/.test(serieScreen))
 
 // Le cours garde son identité de la liste au détail : même `seedKey` (slug), même sigil.
 const detail = read(join('app', 'course', '[slug].tsx'), 'utf8')
