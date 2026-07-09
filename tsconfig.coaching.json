@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": [],
+  "files": [
+    "app/(tabs)/coaching.tsx",
+    "app/coach/[id].tsx",
+    "lib/coach-access.ts"
+  ]
+}
