@@ -393,13 +393,12 @@ export default function PodcastSeriesScreen() {
         <View style={s.headerMain}>
           {/* Vignette de marque de la série. L'artwork hérité pointe vers realbizcourses.com
               (domaine expiré → couvertures d'ebook bleues) : `brandArtwork()` l'écarte, y compris
-              en cache. Le sigil dérivé du titre donne à chaque série une identité distincte. */}
+              en cache. La scène dérivée du titre donne à chaque série une identité distincte. */}
           <BrandThumb
             seedKey={seriesTitle ?? 'MV'}
             category={episodes[0]?.category}
             artworkUrl={artworkUrl}
             label={seriesTitle}
-            showInitials
             style={[s.headerIcon, { borderColor: palette.color + '40' }]}
           />
           <View style={s.headerInfo}>

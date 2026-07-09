@@ -369,8 +369,8 @@ export default function CoursesScreen() {
       >
         {/* Thumbnail header */}
         <View style={[s.cardThumb, { backgroundColor: bg }]}>
-          {/* Vignette UNIQUE par cours : la tuile de catégorie donne la texture, le sigil
-              dérivé du slug donne l'identité. `thumbnail_url` n'est affiché que s'il vient
+          {/* Vignette UNIQUE par cours : une scène or/noir entièrement dérivée du slug — plus
+              aucune image partagée par catégorie. `thumbnail_url` n'est affiché que s'il vient
               d'un hôte de marque — l'artwork realbizcourses.com expiré est écarté. */}
           <BrandThumb
             seedKey={item.slug || item.id}
