@@ -19,9 +19,7 @@ import Constants from 'expo-constants'
 
 // Création de compte = sur le SITE (email+mdp+question de sécurité). L'app ne crée
 // jamais de compte → le nouvel utilisateur passe par le signup web puis se connecte ici.
-const SIGNUP_URL = 'https://marcusvance.com/signup'
-// Site vitrine (« Découvrir la plateforme ») — PAS l'onboarding, sinon on reboucle.
-const SITE_URL = 'https://www.marcusvance.com'
+import { SIGNUP_URL, SITE_URL } from '../../lib/links'
 // Même règle de validation d'email que forgot-password.tsx (source unique du format).
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 import { db, api } from '../../lib/api-client'
@@ -212,7 +210,14 @@ export default function LoginScreen() {
               style={s.signupBtn}
               onPress={async () => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
-                try { await Linking.openURL(SIGNUP_URL) } catch {}
+                try {
+                  await Linking.openURL(SIGNUP_URL)
+                } catch {
+                  // Aucun navigateur : le seul chemin d'entrée du nouvel utilisateur ne
+                  // peut pas échouer en silence — on lui donne l'adresse à recopier.
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+                  Alert.alert(t.createAccountBtn, SIGNUP_URL)
+                }
               }}
               activeOpacity={0.85}
               accessibilityRole="button"
