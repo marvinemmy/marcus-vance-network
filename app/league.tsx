@@ -43,27 +43,28 @@ type LeagueData = {
 // bleu / vert / rose / orange est parti) : la couleur ne dit plus QUE le rang, la distinction
 // entre paliers tient au nom et à l'icône — même règle que les vignettes de podcasts.
 const LEAGUE_TIERS: { name: string; ic: IconName; emoji: string; color: string }[] = [
-  { name: 'Recrue',       ic: 'rosette', emoji: '🎖️', color: '#6E6E6E' },
+  { name: 'Recrue',       ic: 'rosette', emoji: '🎖️', color: '#85868A' },
   { name: 'Novice',       ic: 'sprout',  emoji: '🔰', color: '#888D92' },
   { name: 'Bronze',       ic: 'medal',   emoji: '🥉', color: '#CD7F32' },
   { name: 'Cuivre',       ic: 'medal',   emoji: '🟤', color: '#B87333' },
   { name: 'Argent',       ic: 'medal',   emoji: '🥈', color: '#A8A9AD' },
   { name: 'Or',           ic: 'medal',   emoji: '🥇', color: '#C4963A' },
   { name: 'Platine',      ic: 'diamond', emoji: '💠', color: '#E5E4E2' },
-  // Ère « gemmes » : la rampe repart de l'or profond (brandDim) et monte jusqu'à l'or pâle
+  // Ère « gemmes » : la rampe repart de l'or profond LISIBLE (brandDeep, 5.75:1) et monte
+  // jusqu'à l'or pâle
   // (brandSubtle) réservé à Légende — 13 pas régulièrement espacés.
-  { name: 'Émeraude',     ic: 'diamond', emoji: '🟢', color: '#8B6A28' },
-  { name: 'Rubis',        ic: 'diamond', emoji: '🔴', color: '#947231' },
-  { name: 'Saphir',       ic: 'diamond', emoji: '🔵', color: '#9C7B39' },
-  { name: 'Diamant',      ic: 'gems',    emoji: '💎', color: '#A58342' },
-  { name: 'Obsidienne',   ic: 'hexagon', emoji: '🌑', color: '#AD8B4B' },
-  { name: 'Onyx',         ic: 'hexagon', emoji: '⚫', color: '#B69453' },
-  { name: 'Titane',       ic: 'hexagon', emoji: '⚙️', color: '#BE9C5C' },
-  { name: 'Crystalite',   ic: 'diamond', emoji: '🔷', color: '#C7A465' },
-  { name: 'Mythril',      ic: 'diamond', emoji: '🔹', color: '#D0AD6D' },
-  { name: 'Élite',        ic: 'star',    emoji: '🌟', color: '#D8B576' },
-  { name: 'Maître',       ic: 'rosette', emoji: '🏅', color: '#E1BD7F' },
-  { name: 'Grand Maître', ic: 'trophy',  emoji: '🏆', color: '#E9C687' },
+  { name: 'Émeraude',     ic: 'diamond', emoji: '🟢', color: '#A6842F' },
+  { name: 'Rubis',        ic: 'diamond', emoji: '🔴', color: '#AC8A37' },
+  { name: 'Saphir',       ic: 'diamond', emoji: '🔵', color: '#B3903F' },
+  { name: 'Diamant',      ic: 'gems',    emoji: '💎', color: '#B99647' },
+  { name: 'Obsidienne',   ic: 'hexagon', emoji: '🌑', color: '#BF9D4F' },
+  { name: 'Onyx',         ic: 'hexagon', emoji: '⚫', color: '#C6A357' },
+  { name: 'Titane',       ic: 'hexagon', emoji: '⚙️', color: '#CCA960' },
+  { name: 'Crystalite',   ic: 'diamond', emoji: '🔷', color: '#D2AF68' },
+  { name: 'Mythril',      ic: 'diamond', emoji: '🔹', color: '#D9B570' },
+  { name: 'Élite',        ic: 'star',    emoji: '🌟', color: '#DFBC78' },
+  { name: 'Maître',       ic: 'rosette', emoji: '🏅', color: '#E5C280' },
+  { name: 'Grand Maître', ic: 'trophy',  emoji: '🏆', color: '#ECC888' },
   { name: 'Légende',      ic: 'crown',   emoji: '👑', color: '#F2CE90' },
 ]
 

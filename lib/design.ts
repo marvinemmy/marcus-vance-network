@@ -1,6 +1,10 @@
 /**
  * Design System — Marcus Vance Network
  * Grille 4pt · Inter + Courier New · Dark-first
+ *
+ * Contraste : chaque couple texte/fond est mesuré et tenu à WCAG 2.1 AA.
+ * Table de référence + règles d'usage : docs/BRAND-CONTRAST.md (repo elise).
+ * Garde-fou : `python elise_core/tools/brand_contrast.py`.
  */
 
 // ── Palette ────────────────────────────────────────────────────────────────────
@@ -19,17 +23,19 @@ export const palette = {
   borderMid:    'rgba(255,255,255,0.12)',
   borderStrong: 'rgba(255,255,255,0.20)',
 
-  // Text — exact site (paper #F2F2F2, muted #888d92, dim #6e6e6e)
+  // Text — aligné site (paper #F2F2F2, muted #888d92, dim #85868A)
+  // `muted` tient AA jusqu'à surface3 ; `dim` jusqu'à surface2. Au-delà, remonter d'un cran.
   fg:    '#F2F2F2',
   fg2:   '#D9D9D9',
   muted: '#888d92',
-  dim:   '#6e6e6e',
+  dim:   '#85868A',
 
   // Brand — or du site (#C4963A / #E8B84B / #8B6A28)
   brand:       '#C4963A',
   brandLight:  '#E8B84B',
   brandSubtle: '#F2CE90',
-  brandDim:    '#8B6A28',
+  brandDeep:   '#A6842F', // le seul or foncé lisible en texte (5.75:1 sur bg)
+  brandDim:    '#8B6A28', // décor seul — 4.04:1 sur bg, sous le seuil AA en texte
   brandFaint:  'rgba(196,150,58,0.13)',
   brandGlow:   'rgba(196,150,58,0.06)',
   onBrand:     '#0A0A0A',

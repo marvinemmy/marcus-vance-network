@@ -24,11 +24,13 @@ import { useLang } from '../../lib/LanguageContext'
 
 // Identité OR/NOIR : nuances d'or + neutres (fini l'arc-en-ciel). L'icône glyphe
 // distingue chaque série ; la teinte reste dans la palette de marque.
+// `color` sert de couleur de TEXTE (catégorie, n° d'épisode, coût) : chaque teinte
+// doit tenir 4.5:1 sur `bg` — d'où brandDeep et non brandDim (4.04:1).
 const SERIES_PALETTES = [
   { color: palette.brand,       bg: 'rgba(196,150,58,0.14)',  icon: '◈' },
   { color: palette.brandLight,  bg: 'rgba(232,184,75,0.14)',  icon: '✦' },
   { color: palette.brandSubtle, bg: 'rgba(242,206,144,0.14)', icon: '◎' },
-  { color: palette.brandDim,    bg: 'rgba(139,106,40,0.18)',  icon: '⬡' },
+  { color: palette.brandDeep,   bg: 'rgba(166,132,47,0.18)',  icon: '⬡' },
   { color: palette.fg2,         bg: 'rgba(217,217,217,0.10)', icon: '⬟' },
   { color: palette.muted,       bg: 'rgba(136,141,146,0.14)', icon: '◉' },
   { color: palette.brand,       bg: 'rgba(196,150,58,0.10)',  icon: '▦' },
