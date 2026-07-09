@@ -29,6 +29,7 @@ const colors = {
 }
 import { useLang } from '../../lib/LanguageContext'
 import StarRating from '../../components/StarRating'
+import BrandThumb from '../../components/BrandThumb'
 import { stripHtml, htmlToMarkdown } from '../../lib/html'
 
 type Lesson = {
@@ -58,6 +59,7 @@ type Course = {
   avg_rating?: number
   rating_count?: number
   credit_cost?: number
+  thumbnail_url?: string | null
   prerequisites?: string | null
   learning_objectives?: string | null
   is_accessible?: boolean
@@ -482,6 +484,17 @@ export default function CourseDetailScreen() {
         />
       }
     >
+        {/* Bandeau : la MÊME vignette que la carte de la liste (même `seedKey`), pour que le
+            cours reste reconnaissable une fois ouvert. Le détail n'avait aucune image. */}
+        <BrandThumb
+          seedKey={course.slug || course.id}
+          category={course.category}
+          subcategory={course.subcategory}
+          artworkUrl={course.thumbnail_url}
+          label={course.title}
+          style={s.heroBanner}
+        />
+
         {/* Hero */}
         <View style={s.hero}>
           <View style={s.heroMeta}>
@@ -807,6 +820,9 @@ const s = StyleSheet.create({
   scroll: { paddingBottom: 80 },
   notFound: { color: colors.muted, textAlign: 'center', marginTop: 60, fontSize: 14 },
 
+  // Bandeau large plutôt que 16:9 : une vignette pleine hauteur repousserait le titre
+  // sous la ligne de flottaison sur un petit écran.
+  heroBanner: { width: '100%', aspectRatio: 2.6, borderBottomWidth: 1, borderBottomColor: colors.border },
   hero: { padding: 24, borderBottomWidth: 1, borderBottomColor: colors.border, gap: 16 },
   heroMeta: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   eyebrow: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 3, color: colors.muted },

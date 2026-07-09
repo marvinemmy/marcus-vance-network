@@ -15,7 +15,7 @@ import Skeleton from '../../components/SkeletonLoader'
 import PremiumCTA from '../../components/PremiumCTA'
 import DailyChallenges from '../../components/DailyChallenges'
 import Icon, { type IconName } from '../../lib/Icon'
-import { categoryArt } from '../../lib/categoryArt'
+import BrandThumb from '../../components/BrandThumb'
 import { memberRank } from '../../lib/memberRank'
 import { fetchPodcastCatalog } from '../../lib/podcasts-cdn'
 import { offlineAudioCount } from '../../lib/offlineSync'
@@ -70,14 +70,6 @@ const QUICK_BG = {
 
 // Zone tactile ≥44px (cible mini) pour les petits boutons du hero (rang, recherche).
 const HIT = { top: 8, right: 8, bottom: 8, left: 8 } as const
-
-// Repli visuel : initiales de marque pour les cartes sans image dédiée.
-// (Les accents catégorie/aléatoires ont été retirés : identité or/noir stricte.)
-function initials(title?: string | null): string {
-  if (!title) return 'MV'
-  return title.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase()
-    || title[0]?.toUpperCase() || 'MV'
-}
 
 // ── Coach du jour ─────────────────────────────────────────────────
 // Le coach animalier (feature payante) devient présent DÈS l'accueil : il salue
@@ -429,13 +421,14 @@ export default function HomeScreen() {
                     activeOpacity={0.8}
                   >
                     <View style={[s.courseAccent, { backgroundColor: accent }]} />
-                    {/* Vignette ILLUSTRÉE par catégorie (or/noir) + scrim, initiales par-dessus —
-                        même motif que l'écran Cours, fini le monogramme nu. */}
-                    <View style={s.courseThumb}>
-                      <Image source={categoryArt(c.category)} style={s.courseThumbImg} resizeMode="cover" />
-                      <View style={s.courseThumbScrim} />
-                      <Text style={[s.courseThumbText, { color: palette.brandLight }]}>{initials(c.title)}</Text>
-                    </View>
+                    {/* Vignette de marque, UNIQUE par cours : tuile or/noir de la catégorie +
+                        sigil dérivé du slug (fini « le même cercle doré » partout). */}
+                    <BrandThumb
+                      seedKey={c.slug}
+                      category={c.category}
+                      label={c.title}
+                      style={s.courseThumb}
+                    />
                     <View style={s.courseBody}>
                       {c.category ? (
                         <Text style={[s.courseCat, { color: accent }]}>{c.category.toUpperCase()}</Text>
@@ -482,16 +475,16 @@ export default function HomeScreen() {
                       activeOpacity={0.8}
                     >
                       <View style={[ep.artwork, { backgroundColor: palette.surface2 }]}>
-                        {item.artwork_url ? (
-                          <Image source={{ uri: item.artwork_url }} style={ep.artworkImg} resizeMode="cover" />
-                        ) : (
-                          <>
-                            {/* Vignette illustrée par catégorie (or/noir) + scrim + initiales */}
-                            <Image source={categoryArt(item.category)} style={ep.artworkImg} resizeMode="cover" />
-                            <View style={ep.artworkScrim} />
-                            <Text style={[ep.artworkText, { color: locked ? palette.dim : palette.brandLight }]}>{initials(item.series_title)}</Text>
-                          </>
-                        )}
+                        {/* Vignette de marque : l'artwork distant hérité (realbizcourses.com,
+                            expiré → couvertures d'ebook bleues) est écarté par `brandArtwork()`. */}
+                        <BrandThumb
+                          seedKey={item.series_title || item.id}
+                          category={item.category}
+                          artworkUrl={item.artwork_url}
+                          label={item.series_title}
+                          showInitials
+                          style={ep.artworkImg}
+                        />
                         {locked && (
                           <View style={ep.lockOverlay}>
                             <Icon name="lock" size={14} />
@@ -605,8 +598,6 @@ const ep = StyleSheet.create({
   card:        { width: 148, backgroundColor: palette.surface1, borderWidth: 1, borderRadius: radius.lg, padding: sp[3], gap: sp[1] + 1 },
   artwork:     { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', marginBottom: sp[1], position: 'relative', overflow: 'hidden' },
   artworkImg:  { ...StyleSheet.absoluteFillObject, borderRadius: radius.sm },
-  artworkScrim:{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,12,0,0.42)' },
-  artworkText: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBlack, letterSpacing: -0.5 },
   lockOverlay: { position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)', borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   series:      { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1.5, color: palette.muted },
   title:       { fontSize: fontSize.caption, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.2, lineHeight: 17 },
@@ -772,10 +763,7 @@ const s = StyleSheet.create({
   },
   courseCardFeatured: { borderColor: palette.brand + '30', backgroundColor: palette.brandFaint, padding: sp[5] },
   courseAccent: { width: 3, height: 44, borderRadius: 2, flexShrink: 0 },
-  courseThumb:  { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden', backgroundColor: palette.surface2 },
-  courseThumbImg:   { ...StyleSheet.absoluteFillObject },
-  courseThumbScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,12,0,0.42)' },
-  courseThumbText: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBlack, letterSpacing: -0.5 },
+  courseThumb:  { width: 44, height: 44, borderRadius: radius.sm, flexShrink: 0 },
   courseBody:   { flex: 1, gap: 3 },
   courseCat:    { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2 },
   courseTitle:  { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.3 },

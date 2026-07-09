@@ -25,10 +25,9 @@ type Resource = {
   title: string
   excerpt: string | null
   category: string | null
-  thumbnail_icon: string | null
-  thumbnail_color: string | null
-  thumbnail_bg: string | null
-  thumbnail_url: string | null
+  // Pas de champ `thumbnail_*` ici : le backend en renvoie (icône emoji mojibake, couleurs
+  // indigo héritées, artwork realbizcourses.com expiré) mais aucun n'est de marque. La carte
+  // rend une icône dorée dérivée du type de ressource (`resourceIcon`).
   tags: string[]
   // URL du fichier téléchargeable (feature-detect : on n'affiche le bouton que si présent).
   // Backend : exposer un de ces champs sur la ressource pour activer le téléchargement.

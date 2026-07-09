@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet, Animated,
-  RefreshControl, Image,
+  RefreshControl,
 } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
@@ -11,7 +11,7 @@ import { useCredits } from '../../lib/CreditsContext'
 import Screen from '../../components/ui/Screen'
 import ScreenHeader from '../../components/ui/ScreenHeader'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
-import { categoryArt } from '../../lib/categoryArt'
+import BrandThumb from '../../components/BrandThumb'
 import Icon from '../../lib/Icon'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -69,7 +69,6 @@ type Series = {
   unlockCost: number
   totalDurationSec: number
   artworkUrl: string | null
-  artworkFailed?: boolean
 }
 
 function groupBySeries(episodes: Episode[]): Series[] {
@@ -95,11 +94,6 @@ function groupBySeries(episodes: Episode[]): Series[] {
   })
 
   return seriesList.sort((a, b) => a.title.localeCompare(b.title))
-}
-
-function initials(title: string): string {
-  if (!title) return 'MV'
-  return title.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || title[0]?.toUpperCase() || 'MV'
 }
 
 // Repli artwork : accent doré de marque uniforme (fini l'arc-en-ciel dérivé du titre).
@@ -282,26 +276,17 @@ export default function PodcastsScreen() {
         }}
         activeOpacity={0.82}
       >
-        {/* Artwork */}
-        <View style={[s.art, { backgroundColor: catTheme.bg, borderColor: catTheme.border }]}>
-          {item.artworkUrl && !item.artworkFailed ? (
-            <Image
-              source={{ uri: item.artworkUrl }}
-              style={s.artImg}
-              resizeMode="cover"
-              onError={() => {
-                setAllSeries(prev => prev.map(s => s.title === item.title ? { ...s, artworkFailed: true } : s))
-              }}
-            />
-          ) : (
-            <>
-              {/* Vignette illustrée par catégorie (or/noir) + scrim, initiales par-dessus */}
-              <Image source={categoryArt(item.category)} style={s.artBg} resizeMode="cover" />
-              <View style={s.artScrim} />
-              <Text style={[s.artInitials, { color: palette.brandLight }]}>{initials(item.title)}</Text>
-            </>
-          )}
-        </View>
+        {/* Artwork — vignette de marque, unique par série. L'artwork distant hérité pointe vers
+            realbizcourses.com (expiré) : ses couvertures d'ebook bleues sont écartées par
+            `brandArtwork()`, y compris quand l'appareil les a encore en cache. */}
+        <BrandThumb
+          seedKey={item.title}
+          category={item.category}
+          artworkUrl={item.artworkUrl}
+          label={item.title}
+          showInitials
+          style={[s.art, { borderColor: catTheme.border }]}
+        />
 
         {/* Info */}
         <View style={s.info}>
@@ -462,11 +447,7 @@ const s = StyleSheet.create({
 
   card: { flexDirection: 'row', alignItems: 'center', gap: sp[3] + 2, paddingVertical: sp[3] + 2, paddingHorizontal: sp[4], borderRadius: radius.lg, borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface1 },
 
-  art: { width: 96, height: 96, borderRadius: radius.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' },
-  artImg: { width: 96, height: 96, borderRadius: radius.lg },
-  artBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-  artScrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(13,12,0,0.42)' },
-  artInitials: { fontSize: 26, fontFamily: fontFamily.sansBlack, letterSpacing: -0.5 },
+  art: { width: 96, height: 96, borderRadius: radius.lg, borderWidth: 1, flexShrink: 0 },
 
   info: { flex: 1, gap: 3 },
   cat: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2 },

@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState, useCallback, useMemo } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, StyleSheet,
-  Modal, ActivityIndicator, Pressable, Image,
+  Modal, ActivityIndicator, Pressable,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -12,6 +12,7 @@ import { podcastsApi, creditsApi, gemsApi, GEMS_COST } from '../../lib/api-clien
 import { fetchAllServerProgress } from '../../lib/podcast-progress'
 import { useCredits } from '../../lib/CreditsContext'
 import Icon from '../../lib/Icon'
+import BrandThumb from '../../components/BrandThumb'
 import { palette, fontSize, fontFamily } from '../../lib/design'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
@@ -320,14 +321,10 @@ export default function PodcastSeriesScreen() {
         onPress={() => handleEpisodePress(item, isFirst)}
         activeOpacity={0.8}
       >
+        {/* Pas d'artwork distant ici : le numéro d'épisode est plus utile qu'une vignette
+            (et l'artwork hérité est hors-marque). La série, elle, porte l'emblème. */}
         <View style={[s.epNum, { backgroundColor: (accessible || isFirst) ? palette.bg : 'rgba(255,255,255,0.04)' }]}>
-          {item.artwork_url ?? item.thumbnail_url ? (
-            <Image
-              source={{ uri: (item.artwork_url ?? item.thumbnail_url)! }}
-              style={s.epArt}
-              resizeMode="cover"
-            />
-          ) : (accessible || isFirst)
+          {(accessible || isFirst)
             ? <Text style={[s.epNumText, { color: palette.color }]}>{item.episode_number}</Text>
             : <Icon name="lock" size={14} color={colors.dim} />
           }
@@ -394,12 +391,17 @@ export default function PodcastSeriesScreen() {
           <Text style={s.backBtnText}>{t.podcastsBackToSeries}</Text>
         </TouchableOpacity>
         <View style={s.headerMain}>
-          <View style={[s.headerIcon, { borderColor: palette.color + '40', backgroundColor: artworkUrl ? 'transparent' : palette.bg }]}>
-            {artworkUrl
-              ? <Image source={{ uri: artworkUrl }} style={s.headerArtwork} />
-              : <Text style={[s.headerIconText, { color: palette.color }]}>{palette.icon}</Text>
-            }
-          </View>
+          {/* Vignette de marque de la série. L'artwork hérité pointe vers realbizcourses.com
+              (domaine expiré → couvertures d'ebook bleues) : `brandArtwork()` l'écarte, y compris
+              en cache. Le sigil dérivé du titre donne à chaque série une identité distincte. */}
+          <BrandThumb
+            seedKey={seriesTitle ?? 'MV'}
+            category={episodes[0]?.category}
+            artworkUrl={artworkUrl}
+            label={seriesTitle}
+            showInitials
+            style={[s.headerIcon, { borderColor: palette.color + '40' }]}
+          />
           <View style={s.headerInfo}>
             {episodes[0]?.category && (
               <Text style={[s.headerCat, { color: palette.color }]}>{episodes[0].category.toUpperCase()}</Text>
@@ -587,8 +589,6 @@ const s = StyleSheet.create({
   backBtnText: { fontFamily: 'Courier New', fontSize: 11, color: colors.muted, letterSpacing: 1 },
   headerMain: { flexDirection: 'row', gap: 16, alignItems: 'center', marginBottom: 14 },
   headerIcon: { width: 72, height: 72, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)', overflow: 'hidden' },
-  headerArtwork: { width: 72, height: 72, borderRadius: 16 },
-  headerIconText: { fontSize: 32 },
   headerInfo: { flex: 1, gap: 3 },
   headerCat: { fontFamily: 'Courier New', fontSize: 10, letterSpacing: 2 },
   headerTitle: { fontSize: 18, fontWeight: '900', color: colors.fg, letterSpacing: -0.5 },
@@ -618,7 +618,6 @@ const s = StyleSheet.create({
   epItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, gap: 14 },
   epLocked: { opacity: 0.85 },
   epNum: { width: 52, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden', position: 'relative' },
-  epArt: { width: 52, height: 52, borderRadius: 12 },
   epLockOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   epNumText: { fontFamily: 'Courier New', fontSize: 14, fontWeight: '700' },
   lockIcon: { fontSize: 14 },

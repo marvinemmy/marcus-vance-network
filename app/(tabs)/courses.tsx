@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, TextInput, Animated,
-  StyleSheet, RefreshControl, Modal, Pressable, ActivityIndicator, Image, Keyboard,
+  StyleSheet, RefreshControl, Modal, Pressable, ActivityIndicator, Keyboard,
 } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
@@ -23,8 +23,8 @@ import EmptyState from '../../components/EmptyState'
 import PremiumCTA from '../../components/PremiumCTA'
 import { SkeletonCourse } from '../../components/SkeletonLoader'
 import { getCached, setCached, getOffline, setOffline } from '../../lib/cache'
-import Icon, { type IconName } from '../../lib/Icon'
-import { categoryArt } from '../../lib/categoryArt'
+import Icon from '../../lib/Icon'
+import BrandThumb from '../../components/BrandThumb'
 
 type Course = {
   id: string
@@ -69,41 +69,6 @@ const CAT_CHIP: Record<string, { border: string; bg: string; text: string }> = {
   Mindset:     CHIP_GOLD,
 }
 
-
-// Détecte un glyphe emoji/symbole « propre » vs un mojibake (ex. « ðŸ"£ » issu d'un
-// décodage Latin-1 d'un emoji UTF-8). On ne rend le thumbnail_icon brut QUE s'il est propre ;
-// sinon on retombe sur une icône de marque dorée (voir categoryIcon).
-function isCleanGlyph(s?: string | null): boolean {
-  if (!s) return false
-  const str = s.trim()
-  if (!str) return false
-  for (const ch of str) {
-    const cp = ch.codePointAt(0)!
-    const ok =
-      cp >= 0x1F000 ||                    // emoji & pictogrammes (plan astral)
-      (cp >= 0x2600 && cp <= 0x27BF) ||   // symboles divers & dingbats
-      (cp >= 0x2190 && cp <= 0x21FF) ||   // flèches
-      (cp >= 0x2B00 && cp <= 0x2BFF) ||   // symboles/flèches divers
-      (cp >= 0x25A0 && cp <= 0x25FF) ||   // formes géométriques (◈ ◉)
-      cp === 0xFE0F || cp === 0x200D ||   // variation selector 16, ZWJ
-      (cp >= 0x1F1E6 && cp <= 0x1F1FF)    // indicateurs régionaux
-    if (!ok) return false
-  }
-  return true
-}
-
-// Catégorie → icône de marque (dorée) pour les cartes sans vignette exploitable.
-function categoryIcon(category?: string | null, subcategory?: string | null): IconName {
-  const c = `${category ?? ''} ${subcategory ?? ''}`.toLowerCase()
-  if (c.includes('market'))                                                 return 'chart'
-  if (c.includes('financ') || c.includes('argent') || c.includes('money'))  return 'credits'
-  if (c.includes('sales') || c.includes('vente'))                           return 'target'
-  if (c.includes('business') || c.includes('commerce'))                     return 'target'
-  if (c.includes('mind') || c.includes('développ') || c.includes('perso'))  return 'bulb'
-  if (c.includes('content') || c.includes('contenu') || c.includes('copy') || c.includes('brand') || c.includes('writ')) return 'blog'
-  if (c.includes('ai') || c.includes('tech') || c.includes('auto'))         return 'rocket'
-  return 'book'
-}
 
 const LEVEL_STYLES: Record<string, { label_key: 'coursesBeginner' | 'coursesIntermediate' | 'coursesExpert'; color: string; bg: string }> = {
   'Débutant':       { label_key: 'coursesBeginner',     color: '#4ADE80', bg: 'rgba(74,222,128,0.12)' },
@@ -442,7 +407,6 @@ export default function CoursesScreen() {
     // Identité or/noir : on IGNORE thumbnail_color/thumbnail_bg (couleurs aléatoires hors-marque).
     const accent = colors.gold2
     const bg = 'rgba(196,150,58,0.08)'
-    const glyphClean = isCleanGlyph(item.thumbnail_icon)
     const catKey = item.category ?? ''
     const catChip = CAT_CHIP[catKey] ?? CAT_CHIP.all
     const _lvl = normalizeLevel(item.level); const levelStyle = _lvl ? LEVEL_STYLES[_lvl] : null
@@ -459,27 +423,17 @@ export default function CoursesScreen() {
       >
         {/* Thumbnail header */}
         <View style={[s.cardThumb, { backgroundColor: bg }]}>
-          {item.thumbnail_url ? (
-            <Image
-              source={{ uri: item.thumbnail_url }}
-              style={s.thumbImg}
-              resizeMode="cover"
-              onError={() => {
-                setCourses(prev => prev.map(c => c.id === item.id ? { ...c, thumbnail_url: null } : c))
-              }}
-            />
-          ) : (
-            <View style={s.thumbFallback}>
-              {/* Vignette illustrée par catégorie (or/noir) en fond + scrim → miniature
-                  « personnalisée » au lieu d'une carte vide. */}
-              <Image source={categoryArt(item.category, item.subcategory)} style={s.thumbImg} resizeMode="cover" />
-              <View style={s.thumbScrim} />
-              <View style={[s.thumbRing, { borderColor: accent + '30' }]} />
-              {glyphClean
-                ? <Text style={[s.thumbIcon, { color: accent }]}>{item.thumbnail_icon}</Text>
-                : <Icon name={categoryIcon(item.category, item.subcategory)} size={40} />}
-            </View>
-          )}
+          {/* Vignette UNIQUE par cours : la tuile de catégorie donne la texture, le sigil
+              dérivé du slug donne l'identité. `thumbnail_url` n'est affiché que s'il vient
+              d'un hôte de marque — l'artwork realbizcourses.com expiré est écarté. */}
+          <BrandThumb
+            seedKey={item.slug || item.id}
+            category={item.category}
+            subcategory={item.subcategory}
+            artworkUrl={item.thumbnail_url}
+            label={item.title}
+            style={s.thumbFallback}
+          />
 
           {levelStyle && (
             <View style={[s.levelBadge, { backgroundColor: levelStyle.bg, borderColor: levelStyle.color + '40' }]}>
@@ -843,19 +797,21 @@ export default function CoursesScreen() {
             {unlockModal?.course && (() => {
               const c = unlockModal.course
               const accent = colors.gold2
-              const bg = 'rgba(196,150,58,0.08)'
-              const glyphClean = isCleanGlyph(c.thumbnail_icon)
               const _lvl = normalizeLevel(c.level); const levelStyle = _lvl ? LEVEL_STYLES[_lvl] : null
               const cost = c.credit_cost ?? 0
               const enough = credits >= cost
 
               return (
                 <>
-                  <View style={[s.modalThumb, { backgroundColor: bg, borderColor: accent + '30' }]}>
-                    {glyphClean
-                      ? <Text style={[s.modalIcon, { color: accent }]}>{c.thumbnail_icon}</Text>
-                      : <Icon name={categoryIcon(c.category, c.subcategory)} size={34} />}
-                  </View>
+                  {/* Même vignette que dans la liste : le cours qu'on déverrouille reste reconnaissable. */}
+                  <BrandThumb
+                    seedKey={c.slug || c.id}
+                    category={c.category}
+                    subcategory={c.subcategory}
+                    artworkUrl={c.thumbnail_url}
+                    label={c.title}
+                    style={[s.modalThumb, { borderColor: accent + '30' }]}
+                  />
 
                   <View style={s.modalMeta}>
                     {levelStyle && (
@@ -1011,11 +967,7 @@ const s = StyleSheet.create({
   cardLocked: { opacity: 0.88 },
 
   cardThumb: { width: '100%', height: 110, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' },
-  thumbImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   thumbFallback: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  thumbScrim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(13,12,0,0.42)' },
-  thumbRing: { position: 'absolute', width: 80, height: 80, borderRadius: 40, borderWidth: 1 },
-  thumbIcon: { fontSize: 38, fontFamily: fontFamily.sansBlack },
   levelBadge: { position: 'absolute', top: 10, left: 12, borderRadius: radius.full, borderWidth: 1, paddingHorizontal: sp[2], paddingVertical: 3 },
   levelBadgeText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, fontWeight: '700' },
   lockOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(10,10,10,0.55)', alignItems: 'center', justifyContent: 'center', gap: sp[1] },
@@ -1077,7 +1029,6 @@ const s = StyleSheet.create({
     alignItems: 'center', gap: sp[3] + 2,
   },
   modalThumb: { width: 76, height: 76, borderRadius: radius.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  modalIcon: { fontSize: 34 },
   modalMeta: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
   modalMeta2: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted },
   modalTitle: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBold, color: palette.fg, textAlign: 'center', letterSpacing: -0.3 },

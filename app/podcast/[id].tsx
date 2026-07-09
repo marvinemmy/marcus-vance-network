@@ -30,6 +30,9 @@ import { useFederated } from '../../lib/useFederated'
 import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, fontSize, fontFamily } from '../../lib/design'
 import Icon from '../../lib/Icon'
+import BrandThumb from '../../components/BrandThumb'
+import { categoryArt } from '../../lib/categoryArt'
+import { brandArtwork } from '../../lib/thumbnail'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
@@ -45,6 +48,7 @@ type Episode = {
   duration_sec: number | null
   episode_number: number
   description: string | null
+  category?: string | null
   artwork_url?: string | null
   thumbnail_url?: string | null
   // Champs d'accès (paywall) — présents selon la source :
@@ -410,17 +414,20 @@ export default function PodcastDetailScreen() {
   const durationSec = isCurrentTrack ? player.durationSec : (episode.duration_sec ?? 0)
   const progress = durationSec > 0 ? positionSec / durationSec : 0
 
-  const effectiveArtworkUrl = episode.artwork_url ?? episode.thumbnail_url ?? null
+  // Artwork distant filtré : celui de la base pointe vers realbizcourses.com (expiré) et rend
+  // des couvertures d'ebook bleues, hors marque. `brandArtwork()` ne laisse passer que nos hôtes ;
+  // sinon on retombe sur la tuile or/noir de la catégorie (fond) + le sigil de la série (pochette).
+  const seedKey = episode.series_title || episode.id
+  const safeArtworkUrl = brandArtwork(episode.artwork_url ?? episode.thumbnail_url)
+  const bgSource = safeArtworkUrl
+    ? { uri: safeArtworkUrl }
+    : categoryArt(episode.category, null, seedKey)
 
   return (
     <View style={s.root}>
-      {/* Blurred artwork background */}
-      {effectiveArtworkUrl ? (
-        <>
-          <Image source={{ uri: effectiveArtworkUrl }} style={s.bgImage} blurRadius={22} />
-          <View style={s.bgOverlay} />
-        </>
-      ) : null}
+      {/* Fond flouté : artwork de marque si disponible, sinon la tuile de la catégorie. */}
+      <Image source={bgSource} style={s.bgImage} blurRadius={22} />
+      <View style={s.bgOverlay} />
 
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <ScreenHeader
@@ -444,13 +451,13 @@ export default function PodcastDetailScreen() {
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
           {/* Artwork thumbnail + oscillateur overlay */}
           <View style={[s.artworkWrap, isPlaying && s.artworkWrapPlaying]}>
-            {effectiveArtworkUrl ? (
-              <Image source={{ uri: effectiveArtworkUrl }} style={s.artworkThumb} resizeMode="cover" />
-            ) : (
-              <View style={s.artworkFallback}>
-                <Text style={s.artworkIcon}>◉</Text>
-              </View>
-            )}
+            <BrandThumb
+              seedKey={seedKey}
+              category={episode.category}
+              artworkUrl={episode.artwork_url ?? episode.thumbnail_url}
+              label={episode.series_title}
+              style={s.artworkThumb}
+            />
             <WaveformOverlay isPlaying={hasAudio && isPlaying} />
           </View>
 
@@ -666,8 +673,6 @@ const s = StyleSheet.create({
     shadowColor: colors.gold, shadowOpacity: 0.3, shadowRadius: 24, elevation: 14,
   },
   artworkThumb: { width: '100%', height: '100%' },
-  artworkFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg2 },
-  artworkIcon: { fontSize: 64, color: colors.gold },
   series: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 3, color: colors.gold2, marginBottom: 10, marginTop: 8, textAlign: 'center' },
   title: { fontSize: 22, fontWeight: '900', color: colors.fg, letterSpacing: -0.5, textAlign: 'center', marginBottom: 6, lineHeight: 28 },
   meta: { fontSize: 12, color: colors.dim, marginBottom: 28, textAlign: 'center' },
