@@ -28,15 +28,14 @@ import { useLang } from '../../lib/LanguageContext'
 import { useLocalSearchParams, router } from 'expo-router'
 import type { T } from '../../lib/i18n'
 import Icon, { type IconName } from '../../lib/Icon'
+import {
+  planUnlocksCoach, parseCoachStatus, isTrialExhausted,
+  COACH_ACCESS_FALLBACK, type CoachAccess,
+} from '../../lib/coach-access'
 
 type Profile = { plan?: string; first_name?: string; xp?: number; streak_days?: number; lessons_count?: number }
 type Message = { role: 'user' | 'assistant'; content: string; ts: number }
 type CoachKey = 'strategy' | 'sales' | 'marketing' | 'finance' | 'leadership' | 'mindset' | 'branding' | 'hr'
-
-// Plans qui ouvrent le coach. MIROIR de `_PAID_COACH_PLANS` (server/app_routers/
-// profiles_router.py) : 'unlimited' (catalogue à vie, 299 $) N'OUVRE PAS le coaching —
-// l'inférence a un coût récurrent, elle ne peut pas être vendue une fois pour toujours.
-const PLAN_ACCESS = ['coaching', 'coaching_community', 'bundle', 'premium']
 
 // Roster de 8 coachs spécialisés (aligné sur le design SkillQuest, doc AI Coach Data
 // Strategy). Les clés correspondent au backend (COACH_PERSONAS). Noms = noms propres.
@@ -117,7 +116,9 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
             <Text style={lk.planName}>{t.coachPlanName}</Text>
             <View style={lk.planBadge}><Text style={lk.planBadgeText}>{t.coachPlanRecommended.toUpperCase()}</Text></View>
           </View>
-          <Text style={lk.planPrice}>$18.99<Text style={lk.planPer}>{t.coachPlanPerMonth}</Text></Text>
+          {/* Prix localisé : « 18,99 $ » en FR, « $18.99 » en EN. Il était codé en dur au
+              format US, à trois lignes d'un CTA qui affichait déjà « 18,99 $/mois ». */}
+          <Text style={lk.planPrice}>{t.coachPriceMonthly}<Text style={lk.planPer}>{t.coachPlanPerMonth}</Text></Text>
           <Text style={lk.planDesc}>{t.coachPlanDesc}</Text>
           <View style={lk.planCta}><Text style={lk.planCtaText}>{t.coachPlanStart}</Text></View>
         </TouchableOpacity>
@@ -139,7 +140,7 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
 
         <TouchableOpacity style={[lk.planCard, { borderColor: 'rgba(196,150,58,0.4)' }]} onPress={() => onSubscribe('unlimited')} activeOpacity={0.85}>
           <Text style={lk.planName}>{t.coachUnlimitedName}</Text>
-          <Text style={lk.planPrice}>$299<Text style={lk.planPer}>{t.coachUnlimitedPer}</Text></Text>
+          <Text style={lk.planPrice}>{t.coachPriceLifetime}<Text style={lk.planPer}>{t.coachUnlimitedPer}</Text></Text>
           <Text style={lk.planDesc}>{t.coachUnlimitedDesc}</Text>
           <View style={[lk.planCta, { backgroundColor: 'rgba(196,150,58,0.12)', borderColor: 'rgba(196,150,58,0.4)' }]}>
             <Text style={[lk.planCtaText, { color: colors.gold2 }]}>{t.coachUnlimitedCta}</Text>
@@ -170,7 +171,7 @@ export default function CoachingScreen() {
   const [loading, setLoading] = useState(true)
   const [coach, setCoach] = useState<CoachKey>('strategy')
   // Accès / essai gratuit du coach (hook de conversion). Source = serveur (/coach/status).
-  const [coachAccess, setCoachAccess] = useState<{ paid: boolean; remaining: number | null; limit: number } | null>(null)
+  const [coachAccess, setCoachAccess] = useState<CoachAccess | null>(null)
   const scrollRef = useRef<ScrollView>(null)
   const { buyWithStripe } = useStripePurchase()
 
@@ -206,15 +207,10 @@ export default function CoachingScreen() {
 
   const loadAccess = useCallback(async () => {
     try {
-      const st = await api('/api/coach/status')
-      setCoachAccess({
-        paid: !!st?.paid || PLAN_ACCESS.includes(st?.plan ?? ''),
-        remaining: typeof st?.trial_remaining === 'number' ? st.trial_remaining : null,
-        limit: typeof st?.trial_limit === 'number' ? st.trial_limit : 3,
-      })
+      setCoachAccess(parseCoachStatus(await api('/api/coach/status')))
     } catch {
       // Au doute, on laisse tenter l'essai (mieux vaut proposer que bloquer).
-      setCoachAccess({ paid: false, remaining: null, limit: 3 })
+      setCoachAccess(COACH_ACCESS_FALLBACK)
     }
   }, [])
 
