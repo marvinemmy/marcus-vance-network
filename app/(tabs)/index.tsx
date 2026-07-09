@@ -535,8 +535,13 @@ export default function HomeScreen() {
                     <View style={[s.quickIconWrap, { backgroundColor: item.color + '20' }]}>
                       <Icon name={item.icon} size={20} color={item.color} />
                     </View>
-                    <Text style={s.quickLabel} numberOfLines={1}>{item.label}</Text>
-                    <Text style={s.quickSub} numberOfLines={2}>{item.sub}</Text>
+                    {/* Le texte suit l'échelle de police système (accessibilité) mais plafonnée :
+                        au-delà, un mot insécable ne tient plus dans une demi-largeur d'écran, quel
+                        que soit le layout. Le titre peut en plus rétrécir jusqu'à 85 % plutôt que
+                        d'être coupé en « Communaut… ». `scripts/test-quick-tiles-layout.mjs`
+                        vérifie que chaque libellé de chaque langue tient dans ces bornes. */}
+                    <Text style={s.quickLabel} numberOfLines={2} maxFontSizeMultiplier={1.2} adjustsFontSizeToFit minimumFontScale={0.85}>{item.label}</Text>
+                    <Text style={s.quickSub} numberOfLines={2} maxFontSizeMultiplier={1.15}>{item.sub}</Text>
                   </View>
                 </TouchableOpacity>
               ))}
@@ -770,22 +775,27 @@ const s = StyleSheet.create({
   courseExcerpt:{ fontSize: fontSize.xs, color: palette.muted, fontFamily: fontFamily.sans },
 
   // Quick grid
+  // `alignItems: stretch` (défaut) + hauteur NON figée → toutes les tuiles d'une même
+  // rangée adoptent la hauteur de la plus haute : rangées régulières sans rien rogner.
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[2] + 2 },
   quickCard: {
-    width: '47.5%', height: 128, backgroundColor: palette.surface1,
+    width: '47.5%', minHeight: 128, backgroundColor: palette.surface1,
     borderWidth: 1, borderColor: palette.border,
     borderRadius: radius.lg, overflow: 'hidden', position: 'relative',
+    justifyContent: 'flex-end',
   },
   // Fond illustré semi-transparent (motif or/noir) + scrim sombre pour garder le texte lisible.
   quickBg:      { ...StyleSheet.absoluteFillObject, opacity: 0.28, zIndex: 0 },
   quickBgScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(13,12,0,0.45)', zIndex: 1 },
-  // Contenu ancré EN BAS, en position ABSOLUE + zIndex/elevation → toujours AU-DESSUS de
-  // l'illustration (le flex:1 laissait le contenu passer sous l'Image sur Android).
-  quickCardInner: {
-    position: 'absolute', left: 0, right: 0, bottom: 0,
-    padding: sp[4], gap: 2, zIndex: 2, elevation: 4,
-  },
+  // Contenu dans le FLUX (plus d'`absolute`) : il dicte la hauteur de la tuile, donc un
+  // sous-titre qui passe sur deux lignes pousse la carte au lieu de rogner l'icône et le
+  // titre par le haut. `zIndex: 2` suffit à le poser au-dessus de l'illustration ; surtout
+  // PAS d'`elevation`, qui sur Android fait échapper le texte à l'`overflow: hidden` du
+  // parent et le laisse déborder sur la tuile voisine.
+  quickCardInner: { padding: sp[3], gap: 2, zIndex: 2 },
   quickIconWrap:  { width: 36, height: 36, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', marginBottom: sp[1] },
+  // Pas de `lineHeight` explicite sur le titre : combiné à `adjustsFontSizeToFit`, iOS garde
+  // la hauteur de ligne d'origine et rogne le texte rétréci.
   quickLabel: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.3 },
-  quickSub:   { fontSize: fontSize.xs, color: palette.muted, fontFamily: fontFamily.sans },
+  quickSub:   { fontSize: fontSize.caption, lineHeight: 16, color: palette.muted, fontFamily: fontFamily.sans },
 })

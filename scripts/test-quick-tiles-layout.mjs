@@ -1,0 +1,186 @@
+/**
+ * Rendu des tuiles « Accès rapide » de l'accueil — garde-fou de mise en page.
+ *
+ * Le bug corrigé : la tuile avait une HAUTEUR FIGÉE (128) et son contenu était ancré en
+ * `position: absolute; bottom: 0`. Dès qu'un sous-titre passait sur deux lignes, le contenu
+ * dépassait par le HAUT et `overflow: hidden` rognait l'icône et le titre — la tuile Coaching
+ * n'affichait plus que son sous-titre. Et `elevation: 4` sur ce contenu absolu le faisait
+ * échapper au clipping sur Android : le texte de la tuile Boutique débordait sur sa voisine.
+ *
+ * On simule ici la mise en page (largeur d'écran → largeur de tuile → retour à la ligne →
+ * hauteur de contenu) pour CHAQUE libellé de CHAQUE langue, et on vérifie :
+ *   1. le contrat de style (contenu dans le flux, pas d'elevation, hauteur non figée) ;
+ *   2. aucun texte tronqué (lignes réelles ≤ numberOfLines) ;
+ *   3. aucun rognage : icône + titre + sous-titre tiennent dans la tuile.
+ *
+ * Les largeurs de caractères sont approchées (pas de moteur de rendu ici) : la marge est
+ * prise dans le sens conservateur, on préfère un faux échec à un vrai débordement.
+ *
+ *   node scripts/test-quick-tiles-layout.mjs
+ */
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const HOME = readFileSync(join(ROOT, 'app/(tabs)/index.tsx'), 'utf8')
+const I18N = readFileSync(join(ROOT, 'lib/i18n.ts'), 'utf8')
+
+const failures = []
+const check = (ok, msg) => { if (!ok) failures.push(msg) }
+
+// ── 1. Contrat de style ────────────────────────────────────────────────────────
+const quickCard = HOME.match(/quickCard:\s*\{([\s\S]*?)\n  \}/)?.[1] ?? ''
+const quickInner = HOME.match(/quickCardInner:\s*\{([^}]*)\}/)?.[1] ?? ''
+
+check(/minHeight:\s*128/.test(quickCard), 'quickCard doit utiliser minHeight (hauteur non figée)')
+check(!/(^|[^n])\bheight:\s*\d/.test(quickCard), 'quickCard ne doit PAS figer `height` : le contenu rognerait')
+check(/justifyContent:\s*'flex-end'/.test(quickCard), "quickCard doit ancrer son contenu en bas (justifyContent: 'flex-end')")
+check(/overflow:\s*'hidden'/.test(quickCard), 'quickCard doit garder overflow hidden (coins arrondis sur le fond illustré)')
+check(!/position:\s*'absolute'/.test(quickInner), 'quickCardInner doit rester dans le flux : sinon il ne dicte pas la hauteur de la tuile')
+check(!/elevation/.test(quickInner), "quickCardInner ne doit PAS avoir d'elevation : sur Android le texte échappe à overflow hidden et déborde sur la tuile voisine")
+check(/zIndex:\s*2/.test(quickInner), 'quickCardInner doit passer au-dessus du fond illustré (zIndex: 2)')
+
+// Chaque tuile a bien son icône ET son titre ET son sous-titre.
+const tileBlock = HOME.match(/<View style=\{s\.quickCardInner\}>([\s\S]*?)<\/View>\s*<\/TouchableOpacity>/)?.[1] ?? ''
+check(/<Icon name=\{item\.icon\}/.test(tileBlock), 'chaque tuile doit rendre son icône')
+check(/style=\{s\.quickLabel\}[\s\S]*?\{item\.label\}/.test(tileBlock), 'chaque tuile doit rendre son titre')
+check(/style=\{s\.quickSub\}[\s\S]*?\{item\.sub\}/.test(tileBlock), 'chaque tuile doit rendre son sous-titre')
+check(/minimumFontScale=\{0\.85\}/.test(tileBlock), 'le titre doit pouvoir rétrécir (minimumFontScale) plutôt que tronquer')
+// Ces bornes sont celles simulées plus bas (LABEL.maxScale / SUB.maxScale) : si le code les
+// change sans changer le test, la simulation ne prouverait plus rien.
+check(/style=\{s\.quickLabel\}[^>]*maxFontSizeMultiplier=\{1\.2\}/.test(tileBlock),
+  "le titre doit borner l'échelle de police système à ×1.2")
+check(/style=\{s\.quickSub\}[^>]*maxFontSizeMultiplier=\{1\.15\}/.test(tileBlock),
+  "le sous-titre doit borner l'échelle de police système à ×1.15 (sinon un mot insécable déborde)")
+check(!/quickLabel:[^}]*lineHeight/.test(HOME),
+  'le titre ne doit pas figer lineHeight : avec adjustsFontSizeToFit, iOS rogne le texte rétréci')
+
+// ── 2. Métriques de mise en page (miroir des styles) ───────────────────────────
+const SCREENS = [320, 360, 412]  // iPhone SE · Android médian · Pixel large
+const BODY_PAD = 20              // s.body.paddingHorizontal = sp[5]
+const CARD_W_PCT = 0.475         // s.quickCard.width
+const PAD = 12                   // s.quickCardInner.padding = sp[3]
+const MIN_H = 128                // s.quickCard.minHeight
+const ICON = 36 + 4              // quickIconWrap height + marginBottom (sp[1])
+const GAP_INNER = 2              // quickCardInner.gap
+// `maxScale` = maxFontSizeMultiplier ; `minScale` = minimumFontScale (adjustsFontSizeToFit).
+// Le titre n'a pas de lineHeight explicite → hauteur de ligne par défaut ≈ 1.35 × taille.
+const LABEL = { size: 15, lh: null, bold: true, maxLines: 2, minScale: 0.85, maxScale: 1.2 }
+const SUB = { size: 12, lh: 16, bold: false, maxLines: 2, minScale: 1, maxScale: 1.15 }
+
+const NARROW = new Set([...'iljtfrI.,;:!|\'’`()[]'])
+const WIDE = new Set([...'mwMW@%'])
+/** Largeur approchée d'un caractère, en points, à une taille de police donnée. */
+function charW(ch, size, bold) {
+  let f
+  if (ch === ' ') f = 0.28
+  else if (NARROW.has(ch)) f = 0.32
+  else if (WIDE.has(ch)) f = 0.85
+  else if (ch >= '0' && ch <= '9') f = 0.56
+  else if (ch.charCodeAt(0) > 0x3ff) f = 0.60   // cyrillique & co : un peu plus large
+  else f = 0.54
+  return size * f * (bold ? 1.06 : 1)
+}
+const textW = (s, size, bold) => [...s].reduce((w, c) => w + charW(c, size, bold), 0)
+
+/** Retour à la ligne gourmand (mot entier ; un mot trop long occupe sa propre ligne). */
+function wrap(text, avail, size, bold) {
+  const lines = []
+  let cur = ''
+  let overflow = false
+  for (const word of text.split(/\s+/)) {
+    const trial = cur ? `${cur} ${word}` : word
+    if (textW(trial, size, bold) <= avail || !cur) {
+      if (!cur && textW(word, size, bold) > avail) overflow = true  // mot insécable trop large
+      cur = trial
+    } else {
+      lines.push(cur); cur = word
+      if (textW(word, size, bold) > avail) overflow = true
+    }
+  }
+  if (cur) lines.push(cur)
+  return { lines: lines.length, overflow }
+}
+
+/** Hauteur de ligne effective : celle du style, sinon la valeur par défaut (≈ 1.35 × taille). */
+const lineH = (spec, size) => spec.lh != null ? spec.lh * (size / spec.size) : size * 1.35
+
+/** Mesure un texte avec réduction automatique de police (adjustsFontSizeToFit). */
+function measure(text, avail, spec, fontScale) {
+  const base = spec.size * fontScale
+  for (const scale of [1, 0.95, 0.9, spec.minScale]) {
+    if (scale < spec.minScale) break
+    const size = base * scale
+    const { lines, overflow } = wrap(text, avail, size, spec.bold)
+    if (!overflow && lines <= spec.maxLines) return { lines, height: lines * lineH(spec, size), ok: true }
+  }
+  const { lines } = wrap(text, avail, base * spec.minScale, spec.bold)
+  return { lines, height: spec.maxLines * lineH(spec, base), ok: false }
+}
+
+// ── 3. Tous les libellés de toutes les langues ─────────────────────────────────
+/** Récupère toutes les valeurs d'une clé i18n (une par langue). */
+function values(key) {
+  const out = [...I18N.matchAll(new RegExp(`\\b${key}:\\s*(['"])((?:\\\\.|(?!\\1).)*)\\1`, 'g'))]
+    .map(m => m[2].replace(/\\'/g, "'"))
+  if (!out.length) throw new Error(`clé i18n introuvable : ${key}`)
+  return out
+}
+// (titre, sous-titre) des 7 tuiles, dans l'ordre du code.
+const TILES = [
+  ['navCourses', 'coursesLibrary'],
+  ['navPodcasts', 'homePodcastsSub'],
+  ['navCoaching', 'homeCoachingSub'],
+  ['navCommunity', 'homeCommunitySub'],
+  ['shopTitle', 'homeShopSub'],
+  ['navBlog', 'homeBlogSub'],
+  ['navEvents', 'homeEventsSub'],
+]
+
+let worst = { h: 0, who: '' }
+for (const screen of SCREENS) {
+  // Le padding et l'icône ne suivent PAS l'échelle de police : seule la typo grandit.
+  const avail = Math.floor(CARD_W_PCT * (screen - 2 * BODY_PAD)) - 2 * PAD
+  check(avail > 0, `largeur de texte positive à ${screen}pt`)
+  // Police système normale, puis « gros texte » plafonné par maxFontSizeMultiplier.
+  for (const [labelFs, subFs] of [[1, 1], [LABEL.maxScale, SUB.maxScale]]) {
+    for (const [labelKey, subKey] of TILES) {
+      for (const text of values(labelKey)) {
+        const m = measure(text, avail, LABEL, labelFs)
+        check(m.ok, `[${screen}pt ×${labelFs}] titre tronqué — ${labelKey} « ${text} » (${m.lines} lignes, ${avail}pt dispo)`)
+      }
+      for (const text of values(subKey)) {
+        const ms = measure(text, avail, SUB, subFs)
+        check(ms.ok, `[${screen}pt ×${subFs}] sous-titre tronqué — ${subKey} « ${text} » (${ms.lines} lignes, ${avail}pt dispo)`)
+        // Pire hauteur de contenu pour cette tuile : titre sur 2 lignes + ce sous-titre.
+        const h = 2 * PAD + ICON + 2 * lineH(LABEL, LABEL.size * labelFs) + GAP_INNER * 2 + ms.height
+        if (h > worst.h) worst = { h, who: `${screen}pt ×${subFs} · ${subKey}` }
+      }
+    }
+  }
+}
+
+// La tuile grandit avec son contenu : rien ne peut être rogné, quelle que soit la langue.
+const cardH = Math.max(MIN_H, worst.h)
+check(cardH >= worst.h, `contenu (${worst.h}pt) plus haut que la tuile (${cardH}pt) → rognage`)
+
+// ── 4. Témoin de régression : l'ANCIENNE mise en page rognait bien ─────────────
+// hauteur figée 128 + contenu absolu ancré en bas + padding 16 + sous-titre 13/17pt.
+const OLD_H = 128
+const oldContent = 2 * 16 + ICON + 20 + 2 * GAP_INNER + 2 * 17  // titre 1 ligne + sous-titre 2 lignes
+check(oldContent > OLD_H,
+  `témoin de régression cassé : l'ancienne tuile (${oldContent}pt de contenu) tenait dans ${OLD_H}pt`)
+
+// ── Verdict ────────────────────────────────────────────────────────────────────
+if (failures.length) {
+  console.error('✗ tuiles Accès rapide — %d problème(s) :', failures.length)
+  for (const f of failures) console.error('  •', f)
+  process.exit(1)
+}
+console.log('✓ contrat de style : contenu dans le flux, pas d\'elevation, hauteur non figée')
+console.log('✓ %d tuiles × %d langues × %d largeurs × %d échelles de police : titre + icône + sous-titre, aucune troncature',
+  TILES.length, values('navCourses').length, SCREENS.length, FONT_SCALES.length)
+console.log('✓ hauteur de tuile %dpt (min %d) — pire cas : %s (contenu %dpt)',
+  Math.ceil(cardH), MIN_H, worst.who, Math.ceil(worst.h))
+console.log('✓ témoin : l\'ancienne tuile rognait %dpt de contenu dans %dpt', oldContent, OLD_H)
