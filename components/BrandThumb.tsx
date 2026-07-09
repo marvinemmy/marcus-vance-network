@@ -165,7 +165,14 @@ const SigilSvg = memo(function SigilSvg({ seedKey }: { seedKey: string }) {
   return (
     <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
       <Defs>
-        <LinearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+        {/* `gradientUnits="userSpaceOnUse"` n'est PAS cosmétique. Par défaut un dégradé est
+            exprimé dans la bounding box de l'élément qui le référence ; une ligne parfaitement
+            verticale ou horizontale a une bbox de largeur (ou hauteur) NULLE, donc dégénérée,
+            donc NON PEINTE. Les motifs `bars` (barres verticales) et `lattice` (grille) — 2 des
+            8 motifs — disparaissaient entièrement, ne laissant que l'anneau : le « même cercle
+            doré générique » signalé. En coordonnées d'espace utilisateur (la viewBox 0..100),
+            le dégradé est indépendant de chaque forme, et l'emblème reçoit une rampe cohérente. */}
+        <LinearGradient id={gradId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
           <Stop offset="0" stopColor={top} />
           <Stop offset="1" stopColor={bottom} />
         </LinearGradient>
