@@ -18,6 +18,26 @@ const colors = {
 import { useLang } from '../../lib/LanguageContext'
 import EmptyState from '../../components/EmptyState'
 import Icon, { type IconName } from '../../lib/Icon'
+import BrandThumb from '../../components/BrandThumb'
+
+// Familles de ressources — miroir EXACT de `content_rules.DISPLAY_KINDS` côté serveur.
+// L'ordre est celui des filtres à l'écran ; `other` ferme la marche (c'est le repli).
+type ResourceKind =
+  | 'prompts' | 'checklist' | 'toolstack' | 'template'
+  | 'workbook' | 'guide' | 'bundle' | 'ebook' | 'other'
+
+const KIND_ICON: Record<ResourceKind, IconName> = {
+  prompts: 'sparkle', checklist: 'check', toolstack: 'gear', template: 'doc',
+  workbook: 'pen', guide: 'compass', bundle: 'books', ebook: 'book', other: 'doc',
+}
+
+// Termes de marque, non traduits — comme « Podcast » ou le sous-titre « Listicles ·
+// Templates · Guides · Ebooks » déjà à l'écran. Seul `other` est un mot courant : il passe
+// par i18n.
+const KIND_LABEL: Record<Exclude<ResourceKind, 'other'>, string> = {
+  prompts: 'Prompts', checklist: 'Checklist', toolstack: 'Toolstack', template: 'Template',
+  workbook: 'Workbook', guide: 'Guide', bundle: 'Bundle', ebook: 'Ebook',
+}
 
 type Resource = {
   id: string
@@ -27,8 +47,11 @@ type Resource = {
   category: string | null
   // Pas de champ `thumbnail_*` ici : le backend en renvoie (icône emoji mojibake, couleurs
   // indigo héritées, artwork realbizcourses.com expiré) mais aucun n'est de marque. La carte
-  // rend une icône dorée dérivée du type de ressource (`resourceIcon`).
+  // rend une vignette or/noir dérivée du titre (`BrandThumb`).
   tags: string[]
+  // Famille servie par le backend (`content_rules.resource_kind`). Optionnelle : une réponse
+  // en cache d'avant cette version n'en a pas → repli `resourceIcon` sur le titre.
+  resource_type?: ResourceKind
   // URL du fichier téléchargeable (feature-detect : on n'affiche le bouton que si présent).
   // Backend : exposer un de ces champs sur la ressource pour activer le téléchargement.
   file_url?: string | null
@@ -38,6 +61,8 @@ type Resource = {
   url?: string | null
 }
 
+type TypeMeta = { type: ResourceKind; count: number }
+
 // Retourne la première URL de fichier disponible sur la ressource, sinon null.
 function resourceFileUrl(item: Resource): string | null {
   const candidate = item.file_url ?? item.drive_url ?? item.download_url ?? item.pdf_url ?? item.url
@@ -46,10 +71,12 @@ function resourceFileUrl(item: Resource): string | null {
 
 type CategoryMeta = { category: string; count: number }
 
-// Type de ressource → icône de marque dorée (Icon), déduite du titre/tags puis repli par
-// catégorie. On n'affiche plus l'emoji brut (thumbnail_icon souvent cassé/mojibake) : toutes
-// les cartes rendent une icône dorée cohérente.
+// Icône de la famille. Le backend tranche (`resource_type`) : lui seul voit le suffixe de
+// titre (« … - Prompts ») et le content_type. Le repli ci-dessous ne sert qu'aux réponses
+// mises en cache avant que le champ n'existe — il regardait des mots français sur des titres
+// anglais, donc rendait 'doc' pour à peu près tout.
 function resourceIcon(item: Resource): IconName {
+  if (item.resource_type && KIND_ICON[item.resource_type]) return KIND_ICON[item.resource_type]
   const txt = (item.title + ' ' + (item.tags?.join(' ') ?? '')).toLowerCase()
   if (txt.includes('template') || txt.includes('modèle'))                       return 'doc'
   if (txt.includes('ebook') || txt.includes('e-book') || txt.includes('livre')) return 'book'
@@ -69,7 +96,9 @@ export default function ResourcesScreen() {
   const { t } = useLang()
   const [items, setItems] = useState<Resource[]>([])
   const [categories, setCategories] = useState<CategoryMeta[]>([])
+  const [types, setTypes] = useState<TypeMeta[]>([])
   const [activeCat, setActiveCat] = useState('all')
+  const [activeType, setActiveType] = useState<ResourceKind | 'all'>('all')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
@@ -79,10 +108,11 @@ export default function ResourcesScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [activeTag, setActiveTag] = useState<string | null>(null)
 
-  const load = useCallback(async (p = 1, cat = activeCat, q = query, append = false) => {
+  const load = useCallback(async (p = 1, cat = activeCat, q = query, kind = activeType, append = false) => {
     try {
       const params = new URLSearchParams({ page: String(p), per_page: '40' })
       if (cat !== 'all') params.set('category', cat)
+      if (kind !== 'all') params.set('type', kind)
       if (q.trim()) params.set('q', q.trim())
       const res = await api(`/api/resources?${params}`)
       const newItems: Resource[] = (res.items ?? []).map((r: any) => ({
@@ -92,32 +122,36 @@ export default function ResourcesScreen() {
       setItems(prev => append ? [...prev, ...newItems] : newItems)
       setHasMore(p < (res.pages ?? 1))
       if (res.categories?.length > 0) setCategories(res.categories)
+      // `types` est compté AVANT le filtre de famille côté serveur : les chips gardent leur
+      // compte quand l'un d'eux est actif. Il suit en revanche la catégorie et la recherche.
+      if (res.types?.length > 0) setTypes(res.types)
       setError(false)
     } catch {
       if (!append) setError(true)
     }
-  }, [activeCat, query])
+  }, [activeCat, query, activeType])
 
   useEffect(() => {
     setLoading(true)
-    load(1, activeCat, query, false).finally(() => setLoading(false))
-  }, [activeCat, query])
+    setPage(1)
+    load(1, activeCat, query, activeType, false).finally(() => setLoading(false))
+  }, [activeCat, query, activeType])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     setPage(1)
-    await load(1, activeCat, query, false)
+    await load(1, activeCat, query, activeType, false)
     setRefreshing(false)
-  }, [load, activeCat, query])
+  }, [load, activeCat, query, activeType])
 
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore) return
     setLoadingMore(true)
     const next = page + 1
     setPage(next)
-    await load(next, activeCat, query, true)
+    await load(next, activeCat, query, activeType, true)
     setLoadingMore(false)
-  }, [loadingMore, hasMore, page, load, activeCat, query])
+  }, [loadingMore, hasMore, page, load, activeCat, query, activeType])
 
   const allCats = useMemo(() => ['all', ...categories.map(c => c.category)], [categories])
   const allTags = useMemo(() => [...new Set(items.flatMap(r => r.tags))].slice(0, 24), [items])
@@ -299,7 +333,7 @@ export default function ResourcesScreen() {
           title={t.loadErrorTitle}
           subtitle={t.loadErrorSub}
           actionLabel={t.retry}
-          onAction={() => { setLoading(true); load(1, activeCat, query, false).finally(() => setLoading(false)) }}
+          onAction={() => { setLoading(true); load(1, activeCat, query, activeType, false).finally(() => setLoading(false)) }}
           variant="empty"
         />
       ) : (
