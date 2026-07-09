@@ -30,6 +30,10 @@ type Stats = {
   totalPodcasts: number
 }
 
+// Point de reprise servi par le serveur (`GET /api/progress/resume`) : la leçon
+// où l'apprenant s'est arrêté — celle laissée à mi-chemin, sinon la SUIVANTE.
+// Avant, on rouvrait la dernière leçon TERMINÉE (déduite côté client), ce qui
+// renvoyait l'apprenant sur du déjà-lu et se perdait au changement d'appareil.
 type LastLesson = {
   lessonId: string
   lessonTitle: string
@@ -103,7 +107,12 @@ function coachOfTheDay() {
 }
 
 function relativeTime(iso: string, t: T): string {
-  const diff = Date.now() - new Date(iso).getTime()
+  if (!iso) return ''
+  // SQLite renvoie « 2026-07-09 12:00:00 » (UTC, sans suffixe) : sans le « Z »,
+  // JS le lit comme une heure LOCALE et l'écart affiché dérive du fuseau.
+  const parsed = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(iso) ? `${iso.replace(' ', 'T')}Z` : iso
+  const diff = Date.now() - new Date(parsed).getTime()
+  if (!Number.isFinite(diff)) return ''
   const mins = Math.floor(diff / 60000)
   if (mins < 2) return t.homeJustNow
   if (mins < 60) return t.homeTimeMinAgo.replace('{{n}}', String(mins))
@@ -133,18 +142,12 @@ export default function HomeScreen() {
     if (authErr || !authData.user) return
     const user = authData.user
 
-    const [profileRes, progressRes, lastProgressRes, unlocksRes] = await Promise.all([
+    const [profileRes, progressRes, unlocksRes] = await Promise.all([
       db.from('profiles').select('first_name').eq('id', user.id).single(),
       // count only — avoids transferring all rows (grows with usage)
       db.from('lesson_progress').select('lesson_id', { count: 'exact', head: true }).eq('user_id', user.id),
-      db.from('lesson_progress')
-        .select('lesson_id, completed_at')
-        .eq('user_id', user.id)
-        .order('completed_at', { ascending: false })
-        .limit(1)
-        .single(),
       db.from('unlocks').select('item_id').eq('user_id', user.id).eq('item_type', 'course').limit(500),
-    ]).catch(() => [null, null, null, null] as const)
+    ]).catch(() => [null, null, null] as const)
 
     if (profileRes?.data?.first_name) setFirstName(profileRes.data.first_name)
     // sinon : pas de repli sur l'identifiant email (laid) — le hero affiche le défaut neutre
@@ -176,26 +179,22 @@ export default function HomeScreen() {
       setStats(prev => prev ? { ...prev, totalPodcasts: eps.length } : prev)
     }).catch(() => {})
 
-    if (lastProgressRes?.data?.lesson_id) {
-      try {
-        const lessonId = lastProgressRes.data.lesson_id
-        const lessonData = await api(`/api/lessons/${lessonId}/course`)
-        if (lessonData) {
-          const section = (lessonData as any).course_sections
-          const course = section?.courses
-          if (course?.slug && course?.title) {
-            setLastLesson({
-              lessonId,
-              lessonTitle: lessonData.title,
-              courseSlug: course.slug,
-              courseTitle: course.title,
-              courseCategory: course.category ?? '',
-              completedAt: lastProgressRes.data.completed_at,
-            })
-          }
-        }
-      } catch {}
-    }
+    // Un seul appel : le serveur sait déjà quelle leçon reprendre (et à quel %).
+    try {
+      const r = await api('/api/progress/resume')
+      if (r?.lesson_id && r?.course_slug) {
+        setLastLesson({
+          lessonId: r.lesson_id,
+          lessonTitle: r.lesson_title ?? '',
+          courseSlug: r.course_slug,
+          courseTitle: r.course_title ?? '',
+          courseCategory: r.course_category ?? '',
+          completedAt: r.last_activity_at ?? '',
+        })
+      } else {
+        setLastLesson(null)
+      }
+    } catch {}
   }, [refreshContrib])
 
   useEffect(() => {
@@ -235,14 +234,21 @@ export default function HomeScreen() {
   const coachNudge = lastLesson
     ? `${t.homeContinue} · ${lastLesson.lessonTitle || lastLesson.courseTitle}`
     : t.homeStartFirstCourse
+  // « Continuer » = rouvrir la LEÇON de reprise (pas la page du cours) : c'est
+  // littéralement l'endroit où l'apprenant s'était arrêté.
+  const openResume = useCallback(() => {
+    if (!lastLesson) return
+    router.push({
+      pathname: '/lesson/[id]',
+      params: { id: lastLesson.lessonId, courseSlug: lastLesson.courseSlug },
+    })
+  }, [lastLesson])
+
   const pushNext = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    if (lastLesson) {
-      router.push({ pathname: '/course/[slug]', params: { slug: lastLesson.courseSlug } })
-    } else {
-      router.push('/(tabs)/courses' as any)
-    }
-  }, [lastLesson])
+    if (lastLesson) openResume()
+    else router.push('/(tabs)/courses' as any)
+  }, [lastLesson, openResume])
 
   if (loading) {
     return (
@@ -361,10 +367,7 @@ export default function HomeScreen() {
             <Section label={t.homeContinue}>
               <TouchableOpacity
                 style={s.continueCard}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-                  router.push({ pathname: '/course/[slug]', params: { slug: lastLesson.courseSlug } })
-                }}
+                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); openResume() }}
                 activeOpacity={0.82}
               >
                 <View style={s.continueDot} />
@@ -374,9 +377,8 @@ export default function HomeScreen() {
                   ) : null}
                   <Text style={s.continueTitle} numberOfLines={2}>{lastLesson.courseTitle}</Text>
                   <Text style={s.continueLesson} numberOfLines={1}>
-                    {lastLesson.lessonTitle
-                      ? `${lastLesson.lessonTitle} · ${relativeTime(lastLesson.completedAt, t)}`
-                      : relativeTime(lastLesson.completedAt, t)}
+                    {[lastLesson.lessonTitle, relativeTime(lastLesson.completedAt, t)]
+                      .filter(Boolean).join(' · ')}
                   </Text>
                 </View>
                 <Text style={s.arrow}>→</Text>
