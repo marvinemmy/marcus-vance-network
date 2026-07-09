@@ -160,6 +160,7 @@ export default function ProfileScreen() {
   const [isUnlimited, setIsUnlimited] = useState(false)
   const [showGemsStore, setShowGemsStore] = useState(false)
   const [managingPurchases, setManagingPurchases] = useState(false)
+  const [deletingAccount, setDeletingAccount] = useState(false)
   const [purchasingGemIdx, setPurchasingGemIdx] = useState<number | null>(null)
   const [xpBreakdownVisible, setXpBreakdownVisible] = useState(false)
   const [showStreakFreeze, setShowStreakFreeze] = useState(false)
@@ -402,6 +403,43 @@ export default function ProfileScreen() {
           await clearAllCaches()
           await db.auth.signOut()
           router.replace('/(auth)/login' as any)
+        },
+      },
+    ])
+  }
+
+  // Suppression de compte (RGPD Art. 17 + exigence App Store 5.1.1(v) / Google Play).
+  // Double confirmation destructive → appelle DELETE /auth/me (purge définitive côté
+  // serveur), puis nettoie l'appareil et renvoie à l'écran de connexion.
+  async function performAccountDeletion() {
+    setDeletingAccount(true)
+    try {
+      await api('/auth/me', { method: 'DELETE' })
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      await clearAllCaches()
+      await db.auth.signOut()
+      router.replace('/(auth)/login' as any)
+    } catch (e: any) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      Alert.alert(t.error, e?.message || t.deleteAccountError)
+    } finally {
+      setDeletingAccount(false)
+    }
+  }
+
+  function handleDeleteAccount() {
+    // 1re confirmation : avertissement + irréversibilité.
+    Alert.alert(t.deleteAccountConfirmTitle, t.deleteAccountConfirmMsg, [
+      { text: t.cancel, style: 'cancel' },
+      {
+        text: t.deleteAccountContinue, style: 'destructive',
+        onPress: () => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)
+          // 2e confirmation : dernière barrière avant la purge définitive.
+          Alert.alert(t.deleteAccountFinalTitle, t.deleteAccountFinalMsg, [
+            { text: t.cancel, style: 'cancel' },
+            { text: t.deleteAccountBtn, style: 'destructive', onPress: performAccountDeletion },
+          ])
         },
       },
     ])

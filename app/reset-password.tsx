@@ -15,11 +15,13 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { db } from '../lib/api-client'
 import { useLang } from '../lib/LanguageContext'
 import { palette } from '../lib/design'
+import Icon from '../lib/Icon'
 
 const colors = {
   bg: palette.bg, bg1: palette.surface1, border: palette.border,
   fg: palette.fg, muted: palette.muted, dim: palette.dim,
   gold: palette.brand, gold2: palette.brandLight,
+  positive: palette.positive, negative: palette.negative,
 }
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
@@ -65,7 +67,7 @@ export default function ResetPasswordScreen() {
     return (
       <SafeAreaView style={s.root}>
         <View style={s.center}>
-          <Text style={s.checkmark}>✓</Text>
+          <Icon name="check" size={56} color={colors.positive} />
           <Text style={s.title}>{t.resetPwdSuccessTitle}</Text>
           <Text style={s.sub}>{t.resetPwdSuccessSub}</Text>
         </View>

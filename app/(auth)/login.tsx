@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   StyleSheet,
   KeyboardAvoidingView,
@@ -9,11 +10,20 @@ import {
   Modal,
   FlatList,
   ScrollView,
+  Linking,
 } from 'react-native'
 import { AppAlert as Alert } from '../../lib/alert'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
+
+// Création de compte = sur le SITE (email+mdp+question de sécurité). L'app ne crée
+// jamais de compte → le nouvel utilisateur passe par le signup web puis se connecte ici.
+const SIGNUP_URL = 'https://marcusvance.com/signup'
+// Site vitrine (« Découvrir la plateforme ») — PAS l'onboarding, sinon on reboucle.
+const SITE_URL = 'https://www.marcusvance.com'
+// Même règle de validation d'email que forgot-password.tsx (source unique du format).
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 import { db, api } from '../../lib/api-client'
 import { palette, sp, radius, fontSize, fontFamily, elevation } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
@@ -33,6 +43,7 @@ export default function LoginScreen() {
   // (timeout/erreur réseau) → _layout retombe en 'unauthed' et on reste figé sur
   // cet écran, sans message. On surface l'erreur ici + un bouton « Réessayer ».
   const [profileError, setProfileError] = useState(false)
+  const passwordRef = useRef<TextInput>(null)
   const { lang, setLang, t } = useLang()
 
   // Confirme que le profil est joignable après un login accepté. Sur succès, on
@@ -60,6 +71,12 @@ export default function LoginScreen() {
     if (!email.trim() || !password) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
       return Alert.alert(t.loginFieldsRequired, `${t.email} & ${t.password}`)
+    }
+    // Format d'email invalide → on l'explique AVANT d'appeler l'auth (sinon erreur
+    // serveur opaque). Même regex que forgot-password.tsx.
+    if (!EMAIL_RE.test(email.trim())) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      return Alert.alert(t.forgotPwdInvalidEmail, t.email)
     }
     setProfileError(false)
     setLoading(true)
@@ -122,12 +139,19 @@ export default function LoginScreen() {
             textContentType="emailAddress"
             importantForAutofill="yes"
             returnKeyType="next"
+            // « Suivant » sur le clavier email → focus direct du mot de passe
+            // (plus de tap manuel dans le second champ).
+            onSubmitEditing={() => passwordRef.current?.focus()}
+            blurOnSubmit={false}
+            accessibilityLabel={t.email}
           />
           <Input
+            ref={passwordRef}
             placeholder={t.password}
             value={password}
             onChangeText={setPassword}
             secure
+            accessibilityLabel={t.password}
             // Hints autofill : SANS eux, l'autofill Android remplit le champ visuel
             // mais ne déclenche PAS onChangeText → le state reste vide → « Sign in »
             // semble mort (validation « champs requis »). Avec eux, la valeur autofill
@@ -169,11 +193,45 @@ export default function LoginScreen() {
             </View>
           )}
 
-          {/* PAS de « Créer un compte » dans l'app — la création de compte se fait sur le
-              SITE UNIQUEMENT (email+mdp). L'app ne fait QUE se connecter. Lien retiré. */}
+          {/* Porte d'entrée nouvel utilisateur : la création de compte se fait sur le
+              SITE (email+mdp+question de sécurité), mais le lien DOIT être visible ici,
+              sinon un nouvel arrivant est en cul-de-sac. Ouvre le signup web. */}
+          <View style={s.divider}>
+            <View style={s.dividerLine} />
+            <Text style={s.dividerText}>{(t.or ?? 'OU').toUpperCase()}</Text>
+            <View style={s.dividerLine} />
+          </View>
+
+          <View style={s.signupBox}>
+            <Text style={s.signupPrompt}>{t.noAccountYet}</Text>
+            <TouchableOpacity
+              style={s.signupBtn}
+              onPress={async () => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+                try { await Linking.openURL(SIGNUP_URL) } catch {}
+              }}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel={t.createAccountBtn}
+              accessibilityHint={t.createAccountWebHint}
+            >
+              <Text style={s.signupBtnText}>{t.createAccountBtn}</Text>
+            </TouchableOpacity>
+            <Text style={s.signupHint}>{t.createAccountWebHint}</Text>
+          </View>
+
+          {/* « Découvrir la plateforme » → site vitrine (marcusvance.com), PAS
+              l'onboarding : sinon un utilisateur déjà sur l'écran de connexion
+              reboucle sur le carrousel qu'il vient de quitter. */}
           <TouchableOpacity
-            onPress={() => router.push('/(auth)/onboarding')}
+            onPress={async () => {
+              Haptics.selectionAsync()
+              try { await Linking.openURL(SITE_URL) } catch {}
+            }}
             style={s.discoverBtn}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            accessibilityRole="link"
+            accessibilityLabel={t.discoverPlatform}
           >
             <Text style={s.discoverText}>{t.discoverPlatform}</Text>
           </TouchableOpacity>
@@ -336,21 +394,47 @@ const s = StyleSheet.create({
     color: palette.dim,
     letterSpacing: 1,
   },
-  discoverBtn: { alignItems: 'center', paddingVertical: sp[2] },
+  signupBox: { alignItems: 'center', gap: sp[2] },
+  signupPrompt: {
+    fontSize: fontSize.sm,
+    fontFamily: fontFamily.sansMedium,
+    color: palette.muted,
+  },
+  signupBtn: {
+    alignSelf: 'stretch',
+    borderWidth: 1.5,
+    borderColor: palette.brandLight,
+    borderRadius: radius.full,
+    paddingVertical: sp[3] + 2,
+    alignItems: 'center',
+    backgroundColor: palette.brandFaint,
+  },
+  signupBtnText: {
+    fontSize: fontSize.md ?? fontSize.sm,
+    fontFamily: fontFamily.sansBold,
+    color: palette.brandLight,
+    letterSpacing: 0.2,
+  },
+  signupHint: {
+    fontSize: fontSize.caption,
+    fontFamily: fontFamily.sans,
+    color: palette.dim,
+    textAlign: 'center',
+  },
+  discoverBtn: { alignItems: 'center', paddingVertical: sp[3], minHeight: 44, justifyContent: 'center' },
   discoverText: {
     fontSize: fontSize.sm,
     fontFamily: fontFamily.sansMedium,
-    color: palette.dim,
+    color: palette.muted,
   },
 
   version: {
     textAlign: 'center',
     fontFamily: fontFamily.mono,
     fontSize: fontSize.micro,
-    color: palette.dim,
+    color: palette.muted,
     letterSpacing: 1,
     marginTop: sp[6],
-    opacity: 0.5,
   },
 
   // Modal

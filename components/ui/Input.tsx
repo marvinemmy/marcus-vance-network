@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { forwardRef, useState } from 'react'
 import { TextInput, View, Text, TouchableOpacity, StyleSheet, TextInputProps, StyleProp, ViewStyle } from 'react-native'
 import { palette, radius, sp, fontSize, fontFamily } from '../../lib/design'
 import Icon from '../../lib/Icon'
@@ -12,7 +12,10 @@ type Props = TextInputProps & {
   secure?: boolean
 }
 
-export default function Input({
+// forwardRef : le ref remonte jusqu'au TextInput interne pour chaîner les champs
+// (ex. « Suivant » sur l'email → focus du mot de passe). Rétro-compatible : les
+// usages existants qui ne passent pas de ref ne changent pas.
+const Input = forwardRef<TextInput, Props>(function Input({
   label,
   error,
   hint,
@@ -20,7 +23,7 @@ export default function Input({
   containerStyle,
   secure,
   ...props
-}: Props) {
+}, ref) {
   const [focused, setFocused] = useState(false)
   const [showPw, setShowPw] = useState(false)
 
@@ -29,6 +32,7 @@ export default function Input({
       {label ? <Text style={s.label}>{label}</Text> : null}
       <View style={[s.row, focused && s.rowFocused, !!error && s.rowError]}>
         <TextInput
+          ref={ref}
           {...props}
           secureTextEntry={secure && !showPw}
           // Sécurité : un champ mot de passe masqué ne doit PAS exposer sa valeur
@@ -60,7 +64,9 @@ export default function Input({
       {error ? <Text style={s.error}>{error}</Text> : hint ? <Text style={s.hint}>{hint}</Text> : null}
     </View>
   )
-}
+})
+
+export default Input
 
 const s = StyleSheet.create({
   wrap: { gap: sp[1] },

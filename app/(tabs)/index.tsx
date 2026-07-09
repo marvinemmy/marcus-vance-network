@@ -7,7 +7,7 @@ import { router, useFocusEffect } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { db, api } from '../../lib/api-client'
 import Screen from '../../components/ui/Screen'
-import { palette, sp, radius, fontSize, fontFamily, elevation } from '../../lib/design'
+import { palette, sp, radius, fontSize, fontFamily, elevation, minTouch } from '../../lib/design'
 import { useContribution } from '../../lib/useContribution'
 import { getStreak } from '../../lib/analytics'
 import OfflineBanner from '../../components/OfflineBanner'
@@ -68,30 +68,11 @@ const QUICK_BG = {
   boutique:   require('../../assets/nav/bg_boutique.jpg'),
 } as const
 
-const CAT_COLORS: Record<string, string> = {
-  marketing: palette.marketing,
-  funnels: palette.purple,
-  business: palette.business,
-  content: palette.warning,
-  mindset: '#EC4899',
-}
+// Zone tactile ≥44px (cible mini) pour les petits boutons du hero (rang, recherche).
+const HIT = { top: 8, right: 8, bottom: 8, left: 8 } as const
 
-function catColor(cat?: string | null) {
-  return CAT_COLORS[cat?.toLowerCase() ?? ''] ?? palette.brandLight
-}
-
-// Repli visuel : initiales + couleur stable dérivée du titre (même motif que
-// podcasts.tsx / blog.tsx) pour les cartes sans image dédiée.
-const FALLBACK_ACCENTS: string[] = [
-  '#60A5FA', '#A78BFA', '#34D399', '#FCD34D', '#F472B6', '#86EFAC',
-]
-
-function stableAccent(key: string): string {
-  let h = 0
-  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0
-  return FALLBACK_ACCENTS[Math.abs(h) % FALLBACK_ACCENTS.length]
-}
-
+// Repli visuel : initiales de marque pour les cartes sans image dédiée.
+// (Les accents catégorie/aléatoires ont été retirés : identité or/noir stricte.)
 function initials(title?: string | null): string {
   if (!title) return 'MV'
   return title.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase()
@@ -305,6 +286,7 @@ export default function HomeScreen() {
               onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/profile' as any) }}
               activeOpacity={0.8}
               accessibilityRole="button"
+              hitSlop={HIT}
             >
               <Icon name={rank.icon} size={13} />
               <Text style={s.rankChipText}>{rank.label}</Text>
@@ -318,6 +300,9 @@ export default function HomeScreen() {
             <TouchableOpacity
               style={s.searchBtn}
               onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/search' as any) }}
+              accessibilityRole="button"
+              accessibilityLabel={t.navSearch}
+              hitSlop={HIT}
             >
               <Icon name="search" size={18} color={palette.brandLight} />
             </TouchableOpacity>
@@ -480,8 +465,9 @@ export default function HomeScreen() {
                 contentContainerStyle={{ gap: sp[2] + 2, paddingRight: sp[2] }}
                 renderItem={({ item }) => {
                   const locked = (item.min_contribution ?? 0) > score
-                  // Couleur stable : catégorie connue sinon repli dérivé du titre de série
-                  const accent = item.category ? catColor(item.category) : stableAccent(item.series_title ?? item.id)
+                  // Identité or/noir : liseré doré de marque (fini bleu/violet/vert/rose),
+                  // aligné sur les cartes cours.
+                  const accent = palette.brandLight
                   const mins = item.duration_sec ? Math.floor(item.duration_sec / 60) : null
                   return (
                     <TouchableOpacity
@@ -532,14 +518,14 @@ export default function HomeScreen() {
               {([
                 // Identité or/noir : TOUTES les icônes en doré (fini bleu/violet). Distinction par
                 // le libellé + l'illustration de fond.
-                { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.coursesLessons}` : t.coursesLibrary, icon: 'courses', route: '/(tabs)/courses', color: palette.brandLight, bg: QUICK_BG.cours },
-                { label: t.navPodcasts, sub: t.coursesLibrary, icon: 'podcasts', route: '/(tabs)/podcasts', color: palette.brandLight, bg: QUICK_BG.podcasts },
-                { label: t.navCoaching, sub: t.coachLockSub, icon: 'coaching', route: '/(tabs)/coaching', color: palette.brandLight, bg: QUICK_BG.coaching },
+                { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.navCourses}` : t.coursesLibrary, icon: 'courses', route: '/(tabs)/courses', color: palette.brandLight, bg: QUICK_BG.cours },
+                { label: t.navPodcasts, sub: t.homePodcastsSub, icon: 'podcasts', route: '/(tabs)/podcasts', color: palette.brandLight, bg: QUICK_BG.podcasts },
+                { label: t.navCoaching, sub: t.homeCoachingSub, icon: 'coaching', route: '/(tabs)/coaching', color: palette.brandLight, bg: QUICK_BG.coaching },
                 { label: t.navCommunity, sub: t.homeCommunitySub, icon: 'community', route: '/(tabs)/community', color: palette.brandLight, bg: QUICK_BG.communaute },
                 { label: t.shopTitle, sub: t.homeShopSub, icon: 'gems', route: '/shop', color: palette.brandLight, bg: QUICK_BG.boutique },
-                { label: t.navBlog, sub: t.coursesLibrary, icon: 'blog', route: '/(tabs)/blog', color: palette.brandLight, bg: null },
+                { label: t.navBlog, sub: t.homeBlogSub, icon: 'blog', route: '/(tabs)/blog', color: palette.brandLight, bg: null },
                 // Événements : plus dans la nav du bas → SEUL point d'entrée = ici (sinon route morte).
-                { label: t.navEvents, sub: t.coursesLibrary, icon: 'events', route: '/(tabs)/events', color: palette.brandLight, bg: null },
+                { label: t.navEvents, sub: t.homeEventsSub, icon: 'events', route: '/(tabs)/events', color: palette.brandLight, bg: null },
                 // NB : aucun lien ne mène à un écran mort (IA/Ligue masqués car cul-de-sac).
               ] as const).map(item => (
                 <TouchableOpacity
@@ -556,8 +542,8 @@ export default function HomeScreen() {
                     <View style={[s.quickIconWrap, { backgroundColor: item.color + '20' }]}>
                       <Icon name={item.icon} size={20} color={item.color} />
                     </View>
-                    <Text style={s.quickLabel}>{item.label}</Text>
-                    <Text style={s.quickSub}>{item.sub}</Text>
+                    <Text style={s.quickLabel} numberOfLines={1}>{item.label}</Text>
+                    <Text style={s.quickSub} numberOfLines={2}>{item.sub}</Text>
                   </View>
                 </TouchableOpacity>
               ))}

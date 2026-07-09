@@ -1,9 +1,13 @@
 ﻿import { useState, useRef, useEffect, useMemo } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Animated, Dimensions } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, Animated, Dimensions, Linking } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { ONBOARDING_SEEN_KEY } from './index'
+
+// Création de compte = sur le SITE (email+mdp+question de sécurité). L'app NE crée
+// jamais de compte → pour un NOUVEL utilisateur, la porte d'entrée est le signup web.
+const SIGNUP_URL = 'https://marcusvance.com/signup'
 
 // Mémorise que l'onboarding a été vu, PUIS navigue — l'index n'y renverra plus.
 function leaveOnboarding(dest: '/(auth)/login') {
@@ -19,11 +23,12 @@ const colors = {
 }
 import LanguageSwitcher from '../../components/LanguageSwitcher'
 import { useLang } from '../../lib/LanguageContext'
+import Icon, { type IconName } from '../../lib/Icon'
 
 const { width } = Dimensions.get('window')
 
 type Slide = {
-  icon: string
+  icon: IconName
   accent: string
   ring: string
   title: string
@@ -33,19 +38,19 @@ type Slide = {
   tag: string
 }
 
-// Visuels par slide — emoji universels (plus AUCUN glyphe Unicode obscur qui rendait
-// des carrés « tofu » selon la police). Chaque emoji est cohérent avec le thème du slide :
-// plateforme, cours, podcasts, réseau/communauté, hors-ligne, décollage.
-// Identité OR/NOIR : chaque slide garde son accent DANS la palette de marque (nuances
-// d'or + neutres) — plus de violet/bleu/vert/orange. L'emoji porte le thème du slide.
-const SLIDE_VISUALS = [
-  { icon: '👑', accent: colors.gold,     ring: 'rgba(196,150,58,0.15)' },
-  { icon: '📚', accent: colors.gold3,    ring: 'rgba(242,206,144,0.15)' },
-  { icon: '🎙️', accent: palette.muted,    ring: 'rgba(136,141,146,0.15)' },
-  { icon: '🌐', accent: palette.fg2,      ring: 'rgba(217,217,217,0.12)' },
-  { icon: '📥', accent: palette.brandDim, ring: 'rgba(139,106,40,0.18)' },
-  { icon: '🚀', accent: colors.gold2,    ring: 'rgba(232,184,75,0.18)' },
-] as const
+// Visuels par slide — icônes VECTORIELLES or (lib/Icon.tsx, react-native-svg). Fini les
+// emoji couleur : leur glyphe ignore la teinte (`color`) et cassait l'identité OR/NOIR.
+// Chaque icône est cohérente avec le thème du slide : plateforme, cours, podcasts,
+// réseau/global, hors-ligne, décollage. `accent` teinte l'icône (uni) et reste DANS la
+// palette de marque (nuances d'or + neutres) — plus de violet/bleu/vert/orange.
+const SLIDE_VISUALS: { icon: IconName; accent: string; ring: string }[] = [
+  { icon: 'crown',    accent: colors.gold,     ring: 'rgba(196,150,58,0.15)' },
+  { icon: 'book',     accent: colors.gold3,    ring: 'rgba(242,206,144,0.15)' },
+  { icon: 'podcasts', accent: palette.muted,    ring: 'rgba(136,141,146,0.15)' },
+  { icon: 'globe',    accent: palette.fg2,      ring: 'rgba(217,217,217,0.12)' },
+  { icon: 'download', accent: palette.brandDim, ring: 'rgba(139,106,40,0.18)' },
+  { icon: 'rocket',   accent: colors.gold2,    ring: 'rgba(232,184,75,0.18)' },
+]
 
 export default function OnboardingScreen() {
   const { t } = useLang()
@@ -69,6 +74,14 @@ export default function OnboardingScreen() {
 
   const slide = SLIDES[step]
   const isLast = step === SLIDES.length - 1
+
+  // Nouvel utilisateur SANS compte : ouvre l'inscription sur le site, puis prépare
+  // l'écran de connexion (au retour du navigateur, il n'a plus qu'à se connecter).
+  async function openSignup() {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    try { await Linking.openURL(SIGNUP_URL) } catch {}
+    leaveOnboarding('/(auth)/login')
+  }
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -122,7 +135,7 @@ export default function OnboardingScreen() {
 
         <Animated.View style={[s.iconOuter, { borderColor: slide.ring, transform: [{ scale: pulse }] }]}>
           <View style={[s.iconInner, { backgroundColor: slide.ring, borderColor: slide.accent + '30' }]}>
-            <Text style={[s.icon, { color: slide.accent }]}>{slide.icon}</Text>
+            <Icon name={slide.icon} size={38} color={slide.accent} />
           </View>
         </Animated.View>
 
@@ -154,24 +167,37 @@ export default function OnboardingScreen() {
       <View style={s.actions}>
         {isLast ? (
           <>
-            {/* Compte créé sur le SITE UNIQUEMENT (email+mdp). L'app NE crée JAMAIS de
-                compte → une SEULE action : se connecter. Aucun « Créer un compte » nulle part. */}
+            {/* Compte créé sur le SITE (email+mdp). L'app NE crée jamais de compte, mais
+                un NOUVEL utilisateur DOIT pouvoir entrer : action PRINCIPALE = créer un
+                compte (ouvre le signup web) ; action secondaire = se connecter (déjà inscrit). */}
             <TouchableOpacity
               style={[s.btn, { backgroundColor: slide.accent }]}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); leaveOnboarding('/(auth)/login') }}
+              onPress={openSignup}
               activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel={t.createAccountBtn}
+              accessibilityHint={t.createAccountWebHint}
             >
-              <Text style={s.btnText}>{t.onboardingLogin}</Text>
+              <Text style={s.btnText}>{t.createAccountBtn}</Text>
             </TouchableOpacity>
-            <View style={s.noCCRow}>
-              <Text style={s.noCCText}>🔒 {t.noCC}</Text>
-            </View>
+            <Text style={s.webHint}>{t.createAccountWebHint}</Text>
+            <TouchableOpacity
+              style={s.btnSecondary}
+              onPress={() => { Haptics.selectionAsync(); leaveOnboarding('/(auth)/login') }}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={t.onboardingLogin}
+            >
+              <Text style={s.btnSecondaryText}>{t.onboardingLogin}</Text>
+            </TouchableOpacity>
           </>
         ) : (
           <TouchableOpacity
             style={[s.btn, { backgroundColor: slide.accent }]}
             onPress={() => animateToStep(step + 1)}
             activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={t.next}
           >
             <Text style={s.btnText}>{t.next} →</Text>
           </TouchableOpacity>
@@ -201,7 +227,6 @@ const s = StyleSheet.create({
 
   iconOuter: { width: 110, height: 110, borderRadius: 55, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   iconInner: { width: 80, height: 80, borderRadius: 40, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  icon: { fontSize: 34 },
 
   textBlock: { alignItems: 'center', gap: 4 },
   title: { fontSize: 26, fontWeight: '900', color: colors.fg, letterSpacing: -0.8, textAlign: 'center' },
@@ -222,4 +247,5 @@ const s = StyleSheet.create({
   btnText: { color: '#0A0A0A', fontWeight: '800', fontSize: 15, letterSpacing: -0.2 },
   btnSecondary: { paddingVertical: 13, alignItems: 'center' },
   btnSecondaryText: { color: colors.muted, fontSize: 14 },
+  webHint: { fontSize: 12, color: colors.dim, textAlign: 'center', letterSpacing: 0.2, marginTop: -2 },
 })
