@@ -1,0 +1,272 @@
+"""Preuve PIXEL des vignettes de marque — par capture réelle, pas par signature.
+
+`scripts/test-thumbnail.mjs` vérifie la STRUCTURE de la scène (motif tiré, focale, opacités,
+débordement du cadre). Il ne peut pas prouver qu'à l'écran deux vignettes se DISTINGUENT :
+deux scènes dont les tirages diffèrent d'une opacité de 0,01 ont des signatures différentes
+et, au pixel, sont la même image. Inversement il ne voit pas un dégradé qui vire au bleu.
+
+Ce script ferme l'écart : il RASTERISE les SVG produits par `render-thumbnails.mjs` — les
+mêmes couches, dans le même ordre, que `SceneSvg` — via Chrome headless, puis regarde les
+pixels. Trois questions, trois réponses mesurées :
+
+  1. UNICITÉ — deux vignettes quelconques du catalogue sont-elles distinctes à l'œil ?
+     Comparaison par empreinte exacte (doublon strict) ET par distance perceptuelle sur une
+     réduction 16×16 en niveaux de gris : deux images peuvent différer d'un pixel et rester
+     indiscernables. Le seuil est calibré sur la distribution réelle (cf. --min-dist).
+
+  2. OR/NOIR STRICT — aucun pixel hors de la bande dorée. Un dégradé mal composé, un bleu
+     hérité, un accent violet : tout ça se voit ici et nulle part ailleurs.
+
+  3. CADRAGE — la vignette est remplie (le motif touche les quatre bords) et ne se réduit pas
+     à un timbre-poste au centre d'un rectangle noir.
+
+Rasterisation par lots : une page HTML d'une colonne de cellules `w×h` exactes, capturée en
+une fois, puis découpée. Un lancement de Chrome pour 488 vignettes, pas 488 lancements.
+
+Usage :
+    python scripts/check-thumb-pixels.py --dir thumb-out [--min-dist 6.0] [--keep]
+
+Codes de sortie : 0 = tout passe, 1 = au moins un défaut (doublon, hors-marque, timbre-poste).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+try:
+    from PIL import Image
+except ImportError:  # pragma: no cover - dépendance de dev, pas de l'app
+    sys.exit("Pillow requis : python -m pip install Pillow")
+
+# Console Windows en cp1252 : les « Δ » et « ≈ » du rapport la font planter. Forcer l'UTF-8
+# évite qu'un test qui PASSE se termine sur une UnicodeEncodeError.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+# Chrome max ~16384 px de haut par capture. Une cellule de 110 px → 140 lignes tiennent.
+# On garde de la marge : 100.
+BATCH = 100
+
+CHROME_CANDIDATES = [
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+]
+
+
+def find_chrome() -> str:
+    for c in CHROME_CANDIDATES:
+        if Path(c).exists():
+            return c
+    found = shutil.which("chrome") or shutil.which("chromium") or shutil.which("google-chrome")
+    if found:
+        return found
+    sys.exit("Aucun Chrome/Chromium/Edge trouvé — impossible de rasteriser.")
+
+
+# ── Rasterisation ──────────────────────────────────────────────────────────────
+
+
+def shoot(chrome: str, html: Path, png: Path, w: int, h: int) -> None:
+    """Capture `html` en `png`, à l'échelle 1:1 (aucun HiDPI : on compare des pixels)."""
+    cmd = [
+        chrome,
+        "--headless=new",
+        "--disable-gpu",
+        "--hide-scrollbars",
+        "--force-device-scale-factor=1",
+        "--default-background-color=00000000",
+        f"--window-size={w},{h}",
+        f"--screenshot={png}",
+        "--virtual-time-budget=4000",
+        html.resolve().as_uri(),
+    ]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    if not png.exists():
+        sys.exit(f"Chrome n'a rien écrit.\n{r.stdout}\n{r.stderr}")
+
+
+def rasterize(chrome: str, svgs: list[Path], w: int, h: int, work: Path) -> list[Image.Image]:
+    """Rend chaque SVG dans une cellule `w×h` exacte, empilée sans marge, puis découpe.
+
+    Les SVG sont inclus tels quels (`<svg>` inline) : c'est bien la scène de l'app qu'on
+    capture, pas une réinterprétation. `margin:0` + cellules jointives → la ligne `i` occupe
+    exactement `y ∈ [i*h, (i+1)*h)`, donc le découpage est exact et sans hypothèse de layout.
+    """
+    frames: list[Image.Image] = []
+    for start in range(0, len(svgs), BATCH):
+        chunk = svgs[start : start + BATCH]
+        cells = "".join(
+            f'<div class="c">{p.read_text(encoding="utf-8")}</div>' for p in chunk
+        )
+        html = work / f"grid-{start}.html"
+        html.write_text(
+            "<!doctype html><meta charset='utf-8'>"
+            "<style>html,body{margin:0;padding:0;background:#050609}"
+            f".c{{width:{w}px;height:{h}px;overflow:hidden;line-height:0}}"
+            "svg{display:block}</style>" + cells,
+            encoding="utf-8",
+        )
+        png = work / f"grid-{start}.png"
+        shoot(chrome, html, png, w, h * len(chunk))
+        sheet = Image.open(png).convert("RGB")
+        if sheet.size != (w, h * len(chunk)):
+            sys.exit(f"Capture {sheet.size}, attendu {(w, h * len(chunk))} — échelle non 1:1.")
+        for i in range(len(chunk)):
+            frames.append(sheet.crop((0, i * h, w, (i + 1) * h)).copy())
+        sheet.close()
+    return frames
+
+
+# ── Les trois mesures ──────────────────────────────────────────────────────────
+
+
+def fingerprint(im: Image.Image) -> str:
+    return hashlib.sha1(im.tobytes()).hexdigest()
+
+
+def thumb16(im: Image.Image) -> list[int]:
+    """Réduction 16×16 en gris : ce que l'œil retient d'une vignette à distance."""
+    return list(im.convert("L").resize((16, 16), Image.BOX).getdata())
+
+
+def distance(a: list[int], b: list[int]) -> float:
+    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+
+def off_brand(im: Image.Image) -> tuple[int, tuple[int, int, int] | None]:
+    """Compte les pixels hors bande or/noir. Renvoie (compte, pire pixel).
+
+    L'or va de #8B6A28 à #F2CE90 : toujours R ≥ V ≥ B. Le noir d'encre #050609 a B > R, mais
+    il est quasi nul — on l'exempte sous 24. Tolérance de 6 sur l'ordre des canaux : Chrome
+    antialiase et le sous-pixel peut inverser deux canaux d'une unité ou deux.
+    """
+    bad, worst = 0, None
+    for r, g, b in im.getdata():
+        if max(r, g, b) <= 24:  # encre / ombre : pas de teinte exploitable
+            continue
+        if r + 6 >= g and g + 6 >= b:  # or : R ≥ V ≥ B
+            continue
+        bad += 1
+        if worst is None:
+            worst = (r, g, b)
+    return bad, worst
+
+
+def edge_coverage(im: Image.Image) -> float:
+    """Fraction des quatre bords qui porte de l'encre dorée.
+
+    Un motif « timbre-poste » (l'ancien emblème centré dans sa viewBox carrée) laisse les
+    bords au noir pur. Une scène qui déborde du cadre les allume. On échantillonne la bande
+    de 2 px et on demande qu'un pixel de bord sur dix dépasse le noir.
+    """
+    w, h = im.size
+    px = im.convert("L").load()
+    edge = [px[x, y] for x in range(w) for y in (0, 1, h - 2, h - 1)]
+    edge += [px[x, y] for y in range(h) for x in (0, 1, w - 2, w - 1)]
+    return sum(1 for v in edge if v > 14) / len(edge)
+
+
+# ── Rapport ────────────────────────────────────────────────────────────────────
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dir", required=True, help="sortie de render-thumbnails.mjs")
+    ap.add_argument("--min-dist", type=float, default=6.0,
+                    help="distance perceptuelle minimale entre deux vignettes (0-255)")
+    ap.add_argument("--keep", action="store_true", help="conserver les PNG capturés")
+    args = ap.parse_args()
+
+    d = Path(args.dir)
+    items = json.loads((d / "items.json").read_text(encoding="utf-8"))
+    svgs = sorted(d.glob("thumb-*.svg"))
+    if len(svgs) != len(items):
+        sys.exit(f"{len(svgs)} SVG pour {len(items)} items — lance render-thumbnails.mjs d'abord.")
+
+    first = svgs[0].read_text(encoding="utf-8")
+    w = int(first.split('width="', 1)[1].split('"', 1)[0])
+    h = int(first.split('height="', 1)[1].split('"', 1)[0])
+
+    chrome = find_chrome()
+    work = Path(tempfile.mkdtemp(prefix="mvn-px-")) if not args.keep else d / "raster"
+    work.mkdir(parents=True, exist_ok=True)
+    print(f"rasterisation de {len(svgs)} vignettes {w}×{h} via {Path(chrome).name}…")
+
+    frames = rasterize(chrome, svgs, w, h, work)
+
+    fails: list[str] = []
+
+    # 1. Unicité — empreinte exacte, puis distance perceptuelle.
+    seen: dict[str, int] = {}
+    for i, im in enumerate(frames):
+        fp = fingerprint(im)
+        if fp in seen:
+            j = seen[fp]
+            fails.append(f"DOUBLON EXACT : «{items[i]['label']}» == «{items[j]['label']}»")
+        seen[fp] = i
+
+    sigs = [thumb16(im) for im in frames]
+    worst = (1e9, -1, -1)
+    for i in range(len(sigs)):
+        for j in range(i + 1, len(sigs)):
+            dist = distance(sigs[i], sigs[j])
+            if dist < worst[0]:
+                worst = (dist, i, j)
+            if dist < args.min_dist:
+                fails.append(
+                    f"QUASI-DOUBLON (Δ={dist:.2f} < {args.min_dist}) : "
+                    f"«{items[i]['label']}» ≈ «{items[j]['label']}»"
+                )
+    print(f"ok   {len(frames)} vignettes, aucune identique au pixel"
+          if not any(f.startswith("DOUBLON") for f in fails) else "FAIL doublon exact")
+    print(f"     paire la plus proche : Δ={worst[0]:.2f} "
+          f"(«{items[worst[1]]['label'][:34]}» / «{items[worst[2]]['label'][:34]}»)")
+
+    # 2. Or / noir strict.
+    off = [(i, *off_brand(im)) for i, im in enumerate(frames)]
+    dirty = [(i, n, px) for i, n, px in off if n > 0]
+    if dirty:
+        for i, n, px in dirty[:5]:
+            fails.append(f"HORS-MARQUE : «{items[i]['label']}» — {n} px, ex. rgb{px}")
+    else:
+        print(f"ok   {len(frames) * w * h:,} pixels inspectés, tous or ou noir")
+
+    # 3. Cadrage — le motif remplit le cadre.
+    cov = [(i, edge_coverage(im)) for i, im in enumerate(frames)]
+    stamps = [(i, c) for i, c in cov if c < 0.10]
+    if stamps:
+        for i, c in stamps[:5]:
+            fails.append(f"TIMBRE-POSTE : «{items[i]['label']}» — bords à {c:.1%} d'encre")
+    else:
+        lo = min(c for _, c in cov)
+        print(f"ok   toutes les vignettes remplissent le cadre (bord le plus creux : {lo:.1%})")
+
+    if not args.keep:
+        shutil.rmtree(work, ignore_errors=True)
+
+    if fails:
+        print(f"\n--- {len(fails)} DÉFAUT(S)")
+        for f in fails[:20]:
+            print(f"  {f}")
+        if len(fails) > 20:
+            print(f"  … et {len(fails) - 20} de plus")
+        return 1
+
+    print("\n--- PREUVE PIXEL : TOUT PASSE")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
