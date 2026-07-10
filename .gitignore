@@ -83,3 +83,7 @@ release.keystore
 android/app/release.keystore
 *.keystore.NEW
 keystore_b64.txt
+
+# Déclaration de preuve d'un chantier (self_verify) : elle vaut pour LE chantier
+# qui la dépose. Suivie par git, elle survit et « prouve » le chantier suivant.
+.elise-proof.json
