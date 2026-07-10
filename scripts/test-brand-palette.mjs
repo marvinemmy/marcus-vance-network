@@ -17,7 +17,7 @@
  * Lancement :  node scripts/test-brand-palette.mjs
  * (pas de tsc, pas de node_modules : lecture de texte brut — le projet entier sature la RAM.)
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve, relative } from 'node:path'
 
 const ROOT = resolve(import.meta.dirname, '..')
@@ -87,7 +87,15 @@ for (const [file, re] of GEMS_CTA) {
 
 // ── 2. Ligue : aucune teinte hors bande d'or / neutre ─────────────────────────────
 console.log('\nÉcran Ligue : rampe métallique, zéro arc-en-ciel')
-for (const file of ['app/league.tsx', 'app/(tabs)/league.tsx']) {
+
+// L'écran a déménagé sous `(tabs)/`. Lire les deux chemins en dur faisait lever ENOENT à
+// `read()`, ce qui tuait le fichier de test AVANT toute assertion : le garde or/noir ne
+// gardait plus rien, sans qu'aucun `fail()` ne le dise. On ne visite que les chemins
+// existants — mais si AUCUN n'existe, c'est un échec, jamais un silence.
+const leagueFiles = ['app/league.tsx', 'app/(tabs)/league.tsx'].filter(f => existsSync(join(ROOT, f)))
+if (!leagueFiles.length) fail('écran Ligue trouvé', 'ni app/league.tsx ni app/(tabs)/league.tsx')
+
+for (const file of leagueFiles) {
   const src = read(file)
 
   const tiers = [...src.matchAll(/{\s*name:\s*'([^']+)'[^}]*color:\s*'(#[0-9A-Fa-f]{6})'\s*}/g)]
