@@ -9,6 +9,7 @@
 
 import * as SecureStore from 'expo-secure-store'
 import * as FileSystem from 'expo-file-system/legacy'
+import { resolveUploadUrl } from './uploadUrl'
 
 const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').trim() || 'https://api.marcusvance.com'
 
@@ -513,24 +514,45 @@ function from(table: string) {
 
 // ── Storage ────────────────────────────────────────────────────────────────────
 
+/**
+ * Seule forme de fichier que `FormData` de React Native encode en pièce jointe
+ * multipart. Tout autre valeur (Blob — absent de Hermes —, ArrayBuffer,
+ * Uint8Array…) traverse `String(value)` et part en **champ texte** : un
+ * Uint8Array devient littéralement `"255,216,255,224,…"`.
+ */
+export type UploadFile = { uri: string; name: string; type: string }
+
 function storageFrom(bucket: string) {
   return {
-    async upload(path: string, file: Blob | File, _opts?: any): Promise<{ data: { path: string } | null; error: any }> {
+    /**
+     * `POST /api/upload` attend `file: UploadFile = File(...)` (FastAPI) : un
+     * champ texte lui vaut un 422, pas un fichier. D'où le type `UploadFile`
+     * ci-dessus — on ne peut plus lui passer autre chose sans que `tsc` râle.
+     *
+     * Le backend nomme le fichier lui-même (`{user_id}.{ext}`), ignore `path`,
+     * et renvoie `{path, url}` : `url` est l'URL publique FAISANT AUTORITÉ.
+     * La recalculer côté client donnait `…/uploads//uploads/profiles/x.jpg`.
+     */
+    async upload(
+      path: string,
+      file: UploadFile,
+      _opts?: any,
+    ): Promise<{ data: { path: string; url?: string } | null; error: any }> {
       try {
         const formData = new FormData()
         formData.append('file', file as any)
         formData.append('path', path)
         formData.append('bucket', bucket)
         const data = await apiForm('/api/upload', formData)
-        return { data: { path: data.path ?? path }, error: null }
+        return { data: { path: data.path ?? path, url: data.url }, error: null }
       } catch (e: any) {
-        return { data: null, error: { message: e.message } }
+        return { data: null, error: { message: e?.message ?? String(e) } }
       }
     },
 
+    /** Cf. `lib/uploadUrl.ts` — le double `/uploads/` valait un 404 sur chaque avatar. */
     getPublicUrl(path: string): { data: { publicUrl: string } } {
-      const url = path.startsWith('http') ? path : `${API_BASE}/uploads/${path}`
-      return { data: { publicUrl: url } }
+      return { data: { publicUrl: resolveUploadUrl(API_BASE, path) } }
     },
   }
 }

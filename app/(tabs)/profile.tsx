@@ -21,7 +21,6 @@ import { AppAlert as Alert } from '../../lib/alert'
 import Screen from '../../components/ui/Screen'
 import ScreenHeader from '../../components/ui/ScreenHeader'
 import * as ImagePicker from 'expo-image-picker'
-import * as FileSystem from 'expo-file-system/legacy'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
@@ -35,6 +34,8 @@ import { useProfile } from '../../lib/useProfile'
 import { useContribution } from '../../lib/useContribution'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 import { badgeImage } from '../../lib/badgeImages'
+import { leagueByLevel, leagueLabelKey } from '../../lib/leagues'
+import { cacheBusted } from '../../lib/uploadUrl'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2, bg3: palette.surface3,
   border: palette.border, fg: palette.fg, fg2: palette.fg2, muted: palette.muted, dim: palette.dim,
@@ -86,27 +87,28 @@ type CourseProgress = {
   is_completed: boolean
 }
 
-function memberSince(iso: string | undefined): string {
+/** Mois d'inscription dans la langue de l'utilisateur — `'fr-FR'` était figé. */
+function memberSince(iso: string | undefined, locale: string): string {
   if (!iso) return '—'
   const d = new Date(iso)
-  return d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+  if (Number.isNaN(d.getTime())) return '—'
+  try {
+    return d.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
+  } catch {
+    // Hermes sans `Intl` complet : une locale inconnue lève au lieu de se replier.
+    return d.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  }
 }
 
-const LEAGUE_COLORS: Record<string, string> = {
-  Bronze:   '#CD7F32',
-  Silver:   '#A8A9AD',
-  Gold:     '#FFD700',
-  Platinum: '#E5E4E2',
-  Diamond:  '#B9F2FF',
-}
-
-// Miroir du backend (db/schema.py _seed_leagues_and_badges) : league_level 1..5.
-const LEAGUE_META: Record<number, { league: string; icon: string; img: any }> = {
-  1: { league: 'Bronze',   icon: '🥉', img: require('../../assets/leagues/league_1_bronze.jpg') },
-  2: { league: 'Silver',   icon: '🥈', img: require('../../assets/leagues/league_2_silver.jpg') },
-  3: { league: 'Gold',     icon: '🥇', img: require('../../assets/leagues/league_3_gold.jpg') },
-  4: { league: 'Platinum', icon: '💎', img: require('../../assets/leagues/league_4_platinum.jpg') },
-  5: { league: 'Diamond',  icon: '💠', img: require('../../assets/leagues/league_5_diamond.jpg') },
+// Illustrations de ligue. Volontairement INCOMPLET : Obsidian (level 6) n'a pas d'asset
+// dédié. Une entrée manquante ⇒ on rend l'icône vectorielle de la ligue, jamais la
+// vignette d'une AUTRE ligue. Les noms/couleurs vivent dans `lib/leagues.ts`.
+const LEAGUE_IMAGES: Record<number, any> = {
+  1: require('../../assets/leagues/league_1_bronze.jpg'),
+  2: require('../../assets/leagues/league_2_silver.jpg'),
+  3: require('../../assets/leagues/league_3_gold.jpg'),
+  4: require('../../assets/leagues/league_4_platinum.jpg'),
+  5: require('../../assets/leagues/league_5_diamond.jpg'),
 }
 
 export default function ProfileScreen() {
@@ -119,10 +121,14 @@ export default function ProfileScreen() {
   const [downloadSize, setDownloadSize] = useState('...')
   const [offlineCount, setOfflineCount] = useState(0)
   const [syncing, setSyncing] = useState(false)
-  const [memberSinceDate, setMemberSinceDate] = useState('—')
+  // On garde l'ISO brut, pas la chaîne rendue : sinon la date restait dans la langue
+  // active au montage et ne suivait plus le sélecteur de langue.
+  const [memberSinceIso, setMemberSinceIso] = useState<string | null>(null)
   const [lessonsCount, setLessonsCount] = useState(0)
   const [streak, setStreak] = useState(0)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  // Horodatage du dernier envoi d'avatar — casse le cache image de RN (cf. uploadAvatar).
+  const [avatarVersion, setAvatarVersion] = useState(0)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -211,12 +217,12 @@ export default function ProfileScreen() {
         // Les ligues sont par RANG hebdo (pas seuil XP) → la barre = progression vers le
         // prochain palier de 500 XP (fonction honnête de l'XP réel, découplée de la ligue).
         const raw: any = xpRes.value
-        const meta = LEAGUE_META[Number(raw.league_level ?? 1)] ?? LEAGUE_META[1]
+        const meta = leagueByLevel(raw.league_level)
         const xp = Number(raw.xp ?? 0)
         setXpData({
           xp,
-          level: Number(raw.league_level ?? 1),
-          league: meta.league,
+          level: meta.level,
+          league: meta.name,
           league_icon: meta.icon,
           xp_to_next: (Math.floor(xp / 500) + 1) * 500,
         })
@@ -288,7 +294,7 @@ export default function ProfileScreen() {
     loadInbox()
     db.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
-      if (user.created_at) setMemberSinceDate(memberSince(user.created_at))
+      if (user.created_at) setMemberSinceIso(user.created_at)
       const { data: prog } = await db
         .from('lesson_progress').select('lesson_id').eq('user_id', user.id)
       setLessonsCount(Array.isArray(prog) ? prog.length : 0)
@@ -350,30 +356,48 @@ export default function ProfileScreen() {
       allowsEditing: true, aspect: [1, 1], quality: 0.75,
     })
     if (result.canceled || !result.assets[0]) return
-    uploadAvatar(result.assets[0].uri)
+    uploadAvatar(result.assets[0])
   }
 
-  async function uploadAvatar(uri: string) {
+  /**
+   * Extension inerte acceptée par `POST /api/upload` (`_ALLOWED_IMAGE_EXTS`). Le
+   * backend rejette tout le reste en 400 : on s'aligne AVANT d'envoyer plutôt que
+   * de laisser l'utilisateur découvrir l'erreur après le téléversement.
+   * `uri.split('.').pop()` ne suffit pas : sur Android un `content://…` n'a pas
+   * d'extension et rendait `contentType: "image/content://media/42"`.
+   */
+  function avatarExt(asset: ImagePicker.ImagePickerAsset): string {
+    const ALLOWED = ['png', 'jpg', 'jpeg', 'webp', 'gif']
+    const fromMime = (asset.mimeType ?? '').toLowerCase().split('/')[1]?.split(';')[0]
+    const fromName = (asset.fileName ?? asset.uri).toLowerCase().split('?')[0].split('.').pop() ?? ''
+    return ALLOWED.find(e => e === fromMime) ?? ALLOWED.find(e => e === fromName) ?? 'jpg'
+  }
+
+  async function uploadAvatar(asset: ImagePicker.ImagePickerAsset) {
     if (!userId) return
     setUploadingAvatar(true)
     try {
-      // Hermes/RN ne sait pas créer un Blob depuis un ArrayBuffer (cf. fetch(uri).blob()).
-      // On lit le fichier en base64 → Uint8Array et on uploade le binaire directement.
-      const b64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 })
-      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0))
-      const rawExt = (uri.split('.').pop() ?? 'jpg').toLowerCase()
-      const ext = rawExt === 'jpg' ? 'jpeg' : rawExt
-      const path = `avatars/${userId}.${ext}`
-      const upload = await db.storage.from('profiles').upload(path, bytes, { upsert: true, contentType: `image/${ext}` })
-      if (upload?.error) throw upload.error
-      // Défensif : si /api/upload renvoie une forme inattendue, retomber sur `path`.
-      const storedPath = upload?.data?.path ?? path
-      const publicUrl = db.storage.from('profiles').getPublicUrl(storedPath)?.data?.publicUrl ?? storedPath
-      await db.from('profiles').upsert({ id: userId, avatar_url: publicUrl })
+      // On confie l'URI à FormData : React Native lit et streame le fichier lui-même.
+      // L'ancienne voie (base64 → Uint8Array → FormData) ne pouvait PAS marcher : RN
+      // n'encode en pièce jointe que `{uri,name,type}` et sérialisait le tableau
+      // d'octets en texte, d'où un 422 systématique sur `file: UploadFile = File(...)`.
+      const ext = avatarExt(asset)
+      const file = { uri: asset.uri, name: `${userId}.${ext}`, type: `image/${ext === 'jpg' ? 'jpeg' : ext}` }
+      const { data, error } = await db.storage.from('profiles').upload(`avatars/${file.name}`, file)
+      if (error) throw error
+      // Le backend écrit lui-même `avatar_url` pour le bucket `profiles` et renvoie
+      // l'URL publique définitive. `upsert` n'est qu'un repli si elle manque.
+      const publicUrl = data?.url ?? db.storage.from('profiles').getPublicUrl(data?.path ?? file.name).data.publicUrl
+      if (!data?.url) await db.from('profiles').upsert({ id: userId, avatar_url: publicUrl })
+      // Le fichier garde le même nom d'un envoi à l'autre (`{user_id}.{ext}`) : à URI
+      // identique, `<Image>` ressert sa copie en cache et la NOUVELLE photo n'apparaît
+      // jamais. On horodate l'affichage — sans polluer l'URL stockée en base.
+      setAvatarVersion(Date.now())
       await refresh()
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     } catch (e: any) {
-      Alert.alert(t.avatarUploadError, e.message)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      Alert.alert(t.avatarUploadError, e?.message || t.errUnknown)
     } finally { setUploadingAvatar(false) }
   }
 
@@ -477,8 +501,11 @@ export default function ProfileScreen() {
   // Les achats ponctuels (gems, illimité à vie) ne sont PAS des abonnements → pas de
   // « gérer mon abonnement » trompeur pour eux.
   const hasCoachingSub = ['coaching', 'coaching_community', 'bundle'].includes(plan)
-  const leagueColor = xpData ? (LEAGUE_COLORS[xpData.league] ?? colors.gold2) : colors.gold2
+  const league = xpData ? leagueByLevel(xpData.level) : null
+  const leagueColor = league?.color ?? colors.gold2
   const xpPct = xpData && xpData.xp_to_next > 0 ? Math.min(100, Math.round((xpData.xp / xpData.xp_to_next) * 100)) : 0
+  const avatarUri = profile?.avatar_url ? cacheBusted(profile.avatar_url, avatarVersion) : null
+  const memberSinceDate = memberSince(memberSinceIso ?? undefined, lang)
 
   return (
     <Screen header={<OfflineBanner />}>
@@ -519,8 +546,8 @@ export default function ProfileScreen() {
           <TouchableOpacity style={s.avatarWrap} onPress={pickAvatar} disabled={uploadingAvatar}>
             {uploadingAvatar
               ? <View style={s.avatarPlaceholder}><ActivityIndicator color={colors.gold} /></View>
-              : profile?.avatar_url
-                ? <Image source={{ uri: profile.avatar_url }} style={s.avatar} />
+              : avatarUri
+                ? <Image source={{ uri: avatarUri }} style={s.avatar} />
                 : <View style={s.avatarPlaceholder}><Text style={s.avatarInitials}>{initials}</Text></View>
             }
             <View style={s.cameraBtn}><Icon name="photo" size={13} /></View>
@@ -561,11 +588,11 @@ export default function ProfileScreen() {
               style={[s.leagueBtn, { borderColor: leagueColor + '40', backgroundColor: leagueColor + '10' }]}
               onPress={() => router.push('/(tabs)/league' as any)}
             >
-              {xpData
-                ? <Image source={(LEAGUE_META[xpData.level] ?? LEAGUE_META[1]).img} style={s.leagueBtnImg} />
-                : <Icon name="rosette" size={18} color={leagueColor} />}
+              {league && LEAGUE_IMAGES[league.level]
+                ? <Image source={LEAGUE_IMAGES[league.level]} style={s.leagueBtnImg} />
+                : <Icon name={league ? 'hexagon' : 'rosette'} size={18} color={leagueColor} />}
               <Text style={[s.leagueBtnText, { color: leagueColor }]}>
-                {xpData ? t[`league${xpData.league}` as keyof typeof t] ?? xpData.league : t.leagueBronze}
+                {league ? (t[leagueLabelKey(league) as keyof typeof t] as string) ?? league.name : t.leagueBronze}
               </Text>
             </TouchableOpacity>
           </View>

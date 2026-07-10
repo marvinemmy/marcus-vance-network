@@ -56,6 +56,38 @@ Pipeline rebuild RESTAURÉ : `gh` re-authentifié (PAT coffre `github_pat_elisep
 - ⏳ Reste (BACKEND, hors écran) : les 16 catégories mélangent EN et FR et se doublonnent
   (« Content » / « Création de Contenu », « AI & Tech » / « IA & Automatisation »). Fusion à faire en DB.
 
+## ✅ ÉCRAN PROFIL — passe qualité 2026-07-10 (preuve : `node scripts/test-profile-screen.mjs`, 8 sections)
+
+Quatre défauts, tous **silencieux** (aucun crash, aucun log — l'écran a l'air de marcher) :
+
+- ✅ **L'avatar n'a JAMAIS pu être envoyé.** `uploadAvatar` lisait le fichier en base64 →
+  `Uint8Array` → `FormData.append`. React Native n'encode en pièce jointe multipart que les
+  objets `{uri,name,type}` : tout le reste traverse `String(value)`, donc le tableau d'octets
+  partait en **champ texte** (`"255,216,255,224,…"`). En face, `POST /api/upload` déclare
+  `file: UploadFile = File(...)` → **422 systématique**. Fix : on confie l'URI à FormData (RN
+  streame le fichier) — plus d'`atob` (absent de Hermes), plus de copie en RAM, plus d'import
+  `expo-file-system`. `storage.upload` est désormais **typé** `UploadFile` : un `Uint8Array` ne
+  compile plus. L'extension est dérivée de `asset.mimeType` et alignée sur la whitelist du
+  backend (`uri.split('.').pop()` donnait `contentType: "image/content://media/42"` sur Android).
+- ✅ **Même réparé, l'avatar serait resté invisible** : le backend renvoie déjà
+  `/uploads/profiles/<id>.jpg` et `getPublicUrl` re-collait `uploads/` devant →
+  `…/uploads//uploads/profiles/<id>.jpg` → **404**. Le client écrasait ensuite `avatar_url`
+  (correctement posé par le backend) avec cette URL doublée. → `lib/uploadUrl.ts`.
+- ✅ **Changer sa photo ne changeait rien à l'écran** : le backend écrit toujours
+  `{user_id}.{ext}` → à URI identique, `<Image>` ressert sa copie en cache. L'affichage est
+  horodaté (`?v=`), **sans polluer l'URL stockée en base**.
+- ✅ **Ligue Obsidian → « Bronze ».** `LEAGUE_META` s'arrêtait au level 5 ; `db/schema.py`
+  seede **Obsidian au level 6**. `LEAGUE_META[6]` valait `undefined` → le repli
+  `?? LEAGUE_META[1]` annonçait « Bronze » au joueur du rang le plus **HAUT**, en couleur
+  bronze, avec la vignette du bronze. Table déplacée dans `lib/leagues.ts` (miroir du seed) ;
+  `leagueByLevel` **borne** au rang max au lieu de dégrader (un level 7 futur ≠ Bronze).
+  Obsidian n'a pas d'asset → icône vectorielle, jamais la vignette d'une autre ligue.
+  Clé i18n `leagueObsidian` **ajoutée dans les 13 langues** (elle n'existait nulle part).
+- ✅ **« Membre depuis » figé en `fr-FR`** (mois français servi à un lecteur japonais) et
+  calculé une seule fois au montage → ne suivait pas le sélecteur de langue. Dérivé au rendu.
+- ⏳ Reste (hors écran) : `register.tsx:160` a le même TODO d'upload d'avatar ;
+  `(tabs)/league.tsx` affiche encore 20 rangs pour 6 réels côté backend.
+
 ## 🔴 CRITIQUE
 
 - [ ] ✅ **Franglais rangs de ligue** (`(tabs)/league.tsx`) — noms FR codés en dur → i18n `t.leagueTierNames`. FAIT (commit 1ce906f).
@@ -63,7 +95,7 @@ Pipeline rebuild RESTAURÉ : `gh` re-authentifié (PAT coffre `github_pat_elisep
 - [ ] ⏳ **Collision route `/league`** : `app/league.tsx` (standalone, lit `res.entries` → TOUJOURS VIDE car le backend renvoie `members`) ET `app/(tabs)/league.tsx` (correct). Même URL → destination non-déterministe + tiers différents. **Fix : supprimer `app/league.tsx` (obsolète/cassé), garder la version tabs.**
 - [ ] ⏳ **Ligue Obsidian mal mappée** (`(tabs)/league.tsx` `DB_TO_TIER`) : le backend renvoie `Obsidian` (level 6, rang max), absent du mapping → `find()` échoue → repli Bronze + progression « Obsidian → Recrue ». **Fix : mapper par `level`, pas par nom (ou ajouter Obsidian).**
 - [ ] ⏳ **20 rangs affichés vs 6 réels** backend (`level=min(6,...)`). 14 rangs inatteignables/fabriqués. **Décision : soit réduire l'app à 6, soit étendre le backend à 20 (logique générique, extensible).**
-- [ ] ⏳ **Avatar jamais uploadé** (register `:160` TODO + profile `uploadAvatar` passe un Uint8Array à FormData → RN sérialise en texte). Effort user → résultat nul. **Fix : `formData.append('file',{uri,name,type})` ; register = différer l'upload après signUp ou masquer le picker.**
+- [x] ✅ **Avatar jamais uploadé** — `profile.tsx` FAIT (voir « ÉCRAN PROFIL » ci-dessus : `{uri,name,type}`, URL non doublée, cache busté). ⏳ Reste `register.tsx:160` (différer l'upload après signUp ou masquer le picker).
 - [ ] ⏳ **Seek podcast décalé ~28px** (`podcast/[id].tsx` PanResponder coords absolues vs paddingHorizontal:28). **Fix : `locationX` relatif.**
 
 ## 🟠 BACKEND (vérifiables via API, mais deploy bloqué tél)

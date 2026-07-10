@@ -1,9 +1,11 @@
 {
-  "claim": "Écran Cours — le niveau « Avancé » (9 cours sur les 380 relevés en prod) n'existait dans AUCUNE des deux tables de niveaux, dupliquées entre `(tabs)/courses.tsx` et `course/[slug].tsx` et donc divergentes : sur la LISTE le lookup ratait et la vignette perdait silencieusement son badge de difficulté ; sur le DÉTAIL le ternaire à 3 branches retombait sur son défaut et affichait le libellé français brut « Avancé » dans les 13 langues, peint en VERT — la couleur de « Débutant ». Un cours avancé se présentait comme un cours pour débutants. Correctif : table + normalisation extraites dans `lib/courseLevel.ts` (source unique), clé i18n `coursesAdvanced` ajoutée aux 13 locales, rampe de couleur portée à 4 crans (vert/ambre/orange/rouge). Au passage : `ratingThanks` employait un 5e vert hors palette (#4ADE80 au lieu de palette.positive) ; le commentaire « serveur GCP, 1456 cours » décrivait une infra inexistante (même endpoint, VPS, ~851 cours publiés) ; le littéral 50 de la pagination non filtrée était écrit deux fois. Rejoué contre l'API de PRODUCTION : 371/380 cours affichaient un badge AVANT, 380/380 APRÈS.",
-  "commands": [
-    {"cmd": "node scripts/test-courses-screen.mjs"},
-    {"cmd": "node scripts/test-i18n-parity.js"},
-    {"cmd": "node scripts/_parse_check.mjs \"app/(tabs)/courses.tsx\" \"app/course/[slug].tsx\" lib/courseLevel.ts lib/i18n.ts"}
-  ],
-  "artifacts": []
+ "claim": "Écran Profil (app Marcus) — 4 défauts silencieux corrigés : (1) l'envoi d'avatar passait un Uint8Array à FormData → RN le sérialisait en champ texte → 422 sur `file: UploadFile = File(...)` ; (2) getPublicUrl doublait le préfixe → .../uploads//uploads/... → 404 ; (3) le fichier gardant le même nom, <Image> reservait son cache et la nouvelle photo n'apparaissait pas ; (4) LEAGUE_META s'arrêtait au level 5 alors que le backend seede Obsidian au level 6 → le joueur du rang MAX se voyait annoncer « Bronze ». Tables ligues + résolution d'URL extraites en modules purs (lib/leagues.ts, lib/uploadUrl.ts) et RÉELLEMENT exécutées par le test. Clé i18n leagueObsidian ajoutée dans les 13 langues.",
+ "commands": [
+  {"cmd": "node --version"},
+  {"cmd": "cd \"C:/Users/User/marcus/app\" && node scripts/test-profile-screen.mjs"},
+  {"cmd": "cd \"C:/Users/User/marcus/app\" && node scripts/test-i18n-parity.js"},
+  {"cmd": "cd \"C:/Users/User/marcus/app\" && node scripts/test-courses-screen.mjs"},
+  {"cmd": "cd \"C:/Users/User/marcus/app\" && node scripts/_parse_check.mjs \"app/(tabs)/profile.tsx\" lib/api-client.ts lib/leagues.ts lib/uploadUrl.ts lib/i18n.ts"}
+ ],
+ "artifacts": []
 }
