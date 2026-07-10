@@ -31,6 +31,8 @@ import { useLang } from '../../lib/LanguageContext'
 import StarRating from '../../components/StarRating'
 import BrandThumb from '../../components/BrandThumb'
 import { stripHtml, htmlToMarkdown } from '../../lib/html'
+// Niveau de difficulté : table + normalisation PARTAGÉES avec `(tabs)/courses.tsx`.
+import { levelStyle } from '../../lib/courseLevel'
 
 type Lesson = {
   id: string
@@ -76,20 +78,6 @@ function mapCourseCategory(raw?: string | null): EngagementEvent['category'] {
   if (c.includes('mindset') || c.includes('mental')) return 'mindset'
   if (c.includes('podcast'))                         return 'podcasts'
   return 'business'
-}
-
-// Le champ `level` en base est corrompu sur ~814/851 cours (encodage : `D�butant`,
-// `IntermÃ©diaire`…). On normalise vers la valeur FR canonique par détection de préfixe
-// ASCII (qui survit à la corruption) → plus jamais de mojibake à l'écran, quel que soit l'état
-// de la donnée. (Le nettoyage DB reste souhaitable, voir APP-POLISH.md.)
-function normalizeLevel(raw?: string | null): string | null {
-  if (!raw) return null
-  const c = raw.toLowerCase()
-  if (c.startsWith('interm'))                      return 'Intermédiaire'
-  if (c.startsWith('avanc') || c.startsWith('adv')) return 'Avancé'
-  if (c.startsWith('exp'))                          return 'Expert'
-  if (c.startsWith('d') || c.startsWith('beg'))    return 'Débutant'
-  return raw
 }
 
 export default function CourseDetailScreen() {
@@ -546,17 +534,15 @@ export default function CourseDetailScreen() {
           <View style={s.heroMeta}>
             <Text style={s.eyebrow}>{(course.subcategory ?? course.category).toUpperCase()}</Text>
             {(() => {
-              const lvl = normalizeLevel(course.level)
+              // Le ternaire précédent n'énumérait que 3 niveaux : « Avancé » (9 cours en prod)
+              // retombait sur la branche par défaut → libellé français brut dans les 13 langues,
+              // et couleur VERTE, celle de « Débutant ». Table partagée avec la liste désormais :
+              // même cours, même badge, même couleur, quel que soit l'écran.
+              const lvl = levelStyle(course.level)
               if (!lvl) return null
-              const isExpert = lvl === 'Expert', isInter = lvl === 'Intermédiaire'
-              // Libellé LOCALISÉ (cohérent avec la liste des cours) : le badge ne montre plus
-              // « Intermédiaire » en dur alors que l'app est en anglais.
-              const label = lvl === 'Débutant' ? t.coursesBeginner
-                : lvl === 'Intermédiaire' ? t.coursesIntermediate
-                : lvl === 'Expert' ? t.coursesExpert : lvl
               return (
-                <View style={[s.levelBadge, { backgroundColor: isExpert ? 'rgba(239,68,68,0.12)' : isInter ? 'rgba(245,158,11,0.12)' : 'rgba(74,222,128,0.12)' }]}>
-                  <Text style={[s.levelBadgeText, { color: isExpert ? '#F87171' : isInter ? '#F59E0B' : '#4ADE80' }]}>{label}</Text>
+                <View style={[s.levelBadge, { backgroundColor: lvl.bg }]}>
+                  <Text style={[s.levelBadgeText, { color: lvl.color }]}>{t[lvl.label_key]}</Text>
                 </View>
               )
             })()}
@@ -965,7 +951,9 @@ const s = StyleSheet.create({
   completeSub: { fontSize: 13, color: colors.muted, marginBottom: 6 },
   ratingWrap: { alignItems: 'center', gap: 10, width: '100%', paddingTop: 16, paddingBottom: 16, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.2)' },
   ratingLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted },
-  ratingThanks: { fontSize: 13, color: '#4ADE80', fontWeight: '600' },
+  // Ce vert (#4ADE80) n'était dans aucun token : un 5ᵉ vert, invisible du design system.
+  // `palette.positive` (#3DD68C) est celui que tout le reste de l'app emploie pour un succès.
+  ratingThanks: { fontSize: 13, color: palette.positive, fontWeight: '600' },
   reviewWrap: { width: '100%', gap: 10, paddingTop: 16, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.2)', alignItems: 'center' },
   reviewInput: { width: '100%', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', borderRadius: 10, padding: 12, color: colors.fg, fontSize: 13, lineHeight: 20, backgroundColor: 'rgba(255,255,255,0.03)', textAlignVertical: 'top', minHeight: 90 },
   reviewBtn: { backgroundColor: colors.gold, borderRadius: 100, paddingHorizontal: 24, paddingVertical: 11, alignSelf: 'center' },

@@ -1,0 +1,9 @@
+{
+  "claim": "Écran Cours — le niveau « Avancé » (9 cours sur les 380 relevés en prod) n'existait dans AUCUNE des deux tables de niveaux, dupliquées entre `(tabs)/courses.tsx` et `course/[slug].tsx` et donc divergentes : sur la LISTE le lookup ratait et la vignette perdait silencieusement son badge de difficulté ; sur le DÉTAIL le ternaire à 3 branches retombait sur son défaut et affichait le libellé français brut « Avancé » dans les 13 langues, peint en VERT — la couleur de « Débutant ». Un cours avancé se présentait comme un cours pour débutants. Correctif : table + normalisation extraites dans `lib/courseLevel.ts` (source unique), clé i18n `coursesAdvanced` ajoutée aux 13 locales, rampe de couleur portée à 4 crans (vert/ambre/orange/rouge). Au passage : `ratingThanks` employait un 5e vert hors palette (#4ADE80 au lieu de palette.positive) ; le commentaire « serveur GCP, 1456 cours » décrivait une infra inexistante (même endpoint, VPS, ~851 cours publiés) ; le littéral 50 de la pagination non filtrée était écrit deux fois. Rejoué contre l'API de PRODUCTION : 371/380 cours affichaient un badge AVANT, 380/380 APRÈS.",
+  "commands": [
+    {"cmd": "node scripts/test-courses-screen.mjs"},
+    {"cmd": "node scripts/test-i18n-parity.js"},
+    {"cmd": "node scripts/_parse_check.mjs \"app/(tabs)/courses.tsx\" \"app/course/[slug].tsx\" lib/courseLevel.ts lib/i18n.ts"}
+  ],
+  "artifacts": []
+}

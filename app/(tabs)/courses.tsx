@@ -25,6 +25,9 @@ import { SkeletonCourse } from '../../components/SkeletonLoader'
 import { getCached, setCached, getOffline, setOffline } from '../../lib/cache'
 import Icon from '../../lib/Icon'
 import BrandThumb from '../../components/BrandThumb'
+// Niveau de difficulté : table + normalisation PARTAGÉES avec `course/[slug].tsx`.
+// Les copies locales avaient divergé (« Avancé » connu du détail, ignoré de la liste).
+import { levelStyle } from '../../lib/courseLevel'
 
 type Course = {
   id: string
@@ -41,6 +44,7 @@ type Course = {
   section_count?: number
   lesson_count?: number
   completed_count?: number
+  student_count?: number
   thumbnail_url?: string | null
   thumbnail_icon?: string | null
   thumbnail_color?: string | null
@@ -51,13 +55,23 @@ type Course = {
 type SubCategory = { subcategory: string; count: number }
 type CategoryNode = { category: string; count: number; subcategories: SubCategory[] }
 
-type SortOption = 'az' | 'za' | 'rating' | 'popular'
+// Le tri « Note » a été RETIRÉ : `courses.avg_rating` vaut `DEFAULT 3.5` pour tous les cours
+// (schema.py:621) et `rating_count` vaut 0 — trier sur une constante ne trie rien, et aucune
+// note n'est affichée dans la liste. On expose à la place `newest`, que le backend honore déjà
+// (`db/courses.py:263` → `created_at DESC`) et qui repose sur une donnée réelle.
+// `popular` (→ `student_count DESC`) est conservé : la donnée est réelle et s'enrichit à
+// chaque inscription ; la carte affiche désormais ce compteur quand il est non nul.
+type SortOption = 'az' | 'za' | 'popular' | 'newest'
+
+// Source unique : le menu de tri, la validation du tri restauré du disque et le test
+// `scripts/test-courses-screen.mjs` lisent tous cette liste.
+const SORT_OPTIONS: readonly SortOption[] = ['az', 'za', 'popular', 'newest'] as const
 
 // Couleurs pour les 5 catégories principales
 // Identité OR/NOIR : toutes les puces catégorie partagent le MÊME style doré de marque
 // (fini le bleu/vert/orange hors-marque que Marvin a signalé). La distinction se fait par
 // le libellé, pas par une couleur aléatoire. Les badges de DIFFICULTÉ restent sémantiques
-// (vert/ambre/rouge) car c'est une convention universelle utile — cf. LEVEL_STYLES.
+// (vert/ambre/orange/rouge) car c'est une convention universelle utile — cf. `lib/courseLevel`.
 const CHIP_GOLD = { border: 'rgba(196,150,58,0.4)', bg: 'rgba(196,150,58,0.08)', text: palette.brandLight }
 const CHIP_MUTED = { border: 'rgba(255,255,255,0.12)', bg: 'transparent', text: 'rgba(245,245,240,0.5)' }
 const CAT_CHIP: Record<string, { border: string; bg: string; text: string }> = {
@@ -70,30 +84,15 @@ const CAT_CHIP: Record<string, { border: string; bg: string; text: string }> = {
 }
 
 
-const LEVEL_STYLES: Record<string, { label_key: 'coursesBeginner' | 'coursesIntermediate' | 'coursesExpert'; color: string; bg: string }> = {
-  'Débutant':       { label_key: 'coursesBeginner',     color: '#4ADE80', bg: 'rgba(74,222,128,0.12)' },
-  'Beginner':       { label_key: 'coursesBeginner',     color: '#4ADE80', bg: 'rgba(74,222,128,0.12)' },
-  'Intermédiaire':  { label_key: 'coursesIntermediate', color: '#F59E0B', bg: 'rgba(245,158,11,0.12)' },
-  'Intermediate':   { label_key: 'coursesIntermediate', color: '#F59E0B', bg: 'rgba(245,158,11,0.12)' },
-  'Expert':         { label_key: 'coursesExpert',       color: '#EF4444', bg: 'rgba(239,68,68,0.12)'  },
-}
-
-// `level` en base est corrompu sur ~814/851 cours (`D�butant`, `IntermÃ©diaire`…) → le lookup
-// LEVEL_STYLES échoue (badge manquant) et le filtre par niveau rate ces cours. On normalise par
-// préfixe ASCII vers la clé canonique FR avant tout usage. Voir APP-POLISH.md (nettoyage DB à part).
-function normalizeLevel(raw?: string | null): string | null {
-  if (!raw) return null
-  const c = raw.toLowerCase()
-  if (c.startsWith('interm'))                       return 'Intermédiaire'
-  if (c.startsWith('exp'))                           return 'Expert'
-  if (c.startsWith('d') || c.startsWith('beg'))     return 'Débutant'
-  return raw
-}
-
 const PAGE_SIZE = 20
+// Sans filtre, on charge par tranches plus larges (moins d'allers-retours sur un catalogue de
+// ~851 cours). Le seuil `hasMore` DOIT rester égal à la taille de page demandée : une constante,
+// pas deux littéraux `50` à tenir synchronisés à la main.
+const PAGE_SIZE_UNFILTERED = 50
 
 // Clé de persistance des filtres/tri (snapshot sans TTL, cf. getOffline/setOffline).
-const FILTERS_KEY = 'courses_filters_v1'
+// v2 : le champ `level` a disparu (filtre par niveau supprimé, cf. plus bas).
+const FILTERS_KEY = 'courses_filters_v2'
 
 // Le déblocage (crédits ET gemmes) vit dans l'écran de détail `course/[slug].tsx` :
 // la liste ouvre toujours le détail, même verrouillé. Un ancien Modal de déblocage
@@ -107,7 +106,6 @@ export default function CoursesScreen() {
   const [activeCat, setActiveCat] = useState('all')
   const [activeSubcat, setActiveSubcat] = useState<string | null>(null)
   const [activeTag, setActiveTag] = useState<string | null>(null)
-  const [activeLevel, setActiveLevel] = useState<string | null>(null)
   const [categoryTree, setCategoryTree] = useState<CategoryNode[]>([])
   const [topTags, setTopTags] = useState<string[]>([])
   const [sort, setSort] = useState<SortOption>('az')
@@ -129,7 +127,10 @@ export default function CoursesScreen() {
   }
   const debouncedQuery = useDebounce(query, 350)
 
-  const isFiltered = activeCat !== 'all' || activeSubcat !== null || activeTag !== null || debouncedQuery.trim() !== '' || sort !== 'az' || activeLevel !== null
+  // Une SEULE définition de « la liste est filtrée ». Il en existait deux qui divergeaient
+  // (`isFiltered` comptait le niveau, `hasFilters` non) : le bandeau « Effacer les filtres »
+  // s'affichait alors que la requête serveur, elle, ignorait le filtre.
+  const isFiltered = activeCat !== 'all' || activeSubcat !== null || activeTag !== null || debouncedQuery.trim() !== '' || sort !== 'az'
 
   // Sous-catégories disponibles pour la catégorie active
   const activeNode = categoryTree.find(n => n.category === activeCat)
@@ -226,10 +227,13 @@ export default function CoursesScreen() {
         data = Array.isArray(res) ? res : (res?.courses ?? res?.data ?? [])
         setHasMore(data.length >= PAGE_SIZE)
       } else {
-        // Use GCP server — has all 1456 courses + lessons
-        const res = await api('/api/courses/filtered?per_page=50&page=' + pageNum)
+        // MÊME endpoint que la branche filtrée — l'ancien commentaire (« serveur GCP, 1456 cours »)
+        // décrivait une infra qui n'existe pas : tout passe par api.marcusvance.com (VPS), et le
+        // catalogue publié compte ~851 cours. La seule différence ici est la taille de page : on
+        // en charge plus d'un coup quand rien n'est filtré, et on met la 1ʳᵉ page en cache hors-ligne.
+        const res = await api(`/api/courses/filtered?per_page=${PAGE_SIZE_UNFILTERED}&page=${pageNum}`)
         data = Array.isArray(res) ? res : (res?.courses ?? res?.data ?? [])
-        setHasMore(data.length >= 50)
+        setHasMore(data.length >= PAGE_SIZE_UNFILTERED)
         if (pageNum === 1 && data.length > 0) {
           await setCached('courses_list_v4', data)
           await setOffline('courses_list_v4', data)
@@ -265,12 +269,12 @@ export default function CoursesScreen() {
   useEffect(() => {
     (async () => {
       try {
-        const saved = await getOffline<{ cat: string; subcat: string | null; sort: SortOption; level: string | null; tag: string | null }>(FILTERS_KEY)
+        const saved = await getOffline<{ cat: string; subcat: string | null; sort: SortOption; tag: string | null }>(FILTERS_KEY)
         if (saved) {
           setActiveCat(saved.cat || 'all')
           setActiveSubcat(saved.subcat ?? null)
-          setSort(saved.sort || 'az')
-          setActiveLevel(saved.level ?? null)
+          // Un tri retiré depuis (`rating`) ne doit pas ressusciter depuis le disque.
+          setSort(SORT_OPTIONS.includes(saved.sort) ? saved.sort : 'az')
           setActiveTag(saved.tag ?? null)
         }
       } catch {}
@@ -279,8 +283,8 @@ export default function CoursesScreen() {
   }, [])
   useEffect(() => {
     if (!filtersRestored.current) return
-    setOffline(FILTERS_KEY, { cat: activeCat, subcat: activeSubcat, sort, level: activeLevel, tag: activeTag }).catch(() => {})
-  }, [activeCat, activeSubcat, sort, activeLevel, activeTag])
+    setOffline(FILTERS_KEY, { cat: activeCat, subcat: activeSubcat, sort, tag: activeTag }).catch(() => {})
+  }, [activeCat, activeSubcat, sort, activeTag])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
@@ -299,29 +303,23 @@ export default function CoursesScreen() {
 
   const mainCats = useMemo(() => ['all', ...categoryTree.map(n => n.category)], [categoryTree])
 
-  const LEVEL_EQUIV = useMemo<Record<string, string[]>>(() => ({
-    'Débutant':      ['Débutant', 'Beginner'],
-    'Intermédiaire': ['Intermédiaire', 'Intermediate'],
-    'Expert':        ['Expert', 'Advanced'],
-  }), [])
-
-  const filteredCourses = useMemo(() =>
-    activeLevel
-      ? courses.filter(c => (LEVEL_EQUIV[activeLevel] ?? [activeLevel]).includes(normalizeLevel(c.level) ?? ''))
-      : courses,
-    [courses, activeLevel, LEVEL_EQUIV]
-  )
-
   const favoriteCourses = useMemo(() =>
     courses.filter(c => favorites.has(c.id)),
     [courses, favorites]
   )
 
+  // Les favoris sont épinglés en tête d'écran : les laisser AUSSI dans la liste principale
+  // les affichait deux fois, à quelques centimètres d'intervalle.
+  const listCourses = useMemo(() =>
+    favoriteCourses.length > 0 ? courses.filter(c => !favorites.has(c.id)) : courses,
+    [courses, favorites, favoriteCourses.length]
+  )
+
   const sortLabel = useMemo<Record<SortOption, string>>(() => ({
     az: t.coursesSortAZ,
     za: t.coursesSortZA,
-    rating: t.coursesSortRating,
     popular: t.coursesSortPopular,
+    newest: t.coursesSortNewest,
   }), [t])
 
   const handleCoursePress = (item: Course) => {
@@ -343,7 +341,6 @@ export default function CoursesScreen() {
     setActiveSubcat(null)
     setActiveTag(null)
     setSort('az')
-    setActiveLevel(null)
   }
 
   const renderItem = useCallback(({ item }: { item: Course }) => {
@@ -355,9 +352,14 @@ export default function CoursesScreen() {
     const bg = 'rgba(196,150,58,0.08)'
     const catKey = item.category ?? ''
     const catChip = CAT_CHIP[catKey] ?? CAT_CHIP.all
-    const _lvl = normalizeLevel(item.level); const levelStyle = _lvl ? LEVEL_STYLES[_lvl] : null
-    const progress = item.progress_pct ?? (item.lesson_count ? Math.round(((item.completed_count ?? 0) / item.lesson_count) * 100) : 0)
+    const lvlStyle = levelStyle(item.level)
+    const rawProgress = item.progress_pct ?? (item.lesson_count ? Math.round(((item.completed_count ?? 0) / item.lesson_count) * 100) : 0)
+    // Une barre ne dépasse jamais son rail : `completed_count > lesson_count` (leçon retirée
+    // d'un cours déjà entamé) donnait un remplissage > 100 %.
+    const progress = Math.max(0, Math.min(100, rawProgress))
     const isFav = favorites.has(item.id)
+    const catLabel = (item.subcategory ?? item.category ?? '').toUpperCase()
+    const students = item.student_count ?? 0
 
     return (
       <TouchableOpacity
@@ -381,9 +383,25 @@ export default function CoursesScreen() {
             style={s.thumbFallback}
           />
 
-          {levelStyle && (
-            <View style={[s.levelBadge, { backgroundColor: levelStyle.bg, borderColor: levelStyle.color + '40' }]}>
-              <Text style={[s.levelBadgeText, { color: levelStyle.color }]}>{t[levelStyle.label_key]}</Text>
+          {/* Voile de verrouillage — `pointerEvents="none"` : sans lui, cette vue absolue
+              coiffait le bouton favori (rendu AVANT elle) et volait son tap. On ne pouvait
+              PAS mettre un cours verrouillé en favori. Le badge de niveau et le cœur sont
+              désormais rendus APRÈS le voile : ils restent nets et cliquables. */}
+          {!accessible && (
+            <View style={s.lockOverlay} pointerEvents="none">
+              <Icon name="lock" size={22} />
+              <View style={s.lockCostRow}>
+                <Icon name="credits" size={13} color={enoughCredits ? palette.positive : colors.gold2} />
+                <Text style={[s.lockCost, { color: enoughCredits ? palette.positive : colors.gold2 }]}>
+                  {cost}
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {lvlStyle && (
+            <View style={[s.levelBadge, { backgroundColor: lvlStyle.bg, borderColor: lvlStyle.color + '40' }]}>
+              <Text style={[s.levelBadgeText, { color: lvlStyle.color }]}>{t[lvlStyle.label_key]}</Text>
             </View>
           )}
 
@@ -393,37 +411,39 @@ export default function CoursesScreen() {
             onPress={e => { e.stopPropagation(); toggleFavorite(item.id) }}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isFav }}
+            accessibilityLabel={t.favoritesTitle}
           >
             <Animated.View style={{ transform: [{ scale: getFavScale(item.id) }] }}>
               <Icon name={isFav ? 'heart' : 'heartOutline'} size={18} color={isFav ? palette.negative : 'rgba(255,255,255,0.7)'} />
             </Animated.View>
           </TouchableOpacity>
-
-          {!accessible && (
-            <View style={s.lockOverlay}>
-              <Icon name="lock" size={22} />
-              <View style={s.lockCostRow}>
-                <Icon name="credits" size={13} color={enoughCredits ? '#4ADE80' : colors.gold2} />
-                <Text style={[s.lockCost, { color: enoughCredits ? '#4ADE80' : colors.gold2 }]}>
-                  {enoughCredits ? `${cost} → ${t.unlock}` : String(cost)}
-                </Text>
-              </View>
-            </View>
-          )}
         </View>
 
         {/* Card body */}
         <View style={s.cardBody}>
           <View style={s.cardBodyTop}>
-            <View style={[s.catPill, { backgroundColor: catChip.bg, borderColor: catChip.border }]}>
-              <Text style={[s.catPillText, { color: catChip.text }]}>{(item.subcategory ?? item.category)?.toUpperCase()}</Text>
-            </View>
+            {/* Pastille vide si le cours n'a ni sous-catégorie ni catégorie : on ne la rend pas. */}
+            {catLabel ? (
+              <View style={[s.catPill, { backgroundColor: catChip.bg, borderColor: catChip.border }]}>
+                <Text style={[s.catPillText, { color: catChip.text }]} numberOfLines={1}>{catLabel}</Text>
+              </View>
+            ) : <View />}
             {item.section_count != null && item.lesson_count != null && (
-              <Text style={s.metaText}>
+              <Text style={s.metaText} numberOfLines={1}>
                 {item.section_count} {t.coursesSections} · {item.lesson_count} {t.coursesLessons}
               </Text>
             )}
           </View>
+
+          {/* Le tri « Populaire » s'appuie sur `student_count` : on le MONTRE, sinon l'option
+              trie sur un signal invisible. Masqué à 0 — un « 0 étudiant » ne vend rien. */}
+          {students > 0 && (
+            <Text style={s.studentsText} numberOfLines={1}>
+              {students} {t.studentsLabel}
+            </Text>
+          )}
 
           <Text style={[s.cardTitle, !accessible && { color: colors.dim }]} numberOfLines={2}>
             {item.title}
@@ -441,6 +461,9 @@ export default function CoursesScreen() {
                 <TouchableOpacity
                   key={tag}
                   style={[s.tagPill, activeTag === tag && s.tagPillActive]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: activeTag === tag }}
+                  accessibilityLabel={tag}
                   onPress={e => {
                     e.stopPropagation()
                     Haptics.selectionAsync()
@@ -470,10 +493,13 @@ export default function CoursesScreen() {
                 </Text>
               </View>
             ) : (
-              <View style={[s.ctaPill, s.ctaPillRow, { borderColor: enoughCredits ? '#4ADE8050' : 'rgba(196,150,58,0.3)', backgroundColor: enoughCredits ? 'rgba(74,222,128,0.08)' : 'rgba(196,150,58,0.08)' }]}>
-                <Icon name="credits" size={12} color={enoughCredits ? '#4ADE80' : colors.gold2} />
-                <Text style={[s.ctaPillText, { color: enoughCredits ? '#4ADE80' : colors.gold2 }]}>
-                  {enoughCredits ? `${cost} → ${t.coursesUnlockFor}` : `${cost} ${t.coursesCreditsNeeded}`}
+              <View style={[s.ctaPill, s.ctaPillRow, { borderColor: enoughCredits ? palette.positive + '50' : 'rgba(196,150,58,0.3)', backgroundColor: enoughCredits ? palette.positiveFaint : 'rgba(196,150,58,0.08)' }]}>
+                <Icon name="credits" size={12} color={enoughCredits ? palette.positive : colors.gold2} />
+                {/* `coursesUnlockFor` = « Débloquer pour » : le placer APRÈS le coût donnait
+                    « 50 → Débloquer pour », une préposition qui ne gouverne rien — cassé dans
+                    les 13 langues. Le coût est déjà porté par l'icône + le nombre à gauche. */}
+                <Text style={[s.ctaPillText, { color: enoughCredits ? palette.positive : colors.gold2 }]} numberOfLines={1}>
+                  {enoughCredits ? `${cost} → ${t.unlock}` : `${cost} ${t.coursesCreditsNeeded}`}
                 </Text>
               </View>
             )}
@@ -481,7 +507,7 @@ export default function CoursesScreen() {
         </View>
       </TouchableOpacity>
     )
-  }, [credits, favorites, t, toggleFavorite])
+  }, [credits, favorites, t, toggleFavorite, activeTag])
 
   // Header "Favoris" mémoïsé AU NIVEAU RACINE (jamais dans le JSX conditionnel de la FlatList,
   // sinon le hook n'est appelé qu'après chargement -> "Rendered more hooks than during the previous render").
@@ -514,9 +540,13 @@ export default function CoursesScreen() {
             <TouchableOpacity
               style={s.sortBtn}
               onPress={() => { Haptics.selectionAsync(); setShowSortMenu(true) }}
+              accessibilityRole="button"
+              accessibilityLabel={`${t.coursesSort} : ${sortLabel[sort]}`}
             >
-              <Text style={s.sortBtnIcon}>⇅</Text>
-              <Text style={s.sortBtnText}>{sortLabel[sort]}</Text>
+              <Icon name="sort" size={12} color={palette.muted} />
+              {/* `ScreenHeader` ne rétrécit pas son slot droit (`flexShrink: 0`) : un libellé
+                  long (« Neueste », « Популярные ») repoussait le titre de l'écran. */}
+              <Text style={s.sortBtnText} numberOfLines={1}>{sortLabel[sort]}</Text>
             </TouchableOpacity>
             <View style={[s.creditsRow]}>
               <Icon name="credits" size={14} />
@@ -617,39 +647,33 @@ export default function CoursesScreen() {
           <TouchableOpacity
             style={s.activeTagPill}
             onPress={() => { Haptics.selectionAsync(); setActiveTag(null) }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={`${t.close} — ${activeTag}`}
           >
             <Text style={s.activeTagText}>{activeTag}</Text>
-            <Text style={s.activeTagClose}> ✕</Text>
+            <Icon name="close" size={10} color={palette.brandLight} />
           </TouchableOpacity>
         </View>
       )}
 
-      {/* Chips de NIVEAU masqués : déclutter (QA #3) — on réduit la barre de filtres à
-          2 niveaux max (Catégorie → Sous-catégorie). Le filtrage par niveau reste possible
-          côté code (activeLevel) mais n'encombre plus l'UI en permanence. Bloc conservé pour
-          réintroduction éventuelle derrière un "Plus de filtres". */}
-      {false && (
-        <View style={s.levelChips}>
-          {(['Débutant', 'Intermédiaire', 'Expert'] as const).map(lvl => {
-            const style = LEVEL_STYLES[lvl]
-            const isActive = activeLevel === lvl
-            return (
-              <TouchableOpacity
-                key={lvl}
-                style={[s.levelChip, isActive && { borderColor: style.color + '60', backgroundColor: style.bg }]}
-                onPress={() => { Haptics.selectionAsync(); setActiveLevel(isActive ? null : lvl) }}
-              >
-                <Text style={[s.levelChipText, isActive && { color: style.color }]}>{t[style.label_key]}</Text>
-              </TouchableOpacity>
-            )
-          })}
-        </View>
-      )}
+      {/* Le filtre par NIVEAU a été supprimé (et non simplement masqué). Ses chips vivaient
+          derrière un `false &&` — donc inatteignables — mais l'état `activeLevel` restait
+          persisté et filtrait la page COURANTE côté client : un niveau resté en mémoire
+          d'une version précédente vidait la liste sans que rien ne l'explique, et la
+          pagination comptait des cours jamais affichés. Le badge de niveau sur la vignette
+          (`lib/courseLevel`) reste, lui : c'est de l'information, pas un filtre. */}
 
       {/* Clear filters */}
       {isFiltered && (
-        <TouchableOpacity style={s.clearFilters} onPress={clearFilters}>
-          <Text style={s.clearFiltersText}>✕ {t.coursesClearFilters}</Text>
+        <TouchableOpacity
+          style={s.clearFilters}
+          onPress={clearFilters}
+          accessibilityRole="button"
+          accessibilityLabel={t.coursesClearFilters}
+        >
+          <Icon name="close" size={11} color={palette.brandLight} />
+          <Text style={s.clearFiltersText}>{t.coursesClearFilters}</Text>
         </TouchableOpacity>
       )}
 
@@ -659,7 +683,8 @@ export default function CoursesScreen() {
         </View>
       ) : fetchError ? (
         <EmptyState
-          icon="📡"
+          icon="!"
+          iconName="warning"
           title={t.errNoConnection}
           subtitle={t.retry}
           variant="empty"
@@ -669,10 +694,10 @@ export default function CoursesScreen() {
       ) : (
         <FlatList
           ref={listRef}
-          data={filteredCourses}
+          data={listCourses}
           keyExtractor={item => item.id}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={filteredCourses.length === 0 ? s.emptyContainer : { paddingTop: 14, paddingBottom: 40 }}
+          contentContainerStyle={listCourses.length === 0 && favoriteCourses.length === 0 ? s.emptyContainer : { paddingTop: 14, paddingBottom: 40 }}
           renderItem={renderItem}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.gold} />}
           ListHeaderComponent={favHeader}
@@ -688,14 +713,22 @@ export default function CoursesScreen() {
             </TouchableOpacity>
           ) : null}
           ListEmptyComponent={
-            <EmptyState
-              icon={isFiltered ? '🔍' : '▦'}
-              title={isFiltered ? t.search : t.coursesEmpty}
-              subtitle={isFiltered ? (debouncedQuery ? `"${debouncedQuery}"` : t.coursesEmpty) : t.coursesEmpty}
-              variant={isFiltered ? 'search' : 'empty'}
-              actionLabel={isFiltered ? t.coursesClearFilters : t.retry}
-              onAction={isFiltered ? clearFilters : () => { setLoading(true); loadData(1, true).finally(() => setLoading(false)) }}
-            />
+            // Si les seuls cours chargés sont des favoris, ils sont TOUS dans l'en-tête et
+            // `listCourses` est vide : afficher « Aucun cours » sous une liste de favoris
+            // bien visible serait un mensonge.
+            favoriteCourses.length > 0 ? null : (
+              <EmptyState
+                icon={isFiltered ? '?' : '·'}
+                iconName={isFiltered ? 'search' : 'courses'}
+                title={t.coursesEmpty}
+                // Titre et sous-titre affichaient tous deux « Aucun cours disponible ».
+                // Le sous-titre porte maintenant la RAISON : le terme cherché, ou l'action.
+                subtitle={isFiltered ? (debouncedQuery ? `« ${debouncedQuery} »` : t.coursesClearFilters) : t.retry}
+                variant={isFiltered ? 'search' : 'empty'}
+                actionLabel={isFiltered ? t.coursesClearFilters : t.retry}
+                onAction={isFiltered ? clearFilters : () => { setLoading(true); loadData(1, true).finally(() => setLoading(false)) }}
+              />
+            )
           }
         />
       )}
@@ -710,10 +743,13 @@ export default function CoursesScreen() {
         <Pressable style={s.modalBackdrop} onPress={() => setShowSortMenu(false)}>
           <View style={s.sortSheet}>
             <Text style={s.sortSheetTitle}>{t.coursesSort}</Text>
-            {(['az', 'za', 'rating', 'popular'] as SortOption[]).map(opt => (
+            {SORT_OPTIONS.map(opt => (
               <TouchableOpacity
                 key={opt}
                 style={[s.sortOption, sort === opt && s.sortOptionActive]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: sort === opt }}
+                accessibilityLabel={sortLabel[opt]}
                 onPress={() => {
                   Haptics.selectionAsync()
                   setSort(opt)
@@ -721,10 +757,10 @@ export default function CoursesScreen() {
                   setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50)
                 }}
               >
-                <Text style={[s.sortOptionText, sort === opt && s.sortOptionTextActive]}>
+                <Text style={[s.sortOptionText, sort === opt && s.sortOptionTextActive]} numberOfLines={1}>
                   {sortLabel[opt]}
                 </Text>
-                {sort === opt && <Text style={s.sortCheckmark}>✓</Text>}
+                {sort === opt && <Icon name="check" size={13} color={palette.brandLight} />}
               </TouchableOpacity>
             ))}
           </View>
@@ -736,24 +772,18 @@ export default function CoursesScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: palette.bg },
-
   headerSub: { paddingHorizontal: sp[6], paddingBottom: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border, gap: sp[3] },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
   creditsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
-  creditsIcon: { fontSize: fontSize.caption, color: palette.brandLight },
   creditsVal: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, color: palette.brand, fontWeight: '700' },
   creditsUnit: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight },
-  title: { fontSize: fontSize.h3, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -0.5 },
 
   sortBtn: { flexDirection: 'row', alignItems: 'center', gap: sp[1], borderWidth: 1, borderColor: palette.border, borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1], backgroundColor: palette.surface1 },
-  sortBtnIcon: { fontSize: fontSize.caption, color: palette.muted },
-  sortBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.muted },
+  // Borné : le slot droit de `ScreenHeader` ne rétrécit pas, un libellé long mangerait le titre.
+  sortBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.muted, maxWidth: 78 },
 
   searchWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.sm + 2, paddingHorizontal: sp[3], gap: sp[2] },
-  searchIcon: { fontSize: fontSize.xs },
   search: { flex: 1, paddingVertical: sp[2], color: palette.fg, fontSize: fontSize.sm, fontFamily: fontFamily.sans },
-  searchClear: { fontSize: fontSize.sm, color: palette.dim, padding: sp[1] },
 
   cats: { paddingVertical: sp[2], borderBottomWidth: 0 },
   catBtn: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1] + 1, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border, flexDirection: 'row', alignItems: 'center' },
@@ -769,7 +799,6 @@ const s = StyleSheet.create({
   activeTagLabel: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 1 },
   activeTagPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
   activeTagText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight, letterSpacing: 0.5 },
-  activeTagClose: { fontSize: fontSize.micro, color: palette.brandLight },
 
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: sp[1] + 2 },
   tagPill: { paddingHorizontal: sp[2], paddingVertical: 3, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border, backgroundColor: 'rgba(255,255,255,0.03)' },
@@ -777,11 +806,10 @@ const s = StyleSheet.create({
   tagPillText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.dim, letterSpacing: 0.3 },
   tagPillTextActive: { color: palette.brandLight },
 
-  levelChips: { flexDirection: 'row', gap: sp[2], paddingHorizontal: sp[5], paddingVertical: sp[1] + 2, borderTopWidth: 1, borderTopColor: palette.border, borderBottomWidth: 1, borderBottomColor: palette.border },
-  levelChip: { paddingHorizontal: sp[3] + 2, paddingVertical: sp[1], borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
-  levelChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted },
-  clearFilters: { marginHorizontal: sp[5], marginTop: sp[2] + 2, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: 'rgba(59,130,246,0.3)', borderRadius: radius.full, paddingHorizontal: sp[3], paddingVertical: sp[1] + 1, backgroundColor: 'rgba(59,130,246,0.06)' },
-  clearFiltersText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.info },
+  // Ce bouton était BLEU (#3B82F6, bordure + fond + texte `palette.info`) dans un écran qui
+  // proclame en tête « fini le bleu/vert/orange hors-marque ». Ramené à l'or.
+  clearFilters: { marginHorizontal: sp[5], marginTop: sp[2] + 2, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: sp[1] + 2, borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.full, paddingHorizontal: sp[3], paddingVertical: sp[1] + 1, backgroundColor: palette.brandFaint },
+  clearFiltersText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.brandLight },
 
   emptyContainer: { flex: 1 },
 
@@ -800,7 +828,8 @@ const s = StyleSheet.create({
   cardBodyTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   catPill: { borderRadius: radius.full, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1 },
   catPillText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2 },
-  metaText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.dim },
+  metaText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.dim, flexShrink: 1 },
+  studentsText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.brandDeep },
   cardTitle: { fontSize: fontSize.h4, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -0.5, lineHeight: 24 },
   cardExcerpt: { fontSize: fontSize.xs, color: palette.muted, lineHeight: 19, fontFamily: fontFamily.sans },
 
@@ -837,9 +866,8 @@ const s = StyleSheet.create({
   sortSheetTitle: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2, color: palette.muted, paddingHorizontal: sp[4], paddingVertical: sp[2] },
   sortOption: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: sp[4], paddingVertical: sp[3] },
   sortOptionActive: { backgroundColor: 'rgba(255,255,255,0.04)' },
-  sortOptionText: { fontSize: fontSize.md, color: palette.muted, fontFamily: fontFamily.sans },
+  sortOptionText: { fontSize: fontSize.md, color: palette.muted, fontFamily: fontFamily.sans, flexShrink: 1, marginRight: sp[2] },
   sortOptionTextActive: { color: palette.fg, fontFamily: fontFamily.sansBold },
-  sortCheckmark: { fontSize: fontSize.xs, color: palette.brandLight },
 
   // Backdrop partagé (feuille de tri).
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
