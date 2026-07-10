@@ -284,6 +284,13 @@ const ICONS = {
   ],
   flag: [{ t: 'path', d: 'M6 21V4M6 4h11l-2 3 2 3H6' }],
 
+  // ── Tri : deux flèches opposées. Remplace le glyphe « ⇅ » (U+21C5), absent
+  //    des fontes Android testées (tofu constaté sur Oukitel WP28).
+  sort: [
+    { t: 'path', d: 'M7 4v16M7 4 4 7.5M7 4l3 3.5' },
+    { t: 'path', d: 'M17 20V4M17 20l3-3.5M17 20l-3-3.5' },
+  ],
+
   // ── Œil (afficher/masquer mot de passe) ─────────────────────────────────
   eye: [
     { t: 'path', d: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z' },

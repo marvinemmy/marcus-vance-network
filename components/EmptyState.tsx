@@ -1,15 +1,22 @@
 ﻿import { useEffect, useRef } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Image, type ImageSourcePropType } from 'react-native'
 import { palette, fontSize, fontFamily } from '../lib/design'
+import Icon, { type IconName } from '../lib/Icon'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
   gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
-  success: palette.positive, error: palette.negative, info: palette.info,
+  // `info` (bleu) retiré : plus aucun variant ne s'en sert depuis que `search` est
+  // repassé à l'or. Le laisser là invitait à repeindre un état vide en bleu.
+  success: palette.positive, error: palette.negative,
 }
 
 type Props = {
+  /** Glyphe de repli. Ignoré si `iconName` est fourni. */
   icon: string
+  /** Icône SVG de marque (or). À préférer au glyphe : un emoji n'a pas de rendu garanti
+   *  sur le parc Android et ne fait pas partie de l'identité or/noir. */
+  iconName?: IconName
   title: string
   subtitle: string
   actionLabel?: string
@@ -24,7 +31,9 @@ type Props = {
 
 const VARIANT_CONFIG = {
   default: { accent: colors.gold, ring: 'rgba(196,150,58,0.15)', dots: colors.gold2 },
-  search:  { accent: colors.info, ring: 'rgba(96,165,250,0.15)', dots: colors.info },
+  // `search` était BLEU (#60A5FA) : une seconde couleur de marque, contraire à l'or/noir.
+  // Un état vide de recherche se distingue par son icône et son texte, pas par sa teinte.
+  search:  { accent: colors.gold2, ring: 'rgba(232,184,75,0.14)', dots: colors.gold },
   favorites: { accent: '#FF6B8A', ring: 'rgba(255,107,138,0.15)', dots: '#FF6B8A' },
   locked: { accent: colors.gold2, ring: 'rgba(224,184,106,0.12)', dots: colors.muted },
   empty:  { accent: colors.muted, ring: 'rgba(245,245,240,0.06)', dots: colors.dim },
@@ -32,7 +41,7 @@ const VARIANT_CONFIG = {
   coach:  { accent: colors.gold2, ring: 'rgba(232,184,75,0.14)', dots: colors.gold },
 }
 
-export default function EmptyState({ icon, title, subtitle, actionLabel, onAction, variant = 'default', coachImage, encouragement }: Props) {
+export default function EmptyState({ icon, iconName, title, subtitle, actionLabel, onAction, variant = 'default', coachImage, encouragement }: Props) {
   const pulse = useRef(new Animated.Value(1)).current
   const fadeIn = useRef(new Animated.Value(0)).current
   const cfg = VARIANT_CONFIG[variant]
@@ -59,13 +68,13 @@ export default function EmptyState({ icon, title, subtitle, actionLabel, onActio
         <View style={[s.dot, s.dotBL, { backgroundColor: cfg.dots }]} />
         <View style={[s.dot, s.dotBR, { backgroundColor: cfg.dots }]} />
 
-        {/* Pulsing icon container — avatar coach si fourni, sinon glyphe */}
+        {/* Pulsing icon container — avatar coach si fourni, sinon icône de marque, sinon glyphe */}
         <Animated.View style={[s.iconOuter, { borderColor: cfg.ring, transform: [{ scale: pulse }] }]}>
           {coachImage ? (
             <Image source={coachImage} style={s.coachImg} resizeMode="cover" />
           ) : (
             <View style={[s.iconInner, { backgroundColor: cfg.ring, borderColor: 'rgba(255,255,255,0.06)' }]}>
-              <Text style={s.icon}>{icon}</Text>
+              {iconName ? <Icon name={iconName} size={30} /> : <Text style={s.icon}>{icon}</Text>}
             </View>
           )}
         </Animated.View>
