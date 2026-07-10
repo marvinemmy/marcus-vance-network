@@ -734,6 +734,32 @@ export type CommunityRank = {
   }
 }
 
+// Amorce d'un salon (renvoyée par /api/community/starter) : de quoi ne jamais afficher
+// une liste vide. `question` et `suggestions` sont du contenu SERVEUR (enrichissable
+// sans republier l'APK) ; `presence` est une donnée RÉELLE, dérivée des ouvertures de
+// salon — aucun membre fictif n'est inventé.
+export type CommunityPresenceMember = {
+  user_id: string
+  author: string
+  initials: string
+  seen_at: string
+  is_you: boolean
+}
+
+export type CommunityStarter = {
+  salon: string
+  lang: string
+  message_count: number
+  question: { id: string; text: string; index: number; total: number }
+  suggestions: string[]
+  presence: {
+    online_count: number
+    active_today: number
+    alone: boolean
+    members: CommunityPresenceMember[]
+  }
+}
+
 export const communityApi = {
   // Liste des messages d'un salon. Renvoie [] en cas d'erreur réseau — l'écran
   // distingue « vide » de « erreur » via le flag levé plus haut si besoin ; ici on
@@ -772,6 +798,17 @@ export const communityApi = {
   // Palier de progression de l'utilisateur (calculé serveur, vraies métriques).
   async getRank(): Promise<CommunityRank | null> {
     try { return await api('/api/community/rank') } catch { return null }
+  },
+
+  // Amorce du salon : question du jour, membres présents, premiers messages suggérés.
+  // Renvoie null si indisponible (vieux backend, réseau) → l'écran retombe alors sur
+  // l'état vide générique plutôt que d'échouer.
+  async getStarter(salon: CommunitySalon | string, lang: string): Promise<CommunityStarter | null> {
+    try {
+      return await api(
+        `/api/community/starter?salon=${encodeURIComponent(salon)}&lang=${encodeURIComponent(lang)}`
+      )
+    } catch { return null }
   },
 }
 

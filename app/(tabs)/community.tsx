@@ -12,8 +12,10 @@ import {
   api, db, communityApi, COMMUNITY_SALONS, COMMUNITY_COUNTRIES,
   countrySalonId, countryCodeFromProfile,
   type CommunityMessage, type CommunitySalon, type CommunityCountryCode, type CommunityRank,
+  type CommunityStarter as CommunityStarterData,
 } from '../../lib/api-client'
 import EmptyState from '../../components/EmptyState'
+import CommunityStarter from '../../components/CommunityStarter'
 import Icon from '../../lib/Icon'
 
 const MAX_LEN = 500
@@ -52,7 +54,7 @@ function computeAuthor(first?: string | null, last?: string | null): string {
 type Dimension = 'themes' | 'countries'
 
 export default function CommunityScreen() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const tt = t as any
 
   // Deux dimensions : salons THÉMATIQUES et salons PAYS. Chaque dimension garde sa
@@ -72,11 +74,17 @@ export default function CommunityScreen() {
   const [myUserId, setMyUserId] = useState<string>('')
   const [rank, setRank] = useState<CommunityRank | null>(null)
 
+  // Amorce du salon (question du jour + membres présents + messages suggérés).
+  // Chargée en parallèle des messages : elle ne sert que si le salon est vide, mais la
+  // charger d'avance évite un « flash » entre la liste vide et l'amorce.
+  const [starter, setStarter] = useState<CommunityStarterData | null>(null)
+
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
 
   const listRef = useRef<FlatList<CommunityMessage>>(null)
+  const inputRef = useRef<TextInput>(null)
   const pendingScrollRef = useRef(false)
 
   const loadRank = useCallback(async () => {
@@ -105,18 +113,26 @@ export default function CommunityScreen() {
   const load = useCallback(async (which: string) => {
     setError(false)
     try {
-      const rows = await communityApi.getMessages(which)
+      // L'amorce est demandée en parallèle des messages : un aller-retour, pas deux.
+      // `getStarter` ne jette jamais (null si le backend ne la sert pas) → une amorce
+      // indisponible ne doit pas faire passer le salon en état d'erreur.
+      const [rows, st] = await Promise.all([
+        communityApi.getMessages(which),
+        communityApi.getStarter(which, lang),
+      ])
       setMessages(rows)
+      setStarter(st)
     } catch {
       setError(true)
       setMessages([])
     }
-  }, [])
+  }, [lang])
 
   // Chargement initial + à chaque changement de salon actif
   useEffect(() => {
     if (authed !== true) return
     setLoading(true)
+    setStarter(null)   // l'amorce du salon précédent ne doit pas s'afficher ici
     pendingScrollRef.current = true
     load(activeSalon).finally(() => setLoading(false))
   }, [activeSalon, authed, load])
@@ -159,6 +175,14 @@ export default function CommunityScreen() {
       setSending(false)
     }
   }, [draft, sending, editingId, activeSalon, load, loadRank, scrollToEnd, t])
+
+  // Amorce → composer. On ne publie JAMAIS à la place de l'utilisateur : le message
+  // suggéré atterrit dans la zone de saisie, il le relit, le modifie, puis l'envoie.
+  const onPickMessage = useCallback((text: string) => {
+    setEditingId(null)
+    setDraft(text)
+    setTimeout(() => { try { inputRef.current?.focus() } catch {} }, 60)
+  }, [])
 
   const onToggleLike = useCallback(async (msg: CommunityMessage) => {
     setMessages(prev => prev.map(m =>
@@ -424,13 +448,23 @@ export default function CommunityScreen() {
             />
           </ScrollView>
         ) : messages.length === 0 ? (
-          <ScrollView
-            style={s.flex}
-            contentContainerStyle={s.flexGrow}
-            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.brand} />}
-          >
-            <EmptyState icon="💬" title={tt.communityEmptyTitle} subtitle={tt.communityEmptySub} variant="default" />
-          </ScrollView>
+          // Salon vide : une AMORCE, pas une liste vide. Repli sur l'état vide générique
+          // si le backend ne sert pas encore /community/starter (pas de régression).
+          starter ? (
+            <CommunityStarter
+              starter={starter}
+              onPickMessage={onPickMessage}
+              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.brand} />}
+            />
+          ) : (
+            <ScrollView
+              style={s.flex}
+              contentContainerStyle={s.flexGrow}
+              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={palette.brand} />}
+            >
+              <EmptyState icon="💬" title={tt.communityEmptyTitle} subtitle={tt.communityEmptySub} variant="default" />
+            </ScrollView>
+          )
         ) : (
           <FlatList
             ref={listRef}
@@ -462,6 +496,7 @@ export default function CommunityScreen() {
           )}
           <View style={s.composerRow}>
             <TextInput
+              ref={inputRef}
               style={s.input}
               value={draft}
               onChangeText={setDraft}
