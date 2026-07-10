@@ -98,6 +98,41 @@ for (const opt of options) {
   check(`le tri « ${opt} » a un libellé traduit`, new RegExp(`coursesSort${opt[0].toUpperCase()}`, 'i').test(listSrc))
 }
 
+console.log('\n[6] Toute catégorie a la même puce dorée — y compris « Tous » et les inconnues')
+// La prod publie 16 catégories (`/api/public/courses/categories`) ; une table à 5 clés laissait
+// les 11 autres — ET la puce « all », état par défaut de l'écran — dans un style « muted »
+// indistinguable de l'état inactif. Sélectionner « Funnels » ne se voyait pas.
+const listCode = stripComments(listSrc)
+check('plus de table CAT_CHIP par catégorie', !/CAT_CHIP/.test(listCode))
+check('plus de style CHIP_MUTED (= actif invisible)', !/CHIP_MUTED/.test(listCode))
+check('la puce active utilise CHIP_GOLD', (listCode.match(/CHIP_GOLD\./g) ?? []).length >= 6)
+check('la pastille catégorie des cartes est dorée', /s\.catPill[\s\S]{0,120}CHIP_GOLD\.bg/.test(listCode))
+check('la pastille catégorie peut rétrécir (pas de troncature du compteur de leçons)',
+  /catPill:\s*\{\s*flexShrink:\s*1/.test(listCode))
+
+console.log('\n[7] Un cours terminé ne dit plus « Continuer »')
+check('`coursesCompleted` est effectivement lu par la liste', /t\.coursesCompleted/.test(listCode))
+check('l\'état terminé exige des leçons ET 100 %', /lesson_count[\s\S]{0,40}progress\s*>=\s*100/.test(listCode))
+// Le « ✓ » vivait DANS la chaîne traduite : un glyphe décoratif dans une donnée, rendu en mono
+// (tofu probable). C'est l'icône qui le porte désormais — la chaîne reste du texte.
+const completedStrings = [...i18nSrc.matchAll(/coursesCompleted: '([^']*)'/g)].map(m => m[1])
+check(`coursesCompleted déclaré ${LOCALES}×`, completedStrings.length === LOCALES, `trouvé ${completedStrings.length}×`)
+check('aucune chaîne coursesCompleted ne contient de glyphe ✓',
+  completedStrings.every(s => !s.includes('✓')),
+  completedStrings.filter(s => s.includes('✓')).join(' / '))
+
+console.log('\n[8] « Filtré ? » a une seule définition, et les puces sont accessibles')
+// Une définition, deux appels : le rendu (bandeau « Effacer ») et la requête (choix d'endpoint).
+check('`anyFilterActive` est défini une fois', /const anyFilterActive = \(f: FilterState\)/.test(listCode))
+check('`anyFilterActive` est appelé par le rendu ET par la requête',
+  (listCode.match(/anyFilterActive\(\{/g) ?? []).length === 2)
+check('aucune copie inline de la condition de filtrage',
+  (listCode.match(/activeCat !== 'all' \|\| activeSubcat/g) ?? []).length === 0)
+// Les puces catégorie/sous-catégorie étaient les seuls contrôles de l'écran sans rôle ni état
+// (tags, tri, favori en avaient) : un lecteur d'écran ne pouvait pas dire ce qui était filtré.
+check('puce catégorie : rôle + état sélectionné', /s\.catBtn[\s\S]{0,400}accessibilityState=\{\{ selected: isActive \}\}/.test(listCode))
+check('puce sous-catégorie : rôle + état sélectionné', /s\.subcatBtn[\s\S]{0,400}accessibilityState=\{\{ selected: isActive \}\}/.test(listCode))
+
 console.log(
   failures === 0
     ? `\n✓ écran Cours : tous les invariants tiennent.\n`

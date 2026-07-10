@@ -67,22 +67,27 @@ type SortOption = 'az' | 'za' | 'popular' | 'newest'
 // `scripts/test-courses-screen.mjs` lisent tous cette liste.
 const SORT_OPTIONS: readonly SortOption[] = ['az', 'za', 'popular', 'newest'] as const
 
-// Couleurs pour les 5 catégories principales
 // Identité OR/NOIR : toutes les puces catégorie partagent le MÊME style doré de marque
 // (fini le bleu/vert/orange hors-marque que Marvin a signalé). La distinction se fait par
 // le libellé, pas par une couleur aléatoire. Les badges de DIFFICULTÉ restent sémantiques
 // (vert/ambre/orange/rouge) car c'est une convention universelle utile — cf. `lib/courseLevel`.
+//
+// Il y avait une table `CAT_CHIP` qui ne connaissait que 5 catégories ; la prod en publie 16
+// (`/api/public/courses/categories` : Funnels, Content, Copywriting, E-Commerce…). Les 11 autres
+// — ET la puce « Tous les cours », donc l'état PAR DÉFAUT de l'écran — retombaient sur un style
+// « muted » (bordure blanche 12 %, texte blanc 50 %) impossible à distinguer de l'état INACTIF
+// (bordure blanche 10 %, texte `muted` #888d92) : sélectionner « Funnels » ne se voyait pas.
+// Les cartes de ces mêmes catégories portaient en plus une pastille grise au milieu de pastilles
+// dorées. Une seule apparence, valable pour toute catégorie, présente ou future.
 const CHIP_GOLD = { border: 'rgba(196,150,58,0.4)', bg: 'rgba(196,150,58,0.08)', text: palette.brandLight }
-const CHIP_MUTED = { border: 'rgba(255,255,255,0.12)', bg: 'transparent', text: 'rgba(245,245,240,0.5)' }
-const CAT_CHIP: Record<string, { border: string; bg: string; text: string }> = {
-  all:         CHIP_MUTED,
-  Marketing:   CHIP_GOLD,
-  Business:    CHIP_GOLD,
-  Sales:       CHIP_GOLD,
-  'AI & Tech': CHIP_GOLD,
-  Mindset:     CHIP_GOLD,
-}
 
+
+// « La liste est-elle filtrée ? » — une seule définition, pas deux copies à tenir synchronisées.
+// Elle décide À LA FOIS de l'endpoint interrogé (branche filtrée = pages de 20) et du bandeau
+// « Effacer les filtres ». Les deux copies précédentes avaient déjà divergé une fois.
+type FilterState = { cat: string; subcat: string | null; tag: string | null; q: string; sort: SortOption }
+const anyFilterActive = (f: FilterState): boolean =>
+  f.cat !== 'all' || f.subcat !== null || f.tag !== null || f.q.trim() !== '' || f.sort !== 'az'
 
 const PAGE_SIZE = 20
 // Sans filtre, on charge par tranches plus larges (moins d'allers-retours sur un catalogue de
@@ -127,10 +132,7 @@ export default function CoursesScreen() {
   }
   const debouncedQuery = useDebounce(query, 350)
 
-  // Une SEULE définition de « la liste est filtrée ». Il en existait deux qui divergeaient
-  // (`isFiltered` comptait le niveau, `hasFilters` non) : le bandeau « Effacer les filtres »
-  // s'affichait alors que la requête serveur, elle, ignorait le filtre.
-  const isFiltered = activeCat !== 'all' || activeSubcat !== null || activeTag !== null || debouncedQuery.trim() !== '' || sort !== 'az'
+  const isFiltered = anyFilterActive({ cat: activeCat, subcat: activeSubcat, tag: activeTag, q: debouncedQuery, sort })
 
   // Sous-catégories disponibles pour la catégorie active
   const activeNode = categoryTree.find(n => n.category === activeCat)
@@ -200,7 +202,7 @@ export default function CoursesScreen() {
   }, [])
 
   const loadData = useCallback(async (pageNum = 1, replace = true, skipCache = false) => {
-    const hasFilters = activeCat !== 'all' || activeSubcat !== null || activeTag !== null || debouncedQuery.trim() !== '' || sort !== 'az'
+    const hasFilters = anyFilterActive({ cat: activeCat, subcat: activeSubcat, tag: activeTag, q: debouncedQuery, sort })
     try {
       setFetchError(false)
 
@@ -286,11 +288,17 @@ export default function CoursesScreen() {
     setOffline(FILTERS_KEY, { cat: activeCat, subcat: activeSubcat, sort, tag: activeTag }).catch(() => {})
   }, [activeCat, activeSubcat, sort, activeTag])
 
+  // Tirer pour rafraîchir ne rechargeait ni les favoris ni l'arbre de catégories : les
+  // compteurs des puces et les cours épinglés restaient figés sur l'état du premier montage,
+  // même après un cœur ajouté depuis l'écran de détail. Tout ce que l'écran affiche est
+  // rechargé, et rien de plus.
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     setPage(1)
-    try { await Promise.all([loadData(1, true, true), loadCredits()]) } catch {} finally { setRefreshing(false) }
-  }, [loadData, loadCredits])
+    try {
+      await Promise.all([loadData(1, true, true), loadCredits(), loadCategories(), loadFavorites()])
+    } catch {} finally { setRefreshing(false) }
+  }, [loadData, loadCredits, loadCategories, loadFavorites])
 
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore) return
@@ -302,6 +310,10 @@ export default function CoursesScreen() {
   }, [loadingMore, hasMore, page, loadData])
 
   const mainCats = useMemo(() => ['all', ...categoryTree.map(n => n.category)], [categoryTree])
+  const totalCourseCount = useMemo(
+    () => (categoryTree.length ? categoryTree.reduce((sum, n) => sum + (n.count ?? 0), 0) : undefined),
+    [categoryTree],
+  )
 
   const favoriteCourses = useMemo(() =>
     courses.filter(c => favorites.has(c.id)),
@@ -350,13 +362,13 @@ export default function CoursesScreen() {
     // Identité or/noir : on IGNORE thumbnail_color/thumbnail_bg (couleurs aléatoires hors-marque).
     const accent = colors.gold2
     const bg = 'rgba(196,150,58,0.08)'
-    const catKey = item.category ?? ''
-    const catChip = CAT_CHIP[catKey] ?? CAT_CHIP.all
     const lvlStyle = levelStyle(item.level)
     const rawProgress = item.progress_pct ?? (item.lesson_count ? Math.round(((item.completed_count ?? 0) / item.lesson_count) * 100) : 0)
     // Une barre ne dépasse jamais son rail : `completed_count > lesson_count` (leçon retirée
     // d'un cours déjà entamé) donnait un remplissage > 100 %.
     const progress = Math.max(0, Math.min(100, rawProgress))
+    // « Terminé » n'a de sens que si le cours a des leçons : un cours vide est à 0 %, pas fini.
+    const isDone = (item.lesson_count ?? 0) > 0 && progress >= 100
     const isFav = favorites.has(item.id)
     const catLabel = (item.subcategory ?? item.category ?? '').toUpperCase()
     const students = item.student_count ?? 0
@@ -426,8 +438,8 @@ export default function CoursesScreen() {
           <View style={s.cardBodyTop}>
             {/* Pastille vide si le cours n'a ni sous-catégorie ni catégorie : on ne la rend pas. */}
             {catLabel ? (
-              <View style={[s.catPill, { backgroundColor: catChip.bg, borderColor: catChip.border }]}>
-                <Text style={[s.catPillText, { color: catChip.text }]} numberOfLines={1}>{catLabel}</Text>
+              <View style={[s.catPill, { backgroundColor: CHIP_GOLD.bg, borderColor: CHIP_GOLD.border }]}>
+                <Text style={[s.catPillText, { color: CHIP_GOLD.text }]} numberOfLines={1}>{catLabel}</Text>
               </View>
             ) : <View />}
             {item.section_count != null && item.lesson_count != null && (
@@ -486,7 +498,16 @@ export default function CoursesScreen() {
           )}
 
           <View style={s.cardFooter}>
-            {accessible ? (
+            {accessible && isDone ? (
+              // `coursesCompleted` était traduit dans les 13 langues et appelé NULLE PART :
+              // un cours fini à 100 % invitait encore à « Continuer ». L'état terminé se voit
+              // maintenant, en vert, avec la coche rendue par l'icône (le « ✓ » était collé
+              // dans la chaîne i18n — un glyphe absent du mono, donc un tofu en puissance).
+              <View style={[s.ctaPill, s.ctaPillRow, { borderColor: palette.positive + '50', backgroundColor: palette.positiveFaint }]}>
+                <Icon name="check" size={12} color={palette.positive} />
+                <Text style={[s.ctaPillText, { color: palette.positive }]} numberOfLines={1}>{t.coursesCompleted}</Text>
+              </View>
+            ) : accessible ? (
               <View style={[s.ctaPill, { borderColor: accent + '50', backgroundColor: accent + '12' }]}>
                 <Text style={[s.ctaPillText, { color: accent }]}>
                   {(item.completed_count ?? 0) > 0 ? t.coursesContinue : t.coursesStart}
@@ -588,13 +609,18 @@ export default function CoursesScreen() {
           data={mainCats} keyExtractor={c => c}
           contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
           renderItem={({ item }) => {
-            const chip = CAT_CHIP[item] ?? CAT_CHIP.all
             const isActive = activeCat === item
             const node = categoryTree.find(n => n.category === item)
             const label = item === 'all' ? t.coursesAll : item
+            // « Tous les cours » était la seule puce sans compteur, alors que c'est la seule
+            // dont le chiffre tient tout le catalogue. On somme l'arbre — pas de requête en plus.
+            const count = item === 'all' ? totalCourseCount : node?.count
             return (
               <TouchableOpacity
-                style={[s.catBtn, isActive && { borderColor: chip.border, backgroundColor: chip.bg }]}
+                style={[s.catBtn, isActive && { borderColor: CHIP_GOLD.border, backgroundColor: CHIP_GOLD.bg }]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={count != null ? `${label} (${count})` : label}
                 onPress={() => {
                   Haptics.selectionAsync()
                   setActiveCat(item)
@@ -602,8 +628,8 @@ export default function CoursesScreen() {
                   setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50)
                 }}
               >
-                <Text style={[s.catBtnText, isActive && { color: chip.text }]}>{label.toUpperCase()}</Text>
-                {node && <Text style={[s.catBtnCount, isActive && { color: chip.text, opacity: 0.7 }]}> {node.count}</Text>}
+                <Text style={[s.catBtnText, isActive && { color: CHIP_GOLD.text }]}>{label.toUpperCase()}</Text>
+                {count != null && <Text style={[s.catBtnCount, isActive && { color: CHIP_GOLD.text, opacity: 0.7 }]}> {count}</Text>}
               </TouchableOpacity>
             )
           }}
@@ -618,21 +644,23 @@ export default function CoursesScreen() {
             data={subcats} keyExtractor={sc => sc.subcategory}
             contentContainerStyle={{ paddingHorizontal: 20, gap: 6 }}
             renderItem={({ item }) => {
-              const chip = CHIP_GOLD   // identité or/noir : surbrillance dorée uniforme (plus de couleurs par sous-catégorie)
               const isActive = activeSubcat === item.subcategory
               return (
                 <TouchableOpacity
-                  style={[s.subcatBtn, isActive && { borderColor: chip.border, backgroundColor: chip.bg }]}
+                  style={[s.subcatBtn, isActive && { borderColor: CHIP_GOLD.border, backgroundColor: CHIP_GOLD.bg }]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isActive }}
+                  accessibilityLabel={`${item.subcategory} (${item.count})`}
                   onPress={() => {
                     Haptics.selectionAsync()
                     setActiveSubcat(prev => prev === item.subcategory ? null : item.subcategory)
                     setTimeout(() => listRef.current?.scrollToOffset({ offset: 0, animated: true }), 50)
                   }}
                 >
-                  <Text style={[s.subcatBtnText, isActive && { color: chip.text }]}>
+                  <Text style={[s.subcatBtnText, isActive && { color: CHIP_GOLD.text }]}>
                     {item.subcategory}
                   </Text>
-                  <Text style={[s.subcatBtnCount, isActive && { color: chip.text, opacity: 0.6 }]}> {item.count}</Text>
+                  <Text style={[s.subcatBtnCount, isActive && { color: CHIP_GOLD.text, opacity: 0.6 }]}> {item.count}</Text>
                 </TouchableOpacity>
               )
             }}
@@ -825,8 +853,10 @@ const s = StyleSheet.create({
   lockCost: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, fontWeight: '700' },
 
   cardBody: { padding: sp[4], gap: sp[2] },
-  cardBodyTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  catPill: { borderRadius: radius.full, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1 },
+  cardBodyTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: sp[2] },
+  // Sans `flexShrink`, la pastille ne cédait pas un pixel : « DÉVELOPPEMENT PERSONNEL »
+  // (catégorie réelle, letterSpacing 2) écrasait « 3 sections · 12 leçons » à zéro.
+  catPill: { flexShrink: 1, borderRadius: radius.full, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1 },
   catPillText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 2 },
   metaText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.dim, flexShrink: 1 },
   studentsText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.brandDeep },

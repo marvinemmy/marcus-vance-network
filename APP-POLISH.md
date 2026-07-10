@@ -33,6 +33,29 @@ Pipeline rebuild RESTAURÉ : `gh` re-authentifié (PAT coffre `github_pat_elisep
   (« Completed your first lesson », « Reached the Diamond/Obsidian league », « Leaderboard », « FAQ &
   Help », « About », « Replay the guide »).
 
+## ✅ ÉCRAN COURS — passe qualité 2026-07-10 (preuve : `node scripts/test-courses-screen.mjs`, 12 invariants ajoutés)
+
+- ✅ **Sélection de catégorie INVISIBLE** : `CAT_CHIP` ne connaissait que 5 catégories ; la prod en
+  publie **16** (`curl https://api.marcusvance.com/api/public/courses/categories` → Funnels 20,
+  Content 17, Copywriting 2, E-Commerce 3, « Développement Personnel » 1…). Les 11 inconnues **et la
+  puce « Tous les cours » — l'état par défaut de l'écran** — tombaient sur `CHIP_MUTED` (bordure
+  blanche 12 %, texte blanc 50 %), indistinguable de l'état inactif (bordure 10 %, texte `#888d92`).
+  12 puces sur 17 ne montraient donc **aucun** retour de sélection. → une seule apparence dorée.
+- ✅ **Pastille catégorie grise sur les cartes** des 11 catégories hors-table, au milieu de pastilles
+  dorées — alors que le commentaire du fichier promettait « toutes les puces partagent le même style ».
+- ✅ **Cours terminé → « Continuer »** : `coursesCompleted` était traduit dans les 13 langues et lu
+  **nulle part**. État terminé (leçons > 0 et 100 %) désormais rendu en vert. Le `✓` était collé dans
+  la chaîne i18n (glyphe décoratif dans une donnée, tofu probable en mono) → retiré des 13, porté
+  par `<Icon name="check">`.
+- ✅ **Troncature** : `catPill` sans `flexShrink` écrasait « 3 sections · 12 leçons » sur les
+  catégories longues (« DÉVELOPPEMENT PERSONNEL », letterSpacing 2).
+- ✅ **Accessibilité** : les puces catégorie/sous-catégorie étaient les seuls contrôles de l'écran
+  sans `accessibilityRole`/`accessibilityState` (tags, tri, favori en avaient).
+- ✅ **Pull-to-refresh partiel** : ne rechargeait ni les favoris ni l'arbre de catégories (compteurs figés).
+- ✅ **Condition de filtrage dupliquée** malgré le commentaire « une SEULE définition » → `anyFilterActive()`.
+- ⏳ Reste (BACKEND, hors écran) : les 16 catégories mélangent EN et FR et se doublonnent
+  (« Content » / « Création de Contenu », « AI & Tech » / « IA & Automatisation »). Fusion à faire en DB.
+
 ## 🔴 CRITIQUE
 
 - [ ] ✅ **Franglais rangs de ligue** (`(tabs)/league.tsx`) — noms FR codés en dur → i18n `t.leagueTierNames`. FAIT (commit 1ce906f).
