@@ -19,7 +19,8 @@ import Constants from 'expo-constants'
 
 // Création de compte = sur le SITE (email+mdp+question de sécurité). L'app ne crée
 // jamais de compte → le nouvel utilisateur passe par le signup web puis se connecte ici.
-import { SIGNUP_URL, SITE_URL } from '../../lib/links'
+// `signupUrl()` porte les `utm_*` : sans eux, l'écran qui a converti reste inconnu.
+import { signupUrl, SITE_URL } from '../../lib/links'
 // Même règle de validation d'email que forgot-password.tsx (source unique du format).
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 import { db, api } from '../../lib/api-client'
@@ -209,24 +210,25 @@ export default function LoginScreen() {
             <TouchableOpacity
               style={s.signupBtn}
               onPress={async () => {
+                const url = signupUrl('login')
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
                 try {
-                  await Linking.openURL(SIGNUP_URL)
+                  await Linking.openURL(url)
                 } catch {
                   // Aucun navigateur : le seul chemin d'entrée du nouvel utilisateur ne
                   // peut pas échouer en silence — on lui donne l'adresse à recopier.
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-                  Alert.alert(t.createAccountBtn, SIGNUP_URL)
+                  Alert.alert(t.createAccountBtn, url)
                 }
               }}
               activeOpacity={0.85}
               accessibilityRole="button"
               accessibilityLabel={t.createAccountBtn}
-              accessibilityHint={t.createAccountWebHint}
+              accessibilityHint={t.createAccountFreeHint}
             >
               <Text style={s.signupBtnText}>{t.createAccountBtn}</Text>
             </TouchableOpacity>
-            <Text style={s.signupHint}>{t.createAccountWebHint}</Text>
+            <Text style={s.signupHint}>{t.createAccountFreeHint}</Text>
           </View>
 
           {/* « Découvrir la plateforme » → site vitrine (marcusvance.com), PAS

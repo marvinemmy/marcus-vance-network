@@ -48,23 +48,41 @@ check(
 )
 check(
   'login : CTA "créer un compte" présent',
-  /accessibilityLabel=\{t\.createAccountBtn\}/.test(LOGIN) && /SIGNUP_URL/.test(LOGIN),
+  /accessibilityLabel=\{t\.createAccountBtn\}/.test(LOGIN) && /signupUrl\('login'\)/.test(LOGIN),
 )
 check(
   'login : plus de "PAS de créer un compte" (le cul-de-sac historique)',
   !/PAS de (créer|creer)/i.test(LOGIN),
 )
 
+// ---- 1 bis. L'inscription est ATTRIBUÉE à l'écran qui l'a déclenchée -------------
+// `signupUrl(screen)` existait, portait `'onboarding' | 'login'` dans sa signature, et
+// n'était appelée par personne : les deux écrans ouvraient `SIGNUP_URL` nu. Toute
+// inscription venue de l'app comptait donc en trafic direct, et l'écran qui convertit
+// restait inconnu. `openURL(SIGNUP_URL)` est désormais un échec, pas un détail.
+for (const [name, src, arg] of [['onboarding', ONBOARDING, 'onboarding'], ['login', LOGIN, 'login']]) {
+  const attributed = new RegExp(`signupUrl\\('${arg}'\\)`).test(src)
+  const nakedUrl = /openURL\(SIGNUP_URL\)/.test(src)
+  check(
+    `${name} : le signup est ouvert via signupUrl('${arg}') — utm_* portés`,
+    attributed && !nakedUrl,
+    attributed && !nakedUrl ? '' : nakedUrl ? 'URL nue : attribution perdue' : 'signupUrl introuvable',
+  )
+}
+
 // ---- 2. Le tap ne peut pas échouer en silence -----------------------------------
 // `catch {}` autour d'openURL = bouton mort sans un mot si aucun navigateur ne prend
 // l'intent. On exige un Alert dans les ~400 caractères qui suivent l'appel.
 for (const [name, src] of [['onboarding', ONBOARDING], ['login', LOGIN]]) {
-  const ok = /openURL\(SIGNUP_URL\)[\s\S]{0,400}?Alert\.alert\(/.test(src)
+  const called = /openURL\(url\)/.test(src)
+  const ok = /openURL\(url\)[\s\S]{0,400}?Alert\.alert\(/.test(src)
   check(
     `${name} : échec d'ouverture du navigateur → message, pas un catch vide`,
     ok,
-    ok ? '' : /openURL\(SIGNUP_URL\)/.test(src) ? 'catch silencieux' : 'openURL(SIGNUP_URL) introuvable',
+    ok ? '' : called ? 'catch silencieux' : "openURL(url) introuvable",
   )
+  // L'adresse recopiable montrée en repli doit être CELLE qu'on a tenté d'ouvrir.
+  check(`${name} : le repli affiche l'URL réellement ouverte`, /Alert\.alert\([^)]*,\s*url\)/.test(src))
 }
 
 // ---- 3. Source unique de l'URL ---------------------------------------------------
