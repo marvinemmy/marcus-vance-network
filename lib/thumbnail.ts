@@ -178,11 +178,25 @@ export function pollinationsThumbUrl(
   )
 }
 
-/** Initiales dérivées du titre — le monogramme doré de la vignette. */
+/**
+ * Initiales dérivées du titre — le monogramme doré de la vignette.
+ *
+ * Les mots ouvrant sur un chiffre sont ignorés : le catalogue est plein de listicles
+ * (« 12 Non Negotiable Boundaries », « 30-Day Sales Mindset »), et prendre bêtement la
+ * première lettre de chaque mot donnait « 1N » ou « 3S » — le numéro de la liste chassait
+ * une vraie initiale (8 cours sur 487 mesurés). On veut « NN » et « SM ».
+ *
+ * Repli si le titre n'a AUCUN mot alphabétique (« 2026 ») : on retombe sur son premier
+ * caractère, puis sur les initiales de la marque. Une vignette n'est jamais sans monogramme.
+ *
+ * Note : cette fonction ne tire pas dans le PRNG. La changer déplace le monogramme, jamais
+ * le motif — les vignettes existantes gardent leur géométrie.
+ */
 export function initialsOf(title?: string | null): string {
   if (!title) return 'MV'
   const words = title.split(/\s+/).filter(Boolean)
-  const letters = words.map(w => w[0]).join('')
+  const alpha = words.filter(w => /^[a-z]/i.test(w))
+  const letters = (alpha.length ? alpha : words).map(w => w[0]).join('')
   return (letters.slice(0, 2) || title[0] || 'MV').toUpperCase()
 }
 
@@ -225,10 +239,19 @@ export type ThumbScene = {
   w: number
   h: number
   motif: Motif
-  /** Nappe dorée directionnelle (or sourd → transparent), en coordonnées utilisateur. */
-  wash: Ramp
+  /**
+   * Nappe dorée directionnelle (or sourd → transparent), en coordonnées utilisateur.
+   *
+   * `opacity` est tirée de la graine, et ce n'est pas de la coquetterie : la nappe, le halo et
+   * le vignetage forment l'ENVELOPPE LUMINEUSE de la vignette — la seule chose qu'on distingue
+   * d'un coup d'œil, ou de loin, ou en 44 px. Quand elle était constante (0,3 pour tous), deux
+   * cours au motif pourtant différent se ressemblaient d'abord par leur éclairage identique.
+   */
+  wash: Ramp & { opacity: number }
   /** Halo radial : la profondeur du fond. Remplace le voile noir plat à 62 %. */
   glow: { cx: number; cy: number; r: number; opacity: number }
+  /** Force du vignetage aux coins. Tirée aussi : elle achève de séparer les enveloppes. */
+  vignette: number
   /** Rampe or du trait, en coordonnées utilisateur (voir la note `userSpaceOnUse` ci-dessous). */
   ink: Ramp & { from: string; to: string }
   /** Le motif, dessiné plein cadre et débordant des bords. */
@@ -277,8 +300,8 @@ function parallels(c: Ctx, deg: number, spacing: number, cap: number): Array<[nu
   return segs
 }
 
-const hexPoints = (cx: number, cy: number, r: number): string =>
-  Array.from({ length: 6 }, (_, i) => polar(cx, cy, i * 60, r).map(r2).join(',')).join(' ')
+const hexPoints = (cx: number, cy: number, r: number, rot = 0): string =>
+  Array.from({ length: 6 }, (_, i) => polar(cx, cy, rot + i * 60, r).map(r2).join(',')).join(' ')
 
 // ── Les dix motifs. Chacun déborde du cadre : la vignette est pleine, jamais un timbre. ──
 
@@ -286,9 +309,11 @@ const MOTIF_FN: Record<Motif, (c: Ctx) => Prim[]> = {
   rays: c => {
     const n = (c.small ? 7 : 11) + Math.floor(c.rnd() * (c.small ? 3 : 9))
     const off = c.rnd() * 360
-    const prims: Prim[] = [{ k: 'circle', cx: r2(c.fx), cy: r2(c.fy), r: r2(Math.max(1.4, c.min * 0.05)), w: 0, o: 0.92, fill: true }]
+    const jitter = c.rnd() * (180 / n) // rayons parfaitement réguliers = soleils interchangeables
+    const hub = Math.max(1.4, c.min * (0.03 + c.rnd() * 0.04))
+    const prims: Prim[] = [{ k: 'circle', cx: r2(c.fx), cy: r2(c.fy), r: r2(hub), w: 0, o: 0.92, fill: true }]
     for (let i = 0; i < n; i++) {
-      const a = off + (i * 360) / n
+      const a = off + (i * 360) / n + (c.rnd() - 0.5) * jitter
       const [x1, y1] = polar(c.fx, c.fy, a, c.min * 0.1)
       const [x2, y2] = polar(c.fx, c.fy, a, c.diag * 1.2)
       prims.push({ k: 'line', x1: r2(x1), y1: r2(y1), x2: r2(x2), y2: r2(y2), w: r2(c.sw * (0.5 + c.rnd() * 1.1)), o: r2(0.28 + c.rnd() * 0.55) })
@@ -297,19 +322,29 @@ const MOTIF_FN: Record<Motif, (c: Ctx) => Prim[]> = {
   },
 
   rings: c => {
-    const n = c.small ? 4 : 5 + Math.floor(c.rnd() * 5)
-    const step = (c.diag * 0.8) / n
-    return Array.from({ length: n }, (_, i) => ({
+    const n = (c.small ? 3 : 5) + Math.floor(c.rnd() * 5)
+    // Pas CONSTANT = des cibles interchangeables. Chaque anneau avance d'un pas tiré, et le
+    // dernier est ramené au-delà de la demi-diagonale pour que le motif atteigne les coins.
+    const base = (c.diag * (0.7 + c.rnd() * 0.35)) / n
+    const r0 = c.min * (0.04 + c.rnd() * 0.12)
+    const radii: number[] = []
+    let r = r0
+    for (let i = 0; i < n; i++) {
+      radii.push(r)
+      r += base * (0.55 + c.rnd() * 0.9)
+    }
+    if (radii[n - 1] < c.diag * 0.55) radii[n - 1] = c.diag * 0.55
+    return radii.map((rr, i) => ({
       k: 'circle' as const,
       cx: r2(c.fx), cy: r2(c.fy),
-      r: r2(c.min * 0.09 + i * step),
+      r: r2(rr),
       w: r2(c.sw * (i % 2 ? 0.7 : 1.5)),
       o: r2(0.85 - (i * 0.5) / n),
     }))
   },
 
   grid: c => {
-    const deg = Math.floor(c.rnd() * 6) * 15
+    const deg = c.rnd() * 90 // continu : 6 angles possibles faisaient 6 grilles pour 380 cours
     const spacing = c.min / (c.small ? 2.6 : 3.4 + c.rnd() * 2.4)
     const thin = r2(c.sw * 0.55)
     const mk = (segs: Array<[number, number, number, number]>, phase: number): Prim[] =>
@@ -324,8 +359,8 @@ const MOTIF_FN: Record<Motif, (c: Ctx) => Prim[]> = {
   },
 
   bars: c => {
-    const deg = Math.floor(c.rnd() * 4) * 45
-    const spacing = c.min * (c.small ? 0.3 : 0.15)
+    const deg = c.rnd() * 180 // continu : 4 angles possibles pour toute la famille « finance »
+    const spacing = c.min * (c.small ? 0.26 + c.rnd() * 0.1 : 0.11 + c.rnd() * 0.09)
     return parallels(c, deg, spacing, c.small ? 8 : 20).map(([x1, y1, x2, y2]) => ({
       k: 'line' as const,
       x1: r2(x1), y1: r2(y1), x2: r2(x2), y2: r2(y2),
@@ -335,14 +370,20 @@ const MOTIF_FN: Record<Motif, (c: Ctx) => Prim[]> = {
   },
 
   waves: c => {
-    const n = c.small ? 3 : 4 + Math.floor(c.rnd() * 4)
+    const n = (c.small ? 3 : 4) + Math.floor(c.rnd() * 4)
     const amp = c.h * (0.1 + c.rnd() * 0.13)
+    // Les points de contrôle étaient à 0,2 w et 0,55 w POUR TOUTES les vignettes : la houle
+    // avait toujours la même phase, et deux ondes ne différaient que par leur amplitude.
+    const c1 = 0.08 + c.rnd() * 0.28
+    const c2 = 0.42 + c.rnd() * 0.32
+    const skew = 0.25 + c.rnd() * 0.6
     return Array.from({ length: n }, (_, i) => {
       const y = (c.h * (i + 0.5)) / n
       const s = i % 2 ? 1 : -1
+      const a = amp * (0.7 + c.rnd() * 0.6) // chaque onde respire différemment
       return {
         k: 'path' as const,
-        d: `M${r2(-c.w * 0.15)},${r2(y)} C${r2(c.w * 0.2)},${r2(y + s * amp)} ${r2(c.w * 0.55)},${r2(y - s * amp)} ${r2(c.w * 1.15)},${r2(y + s * amp * 0.5)}`,
+        d: `M${r2(-c.w * 0.15)},${r2(y)} C${r2(c.w * c1)},${r2(y + s * a)} ${r2(c.w * c2)},${r2(y - s * a)} ${r2(c.w * 1.15)},${r2(y + s * a * skew)}`,
         w: r2(c.sw * (0.8 + (i % 3) * 0.55)),
         o: r2(0.32 + c.rnd() * 0.5),
       }
@@ -350,43 +391,78 @@ const MOTIF_FN: Record<Motif, (c: Ctx) => Prim[]> = {
   },
 
   hexes: c => {
-    const R = c.min * (c.small ? 0.44 : 0.26)
+    // Un treillis ancré sur l'origine, à rayon constant, ne tire RIEN de la graine : deux
+    // titres de la même famille rendaient exactement le même nid d'abeilles (mesuré : Δ=1.45
+    // entre « The Mindful Manifestation » et « Your Business Plan Playbook »). Rayon, rotation
+    // et décalage du treillis sont désormais continus — c'est ce qui sépare deux hexagones.
+    const R = c.min * (c.small ? 0.34 + c.rnd() * 0.1 : 0.19 + c.rnd() * 0.13)
+    const rot = c.rnd() * 60 // le treillis hexagonal est 60°-périodique
+    const rad = (rot * Math.PI) / 180
+    const cos = Math.cos(rad), sin = Math.sin(rad)
     const dx = R * 1.5, dy = R * Math.sqrt(3)
+    const px = (c.rnd() - 0.5) * dx, py = (c.rnd() - 0.5) * dy
+    const cx0 = c.w / 2, cy0 = c.h / 2
+
+    // On balaie assez large pour que la ROTATION ne laisse aucun coin vide, puis on ne garde
+    // que les hexagones dont le centre tombe dans le cadre élargi de R : couverture pleine,
+    // compte borné, aucun biais de balayage (le filtre est symétrique, pas un `break`).
+    const reach = c.diag / 2 + R
+    const cols = Math.ceil(reach / dx) + 1, rows = Math.ceil(reach / dy) + 1
     const prims: Prim[] = []
-    for (let col = -1; col * dx <= c.w + dx && prims.length < 30; col++) {
-      for (let row = -1; row * dy <= c.h + dy && prims.length < 30; row++) {
-        const cx = col * dx, cy = row * dy + (Math.abs(col % 2) ? dy / 2 : 0)
-        prims.push({ k: 'poly', pts: hexPoints(cx, cy, R), w: r2(c.sw * 0.85), o: r2(0.28 + ((col + row + 3) % 3) * 0.22) })
+    for (let col = -cols; col <= cols; col++) {
+      for (let row = -rows; row <= rows; row++) {
+        const lx = col * dx + px
+        const ly = row * dy + (Math.abs(col % 2) ? dy / 2 : 0) + py
+        const cx = cx0 + lx * cos - ly * sin
+        const cy = cy0 + lx * sin + ly * cos
+        if (cx < -R || cx > c.w + R || cy < -R || cy > c.h + R) continue
+        prims.push({
+          k: 'poly',
+          pts: hexPoints(cx, cy, R, rot),
+          w: r2(c.sw * (0.7 + c.rnd() * 0.5)),
+          o: r2(0.24 + ((col + row + 30) % 3) * 0.2 + c.rnd() * 0.14),
+        })
       }
     }
     return prims
   },
 
   arcs: c => {
+    // Le centre était EXACTEMENT sur un coin (4 positions) et le pas constant : quatre familles
+    // d'arcs pour tout le catalogue. Le centre dérive maintenant autour du coin, et les rayons
+    // avancent d'un pas tiré — le dernier atteint les coins opposés.
     const corner = Math.floor(c.rnd() * 4)
-    const cx = corner % 2 ? c.w : 0
-    const cy = corner < 2 ? 0 : c.h
-    const n = c.small ? 4 : 6 + Math.floor(c.rnd() * 4)
-    const step = (c.diag * 0.95) / n
-    return Array.from({ length: n }, (_, i) => ({
+    const cx = (corner % 2 ? c.w : 0) + (c.rnd() - 0.5) * c.w * 0.3
+    const cy = (corner < 2 ? 0 : c.h) + (c.rnd() - 0.5) * c.h * 0.3
+    const n = (c.small ? 3 : 5) + Math.floor(c.rnd() * 5)
+    const base = (c.diag * (0.85 + c.rnd() * 0.35)) / n
+    const radii: number[] = []
+    let r = c.min * (0.08 + c.rnd() * 0.14)
+    for (let i = 0; i < n; i++) {
+      radii.push(r)
+      r += base * (0.6 + c.rnd() * 0.85)
+    }
+    if (radii[n - 1] < c.diag * 0.7) radii[n - 1] = c.diag * 0.7
+    return radii.map((rr, i) => ({
       k: 'circle' as const,
       cx: r2(cx), cy: r2(cy),
-      r: r2(c.min * 0.14 + i * step),
+      r: r2(rr),
       w: r2(c.sw * (i % 2 ? 0.75 : 1.5)),
       o: r2(0.8 - i * 0.06),
     }))
   },
 
   chevrons: c => {
-    const n = c.small ? 3 : 5 + Math.floor(c.rnd() * 4)
+    const n = (c.small ? 3 : 5) + Math.floor(c.rnd() * 4)
     const dir = c.rnd() > 0.5 ? 1 : -1
-    const gap = (c.h * 1.3) / n
+    const gap = (c.h * (1.1 + c.rnd() * 0.5)) / n
+    const apex = c.w * (0.28 + c.rnd() * 0.44) // la pointe était toujours au milieu du cadre
+    const drop = dir * c.h * (0.12 + c.rnd() * 0.2)
     return Array.from({ length: n }, (_, i) => {
       const y = -c.h * 0.12 + i * gap
-      const drop = dir * c.h * 0.2
       return {
         k: 'path' as const,
-        d: `M${r2(-c.w * 0.06)},${r2(y + drop)} L${r2(c.w / 2)},${r2(y)} L${r2(c.w * 1.06)},${r2(y + drop)}`,
+        d: `M${r2(-c.w * 0.06)},${r2(y + drop)} L${r2(apex)},${r2(y)} L${r2(c.w * 1.06)},${r2(y + drop)}`,
         w: r2(c.sw * (0.9 + c.rnd() * 1.5)),
         o: r2(0.3 + c.rnd() * 0.55),
       }
@@ -394,40 +470,49 @@ const MOTIF_FN: Record<Motif, (c: Ctx) => Prim[]> = {
   },
 
   orbit: c => {
-    const R = c.min * 0.42 * (0.9 + c.rnd() * 0.5)
+    // Trois anneaux dont deux rayons sur trois étaient des CONSTANTES (×1.8, ×0.38) : à
+    // l'écran, deux orbites ne différaient que par un rayon global. Les trois rayons, le
+    // compte de satellites et les cordes tirent maintenant chacun de la graine.
+    const R = c.min * (0.28 + c.rnd() * 0.32)
+    const outer = 1.45 + c.rnd() * 1.0
+    const inner = 0.2 + c.rnd() * 0.32
     const prims: Prim[] = [
-      { k: 'circle', cx: r2(c.fx), cy: r2(c.fy), r: r2(R), w: r2(c.sw * 1.2), o: 0.85 },
-      { k: 'circle', cx: r2(c.fx), cy: r2(c.fy), r: r2(R * 1.8), w: r2(c.sw * 0.7), o: 0.3 },
-      { k: 'circle', cx: r2(c.fx), cy: r2(c.fy), r: r2(R * 0.38), w: r2(c.sw * 0.9), o: 0.6 },
+      { k: 'circle', cx: r2(c.fx), cy: r2(c.fy), r: r2(R), w: r2(c.sw * (0.9 + c.rnd() * 0.7)), o: r2(0.7 + c.rnd() * 0.25) },
+      { k: 'circle', cx: r2(c.fx), cy: r2(c.fy), r: r2(R * outer), w: r2(c.sw * 0.7), o: r2(0.22 + c.rnd() * 0.2) },
+      { k: 'circle', cx: r2(c.fx), cy: r2(c.fy), r: r2(R * inner), w: r2(c.sw * 0.9), o: r2(0.45 + c.rnd() * 0.3) },
     ]
-    const n = c.small ? 4 : 6 + Math.floor(c.rnd() * 4)
+    const n = (c.small ? 3 : 5) + Math.floor(c.rnd() * 5)
     const off = c.rnd() * 360
+    const dot = Math.max(1.2, c.sw * (1.0 + c.rnd() * 0.9))
     for (let i = 0; i < n; i++) {
       const [x, y] = polar(c.fx, c.fy, off + (i * 360) / n, R)
-      prims.push({ k: 'circle', cx: r2(x), cy: r2(y), r: r2(Math.max(1.2, c.sw * 1.4)), w: 0, o: 0.9, fill: true })
+      prims.push({ k: 'circle', cx: r2(x), cy: r2(y), r: r2(dot), w: 0, o: r2(0.75 + c.rnd() * 0.22), fill: true })
     }
-    // Deux cordes traversantes : elles sortent du cadre et ancrent l'orbite dans la vignette.
-    for (let i = 0; i < 2; i++) {
-      const a = off + i * 90 + 30
+    // Cordes traversantes : elles sortent du cadre et ancrent l'orbite dans la vignette.
+    const chords = 2 + Math.floor(c.rnd() * 2)
+    const spread = 40 + c.rnd() * 70
+    for (let i = 0; i < chords; i++) {
+      const a = off + i * spread + 30
       const [x1, y1] = polar(c.fx, c.fy, a, -c.diag)
       const [x2, y2] = polar(c.fx, c.fy, a, c.diag)
-      prims.push({ k: 'line', x1: r2(x1), y1: r2(y1), x2: r2(x2), y2: r2(y2), w: r2(c.sw * 0.6), o: 0.28 })
+      prims.push({ k: 'line', x1: r2(x1), y1: r2(y1), x2: r2(x2), y2: r2(y2), w: r2(c.sw * 0.6), o: r2(0.2 + c.rnd() * 0.18) })
     }
     return prims
   },
 
   prism: c => {
     const side = Math.floor(c.rnd() * 4)
-    const n = c.small ? 4 : 6 + Math.floor(c.rnd() * 5)
+    const n = (c.small ? 3 : 6) + Math.floor(c.rnd() * 5)
     const vertical = side < 2
+    const sp = 0.12 + c.rnd() * 0.3 // l'étalement de la base était figé à 0,2 : un seul éventail
     // Apex sur un bord, base sur le bord opposé : les facettes balaient toute la vignette.
     const apex: [number, number] = vertical
       ? [c.fx, side === 0 ? -c.h * 0.15 : c.h * 1.15]
       : [side === 2 ? -c.w * 0.15 : c.w * 1.15, c.fy]
     const baseAt = (t: number): [number, number] =>
       vertical
-        ? [(-0.2 + 1.4 * t) * c.w, side === 0 ? c.h * 1.15 : -c.h * 0.15]
-        : [side === 2 ? c.w * 1.15 : -c.w * 0.15, (-0.2 + 1.4 * t) * c.h]
+        ? [(-sp + (1 + 2 * sp) * t) * c.w, side === 0 ? c.h * 1.15 : -c.h * 0.15]
+        : [side === 2 ? c.w * 1.15 : -c.w * 0.15, (-sp + (1 + 2 * sp) * t) * c.h]
 
     return Array.from({ length: n }, (_, i) => {
       const [p1x, p1y] = baseAt(i / n)
@@ -445,11 +530,17 @@ const MOTIF_FN: Record<Motif, (c: Ctx) => Prim[]> = {
 /**
  * La vignette d'un item, aux dimensions exactes de son cadre.
  *
- * Sept axes séparent deux items : le motif (5 par famille), le point focal (continu),
- * l'angle de la nappe (8), le sens de la rampe or (2), les comptes/épaisseurs/opacités
- * (continus), la taille et la position du monogramme (continus), et les initiales du titre.
- * Deux titres distincts donnent donc, en pratique, deux vignettes distinctes — le test
- * `scripts/test-thumbnail.mjs` le vérifie sur 1000 titres.
+ * Ce qui sépare deux items : le motif (5 par famille), le point focal, l'angle de la nappe,
+ * l'angle et le sens de la rampe or, le rayon du halo, la géométrie interne du motif
+ * (rotation, rayons, phases, étalements), les comptes/épaisseurs/opacités, la taille et la
+ * position du monogramme, et les initiales du titre. TOUS continus sauf le motif.
+ *
+ * « Continus » est une exigence, pas une élégance. Quantifier un axe sur k valeurs, c'est
+ * n/k items par valeur : avec 380 cours, une nappe sur 8 orientations laissait 48 cours par
+ * angle, et un treillis hexagonal sans aucun tirage rendait la MÊME image pour tous les
+ * hexagones de sa famille (mesuré : Δ=1,45 entre deux cours sans rapport). Les tests
+ * `scripts/test-thumbnail.mjs` (structure) et `scripts/check-thumb-pixels.py` (pixels, sur le
+ * catalogue de PROD) sont les deux gardiens de cette propriété.
  *
  * `w`/`h` n'entrent PAS dans le tirage : le même cours a le même motif dans une carte de
  * liste 44×44 et dans son bandeau de détail 340×160, seulement mis à l'échelle du cadre.
@@ -474,12 +565,15 @@ export function thumbScene(
     fy: h * (0.18 + rnd() * 0.64),
   }
 
-  // Nappe : une diagonale dorée sourde qui traverse le cadre. Huit orientations possibles.
-  const deg = Math.floor(rnd() * 8) * 45
+  // Nappe : une diagonale dorée sourde qui traverse le cadre. Orientation continue — huit
+  // orientations pour 380 cours, c'est 48 cours par angle, et l'angle de la nappe est ce que
+  // l'œil voit d'abord sur une vignette sombre.
+  const deg = rnd() * 360
   const [wx, wy] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)]
-  const wash: Ramp = {
+  const wash = {
     x1: r2(w / 2 - (wx * diag) / 2), y1: r2(h / 2 - (wy * diag) / 2),
     x2: r2(w / 2 + (wx * diag) / 2), y2: r2(h / 2 + (wy * diag) / 2),
+    opacity: r2(0.18 + rnd() * 0.24),
   }
 
   // `gradientUnits="userSpaceOnUse"` n'est PAS cosmétique. Par défaut un dégradé est exprimé
@@ -488,14 +582,22 @@ export function thumbScene(
   // Les motifs `bars` et `grid` disparaîtraient entièrement. En coordonnées d'espace
   // utilisateur, la rampe est indépendante de chaque forme et le motif reçoit une teinte
   // cohérente d'un bord à l'autre.
+  // La rampe traversait toujours le cadre dans le même sens (0,0 → 0.35w,h) : le trait était
+  // clair en haut à gauche et sombre en bas partout. Direction tirée, donc la lumière
+  // « vient » d'un côté différent d'un cours à l'autre.
   const flip = rnd() > 0.5
+  const iDeg = rnd() * 360
+  const [ix, iy] = [Math.cos((iDeg * Math.PI) / 180), Math.sin((iDeg * Math.PI) / 180)]
+  const half = diag * 0.42
   const ink = {
-    x1: 0, y1: 0, x2: r2(w * 0.35), y2: r2(h),
+    x1: r2(w / 2 - ix * half), y1: r2(h / 2 - iy * half),
+    x2: r2(w / 2 + ix * half), y2: r2(h / 2 + iy * half),
     from: flip ? GOLD : GOLD_LIGHT,
     to: flip ? GOLD_SUBTLE : GOLD_DIM,
   }
 
-  const glow = { cx: r2(c.fx), cy: r2(c.fy), r: r2(diag * 0.72), opacity: r2(0.12 + rnd() * 0.08) }
+  const glow = { cx: r2(c.fx), cy: r2(c.fy), r: r2(diag * (0.5 + rnd() * 0.4)), opacity: r2(0.1 + rnd() * 0.14) }
+  const vignette = r2(0.44 + rnd() * 0.3)
 
   // Le monogramme est le « titre en typo dorée » : il dérive du titre, il est doré, et il ne
   // duplique pas le titre affiché sous la carte. Sous ~64 px il deviendrait illisible : on
@@ -512,5 +614,5 @@ export function thumbScene(
       }
     : null
 
-  return { w, h, motif, wash, glow, ink, prims: MOTIF_FN[motif](c), monogram }
+  return { w, h, motif, wash, glow, vignette, ink, prims: MOTIF_FN[motif](c), monogram }
 }

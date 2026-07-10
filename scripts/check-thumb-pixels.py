@@ -10,9 +10,12 @@ mêmes couches, dans le même ordre, que `SceneSvg` — via Chrome headless, pui
 pixels. Trois questions, trois réponses mesurées :
 
   1. UNICITÉ — deux vignettes quelconques du catalogue sont-elles distinctes à l'œil ?
-     Comparaison par empreinte exacte (doublon strict) ET par distance perceptuelle sur une
-     réduction 16×16 en niveaux de gris : deux images peuvent différer d'un pixel et rester
-     indiscernables. Le seuil est calibré sur la distribution réelle (cf. --min-dist).
+     Empreinte exacte (doublon strict), puis distance perceptuelle sur une réduction 16×16 en
+     niveaux de gris, normalisée en dynamique (`thumb16`) : deux images peuvent différer d'un
+     pixel et rester indiscernables. Le plafond n'est pas écrit en dur — il se déduit à chaque
+     exécution du jumeau de chaque vignette, qui EST un doublon par construction (`twin`,
+     `calibrate`). Contrôle négatif : deux items au même `seedKey` DOIVENT faire échouer ce
+     script (sortie 1) ; sans ça, la mesure ne mord plus.
 
   2. OR/NOIR STRICT — aucun pixel hors de la bande dorée. Un dégradé mal composé, un bleu
      hérité, un accent violet : tout ça se voit ici et nulle part ailleurs.
@@ -137,12 +140,74 @@ def fingerprint(im: Image.Image) -> str:
 
 
 def thumb16(im: Image.Image) -> list[int]:
-    """Réduction 16×16 en gris : ce que l'œil retient d'une vignette à distance."""
-    return list(im.convert("L").resize((16, 16), Image.BOX).getdata())
+    """Réduction 16×16 en gris, ÉTIRÉE sur toute la plage : la composition lumineuse.
+
+    Sans l'étirement, la mesure est faussée d'un facteur ~5. Une vignette or/noir n'occupe
+    qu'une trentaine de niveaux de gris (fond #050609, traits dorés à faible opacité) : un écart
+    moyen de 4 y représente déjà ~12 % de l'amplitude réelle, pas 1,6 % de 255. Un seuil exprimé
+    en gris absolus mesure donc surtout la LUMINOSITÉ des tuiles, et déclare « quasi-doublons »
+    deux vignettes que l'œil sépare sans hésiter.
+
+    En normalisant chaque vignette sur sa propre dynamique, deux tuiles ne sont proches que si
+    leur composition coïncide — et une simple différence de luminosité ne peut plus SAUVER un
+    vrai doublon. La mesure ne peut que sur-signaler ; jamais laisser passer.
+    """
+    px = list(im.convert("L").resize((16, 16), Image.BOX).tobytes())
+    lo, hi = min(px), max(px)
+    if hi - lo < 4:  # tuile quasi plate : rien à étirer, on la laisse telle quelle
+        return px
+    return [round((v - lo) * 255 / (hi - lo)) for v in px]
 
 
 def distance(a: list[int], b: list[int]) -> float:
     return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+
+def twin(im: Image.Image) -> Image.Image:
+    """TÉMOIN POSITIF : la même vignette, décalée d'1 px et éclaircie de 3 %.
+
+    Un seuil écrit en dur se périme en silence — il finit soit par tout accepter, soit par tout
+    refuser, et personne ne le sait. Ce jumeau est, par construction, « la même image » : ce que
+    la mesure lui attribue EST la définition d'un doublon pour la taille de vignette en cours.
+    Les seuils s'en déduisent à chaque exécution. Si un jour la mesure cesse de mordre, elle
+    échoue sur son propre témoin.
+    """
+    w, h = im.size
+    shifted = Image.new("RGB", (w, h))
+    shifted.paste(im, (1, 0))
+    shifted.paste(im.crop((0, 0, 1, h)), (0, 0))  # colonne perdue, recopiée : pas de bande noire
+    return shifted.point(lambda v: min(255, round(v * 1.03)))
+
+
+def calibrate(frames: list[Image.Image], sigs: list[list[int]]) -> float:
+    """Plafond « doublon », lu sur les jumeaux plutôt qu'écrit en dur.
+
+    Chaque vignette est comparée à SON jumeau — la même image, donc un doublon par
+    construction. Le pire score du catalogue est, par définition, ce qu'un doublon peut scorer
+    au maximum : c'est le plafond. Une paire qui reste SOUS ce plafond est aussi proche qu'une
+    image l'est d'elle-même. On prend le `max` et non un quantile : un plafond haut rend la
+    détection PLUS sensible (on signale ce qui est en dessous), donc `max` est le choix prudent.
+
+    L'ancien seuil en dur (6.0) était SOUS le pire jumeau (11.3 sur les 487 vignettes de prod) :
+    un vrai quasi-doublon scorant 11 le franchissait sans bruit. C'est exactement la péremption
+    silencieuse que `twin()` existe pour empêcher.
+
+    ⚠️ Pourquoi la composition DÉCIDE SEULE, et pas « composition ET dessin ».
+    Un hachage de structure (dhash : 512 signes de gradient) a été mesuré sur ce même catalogue,
+    dans l'idée qu'il rattraperait les traits fins que des moyennes 16×16 noient :
+
+        composition (thumb16)   jumeau ≤ 11.3   |   paires réelles ≥ 12.1   → SÉPARE
+        structure   (dhash)     jumeau ≤ 90 b   |   paires réelles ≥ 56 b   → NE SÉPARE PAS
+
+    Les intervalles de la structure se CHEVAUCHENT : un jumeau décalé d'1 px diffère de 90 bits
+    — plus que deux vignettes franchement distinctes (56 bits) — parce que le signe d'un gradient
+    bascule au moindre décalage dans les zones peu contrastées. Une mesure non discriminante
+    placée dans un ET ne peut que DÉSARMER celle qui sépare : testé, deux items au même `seedKey`
+    (Δ composition = 3.5, très en dessous du plafond) passaient le contrôle parce que le dhash
+    refusait de les confirmer. Le dhash a donc été retiré de la décision, mesures à l'appui.
+    Ne le ré-ajouter qu'avec des chiffres montrant qu'il sépare.
+    """
+    return max(distance(sigs[i], thumb16(twin(im))) for i, im in enumerate(frames))
 
 
 def off_brand(im: Image.Image) -> tuple[int, tuple[int, int, int] | None]:
@@ -152,8 +217,12 @@ def off_brand(im: Image.Image) -> tuple[int, tuple[int, int, int] | None]:
     il est quasi nul — on l'exempte sous 24. Tolérance de 6 sur l'ordre des canaux : Chrome
     antialiase et le sous-pixel peut inverser deux canaux d'une unité ou deux.
     """
+    # `tobytes()` sur un RGB est packé 3 octets/px sans padding de ligne — même donnée que
+    # `getdata()`, sans l'avertissement de dépréciation Pillow 14 qui polluait le rapport.
+    data = im.tobytes()
     bad, worst = 0, None
-    for r, g, b in im.getdata():
+    for k in range(0, len(data), 3):
+        r, g, b = data[k], data[k + 1], data[k + 2]
         if max(r, g, b) <= 24:  # encre / ombre : pas de teinte exploitable
             continue
         if r + 6 >= g and g + 6 >= b:  # or : R ≥ V ≥ B
@@ -184,8 +253,8 @@ def edge_coverage(im: Image.Image) -> float:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", required=True, help="sortie de render-thumbnails.mjs")
-    ap.add_argument("--min-dist", type=float, default=6.0,
-                    help="distance perceptuelle minimale entre deux vignettes (0-255)")
+    ap.add_argument("--min-dist", type=float, default=None,
+                    help="durcit le plafond de composition (défaut : calibré sur le jumeau)")
     ap.add_argument("--keep", action="store_true", help="conserver les PNG capturés")
     args = ap.parse_args()
 
@@ -218,21 +287,32 @@ def main() -> int:
         seen[fp] = i
 
     sigs = [thumb16(im) for im in frames]
+
+    # Le plafond se DÉDUIT des jumeaux à chaque exécution (cf. `calibrate`). `--min-dist` ne
+    # sert plus qu'à le DURCIR à la main ; il ne peut plus l'affaiblir en silence.
+    t_comp = calibrate(frames, sigs)
+    if args.min_dist is not None:
+        t_comp = max(t_comp, args.min_dist)
+    print(f"     plafond « doublon » calibré sur jumeau : composition ≤ {t_comp:.2f}")
+
     worst = (1e9, -1, -1)
     for i in range(len(sigs)):
         for j in range(i + 1, len(sigs)):
             dist = distance(sigs[i], sigs[j])
             if dist < worst[0]:
                 worst = (dist, i, j)
-            if dist < args.min_dist:
+            if dist <= t_comp:
                 fails.append(
-                    f"QUASI-DOUBLON (Δ={dist:.2f} < {args.min_dist}) : "
+                    f"QUASI-DOUBLON (Δ={dist:.2f} ≤ plafond jumeau {t_comp:.2f}) : "
                     f"«{items[i]['label']}» ≈ «{items[j]['label']}»"
                 )
     print(f"ok   {len(frames)} vignettes, aucune identique au pixel"
           if not any(f.startswith("DOUBLON") for f in fails) else "FAIL doublon exact")
     print(f"     paire la plus proche : Δ={worst[0]:.2f} "
           f"(«{items[worst[1]]['label'][:34]}» / «{items[worst[2]]['label'][:34]}»)")
+    # La marge est la seule chose qui dit si la mesure MORD encore. On l'imprime toujours :
+    # un jour où elle passe sous zéro, le test échoue — mais on l'aura vue fondre avant.
+    print(f"     marge : la paire la plus proche est à {worst[0] - t_comp:+.2f} du plafond doublon")
 
     # 2. Or / noir strict.
     off = [(i, *off_brand(im)) for i, im in enumerate(frames)]

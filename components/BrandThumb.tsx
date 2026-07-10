@@ -43,7 +43,7 @@ function renderPrim(p: Prim, i: number, stroke: string) {
 }
 
 function SceneSvg({ scene, uid }: { scene: ThumbScene; uid: string }) {
-  const { w, h, wash, glow, ink, prims, monogram } = scene
+  const { w, h, wash, glow, vignette, ink, prims, monogram } = scene
   // Les `id` de <Defs> ont fui entre SVG voisins sur Android : on les dérive de la graine.
   const washId = `w${uid}`, glowId = `g${uid}`, inkId = `i${uid}`, vigId = `v${uid}`
 
@@ -51,7 +51,7 @@ function SceneSvg({ scene, uid }: { scene: ThumbScene; uid: string }) {
     <Svg width="100%" height="100%" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
       <Defs>
         <LinearGradient id={washId} gradientUnits="userSpaceOnUse" x1={wash.x1} y1={wash.y1} x2={wash.x2} y2={wash.y2}>
-          <Stop offset="0" stopColor={GOLD} stopOpacity={0.3} />
+          <Stop offset="0" stopColor={GOLD} stopOpacity={wash.opacity} />
           <Stop offset="1" stopColor={INK} stopOpacity={0} />
         </LinearGradient>
         <RadialGradient id={glowId} gradientUnits="userSpaceOnUse" cx={glow.cx} cy={glow.cy} r={glow.r}>
@@ -68,7 +68,7 @@ function SceneSvg({ scene, uid }: { scene: ThumbScene; uid: string }) {
             assez léger pour laisser voir le motif (l'ancien voile plat à 62 % l'effaçait). */}
         <RadialGradient id={vigId} gradientUnits="userSpaceOnUse" cx={w / 2} cy={h / 2} r={Math.hypot(w, h) / 2}>
           <Stop offset="0.45" stopColor={INK} stopOpacity={0} />
-          <Stop offset="1" stopColor={INK} stopOpacity={0.6} />
+          <Stop offset="1" stopColor={INK} stopOpacity={vignette} />
         </RadialGradient>
       </Defs>
 

@@ -96,6 +96,13 @@ const sig = (seed, label, cat) => JSON.stringify(thumbScene(seed, CARD[0], CARD[
 check('scène stable (même clé → même scène)', sig('cours-abc', 'Titre', 'finance') === sig('cours-abc', 'Titre', 'finance'))
 check('initiales stables', initialsOf('Marketing Mastery') === 'MM')
 
+// Les listicles ne doivent pas laisser leur numéro manger une initiale : « 12 Non Negotiable »
+// donnait « 1N », « 30-Day Sales Mindset » donnait « 3S » (8 cours sur 487 en prod).
+check('le numéro de listicle ne mange pas une initiale', initialsOf('12 Non Negotiable Boundaries') === 'NN')
+check('un préfixe numérique collé est ignoré', initialsOf('30-Day Sales Mindset Transformation') === 'SM')
+check('titre purement numérique : repli sur le 1er caractère', initialsOf('2026') === '2')
+check('titre vide : repli sur la marque', initialsOf('') === 'MV')
+
 // La taille du cadre ne change pas l'IDENTITÉ du motif : un cours se reconnaît de la liste
 // (44×44) à son bandeau de détail (340×160).
 const s44 = thumbScene('cours-abc', 44, 44, { label: 'Titre' })

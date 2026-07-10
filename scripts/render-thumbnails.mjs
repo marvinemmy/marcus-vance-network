@@ -75,7 +75,7 @@ function prim(p, stroke) {
 
 /** Miroir exact de `SceneSvg` (BrandThumb.tsx). */
 function sceneSvg(scene, uid, standalone) {
-  const { w, h, wash, glow, ink, prims, monogram } = scene
+  const { w, h, wash, glow, vignette, ink, prims, monogram } = scene
   const [washId, glowId, inkId, vigId] = [`w${uid}`, `g${uid}`, `i${uid}`, `v${uid}`]
   const r = Math.hypot(w, h) / 2
   const xmlns = standalone ? ` xmlns="http://www.w3.org/2000/svg"` : ''
@@ -83,7 +83,7 @@ function sceneSvg(scene, uid, standalone) {
   return `<svg${xmlns} width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
   <defs>
     <linearGradient id="${washId}" gradientUnits="userSpaceOnUse" x1="${wash.x1}" y1="${wash.y1}" x2="${wash.x2}" y2="${wash.y2}">
-      <stop offset="0" stop-color="${GOLD}" stop-opacity="0.3"/>
+      <stop offset="0" stop-color="${GOLD}" stop-opacity="${wash.opacity}"/>
       <stop offset="1" stop-color="${INK}" stop-opacity="0"/>
     </linearGradient>
     <radialGradient id="${glowId}" gradientUnits="userSpaceOnUse" cx="${glow.cx}" cy="${glow.cy}" r="${glow.r}">
@@ -96,7 +96,7 @@ function sceneSvg(scene, uid, standalone) {
     </linearGradient>
     <radialGradient id="${vigId}" gradientUnits="userSpaceOnUse" cx="${w / 2}" cy="${h / 2}" r="${r}">
       <stop offset="0.45" stop-color="${INK}" stop-opacity="0"/>
-      <stop offset="1" stop-color="${INK}" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="${INK}" stop-opacity="${vignette}"/>
     </radialGradient>
   </defs>
   <rect x="0" y="0" width="${w}" height="${h}" fill="${INK}"/>
