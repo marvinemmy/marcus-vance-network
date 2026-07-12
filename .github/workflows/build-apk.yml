@@ -25,11 +25,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build release APK
+      - name: Build debug APK
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleRelease --no-daemon \
+          ./gradlew assembleDebug --no-daemon \
             -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m"
         env:
           EXPO_PUBLIC_API_URL: https://api.marcusvance.com
@@ -40,8 +40,8 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: marcus-vance-release
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: marcus-vance-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
 
       - name: Upload APK to Render server
@@ -55,7 +55,7 @@ jobs:
             echo "ELISE_ADMIN_TOKEN absent — skip upload"
             exit 0
           fi
-          APK=android/app/build/outputs/apk/release/app-release.apk
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
           HTTP=$(curl -s -o /tmp/upload_response.txt -w "%{http_code}" \
             -X POST "$SERVER/admin/apk/upload" \
             -H "X-Elise-Admin: $ELISE_ADMIN_TOKEN" \
