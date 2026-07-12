@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, Share } from 'react-native'
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, Share, Image } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
@@ -24,6 +24,9 @@ import { useLang } from '../lib/LanguageContext'
 
 const FREEZE_COST = 10
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
+// Le loup incarne l'état de la série : fier avec la flamme quand elle tient, déçu à zéro.
+const WOLF_FLAME = require('../assets/mascot/wolf_flame.jpg')
+const WOLF_SAD = require('../assets/mascot/wolf_sad.jpg')
 
 export default function StreakScreen() {
   const { t } = useLang()
@@ -115,7 +118,7 @@ export default function StreakScreen() {
                 <Text style={[s.bigLabel, !hot && s.bigLabelOff]}>day streak!</Text>
               </View>
               <View style={[s.flameWrap, hot && s.flameWrapOn]}>
-                <Icon name="flame" size={64} active={hot} />
+                <Image source={hot ? WOLF_FLAME : WOLF_SAD} style={s.heroWolf} />
               </View>
             </View>
 
@@ -196,7 +199,8 @@ const s = StyleSheet.create({
   bigNumOff: { color: palette.surface4 },
   bigLabel: { color: palette.brand, fontFamily: fontFamily.sansXBold, fontSize: fontSize.h3 },
   bigLabelOff: { color: palette.muted },
-  flameWrap: { width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface2 },
+  flameWrap: { width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.surface2, overflow: 'hidden' },
+  heroWolf: { width: 100, height: 100, borderRadius: 50 },
   flameWrapOn: { backgroundColor: palette.brandFaint, borderWidth: 1.5, borderColor: palette.brand + '55' },
 
   freezeCard: { flexDirection: 'row', alignItems: 'center', gap: sp[3], backgroundColor: palette.surface1, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.border, borderRadius: radius.lg, padding: sp[4], marginTop: sp[3] },

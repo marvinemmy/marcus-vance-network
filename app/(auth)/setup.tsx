@@ -37,8 +37,14 @@ const FOCUS: Focus[] = [
   { key: 'leadership', label: 'Leadership & Team',      icon: 'crown' },
   { key: 'finance',    label: 'Money & Finance',        icon: 'coin' },
 ]
-// Mascotte UNIQUE = le LOUP (Axel), à la demande de Marvin : un seul coach, comme Duo.
-const WOLF = require('../../assets/coaches/coach_marketing_axel.jpg')
+// Mascotte UNIQUE = le LOUP (kit gpt-image-1 black & gold), à la demande de Marvin : un seul
+// coach, comme Duo. Émotion par étape → il vit le parcours avec l'utilisateur.
+const WOLF = {
+  neutral: require('../../assets/mascot/wolf_neutral.jpg'),
+  point: require('../../assets/mascot/wolf_point.jpg'),
+  excited: require('../../assets/mascot/wolf_excited.jpg'),
+  cheer: require('../../assets/mascot/wolf_cheer.jpg'),
+}
 
 type Opt = { v: string; label: string; icon: IconName }
 const QUESTIONS: Record<string, { q: string; opts: Opt[] }> = {
@@ -90,8 +96,13 @@ export default function SetupScreen() {
   const fade = useRef(new Animated.Value(1)).current
   const step: StepId = STEPS[i]
 
-  // Mascotte unique : le loup Axel, présent sur tout le tunnel (comme Duo chez Duolingo).
-  const mascot = WOLF
+  // Le loup vit chaque étape : excité à l'engagement, il pointe pour les notifs, applaudit à la fin.
+  const mascot = WOLF[
+    step === 'done' ? 'cheer'
+    : step === 'notify' ? 'point'
+    : (step === 'commit' || step === 'projection') ? 'excited'
+    : 'neutral'
+  ]
 
   function go(next: number) {
     Animated.timing(fade, { toValue: 0, duration: 120, useNativeDriver: true }).start(() => {
