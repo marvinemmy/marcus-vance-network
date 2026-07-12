@@ -5,6 +5,7 @@ import {
 } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
 import * as Haptics from 'expo-haptics'
+import * as SecureStore from 'expo-secure-store'
 import { db, api } from '../../lib/api-client'
 import Screen from '../../components/ui/Screen'
 import { palette, sp, radius, fontSize, fontFamily, elevation, minTouch } from '../../lib/design'
@@ -14,6 +15,7 @@ import OfflineBanner from '../../components/OfflineBanner'
 import Skeleton from '../../components/SkeletonLoader'
 import PremiumCTA from '../../components/PremiumCTA'
 import DailyChallenges from '../../components/DailyChallenges'
+import LearningPath, { type PathSection } from '../../components/LearningPath'
 import Icon, { type IconName } from '../../lib/Icon'
 import BrandThumb from '../../components/BrandThumb'
 import { memberRank } from '../../lib/memberRank'
@@ -134,6 +136,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [dailyKey, setDailyKey] = useState(0)
   const [streak, setStreak] = useState(0)
+  const [pathData, setPathData] = useState<{ sections: PathSection[]; progress: Record<string, boolean>; slug: string; title: string } | null>(null)
   const contrib = useContribution()
   const { refresh: refreshContrib } = contrib
 
@@ -197,6 +200,16 @@ export default function HomeScreen() {
     } catch {}
   }, [refreshContrib])
 
+  // 1re ouverture : joue le tunnel d'engagement (setup.tsx) une seule fois. Non bloquant —
+  // `Skip` y pose aussi le flag `mv_setup_done`, donc on n'y renvoie jamais deux fois.
+  useEffect(() => {
+    let alive = true
+    SecureStore.getItemAsync('mv_setup_done')
+      .then(v => { if (alive && !v) router.replace('/(auth)/setup' as any) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [])
+
   useEffect(() => {
     fetchPodcastCatalog().then(eps => {
       setRecentPodcasts((eps as RecentPodcast[]).slice(0, 6))
@@ -204,6 +217,30 @@ export default function HomeScreen() {
     loadData().finally(() => setLoading(false))
     getStreak().then(setStreak).catch(() => {})
   }, [loadData])
+
+  // CHEMIN de l'accueil (black & gold, façon Duolingo) : charge le cours REPRIS
+  // (sections + progression) dans un effet ISOLÉ — n'altère jamais le loader principal.
+  useEffect(() => {
+    const slug = lastLesson?.courseSlug
+    if (!slug) { setPathData(null); return }
+    let alive = true
+    Promise.all([api(`/api/courses/${slug}`), api('/api/progress').catch(() => [])])
+      .then(([course, prog]: any[]) => {
+        if (!alive || !course) return
+        const sections: PathSection[] = (course.course_sections ?? [])
+          .slice().sort((a: any, b: any) => a.sort_order - b.sort_order)
+          .map((sec: any) => ({
+            id: sec.id,
+            title: sec.title,
+            lessons: (sec.lessons ?? []).slice().sort((a: any, b: any) => a.sort_order - b.sort_order),
+          }))
+        const map: Record<string, boolean> = {}
+        if (Array.isArray(prog)) prog.forEach((p: any) => { if (p?.lesson_id) map[p.lesson_id] = true })
+        setPathData({ sections, progress: map, slug, title: course.title ?? lastLesson?.courseTitle ?? '' })
+      })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [lastLesson?.courseSlug])
 
   // Rafraîchit les stats (leçons complétées, streak…) quand on revient sur
   // l'écran — sinon le compteur restait figé après avoir terminé une leçon
@@ -299,10 +336,16 @@ export default function HomeScreen() {
               <Text style={s.rankChipText}>{rank.label}</Text>
             </TouchableOpacity>
             {streak > 0 && (
-              <View style={s.streakBadge}>
+              <TouchableOpacity
+                style={s.streakBadge}
+                onPress={() => { Haptics.selectionAsync(); router.push('/streak' as any) }}
+                accessibilityRole="button"
+                accessibilityLabel={`${streak} ${t.streakLabel}`}
+                hitSlop={HIT}
+              >
                 <Icon name="streak" size={13} />
                 <Text style={s.streakVal}>{streak} {t.streakLabel}</Text>
-              </View>
+              </TouchableOpacity>
             )}
             <TouchableOpacity
               style={s.searchBtn}
@@ -362,8 +405,16 @@ export default function HomeScreen() {
           {/* ── S'abonner (rend le paiement ATTEIGNABLE depuis Home) ── */}
           <PremiumCTA style={{ marginBottom: 18 }} />
 
-          {/* ── Continue / Start ── */}
-          {lastLesson ? (
+          {/* ── Ton chemin (black & gold) / Continue / Start ── */}
+          {pathData && pathData.sections.length > 0 ? (
+            <Section label={pathData.title || t.homeContinue}>
+              <LearningPath
+                sections={pathData.sections}
+                progress={pathData.progress}
+                onNodePress={(id) => { Haptics.selectionAsync(); router.push({ pathname: '/lesson/[id]', params: { id, courseSlug: pathData.slug } }) }}
+              />
+            </Section>
+          ) : lastLesson ? (
             <Section label={t.homeContinue}>
               <TouchableOpacity
                 style={s.continueCard}

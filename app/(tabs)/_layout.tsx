@@ -73,7 +73,7 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
   useEffect(() => {
     Animated.timing(on, {
       toValue: focused ? 1 : 0,
-      duration: focused ? 160 : 120,
+      duration: focused ? 200 : 140,
       useNativeDriver: true,
     }).start()
   }, [focused, on])
@@ -81,8 +81,15 @@ function TabItem({ name, focused, badge }: { name: string; focused: boolean; bad
   const label = (t as any)[tab.labelKey] ?? tab.label
   return (
     <View style={ti.item}>
+      {/* Indicateur d'onglet actif = PASTILLE dorée derrière l'icône (motif Material 3).
+          Fond translucide `brandFaint` + hairline dorée, jamais d'ombre/elevation (leçon :
+          l'elevation débordait sur Android). Animée en opacité + léger scale. Rendue AVANT
+          l'icône dans le flux → l'icône passe au-dessus. */}
       <Animated.View
-        style={[ti.indicator, { opacity: on, transform: [{ scaleX: on }] }]}
+        style={[ti.indicator, {
+          opacity: on,
+          transform: [{ scale: on.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }) }],
+        }]}
         pointerEvents="none"
       />
       <View style={ti.iconWrap}>
@@ -216,13 +223,15 @@ export default function TabsLayout() {
 }
 
 const ti = StyleSheet.create({
-  item: { alignItems: 'center', gap: 2, paddingVertical: 4, paddingHorizontal: 0, position: 'relative' },
-  // Trait doré fin, ancré en haut de l'onglet. C'est le SEUL ornement de l'état actif :
-  // pas d'ombre, pas de halo, pas de fond coloré (or/noir sobre).
+  item: { alignItems: 'center', gap: 3, paddingVertical: 6, paddingHorizontal: 0, position: 'relative' },
+  // Pastille dorée centrée sur l'icône (larg. 48 × haut. 30). SEUL ornement de l'actif :
+  // fond translucide + filet doré, aucune ombre (or/noir sobre, Android-safe).
   indicator: {
-    position: 'absolute', top: 0,
-    width: 20, height: 2, borderRadius: 1,
-    backgroundColor: palette.brand,
+    position: 'absolute', top: 4,
+    width: 48, height: 28, borderRadius: 14,
+    backgroundColor: palette.brandFaint,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: palette.brandDim + '88',
   },
   iconWrap: { position: 'relative', alignItems: 'center', justifyContent: 'center' },
   // Sonde de mesure — invisible, ne prend aucune place, jamais lue par le lecteur d'écran.
