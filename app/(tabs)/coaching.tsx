@@ -95,7 +95,7 @@ function LockedScreen({ onSubscribe, t }: { onSubscribe: (plan: string) => void;
       <View style={lk.features}>
         {([
           { ic: 'target', title: t.coachFeat1Title, desc: t.coachFeat1Desc },
-          { ic: 'chart', title: t.coachFeat2Title, desc: t.coachFeat2Desc },
+          { ic: 'chat', title: t.coachFeat2Title, desc: t.coachFeat2Desc },
           { ic: 'bolt', title: t.coachFeat3Title, desc: t.coachFeat3Desc },
           { ic: 'search', title: t.coachFeat4Title, desc: t.coachFeat4Desc },
           { ic: 'phone', title: t.coachFeat5Title, desc: t.coachFeat5Desc },

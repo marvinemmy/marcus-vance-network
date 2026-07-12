@@ -114,12 +114,19 @@ check(
   licenceHits.map(([, k, , v]) => `${k}: ${v}`).join('\n       '),
 )
 
-// ── 4. L'inscription est attribuée (utm_*) depuis les DEUX écrans d'entrée ───────
-check("4. onboarding appelle `signupUrl('onboarding')`", /signupUrl\('onboarding'\)/.test(screen))
-check("4. login appelle `signupUrl('login')`", /signupUrl\('login'\)/.test(login))
+// ── 4. L'inscription se fait DANS L'APP depuis les deux écrans d'entrée ──────────
+// Ces deux contrôles exigeaient l'inverse : que les CTA ouvrent `signupUrl(...)` dans le
+// NAVIGATEUR. L'attribution utm_* était sauve, mais le parcours ne l'était pas — le
+// nouvel arrivant quittait l'app pour s'inscrire ailleurs, puis devait revenir à la main
+// retaper email et mot de passe. L'attribution voyage désormais dans le corps de la
+// requête d'inscription (`attribution: { utm_source: 'app', … }` → RegisterRequest), donc
+// on ne perd rien en gardant l'utilisateur chez nous. Le détail du parcours est verrouillé
+// par scripts/test-signup-path.js.
+check("4. onboarding mène à l'écran d'inscription interne", /leaveOnboarding\('\/\(auth\)\/signup'\)/.test(screen))
+check("4. login mène à l'écran d'inscription interne", /router\.push\('\/\(auth\)\/signup'\)/.test(login))
 check(
-  '4. plus aucun `Linking.openURL(SIGNUP_URL)` brut (attribution perdue)',
-  !/openURL\(SIGNUP_URL\)/.test(screen) && !/openURL\(SIGNUP_URL\)/.test(login),
+  "4. aucun des deux écrans n'éjecte plus vers le signup web",
+  !/signupUrl\(|SIGNUP_URL/.test(screen) && !/signupUrl\(|SIGNUP_URL/.test(login),
 )
 
 // ── 5. La 5e puce du slide 6 est rendue ─────────────────────────────────────────

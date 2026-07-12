@@ -1,19 +1,14 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, Animated, Linking } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { ONBOARDING_SEEN_KEY } from './index'
-import { AppAlert as Alert } from '../../lib/alert'
-// Création de compte = sur le SITE (email+mdp+question de sécurité). L'app NE crée
-// jamais de compte → pour un NOUVEL utilisateur, la porte d'entrée est le signup web.
-// `signupUrl()` (et pas `SIGNUP_URL` brut) : la page de signup lit les `utm_*` pour
-// attribuer l'inscription à l'écran qui l'a déclenchée. Sans eux, un inscrit venu de
-// l'onboarding est compté comme trafic direct.
-import { signupUrl } from '../../lib/links'
+// Création de compte = DANS L'APP (`/(auth)/signup`). L'attribution (utm_*) part
+// désormais avec la requête d'inscription elle-même, plus par l'URL d'une page web.
 
 // Mémorise que l'onboarding a été vu, PUIS navigue — l'index n'y renverra plus.
-function leaveOnboarding(dest: '/(auth)/login') {
+function leaveOnboarding(dest: '/(auth)/login' | '/(auth)/signup') {
   SecureStore.setItemAsync(ONBOARDING_SEEN_KEY, '1').catch(() => {})
   router.replace(dest)
 }
@@ -98,21 +93,14 @@ export default function OnboardingScreen() {
   const isLast = step === SLIDES.length - 1
   const isFirst = step === 0
 
-  // Nouvel utilisateur SANS compte : ouvre l'inscription sur le site, puis prépare
-  // l'écran de connexion (au retour du navigateur, il n'a plus qu'à se connecter).
-  async function openSignup() {
-    const url = signupUrl('onboarding')
+  // Nouvel utilisateur SANS compte : l'inscription se fait DANS L'APP. Ce bouton
+  // ouvrait le navigateur sur le signup web — l'utilisateur sortait de l'app au moment
+  // exact où il venait d'être convaincu par les 6 slides, et devait ensuite y revenir
+  // seul pour se connecter. On marque l'onboarding vu (il ne se rejouera pas) et on
+  // monte le formulaire.
+  function openSignup() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
-    try {
-      await Linking.openURL(url)
-    } catch {
-      // Aucun navigateur pour prendre l'intent : le tap ne doit pas rester sans effet.
-      // On affiche l'adresse (recopiable) et on reste sur l'onboarding pour réessayer.
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      Alert.alert(t.onboardingCreateAccount, url)
-      return
-    }
-    leaveOnboarding('/(auth)/login')
+    leaveOnboarding('/(auth)/signup')
   }
 
   useEffect(() => {

@@ -155,6 +155,16 @@ const ICONS = {
     { t: 'rect', f: true, x: 7, y: 5, w: 3, h: 14, rx: 1 },
     { t: 'rect', f: true, x: 14, y: 5, w: 3, h: 14, rx: 1 },
   ],
+  // Sauts du lecteur : flèche circulaire (le libellé « 15s » / « 30s » est rendu dessous).
+  // `skipBack` est le miroir de `skipForward` autour de x=12 (le sens de balayage bascule).
+  skipForward: [
+    { t: 'path', d: 'M20 12a8 8 0 1 1-2.3-5.6' },
+    { t: 'path', d: 'M20 4v4h-4' },
+  ],
+  skipBack: [
+    { t: 'path', d: 'M4 12a8 8 0 1 0 2.3-5.6' },
+    { t: 'path', d: 'M4 4v4h4' },
+  ],
 
   // ── Récompenses / rangs ─────────────────────────────────────────────────
   trophy: [

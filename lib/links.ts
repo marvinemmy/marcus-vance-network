@@ -12,14 +12,21 @@
 import { Platform } from 'react-native'
 
 /**
- * Création de compte : email + mot de passe + QUESTION DE SÉCURITÉ, sur le site.
+ * Création de compte sur le site — REPLI UNIQUEMENT, plus la voie normale.
  *
- * Pourquoi l'app ne crée pas le compte elle-même, alors que `api-client.auth.signUp`
- * existe : la page web capte l'attribution publicitaire (utm_*, referrer, landing) au
- * moment de l'inscription, et impose la question de sécurité. Sans cette question, le
- * compte ne peut JAMAIS réinitialiser son mot de passe — il n'y a pas d'email transactionnel
- * (cf. `forgot-password.tsx`, qui renvoie vers le support dans ce cas). Un signup in-app
- * qui rendrait la question facultative fabriquerait des comptes irrécupérables.
+ * L'app crée désormais le compte elle-même : `app/(auth)/signup.tsx` → `db.auth.signUp()`
+ * → `POST /auth/register`. Ce lien ne sert plus qu'à UN cas : le serveur a armé Turnstile
+ * (`/auth/signup-config` → `captcha_required: true`) et l'app native ne sait pas résoudre
+ * un défi navigateur. On l'emmène alors finir sur le site plutôt que de le laisser buter
+ * sur un 403.
+ *
+ * Les deux raisons qui justifiaient ici l'éjection systématique étaient FAUSSES :
+ *   1. « la page web capte l'attribution » → l'app la porte elle-même dans le corps de
+ *      la requête (`RegisterRequest.attribution`), avec les mêmes `utm_*` ;
+ *   2. « la page web impose la question de sécurité, un signup in-app fabriquerait des
+ *      comptes irrécupérables » → la page web la marque « optional » et le serveur la
+ *      traite en best-effort. Le web produisait déjà les comptes irrécupérables qu'on
+ *      redoutait. L'écran in-app, lui, l'EXIGE.
  */
 export const SIGNUP_URL = 'https://www.marcusvance.com/signup'
 

@@ -17,10 +17,11 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import Constants from 'expo-constants'
 
-// Création de compte = sur le SITE (email+mdp+question de sécurité). L'app ne crée
-// jamais de compte → le nouvel utilisateur passe par le signup web puis se connecte ici.
-// `signupUrl()` porte les `utm_*` : sans eux, l'écran qui a converti reste inconnu.
-import { signupUrl, SITE_URL } from '../../lib/links'
+// Création de compte = DANS L'APP (`/(auth)/signup`). Elle ouvrait le navigateur sur le
+// signup web : le nouvel arrivant quittait l'app, remplissait un formulaire ailleurs,
+// revenait à la main et retapait ses identifiants ici. SITE_URL reste utilisé pour le
+// lien « découvrir la plateforme » (le site vitrine, lui, est bien hors de l'app).
+import { SITE_URL } from '../../lib/links'
 // Même règle de validation d'email que forgot-password.tsx (source unique du format).
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 import { db, api } from '../../lib/api-client'
@@ -196,9 +197,10 @@ export default function LoginScreen() {
             </View>
           )}
 
-          {/* Porte d'entrée nouvel utilisateur : la création de compte se fait sur le
-              SITE (email+mdp+question de sécurité), mais le lien DOIT être visible ici,
-              sinon un nouvel arrivant est en cul-de-sac. Ouvre le signup web. */}
+          {/* Porte d'entrée nouvel utilisateur : la création de compte se fait DANS
+              L'APP. Ce bouton ouvrait le navigateur ; le nouvel arrivant devait alors
+              s'inscrire sur le site, revenir à la main et retaper email + mot de passe
+              ici — trois occasions d'abandonner avant même d'avoir vu un cours. */}
           <View style={s.divider}>
             <View style={s.dividerLine} />
             <Text style={s.dividerText}>{(t.or ?? 'OU').toUpperCase()}</Text>
@@ -209,17 +211,9 @@ export default function LoginScreen() {
             <Text style={s.signupPrompt}>{t.noAccountYet}</Text>
             <TouchableOpacity
               style={s.signupBtn}
-              onPress={async () => {
-                const url = signupUrl('login')
+              onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
-                try {
-                  await Linking.openURL(url)
-                } catch {
-                  // Aucun navigateur : le seul chemin d'entrée du nouvel utilisateur ne
-                  // peut pas échouer en silence — on lui donne l'adresse à recopier.
-                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-                  Alert.alert(t.createAccountBtn, url)
-                }
+                router.push('/(auth)/signup')
               }}
               activeOpacity={0.85}
               accessibilityRole="button"

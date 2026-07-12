@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useRef, useMemo } from 'react'
+﻿import { useEffect, useState, useRef, useMemo, useCallback } from 'react'
 import {
   View,
   Text,
@@ -30,9 +30,11 @@ const colors = {
 }
 import { useLang } from '../../lib/LanguageContext'
 import EmptyState from '../../components/EmptyState'
+import LoadingScreen from '../../components/LoadingScreen'
 import StarRating from '../../components/StarRating'
 import RewardOverlay from '../../components/RewardOverlay'
 import { htmlToMarkdown } from '../../lib/html'
+import { clampPct, restoreScrollY, scrollPct } from '../../lib/resume'
 
 type Lesson = {
   id: string
@@ -197,6 +199,63 @@ export default function LessonScreen() {
   const [attemptCount, setAttemptCount] = useState(0)
   const [showHints, setShowHints] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
+
+  // ── Reprise : « où je m'étais arrêté » DANS la leçon ────────────────────────
+  // Persisté côté serveur (POST /api/progress/position) et non en local : sinon
+  // la reprise se perd à la réinstallation et ne suit pas d'un appareil à l'autre.
+  const posPctRef = useRef(0)          // avancement courant, mis à jour au scroll
+  const savedPctRef = useRef(0)        // avancement restauré au chargement
+  const restoredRef = useRef(false)
+  const scrollBox = useRef({ content: 0, layout: 0 })
+
+  const savePosition = useCallback((pct: number) => {
+    const p = clampPct(pct)
+    api('/api/progress/position', {
+      method: 'POST',
+      body: JSON.stringify({ lesson_id: id, position_pct: p }),
+    }).catch(() => {})
+  }, [id])
+
+  useEffect(() => {
+    if (!id) return
+    restoredRef.current = false
+    posPctRef.current = 0
+    savedPctRef.current = 0
+    let alive = true
+    api(`/api/progress/position/${id}`)
+      .then((r: any) => { if (alive) savedPctRef.current = r?.position_pct ?? 0 })
+      .catch(() => {})
+      // Ouvrir la leçon suffit à en faire le point de reprise (updated_at),
+      // sans écraser le pourcentage déjà atteint.
+      .finally(() => { if (alive) savePosition(savedPctRef.current) })
+    return () => {
+      alive = false
+      if (posPctRef.current > 0) savePosition(posPctRef.current)
+    }
+  }, [id, savePosition])
+
+  const tryRestoreScroll = useCallback(() => {
+    const { content, layout } = scrollBox.current
+    if (restoredRef.current || !content || !layout) return
+    restoredRef.current = true
+    // `null` = contenu tenant dans l'écran, ou reprise quasi au début : rien à restaurer.
+    const y = restoreScrollY(savedPctRef.current, { contentH: content, layoutH: layout })
+    if (y === null) return
+    setTimeout(() => scrollRef.current?.scrollTo({ y, animated: false }), 60)
+  }, [])
+
+  const onScroll = useCallback((e: any) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent
+    scrollBox.current = { content: contentSize.height, layout: layoutMeasurement.height }
+    posPctRef.current = scrollPct({
+      offsetY: contentOffset.y,
+      contentH: contentSize.height,
+      layoutH: layoutMeasurement.height,
+    })
+  }, [])
+
+  const onScrollSettled = useCallback(() => savePosition(posPctRef.current), [savePosition])
+
   // Rating state
   const [lessonRating, setLessonRating] = useState<number>(0)
   const [ratingSubmitted, setRatingSubmitted] = useState(false)
@@ -427,9 +486,11 @@ export default function LessonScreen() {
   }, [lesson?.content])
 
   if (loading) {
+    // Plus de spinner NU : un indicateur muet lit « figé » pour un nouvel utilisateur qui
+    // ouvre sa (première) leçon. Le libellé transforme l'attente en feedback explicite.
     return (
       <Screen edges={['top', 'bottom']} header={<ScreenHeader onBack={() => router.back()} />}>
-        <ActivityIndicator color={colors.gold2} style={{ marginTop: 60 }} />
+        <LoadingScreen message={t.lessonPreparing} marginTop={60} />
       </Screen>
     )
   }
@@ -506,6 +567,12 @@ export default function LessonScreen() {
         ref={scrollRef}
         contentContainerStyle={[s.scroll, blocks.length === 0 && s.scrollGrow]}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={64}
+        onScroll={onScroll}
+        onScrollEndDrag={onScrollSettled}
+        onMomentumScrollEnd={onScrollSettled}
+        onLayout={e => { scrollBox.current.layout = e.nativeEvent.layout.height; tryRestoreScroll() }}
+        onContentSizeChange={(_w, h) => { scrollBox.current.content = h; tryRestoreScroll() }}
       >
         {/* Hero */}
         <View style={s.hero}>

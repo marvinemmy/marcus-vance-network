@@ -151,13 +151,47 @@ const _listeners: Array<(e: string, s: any) => void> = []
 function _notify(event: string, session: any) { _listeners.forEach(fn => fn(event, session)) }
 
 const auth = {
+  /**
+   * Ce que l'app doit savoir avant d'afficher son formulaire d'inscription : longueur
+   * minimale du mot de passe, cadeau de bienvenue à annoncer, et surtout si le serveur
+   * exige un captcha (que l'app native ne sait pas résoudre → repli signup web).
+   *
+   * Ne lève jamais : sans réseau, on renvoie null et l'appelant décide. Un écran
+   * d'inscription ne doit pas mourir parce qu'une config d'affichage n'a pas répondu.
+   */
+  async signupConfig(): Promise<{
+    captcha_required: boolean
+    min_password_length: number
+    welcome_gems: number
+    course_gem_cost: number
+  } | null> {
+    try {
+      return await api('/auth/signup-config')
+    } catch {
+      return null
+    }
+  },
+
   async signUp({ email, password, ...profileData }: { email: string; password: string; [k: string]: any }) {
     try {
       const data = await api('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, ...profileData }) })
       await setToken(data.access_token)
       _session = { access_token: data.access_token, user: data.user }
       _notify('SIGNED_IN', _session)
-      return { data: { user: data.user, session: _session }, error: null }
+      // `welcome_gems` / `referral_applied` étaient calculés par le serveur puis JETÉS
+      // ici : l'app ne pouvait pas annoncer le cadeau qui rend le 1er cours gratuit —
+      // le nouvel inscrit atterrissait devant un catalogue verrouillé sans savoir qu'il
+      // avait déjà de quoi l'ouvrir.
+      return {
+        data: {
+          user: data.user,
+          session: _session,
+          welcome_gems: Number(data.welcome_gems ?? 0),
+          course_gem_cost: Number(data.course_gem_cost ?? 0),
+          referral_applied: Boolean(data.referral_applied),
+        },
+        error: null,
+      }
     } catch (e: any) {
       return { data: null, error: { message: e.message || 'Erreur inscription' } }
     }

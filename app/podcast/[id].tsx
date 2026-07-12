@@ -22,6 +22,7 @@ import ScreenHeader from '../../components/ui/ScreenHeader'
 import { api, gemsApi, creditsApi, GEMS_COST } from '../../lib/api-client'
 import { getLocalPos, saveServerPos, fetchServerPos, COMPLETED_RATIO } from '../../lib/podcast-progress'
 import { useAudioPlayer, formatTime } from '../../lib/audio-player'
+import { seekTargetSec } from '../../lib/podcast-seek'
 import { useFavorites } from '../../lib/useFavorites'
 import { isDownloaded, downloadAudio, deleteDownload, getLocalUri } from '../../lib/downloads'
 import { useContribution } from '../../lib/useContribution'
@@ -246,6 +247,17 @@ export default function PodcastDetailScreen() {
   const isCurrentTrack = player.track?.id === id
   const isPlaying = isCurrentTrack && player.playing
 
+  // Le message brut reste diagnosticable sans être jeté à la figure de l'utilisateur.
+  useEffect(() => {
+    if (player.error && isCurrentTrack) console.warn('[podcast] playback error:', player.error)
+  }, [player.error, isCurrentTrack])
+
+  // Deux paywalls coexistent : un SEUIL DE CONTRIBUTION P2P (`min_contribution`, en %) et un
+  // COÛT EN CRÉDITS (`credit_cost`). Quand l'épisode arrive de l'API sans `min_contribution`
+  // — le cas de la Recherche, qui ouvre cet écran sans paramètre — `requiredContrib` vaut 0 :
+  // l'overlay affichait « atteins 0 % », « 0 % / 0 % », et une barre pleine à 100 %.
+  const hasContributionGate = requiredContrib > 0
+
   // Tracking FedAvg quand ≥80% de l'épisode est écouté
   useEffect(() => {
     if (isPreview || !isCurrentTrack || trackedRef.current) return
@@ -353,24 +365,35 @@ export default function PodcastDetailScreen() {
     }
   }, [episode, isCurrentTrack, isPlaying, downloaded, player, isPreview, showUnlockOverlay, id])
 
+  // Largeur peinte de la barre : le ScrollView a `paddingHorizontal: 28`.
   const progressBarWidth = SCREEN_W - 56
+  // Abscisse du doigt à la prise du responder, RELATIVE à la barre — `gs.x0`/`gs.moveX` sont
+  // absolus à l'écran et décalaient tout seek de 28 px (cf. lib/podcast-seek.ts).
+  const grabXRef = useRef(0)
+  const seekFromBarX = useCallback((x: number) => {
+    const dur = player.durationSec
+    const sec = seekTargetSec({
+      x,
+      barWidth: progressBarWidth,
+      durationSec: dur,
+      maxSec: isPreview ? Math.min(dur, PREVIEW_SEC) : dur,
+      // Le lecteur est GLOBAL : sans ce garde, glisser sur la barre de l'épisode affiché
+      // déplaçait l'audio d'un AUTRE épisode resté en lecture.
+      isCurrentTrack,
+    })
+    if (sec !== null) player.seekTo(sec)
+  }, [player, progressBarWidth, isPreview, isCurrentTrack])
+
   const panResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
-    onPanResponderGrant: (_, gs) => {
-      const dur = isCurrentTrack ? player.durationSec : (episode?.duration_sec ?? 0)
-      const maxSec = isPreview ? Math.min(dur, PREVIEW_SEC) : dur
-      if (dur > 0 && progressBarWidth > 0) {
-        const pct = Math.max(0, Math.min(1, gs.x0 / progressBarWidth))
-        player.seekTo(Math.max(0, Math.min(maxSec, pct * dur)))
-      }
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderGrant: (evt) => {
+      grabXRef.current = evt.nativeEvent.locationX
+      seekFromBarX(grabXRef.current)
     },
     onPanResponderMove: (_, gs) => {
-      const dur = isCurrentTrack ? player.durationSec : (episode?.duration_sec ?? 0)
-      const maxSec = isPreview ? Math.min(dur, PREVIEW_SEC) : dur
-      if (dur > 0 && progressBarWidth > 0) {
-        const pct = Math.max(0, Math.min(1, gs.moveX / progressBarWidth))
-        player.seekTo(Math.max(0, Math.min(maxSec, pct * dur)))
-      }
+      // `locationX` n'est fiable qu'à la prise ; ensuite on suit le déplacement relatif.
+      seekFromBarX(grabXRef.current + (gs.moveX - gs.x0))
     },
   })
 
@@ -453,10 +476,20 @@ export default function PodcastDetailScreen() {
               {isPreview && <View style={s.previewBadge}><Text style={s.previewBadgeText}>{t.pdPreviewBadge}</Text></View>}
               {downloaded && !isPreview && <Text style={s.offlineBadge}>{t.pdOfflineBadge}</Text>}
               {!isPreview && (
-                <TouchableOpacity onPress={() => toggleFav(episode.id)} style={s.favBtn}>
-                  <Text style={[s.favIcon, isFavorite(episode.id) && s.favIconActive]}>
-                    {isFavorite(episode.id) ? '♥' : '♡'}
-                  </Text>
+                <TouchableOpacity
+                  onPress={() => toggleFav(episode.id)}
+                  style={s.favBtn}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isFavorite(episode.id) }}
+                  accessibilityLabel={t.favoritesTitle}
+                >
+                  {/* ♥/♡ (U+2665/U+2661) tombent en tofu sur les Android sans ce point de
+                      code — la liste des podcasts utilise déjà l'icône SVG maison. */}
+                  <Icon
+                    name={isFavorite(episode.id) ? 'heart' : 'heartOutline'}
+                    size={20}
+                    color={isFavorite(episode.id) ? palette.negative : colors.dim}
+                  />
                 </TouchableOpacity>
               )}
             </View>
@@ -513,8 +546,16 @@ export default function PodcastDetailScreen() {
           {/* Contrôles */}
           {hasAudio ? (
             <View style={s.controls}>
-              <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipBack() }} activeOpacity={0.7}>
-                <Text style={s.skipIcon}>⟵</Text>
+              {/* ⟵ ⟶ ❙❙ ▶ étaient des glyphes texte : hors police, ils rendent un tofu à la
+                  place des contrôles de lecture. Le registre SVG maison est la source. */}
+              <TouchableOpacity
+                style={s.skipBtn}
+                onPress={() => { Haptics.selectionAsync(); player.skipBack() }}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="-15s"
+              >
+                <Icon name="skipBack" size={22} color={colors.muted} />
                 <Text style={s.skipLabel}>15s</Text>
               </TouchableOpacity>
 
@@ -527,19 +568,25 @@ export default function PodcastDetailScreen() {
               >
                 {player.loading && isCurrentTrack
                   ? <ActivityIndicator color={palette.onBrand} size="small" />
-                  : <Text style={s.playIcon}>{isPlaying ? '❙❙' : '▶'}</Text>
+                  : <Icon name={isPlaying ? 'pause' : 'play'} size={26} color={palette.onBrand} />
                 }
               </TouchableOpacity>
 
-              <TouchableOpacity style={s.skipBtn} onPress={() => { Haptics.selectionAsync(); player.skipForward() }} activeOpacity={0.7}>
-                <Text style={s.skipIcon}>⟶</Text>
+              <TouchableOpacity
+                style={s.skipBtn}
+                onPress={() => { Haptics.selectionAsync(); player.skipForward() }}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="+30s"
+              >
+                <Icon name="skipForward" size={22} color={colors.muted} />
                 <Text style={s.skipLabel}>30s</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <View style={s.controls}>
               <View style={[s.playBtn, s.playBtnDisabled]}>
-                <Text style={s.playIconDisabled}>▶</Text>
+                <Icon name="play" size={26} color={colors.dim} />
               </View>
             </View>
           )}
@@ -557,15 +604,21 @@ export default function PodcastDetailScreen() {
                 key={r}
                 style={[s.rateBtn, player.playbackRate === r && s.rateBtnActive]}
                 onPress={() => { Haptics.selectionAsync(); player.setRate(r) }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: player.playbackRate === r }}
+                accessibilityLabel={`${r}×`}
               >
                 <Text style={[s.rateText, player.playbackRate === r && s.rateTextActive]}>{r}×</Text>
               </TouchableOpacity>
             ))}
           </View>}
 
+          {/* Le message brut du lecteur (anglais, technique : « AVPlayerItem failed… ») était
+              affiché tel quel. On montre un message traduit et on garde le brut au log. */}
           {player.error && isCurrentTrack && (
             <View style={s.errorBanner}>
-              <Text style={s.errorText}>⚠ {player.error}</Text>
+              <Icon name="warning" size={13} color={colors.error} />
+              <Text style={s.errorText}>{t.pdPlaybackError}</Text>
             </View>
           )}
 
@@ -603,29 +656,37 @@ export default function PodcastDetailScreen() {
               <Icon name="lock" size={40} style={s.overlayIcon} />
               <Text style={s.overlayTitle}>{t.pdPreviewOver}</Text>
               <Text style={s.overlayBody}>
-                {t.pdPreviewBody.replace('{{n}}', String(requiredContrib))}
+                {hasContributionGate
+                  ? t.pdPreviewBody.replace('{{n}}', String(requiredContrib))
+                  : t.pdPreviewBodyLocked}
               </Text>
 
-              <View style={s.overlayProgressWrap}>
-                <View style={s.overlayProgressRow}>
-                  <Text style={s.overlayProgressLabel}>{t.pdYourScore}</Text>
-                  <Text style={s.overlayProgressValue}>{myScore}% / {requiredContrib}%</Text>
-                </View>
-                <View style={s.overlayBar}>
-                  <View style={[s.overlayBarFill, { width: `${Math.min(100, (myScore / Math.max(1, requiredContrib)) * 100)}%` as any }]} />
-                  <View style={[s.overlayBarTarget, { left: '100%' }]} />
-                </View>
-              </View>
+              {hasContributionGate && (
+                <>
+                  <View style={s.overlayProgressWrap}>
+                    <View style={s.overlayProgressRow}>
+                      <Text style={s.overlayProgressLabel}>{t.pdYourScore}</Text>
+                      <Text style={s.overlayProgressValue}>{myScore}% / {requiredContrib}%</Text>
+                    </View>
+                    <View style={s.overlayBar}>
+                      <View style={[s.overlayBarFill, { width: `${Math.min(100, (myScore / requiredContrib) * 100)}%` as any }]} />
+                      {/* `left: '100%'` plaçait ce repère HORS du parent `overflow: hidden` :
+                          la cible n'a jamais été visible. */}
+                      <View style={s.overlayBarTarget} />
+                    </View>
+                  </View>
 
-              {unlockHint ? <Text style={s.overlayHint}>{unlockHint}</Text> : null}
+                  {unlockHint ? <Text style={s.overlayHint}>{unlockHint}</Text> : null}
 
-              <TouchableOpacity
-                style={s.overlayCtaBtn}
-                onPress={() => dismissOverlay(() => { router.back(); router.push('/p2p-stats' as any) })}
-                activeOpacity={0.85}
-              >
-                <Text style={s.overlayCtaText}>{t.pdContribute}</Text>
-              </TouchableOpacity>
+                  <TouchableOpacity
+                    style={s.overlayCtaBtn}
+                    onPress={() => dismissOverlay(() => { router.back(); router.push('/p2p-stats' as any) })}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={s.overlayCtaText}>{t.pdContribute}</Text>
+                  </TouchableOpacity>
+                </>
+              )}
 
               {/* Gems alternative */}
               {gems >= GEMS_COST.podcast ? (
@@ -674,8 +735,6 @@ const s = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   offlineBadge: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: '#4ADE80' },
   favBtn: { padding: 4 },
-  favIcon: { fontSize: 22, color: colors.dim },
-  favIconActive: { color: '#FF6B8A' },
   scroll: { paddingHorizontal: 28, paddingBottom: 60, alignItems: 'center' },
   artworkWrap: {
     marginTop: 20, marginBottom: 8,
@@ -700,12 +759,9 @@ const s = StyleSheet.create({
   timeText: { fontSize: 11, color: colors.dim, fontFamily: fontFamily.mono },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 36, marginBottom: 20 },
   skipBtn: { alignItems: 'center', gap: 3, paddingHorizontal: 8 },
-  skipIcon: { fontSize: 22, color: colors.muted },
   skipLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 1, color: colors.muted },
   playBtn: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
   playBtnDisabled: { backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.border },
-  playIcon: { color: '#0A0A0A', fontSize: 22, fontWeight: '900' },
-  playIconDisabled: { color: colors.dim, fontSize: 22, fontWeight: '900' },
   noAudioBanner: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 28, backgroundColor: colors.bg2, width: '100%' },
   noAudioText: { fontSize: 13, color: colors.muted, textAlign: 'center' as const, letterSpacing: 0.3 },
   rateRow: { flexDirection: 'row', gap: 8, marginBottom: 28 },
@@ -713,7 +769,7 @@ const s = StyleSheet.create({
   rateBtnActive: { borderColor: colors.gold, backgroundColor: 'rgba(196,150,58,0.1)' },
   rateText: { fontFamily: fontFamily.mono, fontSize: 11, color: colors.muted },
   rateTextActive: { color: colors.gold2 },
-  errorBanner: { borderWidth: 1, borderColor: 'rgba(255,80,80,0.3)', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 16, backgroundColor: 'rgba(255,80,80,0.05)', width: '100%' },
+  errorBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: 'rgba(255,80,80,0.3)', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 10, marginBottom: 16, backgroundColor: 'rgba(255,80,80,0.05)', width: '100%' },
   errorText: { fontSize: 12, color: colors.error, textAlign: 'center' as const },
   downloadBtn: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 14, marginBottom: 28, width: '100%', alignItems: 'center' },
   downloadBtnDone: { borderColor: 'rgba(74,222,128,0.3)', backgroundColor: 'rgba(74,222,128,0.06)' },
@@ -732,7 +788,6 @@ const s = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,10,10,0.92)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   overlayCard: { backgroundColor: colors.bg1, borderWidth: 1, borderColor: 'rgba(196,150,58,0.25)', borderRadius: 24, padding: 28, width: '100%', alignItems: 'center', gap: 14, position: 'relative' },
   overlayClose: { position: 'absolute', top: 14, right: 16, padding: 6, zIndex: 1 },
-  overlayCloseText: { fontSize: 16, color: colors.muted },
   overlayIcon: { fontSize: 40 },
   overlayTitle: { fontSize: 22, fontWeight: '900', color: colors.fg, letterSpacing: -0.5, textAlign: 'center' },
   overlayBody: { fontSize: 14, color: colors.dim, textAlign: 'center', lineHeight: 21 },
@@ -742,7 +797,7 @@ const s = StyleSheet.create({
   overlayProgressValue: { fontFamily: fontFamily.mono, fontSize: 10, color: colors.gold2 },
   overlayBar: { height: 6, backgroundColor: colors.border, borderRadius: 3, overflow: 'hidden', position: 'relative' },
   overlayBarFill: { height: '100%', backgroundColor: colors.gold, borderRadius: 3 },
-  overlayBarTarget: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: colors.fg },
+  overlayBarTarget: { position: 'absolute', top: 0, bottom: 0, right: 0, width: 2, backgroundColor: colors.fg },
   overlayHint: { fontSize: 12, color: colors.muted, textAlign: 'center', fontStyle: 'italic', lineHeight: 18 },
   overlayCtaBtn: { backgroundColor: colors.gold, borderRadius: 14, paddingVertical: 16, paddingHorizontal: 28, width: '100%', alignItems: 'center' },
   overlayCtaText: { fontSize: 15, fontWeight: '800', color: colors.bg, letterSpacing: -0.3 },

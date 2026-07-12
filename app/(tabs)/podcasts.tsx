@@ -18,103 +18,26 @@ const colors = {
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
   gold: palette.brand, gold2: palette.brandLight,
 }
+import {
+  ALL_CAT, buildCategories, filterSeries, fmtDuration, groupBySeries, resolveActiveCat,
+  type CatalogEpisode, type Series,
+} from '../../lib/podcast-catalog'
 import { getCached, setCached, getOffline, setOffline } from '../../lib/cache'
 import { useLang } from '../../lib/LanguageContext'
 import OfflineBanner from '../../components/OfflineBanner'
 import { SkeletonPodcast } from '../../components/SkeletonLoader'
 
-const CATS = [
-  { key: 'all',          label: 'Tout'         },
-  { key: 'business',     label: 'Business'     },
-  { key: 'marketing',    label: 'Marketing'    },
-  { key: 'technology',   label: 'Technology'   },
-  { key: 'mindset',      label: 'Mindset'      },
-  { key: 'productivity', label: 'Productivity' },
-  { key: 'wellness',     label: 'Wellness'     },
-]
-
 // Identité OR/NOIR : toutes les catégories partagent l'accent doré de marque (fini
 // l'arc-en-ciel bleu/violet/vert/rose). La distinction se fait par le libellé + la vignette.
-const GOLD_THEME = { color: palette.brandLight, bg: 'rgba(196,150,58,0.10)', border: 'rgba(196,150,58,0.35)' }
-const CAT_COLORS: Record<string, { color: string; bg: string; border: string }> = {
-  marketing:    GOLD_THEME,
-  technology:   GOLD_THEME,
-  business:     GOLD_THEME,
-  productivity: GOLD_THEME,
-  mindset:      GOLD_THEME,
-  wellness:     GOLD_THEME,
-}
+const GOLD_BORDER = 'rgba(196,150,58,0.35)'
+const FREE_GREEN = '#4ADE80'
 
-type Episode = {
-  id: string
-  episode_title: string
-  series_title: string
-  audio_url: string
-  duration_sec: number | null
-  episode_number: number
-  category: string | null
-  min_contribution: number | null
-  credit_cost?: number
-  is_accessible?: boolean
-  artwork_url?: string | null
-  thumbnail_url?: string | null
-}
-
-type Series = {
-  title: string
-  category: string | null
-  episodes: Episode[]
-  freeCount: number
-  lockedCount: number
-  unlockCost: number
-  totalDurationSec: number
-  artworkUrl: string | null
-}
-
-function groupBySeries(episodes: Episode[]): Series[] {
-  const map = new Map<string, Episode[]>()
-  for (const ep of episodes) {
-    const key = ep.series_title ?? 'Sans titre'
-    if (!map.has(key)) map.set(key, [])
-    map.get(key)!.push(ep)
-  }
-
-  const seriesList: Series[] = []
-  map.forEach((eps, title) => {
-    const sorted = [...eps].sort((a, b) => a.episode_number - b.episode_number)
-    const freeCount  = sorted.filter(e => (e.credit_cost ?? e.min_contribution ?? 0) === 0 || e.is_accessible).length
-    const lockedCount = sorted.length - freeCount
-    const unlockCost = sorted.find(e => !e.is_accessible && (e.credit_cost ?? e.min_contribution ?? 0) > 0)?.credit_cost
-      ?? sorted[0]?.credit_cost ?? 0
-    const artworkUrl = sorted.find(e => e.artwork_url ?? e.thumbnail_url)?.artwork_url
-      ?? sorted.find(e => e.thumbnail_url)?.thumbnail_url
-      ?? null
-    const totalDurationSec = sorted.reduce((sum, e) => sum + (e.duration_sec ?? 0), 0)
-    seriesList.push({ title, category: eps[0]?.category ?? null, episodes: sorted, freeCount, lockedCount, unlockCost, totalDurationSec, artworkUrl })
-  })
-
-  return seriesList.sort((a, b) => a.title.localeCompare(b.title))
-}
-
-// Repli artwork : accent doré de marque uniforme (fini l'arc-en-ciel dérivé du titre).
-const FALLBACK_ACCENTS: { color: string; bg: string; border: string }[] = [GOLD_THEME]
-
-function stableAccent(key: string): { color: string; bg: string; border: string } {
-  let h = 0
-  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0
-  return FALLBACK_ACCENTS[Math.abs(h) % FALLBACK_ACCENTS.length]
-}
-
-function fmtDuration(sec: number | null): string {
-  if (!sec) return ''
-  const m = Math.floor(sec / 60)
-  return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`
-}
+type Episode = CatalogEpisode
 
 export default function PodcastsScreen() {
   const { t } = useLang()
   const [allSeries, setAllSeries] = useState<Series[]>([])
-  const [activeCat, setActiveCat] = useState('all')
+  const [activeCat, setActiveCat] = useState(ALL_CAT)
   const [loading, setLoading]   = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [fetchError, setFetchError] = useState(false)
@@ -228,48 +151,58 @@ export default function PodcastsScreen() {
   }, [loadData, loadCredits, loadFavorites])
 
   // Persistance de la catégorie active entre sessions (l'utilisateur retrouve son filtre).
+  // `podcasts_cat_v1` stockait « all » ; la clé neutre est désormais `ALL_CAT`, d'où le v2.
   const catRestored = useRef(false)
+  const [savedCat, setSavedCat] = useState<string | null>(null)
   useEffect(() => {
     (async () => {
-      try {
-        const saved = await getOffline<string>('podcasts_cat_v1')
-        if (saved) setActiveCat(saved)
-      } catch {}
+      try { setSavedCat(await getOffline<string>('podcasts_cat_v2')) } catch {}
       catRestored.current = true
     })()
   }, [])
   useEffect(() => {
     if (!catRestored.current) return
-    setOffline('podcasts_cat_v1', activeCat).catch(() => {})
+    setOffline('podcasts_cat_v2', activeCat).catch(() => {})
   }, [activeCat])
+
+  const categories = useMemo(() => buildCategories(allSeries), [allSeries])
+
+  // Un filtre restauré — ou simplement devenu vide après un refresh — dont la puce n'est
+  // plus rendue laissait l'écran VIDE, sans puce active, sans issue. On retombe sur « Tout ».
+  useEffect(() => {
+    if (!catRestored.current || categories.length === 0) return
+    setActiveCat(prev => resolveActiveCat(prev === ALL_CAT ? savedCat : prev, categories))
+  }, [categories, savedCat])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
-    try { await Promise.all([loadData(true), loadCredits()]) } catch {} finally { setRefreshing(false) }
-  }, [loadData, loadCredits])
+    // Les favoris faisaient partie de l'écran mais pas du rafraîchissement : tirer vers le
+    // bas ne les resynchronisait jamais (cœurs figés après un changement sur un autre appareil).
+    try { await Promise.all([loadData(true), loadCredits(), loadFavorites()]) } catch {} finally { setRefreshing(false) }
+  }, [loadData, loadCredits, loadFavorites])
 
-  const displayed = useMemo(() =>
-    activeCat === 'all'
-      ? allSeries
-      : allSeries.filter(s => (s.category ?? '').toLowerCase() === activeCat),
-    [allSeries, activeCat]
-  )
+  const filtered = useMemo(() => filterSeries(allSeries, activeCat), [allSeries, activeCat])
 
   const favoriteSeries = useMemo(() =>
-    allSeries.filter(s => favorites.has(s.title)),
-    [allSeries, favorites]
+    filtered.filter(s => favorites.has(s.title)),
+    [filtered, favorites]
+  )
+
+  // Les séries favorites sont rendues dans leur propre section en tête : les laisser AUSSI
+  // dans la liste principale les affichait DEUX fois (même motif que l'écran Cours).
+  const displayed = useMemo(() =>
+    favoriteSeries.length > 0 ? filtered.filter(s => !favorites.has(s.title)) : filtered,
+    [filtered, favorites, favoriteSeries.length]
   )
 
   const renderSeries = useCallback(({ item }: { item: Series }) => {
-    const cat      = item.category ?? ''
-    const catTheme = CAT_COLORS[cat] ?? stableAccent(item.title)
-    const isFav    = favorites.has(item.title)
+    const isFav = favorites.has(item.title)
 
     return (
       <TouchableOpacity
         style={s.card}
         accessibilityRole="button"
-        accessibilityLabel={`Podcast : ${item.title}`}
+        accessibilityLabel={item.title}
         onPress={() => {
           Haptics.selectionAsync()
           router.push({ pathname: '/podcast-series/[series]', params: { series: item.title } })
@@ -284,7 +217,7 @@ export default function PodcastsScreen() {
           category={item.category}
           artworkUrl={item.artworkUrl}
           label={item.title}
-          style={[s.art, { borderColor: catTheme.border }]}
+          style={[s.art, { borderColor: GOLD_BORDER }]}
         />
 
         {/* Info */}
@@ -301,9 +234,11 @@ export default function PodcastsScreen() {
               const metaLine = parts.join(' · ')
               return metaLine ? <Text style={s.metaText}>{metaLine}</Text> : null
             })()}
-            {/* Extrait gratuit (2 min) */}
+            {/* Extrait gratuit (2 min). Le glyphe ▶ était collé DANS le texte : rendu en
+                police mono, il tombe en tofu sur les appareils sans ce point de code. */}
             <View style={s.freeChip}>
-              <Text style={s.freeChipText}>▶ {t.podcastsPreview}</Text>
+              <Icon name="play" size={9} color={FREE_GREEN} />
+              <Text style={s.freeChipText}>{t.podcastsPreview}</Text>
             </View>
             {item.lockedCount > 0 && item.unlockCost > 0 && (
               <View style={s.lockChip}>
@@ -322,6 +257,9 @@ export default function PodcastsScreen() {
             onPress={e => { e.stopPropagation(); toggleFavorite(item.title) }}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isFav }}
+            accessibilityLabel={t.favoritesTitle}
           >
             <Animated.View style={{ transform: [{ scale: getFavScale(item.title) }] }}>
               <Icon name={isFav ? 'heart' : 'heartOutline'} size={15} color={isFav ? palette.negative : 'rgba(255,255,255,0.5)'} />
@@ -331,7 +269,7 @@ export default function PodcastsScreen() {
         </View>
       </TouchableOpacity>
     )
-  }, [allSeries, favorites, toggleFavorite, getFavScale, t, colors])
+  }, [favorites, toggleFavorite, t])
 
   return (
     <Screen header={<OfflineBanner />}>
@@ -352,27 +290,35 @@ export default function PodcastsScreen() {
         }
       />
 
-      {/* Category filters */}
+      {/* Filtres de catégorie — DÉRIVÉS du catalogue. La table figée d'avant n'en connaissait
+          que 6 sur les 17 réellement publiées : « AI & Tech », « Content », « Branding »,
+          « Automation », « Cybersecurity », « Leadership », « Copywriting » n'avaient
+          aucune puce, et `business` / `Business` comptaient comme deux catégories. */}
       <View style={s.filters}>
-        {CATS.map(c => {
-          const count = c.key === 'all' ? allSeries.length : allSeries.filter(s => (s.category ?? '').toLowerCase() === c.key).length
-          if (c.key !== 'all' && count === 0) return null
-          const isActive = activeCat === c.key
-          return (
-            <TouchableOpacity
-              key={c.key}
-              style={[s.filterBtn, isActive && s.filterBtnActive]}
-              onPress={() => { Haptics.selectionAsync(); setActiveCat(c.key) }}
-            >
-              <Text style={[s.filterText, isActive && s.filterTextActive]}>
-                {c.key === 'all' ? t.filterAll : c.label}
-              </Text>
-              <View style={[s.filterCount, isActive && s.filterCountActive]}>
-                <Text style={[s.filterCountText, isActive && s.filterCountTextActive]}>{count}</Text>
-              </View>
-            </TouchableOpacity>
-          )
-        })}
+        <FlatList
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          data={[{ key: ALL_CAT, label: t.filterAll, count: allSeries.length }, ...categories]}
+          keyExtractor={c => c.key}
+          contentContainerStyle={s.filtersRow}
+          renderItem={({ item: c }) => {
+            const isActive = activeCat === c.key
+            return (
+              <TouchableOpacity
+                style={[s.filterBtn, isActive && s.filterBtnActive]}
+                onPress={() => { Haptics.selectionAsync(); setActiveCat(c.key) }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={c.label}
+              >
+                <Text style={[s.filterText, isActive && s.filterTextActive]}>{c.label}</Text>
+                <View style={[s.filterCount, isActive && s.filterCountActive]}>
+                  <Text style={[s.filterCountText, isActive && s.filterCountTextActive]}>{c.count}</Text>
+                </View>
+              </TouchableOpacity>
+            )
+          }}
+        />
       </View>
 
       {loading ? (
@@ -381,7 +327,7 @@ export default function PodcastsScreen() {
         </View>
       ) : fetchError ? (
         <View style={s.errorBox}>
-          <Text style={s.errorIcon}>◉</Text>
+          <Icon name="podcasts" size={40} color={palette.muted} />
           <Text style={s.errorTitle}>{t.podcastsEmpty}</Text>
           <Text style={s.errorSub}>{t.errNoConnection}</Text>
           <TouchableOpacity
@@ -414,10 +360,25 @@ export default function PodcastsScreen() {
             </View>
           ) : null}
           ListEmptyComponent={
-            <View style={s.errorBox}>
-              <Text style={s.errorIcon}>◉</Text>
-              <Text style={s.errorTitle}>{t.podcastsEmpty}</Text>
-            </View>
+            // La section favoris vit dans l'en-tête : sans ce garde, filtrer sur une
+            // catégorie dont toutes les séries sont en favori affichait « aucun podcast »
+            // JUSTE SOUS les podcasts en question.
+            favoriteSeries.length > 0 ? null : (
+              <View style={s.errorBox}>
+                <Icon name="podcasts" size={40} color={palette.muted} />
+                <Text style={s.errorTitle}>{t.podcastsEmpty}</Text>
+                {activeCat !== ALL_CAT && (
+                  <TouchableOpacity
+                    style={s.retryBtn}
+                    onPress={() => setActiveCat(ALL_CAT)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.filterAll}
+                  >
+                    <Text style={s.retryBtnText}>{t.filterAll}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )
           }
         />
       )}
@@ -432,7 +393,9 @@ const s = StyleSheet.create({
   heading: { fontSize: fontSize.h1, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -1, marginBottom: sp[1] },
   subtitle: { fontSize: fontSize.sm, color: palette.muted, fontFamily: fontFamily.sans },
 
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[2], paddingHorizontal: sp[5], paddingVertical: sp[3] + 2, borderBottomWidth: 1, borderBottomColor: palette.border },
+  // 17 catégories réelles : une rangée qui « wrap » occupait la moitié de l'écran.
+  filters: { paddingVertical: sp[3] + 2, borderBottomWidth: 1, borderBottomColor: palette.border },
+  filtersRow: { flexDirection: 'row', gap: sp[2], paddingHorizontal: sp[5] },
   filterBtn: { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 2, paddingVertical: sp[1] + 2, paddingHorizontal: sp[3] + 2, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
   filterBtnActive: { borderColor: palette.brand + '80', backgroundColor: palette.brandFaint },
   filterText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted, textTransform: 'uppercase' },
@@ -454,8 +417,8 @@ const s = StyleSheet.create({
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[1] + 2, alignItems: 'center', marginTop: 2 },
   metaText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.muted, letterSpacing: 0.5 },
 
-  freeChip: { backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: radius.full, paddingHorizontal: 7, paddingVertical: 2 },
-  freeChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: '#4ADE80' },
+  freeChip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: 'rgba(74,222,128,0.12)', borderRadius: radius.full, paddingHorizontal: 7, paddingVertical: 2 },
+  freeChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: FREE_GREEN },
   lockChip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.brandFaint, borderRadius: radius.full, paddingHorizontal: 7, paddingVertical: 2 },
   lockChipText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight },
 
@@ -470,7 +433,6 @@ const s = StyleSheet.create({
   arrow: { color: palette.dim, fontSize: fontSize.h4, flexShrink: 0 },
 
   errorBox: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: sp[10], gap: sp[3] },
-  errorIcon: { fontSize: 40, color: palette.muted },
   errorTitle: { fontSize: fontSize.lg, fontFamily: fontFamily.sansBold, color: palette.fg, textAlign: 'center' },
   errorSub: { fontSize: fontSize.xs, color: palette.muted, textAlign: 'center', lineHeight: 20, fontFamily: fontFamily.sans },
   retryBtn: { marginTop: sp[2], backgroundColor: palette.brand, borderRadius: radius.full, paddingHorizontal: sp[6], paddingVertical: sp[3] },
