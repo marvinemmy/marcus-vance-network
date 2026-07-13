@@ -15,6 +15,10 @@ export type StripeProduct =
   | { type: 'gems'; lot_index: number; gems: number; price_usd: number }
   | { type: 'unlimited'; price_usd: number }
   | { type: 'subscription'; plan_key: string; price_usd: number; lot_index?: number; gems?: number; label?: string }
+  // Panier de ressources : 1 $ pièce, 5 minimum. On n'envoie QUE les identifiants — le
+  // serveur relit chaque prix en base et calcule le montant. Un prix envoyé par l'app
+  // serait un prix choisi par l'acheteur.
+  | { type: 'basket'; item_ids: string[]; price_usd: number }
 
 /** Hook — retourne une fonction `buyWithStripe(product, profile)` */
 export function useStripePurchase() {
@@ -31,6 +35,7 @@ export function useStripePurchase() {
       const productKey =
         product.type === 'gems'         ? `gems_${product.gems}`
         : product.type === 'subscription' ? `subscription_${product.plan_key}`
+        : product.type === 'basket'       ? `basket_${product.item_ids.length}`
         : product.type   // 'unlimited'
       await trackFunnelEvent(userId, `${product.type}_tap_buy`, {
         product_type: productKey,
@@ -46,6 +51,7 @@ export function useStripePurchase() {
           // Sans plan_key, le serveur ne sait pas quel abonnement facturer (coaching $18.99/mois
           // ou unlimited $299 à vie) → prix débité indéterminé. On propage la clé de plan.
           ...(product.type === 'subscription' ? { plan_key: product.plan_key } : {}),
+          ...(product.type === 'basket' ? { item_ids: product.item_ids } : {}),
         }),
       })
 

@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import {
   View, Text, FlatList, TouchableOpacity, TextInput,
-  StyleSheet, RefreshControl, ActivityIndicator, Image, Linking,
+  StyleSheet, RefreshControl, ActivityIndicator, Image, Linking, Alert,
 } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
@@ -19,6 +19,9 @@ import { useLang } from '../../lib/LanguageContext'
 import EmptyState from '../../components/EmptyState'
 import Icon, { type IconName } from '../../lib/Icon'
 import BrandThumb from '../../components/BrandThumb'
+import { useStripePurchase } from '../../lib/stripe'
+import { useProfile } from '../../lib/useProfile'
+import { AppAlert } from '../../lib/alert'
 
 // Familles de ressources — miroir EXACT de `content_rules.DISPLAY_KINDS` côté serveur.
 // L'ordre est celui des filtres à l'écran ; `other` ferme la marche (c'est le repli).
@@ -53,12 +56,32 @@ type Resource = {
   // en cache d'avant cette version n'en a pas → repli `resourceIcon` sur le titre.
   resource_type?: ResourceKind
   // URL du fichier téléchargeable (feature-detect : on n'affiche le bouton que si présent).
-  // Backend : exposer un de ces champs sur la ressource pour activer le téléchargement.
+  // Le serveur ne la renvoie QUE si la ressource est débloquée (paywall) — et c'est une URL
+  // signée, à durée limitée.
   file_url?: string | null
   drive_url?: string | null
   download_url?: string | null
   pdf_url?: string | null
   url?: string | null
+  // Paywall. Optionnels : une réponse en cache d'avant cette version ne les a pas — on
+  // considère alors la ressource comme accessible plutôt que d'afficher un faux cadenas.
+  is_accessible?: boolean
+  price_cents?: number
+}
+
+// Panier : 1 $ la ressource, 5 minimum (Stripe prend 0,30 $ + 2,9 % par transaction — sur
+// une vente à 1 $ c'est un tiers qui part en frais, sur 5 $ c'est 6,6 %). Le serveur
+// applique le même minimum : ces constantes ne font qu'éviter un aller-retour perdu.
+const PANIER_MIN = 5
+
+function estVerrouillee(item: Resource): boolean {
+  return item.is_accessible === false && (item.price_cents ?? 0) > 0
+}
+
+/** « $1 » — le prix vient du serveur, on ne le recalcule pas ici. */
+function prixLabel(item: Resource): string {
+  const c = item.price_cents ?? 0
+  return c % 100 === 0 ? `$${c / 100}` : `$${(c / 100).toFixed(2)}`
 }
 
 type TypeMeta = { type: ResourceKind; count: number }
@@ -107,6 +130,45 @@ export default function ResourcesScreen() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [activeTag, setActiveTag] = useState<string | null>(null)
+  // Panier : les ressources sélectionnées, par id. Un Set, pas un tableau : on teste
+  // l'appartenance à chaque rendu de carte.
+  const [panier, setPanier] = useState<Set<string>>(new Set())
+  const [achatEnCours, setAchatEnCours] = useState(false)
+  const { buyWithStripe } = useStripePurchase()
+  const { profile, userId, email } = useProfile()
+
+  const basculer = useCallback((id: string) => {
+    Haptics.selectionAsync()
+    setPanier(prev => {
+      const suivant = new Set(prev)
+      if (suivant.has(id)) suivant.delete(id); else suivant.add(id)
+      return suivant
+    })
+  }, [])
+
+  const acheter = useCallback(async () => {
+    const ids = [...panier]
+    if (ids.length < PANIER_MIN || achatEnCours) return
+    setAchatEnCours(true)
+    try {
+      // On n'envoie QUE les identifiants : le serveur relit chaque prix en base et calcule
+      // le montant. Un prix envoyé d'ici serait un prix choisi par l'acheteur.
+      const res = await buyWithStripe(
+        { type: 'basket', item_ids: ids, price_usd: ids.length },
+        { id: userId, first_name: profile?.first_name, last_name: profile?.last_name,
+          email: email || undefined },
+      )
+      if (res.ok) {
+        setPanier(new Set())
+        // Recharge : le serveur renvoie maintenant `is_accessible` et l'URL signée du PDF.
+        await load(1, activeCat, query, activeType, false)
+      } else if (res.error && res.error !== 'cancelled') {
+        AppAlert.alert('Paiement', res.error)
+      }
+    } finally {
+      setAchatEnCours(false)
+    }
+  }, [panier, achatEnCours, buyWithStripe, profile, userId, email, activeCat, query, activeType])
 
   const load = useCallback(async (p = 1, cat = activeCat, q = query, kind = activeType, append = false) => {
     try {
@@ -178,6 +240,8 @@ export default function ResourcesScreen() {
     const difficulty = getDifficulty(item)
     const visibleTags = item.tags.slice(0, 3)
     const fileUrl = resourceFileUrl(item)
+    const verrouillee = estVerrouillee(item)
+    const choisie = panier.has(item.id)
 
     return (
       <TouchableOpacity
@@ -222,8 +286,25 @@ export default function ResourcesScreen() {
               </TouchableOpacity>
             ))}
           </View>
-          {/* Bouton téléchargement — affiché seulement si la ressource a une URL de fichier. */}
-          {fileUrl ? (
+          {/* VERROUILLÉE : prix + sélection. Avant, une ressource payante n'affichait NI
+              cadenas, NI prix, NI bouton — juste une carte sans téléchargement. Le paywall
+              était muet : l'utilisateur ne pouvait pas deviner qu'il y avait à acheter. */}
+          {verrouillee ? (
+            <TouchableOpacity
+              style={[
+                s.buyBtn,
+                { borderColor: accent + '55', backgroundColor: accent + '12' },
+                choisie && { borderColor: accent, backgroundColor: accent + '26' },
+              ]}
+              onPress={e => { e.stopPropagation?.(); basculer(item.id) }}
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+              activeOpacity={0.8}
+            >
+              <Text style={[s.buyBtnText, { color: accent }]}>
+                {choisie ? '✓  Dans le panier' : `🔒  ${prixLabel(item)}  ·  Ajouter`}
+              </Text>
+            </TouchableOpacity>
+          ) : fileUrl ? (
             <TouchableOpacity
               style={[s.downloadBtn, { borderColor: accent + '55', backgroundColor: accent + '12' }]}
               onPress={e => {
@@ -357,6 +438,34 @@ export default function ResourcesScreen() {
           }
         />
       )}
+
+      {/* PANIER — n'apparaît que quand quelque chose est sélectionné. Il dit ce qu'il
+          manque pour atteindre le minimum, au lieu de présenter un bouton mort : le
+          serveur refuse en dessous de 5, autant l'annoncer ici. */}
+      {panier.size > 0 && (
+        <View style={s.panierBar}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.panierCount}>
+              {panier.size} {panier.size > 1 ? 'ressources' : 'ressource'} · ${panier.size}
+            </Text>
+            <Text style={s.panierHint}>
+              {panier.size < PANIER_MIN
+                ? `Encore ${PANIER_MIN - panier.size} pour valider (minimum ${PANIER_MIN})`
+                : 'Inclus à vie dans votre compte'}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={[s.panierBtn, panier.size < PANIER_MIN && s.panierBtnOff]}
+            onPress={acheter}
+            disabled={panier.size < PANIER_MIN || achatEnCours}
+            activeOpacity={0.85}
+          >
+            {achatEnCours
+              ? <ActivityIndicator color={colors.bg} size="small" />
+              : <Text style={s.panierBtnText}>Acheter ${panier.size}</Text>}
+          </TouchableOpacity>
+        </View>
+      )}
     </Screen>
   )
 }
@@ -381,6 +490,16 @@ const s = StyleSheet.create({
   tagFilterText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.dim },
   tagFilterTextActive: { color: palette.brandLight },
   filterCount: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.muted, paddingHorizontal: sp[5], marginTop: sp[1] },
+
+  buyBtn: { alignSelf: 'flex-start', marginTop: sp[1] + 2, paddingHorizontal: sp[3], paddingVertical: sp[1] + 3, borderWidth: 1, borderRadius: radius.full },
+  buyBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, fontWeight: '600' },
+
+  panierBar: { position: 'absolute', left: sp[4], right: sp[4], bottom: sp[4], flexDirection: 'row', alignItems: 'center', gap: sp[3], paddingHorizontal: sp[4], paddingVertical: sp[3], backgroundColor: palette.surface2, borderWidth: 1, borderColor: palette.brand + '55', borderRadius: radius.md },
+  panierCount: { fontFamily: fontFamily.sans, fontSize: fontSize.sm, color: palette.fg, fontWeight: '700' },
+  panierHint: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.muted, marginTop: 2 },
+  panierBtn: { paddingHorizontal: sp[4], paddingVertical: sp[2] + 2, borderRadius: radius.full, backgroundColor: palette.brand, minWidth: 104, alignItems: 'center' },
+  panierBtnOff: { opacity: 0.35 },
+  panierBtnText: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 0.5, color: palette.bg, fontWeight: '700' },
 
   card: { flexDirection: 'row', alignItems: 'flex-start', gap: sp[3], backgroundColor: palette.surface1, borderWidth: 1, borderColor: palette.border, borderRadius: radius.md, padding: sp[3] + 2, overflow: 'hidden' },
   cardAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, borderTopLeftRadius: radius.md, borderBottomLeftRadius: radius.md },
