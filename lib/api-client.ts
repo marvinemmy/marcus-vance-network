@@ -806,6 +806,10 @@ export type CommunityStarter = {
   salon: string
   lang: string
   message_count: number
+  // Accueil du salon : à quoi il sert + invitation à poster le premier message. Texte
+  // SERVEUR (paramétrable, traduit selon `lang`) → optionnel pour rester compatible d'un
+  // backend qui ne le sert pas encore : l'amorce s'affiche alors sans la carte d'accueil.
+  welcome?: { title: string; body: string }
   question: { id: string; text: string; index: number; total: number }
   suggestions: string[]
   presence: {
