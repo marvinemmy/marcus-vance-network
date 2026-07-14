@@ -140,8 +140,70 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-      - name: Upload APK to Render server
-        if: success()
+  # ── ON LANCE L'APP. Pour de vrai. ────────────────────────────────────────────
+  # Les 22 suites de tests de l'app font toutes du `readFileSync` : elles RELISENT le code.
+  # Aucune ne demarre l'app. Elles ont donc laisse passer, coup sur coup : une app qui CRASHAIT
+  # au lancement, un APK dont le JS datait de juin, et un APK sans cle Stripe — donc incapable
+  # d'ouvrir la moindre feuille de paiement. Trois pannes qu'un simple demarrage voyait en
+  # dix secondes. Cet etage-la manquait ; le voici.
+  smoke:
+    name: Smoke test sur Android reel (emulateur)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Recuperer l'APK qu'on vient de construire
+        uses: actions/download-artifact@v4
+        with:
+          name: marcus-vance-debug
+          path: apk
+
+      - name: Activer KVM (sinon l'emulateur rampe)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Demarrer l'app sur un Android reel et la faire vivre
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: |
+            chmod +x scripts/smoke-device.sh
+            ./scripts/smoke-device.sh apk/app-debug.apk smoke-shots
+
+      # Les captures sont la piece a conviction : un ecran blanc se VOIT, il ne se grep pas.
+      - name: Captures d'ecran + journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-captures
+          path: smoke-shots/
+          retention-days: 14
+          if-no-files-found: warn
+
+  # ── PUBLICATION : seulement si l'app a DEMARRE ───────────────────────────────
+  # Avant, l'APK etait pousse sur la page de telechargement dans la foulee du build — donc un
+  # APK qui crashe au lancement, ou qui ne sait pas encaisser, arrivait quand meme chez les
+  # utilisateurs. La publication attend maintenant le smoke test.
+  publish:
+    name: Publier l'APK (uniquement si le smoke test est vert)
+    needs: [build, smoke]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer l'APK
+        uses: actions/download-artifact@v4
+        with:
+          name: marcus-vance-debug
+          path: apk
+
+      - name: Upload APK to server
         env:
           ELISE_ADMIN_TOKEN: ${{ secrets.ELISE_ADMIN_TOKEN }}
           RENDER_API_URL: ${{ secrets.RENDER_API_URL }}
@@ -151,11 +213,10 @@ jobs:
             echo "ELISE_ADMIN_TOKEN absent — skip upload"
             exit 0
           fi
-          APK=android/app/build/outputs/apk/debug/app-debug.apk
           HTTP=$(curl -s -o /tmp/upload_response.txt -w "%{http_code}" \
             -X POST "$SERVER/admin/apk/upload" \
             -H "X-Elise-Admin: $ELISE_ADMIN_TOKEN" \
-            -F "file=@$APK;type=application/vnd.android.package-archive" \
+            -F "file=@apk/app-debug.apk;type=application/vnd.android.package-archive" \
             -F "version=latest")
           cat /tmp/upload_response.txt
           if [ "$HTTP" -eq 200 ] || [ "$HTTP" -eq 201 ]; then
