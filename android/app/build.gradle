@@ -99,13 +99,13 @@ android {
         // patche cette valeur par sed (`versionCode [0-9]*`) ; une expression Groovy
         // (`new Date()...`) était corrompue en `versionCode 11(...)` → erreur
         // `Integer.call()`. On laisse un entier simple que le sed remplace proprement.
-        versionCode 12
+        versionCode 13
         // versionName : DOIT rester égal à `expo.version` de app.json. C'est cette valeur
         // qu'Android expose (Paramètres, Play) tandis que l'écran de connexion affiche
         // `Constants.expoConfig.version` (= app.json) : les deux divergeaient (1.8.18 vs
         // 1.8.41). Le workflow build-android.yml la redérive de app.json au build ;
         // `scripts/test-version-sync.mjs` verrouille l'égalité.
-        versionName "1.8.43"
+        versionName "1.8.44"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
 

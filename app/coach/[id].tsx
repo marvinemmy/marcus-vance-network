@@ -15,11 +15,15 @@ import { api } from '../../lib/api-client'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 import { useLang } from '../../lib/LanguageContext'
 import type { T } from '../../lib/i18n'
+// Qui a droit au coach : `lib/coach-access` fait foi (miroir de `_PAID_COACH_PLANS` côté
+// serveur). Cet écran gardait sa propre liste, et elle DIVERGEAIT : elle ouvrait le coach
+// aux comptes `unlimited` — que le serveur refuse, le catalogue à vie n'achète pas une
+// inférence perpétuelle — et le fermait aux comptes `premium`. La promesse de l'écran ne
+// tenait donc pas à l'usage. Une seule liste.
+import { planUnlocksCoach } from '../../lib/coach-access'
 
 type CoachKey = 'strategy' | 'sales' | 'marketing' | 'finance' | 'leadership' | 'mindset' | 'branding' | 'hr'
 type Profile = { plan?: string }
-
-const PLAN_ACCESS = ['unlimited', 'coaching', 'coaching_community', 'bundle']
 
 // Métadonnées statiques par coach (aligné COACHES de (tabs)/coaching.tsx).
 // `accent` = accent visuel du coach (halo avatar) SUR le fond or/noir Marcus.
@@ -78,7 +82,7 @@ export default function CoachDetailScreen() {
   }, [])
 
   const key: CoachKey | null = isCoachKey(id) ? id : null
-  const hasAccess = PLAN_ACCESS.includes(profile?.plan ?? '')
+  const hasAccess = planUnlocksCoach(profile?.plan)
 
   function goToChat() {
     if (!key) return

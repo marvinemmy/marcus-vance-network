@@ -218,7 +218,7 @@ export default function CoachingScreen() {
     Promise.all([loadProfile(), loadHistory(), loadAccess()]).finally(() => setLoading(false))
   }, [loadProfile, loadHistory, loadAccess])
 
-  const paid = coachAccess?.paid ?? PLAN_ACCESS.includes(profile?.plan ?? '')
+  const paid = coachAccess?.paid ?? planUnlocksCoach(profile?.plan)
   const trialRemaining = coachAccess?.remaining ?? null
   // Essai épuisé = free user dont il ne reste aucun message gratuit.
   const exhausted = !paid && trialRemaining !== null && trialRemaining <= 0
