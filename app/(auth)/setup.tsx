@@ -8,6 +8,8 @@ import { palette, fontFamily, fontSize, sp, radius } from '../../lib/design'
 import Icon, { type IconName } from '../../lib/Icon'
 import { setDailyGoal, sendSetupAnswers } from '../../lib/analytics'
 import { registerForPushNotifications } from '../../lib/notificationsApi'
+import { useLang } from '../../lib/LanguageContext'
+import type { T } from '../../lib/i18n'
 
 /**
  * setup.tsx — TUNNEL D'ENGAGEMENT (première ouverture), inspiré du parcours d'onboarding
@@ -27,15 +29,21 @@ import { registerForPushNotifications } from '../../lib/notificationsApi'
 
 export const SETUP_DONE_KEY = 'mv_setup_done'
 
+// RIEN n'est écrit en dur ici : chaque libellé est une CLÉ du dictionnaire (`lib/i18n.ts`),
+// résolue au rendu par `useLang()`. Cet écran est le PREMIER que voit un nouvel inscrit : s'il
+// parlait anglais pendant que le reste de l'app parle la langue du téléphone, l'incohérence
+// serait visible dès l'installation. Seuls restent en dur les noms de MARQUE (Instagram, TikTok,
+// YouTube), qui ne se traduisent pas.
+
 // Domaines = 6 catégories business (choix de l'utilisateur, pas de mascotte par domaine).
-type Focus = { key: string; label: string; icon: IconName }
+type Focus = { key: string; tk: keyof T; icon: IconName }
 const FOCUS: Focus[] = [
-  { key: 'marketing',  label: 'Marketing & Growth',    icon: 'rocket' },
-  { key: 'sales',      label: 'Sales & Persuasion',    icon: 'chart' },
-  { key: 'strategy',   label: 'Business Strategy',      icon: 'compass' },
-  { key: 'mindset',    label: 'Mindset & Discipline',   icon: 'bolt' },
-  { key: 'leadership', label: 'Leadership & Team',      icon: 'crown' },
-  { key: 'finance',    label: 'Money & Finance',        icon: 'coin' },
+  { key: 'marketing',  tk: 'setupFocusMarketing',  icon: 'rocket' },
+  { key: 'sales',      tk: 'setupFocusSales',      icon: 'chart' },
+  { key: 'strategy',   tk: 'setupFocusStrategy',   icon: 'compass' },
+  { key: 'mindset',    tk: 'setupFocusMindset',    icon: 'bolt' },
+  { key: 'leadership', tk: 'setupFocusLeadership', icon: 'crown' },
+  { key: 'finance',    tk: 'setupFocusFinance',    icon: 'coin' },
 ]
 // Mascotte UNIQUE = le LOUP (kit gpt-image-1 black & gold), à la demande de Marvin : un seul
 // coach, comme Duo. Émotion par étape → il vit le parcours avec l'utilisateur.
@@ -46,50 +54,53 @@ const WOLF = {
   cheer: require('../../assets/mascot/wolf_cheer.jpg'),
 }
 
-type Opt = { v: string; label: string; icon: IconName }
-const QUESTIONS: Record<string, { q: string; opts: Opt[] }> = {
+// `tk` = clé de traduction ; `brand` = nom de marque, JAMAIS traduit (Instagram reste Instagram
+// en arabe comme en japonais). Une option a l'un ou l'autre, jamais les deux.
+type Opt = { v: string; tk?: keyof T; brand?: string; icon: IconName }
+const QUESTIONS: Record<string, { qk: keyof T; opts: Opt[] }> = {
   source: {
-    q: 'Where did you discover Marcus Vance?',
+    qk: 'setupQSource',
     opts: [
-      { v: 'instagram', label: 'Instagram',        icon: 'globe' },
-      { v: 'tiktok',    label: 'TikTok',           icon: 'play' },
-      { v: 'youtube',   label: 'YouTube',          icon: 'play' },
-      { v: 'friend',    label: 'A friend told me', icon: 'community' },
-      { v: 'search',    label: 'Google search',    icon: 'search' },
-      { v: 'other',     label: 'Somewhere else',   icon: 'compass' },
+      { v: 'instagram', brand: 'Instagram',        icon: 'globe' },
+      { v: 'tiktok',    brand: 'TikTok',           icon: 'play' },
+      { v: 'youtube',   brand: 'YouTube',          icon: 'play' },
+      { v: 'friend',    tk: 'setupSourceFriend',   icon: 'community' },
+      { v: 'search',    tk: 'setupSourceSearch',   icon: 'search' },
+      { v: 'other',     tk: 'setupSourceOther',    icon: 'compass' },
     ],
   },
   why: {
-    q: 'Why are you here?',
+    qk: 'setupQWhy',
     opts: [
-      { v: 'business', label: 'Start my own business',    icon: 'rocket' },
-      { v: 'income',   label: 'Grow my income',           icon: 'chart' },
-      { v: 'career',   label: 'Switch careers',           icon: 'compass' },
-      { v: 'skill',    label: 'Sharpen a specific skill', icon: 'target' },
-      { v: 'explore',  label: 'Just exploring',           icon: 'eye' },
+      { v: 'business', tk: 'setupWhyBusiness', icon: 'rocket' },
+      { v: 'income',   tk: 'setupWhyIncome',   icon: 'chart' },
+      { v: 'career',   tk: 'setupWhyCareer',   icon: 'compass' },
+      { v: 'skill',    tk: 'setupWhySkill',    icon: 'target' },
+      { v: 'explore',  tk: 'setupWhyExplore',  icon: 'eye' },
     ],
   },
   level: {
-    q: 'How much do you already know?',
+    qk: 'setupQLevel',
     opts: [
-      { v: 'beginner', label: "I'm just starting out", icon: 'sprout' },
-      { v: 'basics',   label: 'I know the basics',     icon: 'book' },
-      { v: 'advanced', label: "I'm experienced",       icon: 'graduate' },
+      { v: 'beginner', tk: 'setupLevelBeginner', icon: 'sprout' },
+      { v: 'basics',   tk: 'setupLevelBasics',   icon: 'book' },
+      { v: 'advanced', tk: 'setupLevelAdvanced', icon: 'graduate' },
     ],
   },
 }
 
-const GOALS = [
-  { n: 1, label: 'Casual',  sub: '1 lesson / day' },
-  { n: 2, label: 'Regular', sub: '2 lessons / day' },
-  { n: 3, label: 'Serious', sub: '3 lessons / day' },
-  { n: 5, label: 'Intense', sub: '5 lessons / day' },
+const GOALS: { n: number; tk: keyof T }[] = [
+  { n: 1, tk: 'setupGoalCasual' },
+  { n: 2, tk: 'setupGoalRegular' },
+  { n: 3, tk: 'setupGoalSerious' },
+  { n: 5, tk: 'setupGoalIntense' },
 ]
 
 const STEPS = ['source', 'focus', 'why', 'level', 'commit', 'projection', 'notify', 'done'] as const
 type StepId = typeof STEPS[number]
 
 export default function SetupScreen() {
+  const { t } = useLang()
   const [i, setI] = useState(0)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
@@ -148,70 +159,81 @@ export default function SetupScreen() {
   // ── Rendu du corps selon l'étape ─────────────────────────────────────────────
   let ask = ''
   let body: ReactNode = null
-  let cta = 'Continue'
+  let cta = t.setupCtaContinue
   let ctaEnabled = true
   let onCta: () => void = () => go(i + 1)
 
   if (step === 'source' || step === 'why' || step === 'level') {
     const q = QUESTIONS[step]
-    ask = q.q
+    ask = t[q.qk]
     ctaEnabled = !!answers[step]
     body = (
       <View style={{ gap: sp[3] }}>
         {q.opts.map(o => (
-          <Card key={o.v} icon={o.icon} label={o.label} selected={answers[step] === o.v} onPress={() => pick(step, o.v)} />
+          <Card key={o.v} icon={o.icon} label={o.tk ? t[o.tk] : (o.brand || '')} selected={answers[step] === o.v} onPress={() => pick(step, o.v)} />
         ))}
       </View>
     )
   } else if (step === 'focus') {
-    ask = 'What do you want to master first?'
+    ask = t.setupQFocus
     ctaEnabled = !!answers.focus
     body = (
       <View style={{ gap: sp[3] }}>
         {FOCUS.map(f => (
-          <Card key={f.key} icon={f.icon} label={f.label} selected={answers.focus === f.key} onPress={() => pick('focus', f.key)} />
+          <Card key={f.key} icon={f.icon} label={t[f.tk]} selected={answers.focus === f.key} onPress={() => pick('focus', f.key)} />
         ))}
       </View>
     )
   } else if (step === 'commit') {
-    ask = "What's your daily goal?"
-    cta = "I'M COMMITTED"
+    ask = t.setupQCommit
+    cta = t.setupCtaCommitted
     ctaEnabled = !!answers.commit
     onCta = () => { if (goalN > 0) setDailyGoal(goalN).catch(() => {}); go(i + 1) }
     body = (
       <View style={{ gap: sp[3] }}>
         {GOALS.map(g => (
-          <GoalRow key={g.n} label={g.label} sub={g.sub} selected={answers.commit === String(g.n)} onPress={() => pick('commit', String(g.n))} />
+          <GoalRow
+            key={g.n}
+            label={t[g.tk]}
+            sub={g.n === 1 ? t.setupGoalSubOne : t.setupGoalSubMany.replace('{{n}}', String(g.n))}
+            selected={answers.commit === String(g.n)}
+            onPress={() => pick('commit', String(g.n))}
+          />
         ))}
       </View>
     )
   } else if (step === 'projection') {
     const perWeek = (goalN || 1) * 7
+    // La portion « N leçons » est DORÉE. On ne concatène donc pas des morceaux de phrase (l'ordre
+    // des mots change d'une langue à l'autre, et casse en arabe RTL comme en japonais) : on
+    // découpe la phrase TRADUITE autour de son propre placeholder `{{lessons}}`.
+    const lessons = t.setupProjectionLessons.replace('{{n}}', String(perWeek))
+    const [avant, apres = ''] = t.setupProjectionSentence.split('{{lessons}}')
     ask = ''
     body = (
       <View style={s.centerMsg}>
-        <Text style={s.bigMsg}>That's <Text style={{ color: palette.brand }}>{perWeek} lessons</Text> in your first week.</Text>
-        <Text style={s.subMsg}>Real skills compound. Small daily reps beat rare marathons.</Text>
+        <Text style={s.bigMsg}>{avant}<Text style={{ color: palette.brand }}>{lessons}</Text>{apres}</Text>
+        <Text style={s.subMsg}>{t.setupProjectionSub}</Text>
       </View>
     )
   } else if (step === 'notify') {
-    ask = "I'll nudge you so it becomes a habit."
-    cta = 'Remind me to grow'
+    ask = t.setupNotifyTitle
+    cta = t.setupCtaRemind
     onCta = () => { registerForPushNotifications().catch(() => {}); go(i + 1) }
     body = (
       <View style={s.centerMsg}>
         <View style={s.bellWrap}><Icon name="bolt" size={30} active /></View>
-        <Text style={s.subMsg}>One short reminder a day. No spam — just your streak, kept alive.</Text>
+        <Text style={s.subMsg}>{t.setupNotifySub}</Text>
       </View>
     )
   } else if (step === 'done') {
-    ask = "You're all set. Let's begin."
-    cta = 'Start learning'
+    ask = t.setupDoneTitle
+    cta = t.setupCtaStart
     onCta = finish
     body = (
       <View style={s.centerMsg}>
-        <Text style={s.bigMsg}>Your first lesson is ready.</Text>
-        <Text style={s.subMsg}>Finish it today and your streak starts at day one.</Text>
+        <Text style={s.bigMsg}>{t.setupDoneBig}</Text>
+        <Text style={s.subMsg}>{t.setupDoneSub}</Text>
       </View>
     )
   }
@@ -222,12 +244,12 @@ export default function SetupScreen() {
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       {/* Barre de progression + navigation */}
       <View style={s.top}>
-        <TouchableOpacity style={s.backBtn} disabled={i === 0} onPress={() => go(i - 1)} accessibilityRole="button" accessibilityLabel="Back">
+        <TouchableOpacity style={s.backBtn} disabled={i === 0} onPress={() => go(i - 1)} accessibilityRole="button" accessibilityLabel={t.back}>
           {i > 0 && <Icon name="back" size={22} />}
         </TouchableOpacity>
         <View style={s.track}><View style={[s.fill, { width: `${Math.round(progress * 100)}%` }]} /></View>
-        <TouchableOpacity style={s.skipBtn} onPress={skip} accessibilityRole="button" accessibilityLabel="Skip setup">
-          <Text style={s.skipText}>Skip</Text>
+        <TouchableOpacity style={s.skipBtn} onPress={skip} accessibilityRole="button" accessibilityLabel={t.setupSkip}>
+          <Text style={s.skipText}>{t.setupSkip}</Text>
         </TouchableOpacity>
       </View>
 

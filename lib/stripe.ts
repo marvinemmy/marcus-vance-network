@@ -11,6 +11,25 @@ import { enqueueConfirm, flushPendingConfirms } from './pendingPurchases'
 export const STRIPE_PUBLISHABLE_KEY =
   process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ''
 
+/**
+ * L'app peut-elle réellement encaisser ?
+ *
+ * Un APK est sorti avec cette clé VIDE (le workflow de build ne la passait pas) : le SDK
+ * Stripe était embarqué, les écrans de paiement présents, la route serveur en place — mais
+ * `StripeProvider` recevait `''`, donc la feuille de paiement ne s'ouvrait jamais. Côté
+ * utilisateur : « pas de page de paiement », sans le moindre message. Une clé manquante ne
+ * doit pas produire un bouton mort : elle doit se DIRE.
+ */
+export const PAYMENT_CONFIGURED = /^pk_(live|test)_[A-Za-z0-9]{20,}/.test(STRIPE_PUBLISHABLE_KEY)
+
+if (!PAYMENT_CONFIGURED) {
+  // Visible dans `adb logcat` dès le démarrage : la panne se diagnostique sans démonter l'APK.
+  console.error(
+    '[stripe] EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY absente ou invalide — ' +
+    'AUCUN paiement ne sera possible dans cette build.'
+  )
+}
+
 export type StripeProduct =
   | { type: 'gems'; lot_index: number; gems: number; price_usd: number }
   | { type: 'unlimited'; price_usd: number }
@@ -29,6 +48,12 @@ export function useStripePurchase() {
     profile: { id?: string | null; first_name?: string | null; last_name?: string | null; email?: string | null } = {}
   ): Promise<{ ok: boolean; error?: string }> {
     try {
+      // Échec EXPLICITE plutôt qu'un écran qui ne fait rien : sans clé publiable, le SDK ne
+      // peut pas ouvrir de feuille de paiement, et l'utilisateur mérite de savoir pourquoi.
+      if (!PAYMENT_CONFIGURED) {
+        return { ok: false, error: 'Paiement indisponible dans cette version de l’app (configuration manquante).' }
+      }
+
       // Funnel: intention d'achat
       const userId = profile.id ?? ''
       // Identifiant produit correct selon le type d'achat
