@@ -233,6 +233,21 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
 
+      # Le runner n'a qu'une quinzaine de Go. Un `npm ci` + un build gradle complet les mangent,
+      # et l'image systeme de l'emulateur (~1,5 Go) ne rentre plus : « No space left on device »
+      # — l'emulateur ne demarre meme pas, et l'echec ressemble a un echec de test.
+      # L'APK est deja copie dans `apk/` : tout le reste du build est du dechet.
+      - name: Faire de la place pour l'emulateur
+        run: |
+          df -h / | tail -1
+          rm -rf android/app/build android/build ~/.gradle/caches node_modules
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/node_modules
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY" || true
+          docker image prune -af >/dev/null 2>&1 || true
+          echo "apres nettoyage :"
+          df -h / | tail -1
+          ls -lh apk/
+
       - name: Activer KVM (sinon l'emulateur rampe)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
