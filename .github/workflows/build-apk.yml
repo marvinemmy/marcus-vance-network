@@ -170,18 +170,68 @@ jobs:
   # au lancement, un APK dont le JS datait de juin, et un APK sans cle Stripe — donc incapable
   # d'ouvrir la moindre feuille de paiement. Trois pannes qu'un simple demarrage voyait en
   # dix secondes. Cet etage-la manquait ; le voici.
+  #
+  # Ce job construit SON PROPRE APK, en x86_64. L'APK de distribution est compile pour
+  # `arm64-v8a` uniquement (bon choix : les telephones reels sont en arm64, et l'APK reste
+  # leger) — mais il est alors IMPOSSIBLE a lancer sur un emulateur x86_64 : `libreactnative.so`
+  # n'existe pas pour cette architecture et Android tue le process avant la premiere ligne de
+  # JavaScript. Meme commit, meme bundle JS, seule l'ABI native change : ce qu'on teste ici,
+  # c'est le code et la configuration, pas le compilateur natif d'ARM.
+  # Il ne depend PAS du job `build` : les deux tournent en parallele, la CI ne s'allonge pas.
   smoke:
     name: Smoke test sur Android reel (emulateur)
-    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Recuperer l'APK qu'on vient de construire
-        uses: actions/download-artifact@v4
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
         with:
-          name: marcus-vance-debug
-          path: apk
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Bundle JS (le meme que l'APK de distribution)
+        run: |
+          mkdir -p android/app/src/main/assets
+          npx expo export:embed \
+            --platform android \
+            --dev false \
+            --bundle-output android/app/src/main/assets/index.android.bundle \
+            --assets-dest android/app/src/main/res
+        env:
+          EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}
+          EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY || 'pk_live_51PoGTXRobXDNv4TLXjbuQ33od3ddUaHm7UhCeUw7HKTrQ0MBtFsZEiwcdCI5MORDblLv8wvmUqjl3v5f9g4sPqAn00BTrHqhgP' }}
+          EXPO_PUBLIC_API_URL: https://api.marcusvance.com
+          EXPO_PUBLIC_APP_URL: https://marcusvance.com
+          EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+      - name: Construire un APK x86_64 (celui que l'emulateur sait lancer)
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug --no-daemon \
+            -PreactNativeArchitectures=x86_64 \
+            -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m"
+          mkdir -p ../apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../apk/app-debug.apk
+        env:
+          BUNDLE_JS_IN_DEBUG: '1'
+          EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}
+          EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY || 'pk_live_51PoGTXRobXDNv4TLXjbuQ33od3ddUaHm7UhCeUw7HKTrQ0MBtFsZEiwcdCI5MORDblLv8wvmUqjl3v5f9g4sPqAn00BTrHqhgP' }}
+          EXPO_PUBLIC_API_URL: https://api.marcusvance.com
+          EXPO_PUBLIC_APP_URL: https://marcusvance.com
+          EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
 
       - name: Activer KVM (sinon l'emulateur rampe)
         run: |

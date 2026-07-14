@@ -56,6 +56,16 @@ echo
 echo "== Journal (ce que l'app a crie pendant qu'on la regardait) =="
 adb logcat -d > "$SHOTS/logcat.txt" 2>/dev/null
 
+# Cette panne-la n'est PAS un bug du produit, et elle doit se dire elle-meme : l'APK de
+# distribution est compile pour arm64-v8a seul, donc `libreactnative.so` n'existe pas sur un
+# emulateur x86_64 et Android tue le process avant la premiere ligne de JavaScript. Sans ce
+# message, on part chercher un bug applicatif qui n'existe pas (ce qui est arrive).
+if grep -q "SoLoaderDSONotFoundError" "$SHOTS/logcat.txt"; then
+  ko "ABI INCOMPATIBLE : l'APK n'embarque pas les bibliotheques natives de cet appareil"
+  echo "     -> construire l'APK avec -PreactNativeArchitectures=\$(adb shell getprop ro.product.cpu.abi)"
+  echo "     -> ce n'est pas un defaut de l'app : sur un telephone arm64, ce meme APK demarre."
+fi
+
 grep -q "FATAL EXCEPTION" "$SHOTS/logcat.txt" \
   && { ko "FATAL EXCEPTION dans le journal"; grep -A 6 "FATAL EXCEPTION" "$SHOTS/logcat.txt" | head -12; } \
   || ok "aucune FATAL EXCEPTION"

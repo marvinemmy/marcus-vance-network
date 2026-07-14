@@ -106,7 +106,18 @@ android {
     namespace 'com.marcusvance.app'
     defaultConfig {
         ndk {
-            abiFilters "arm64-v8a"
+            // Les ABI embarquées viennent de `reactNativeArchitectures` (gradle.properties),
+            // surchargeable en ligne de commande : `-PreactNativeArchitectures=x86_64`.
+            //
+            // C'ETAIT FIGE A "arm64-v8a". Le choix est bon pour la distribution (les telephones
+            // reels sont en arm64, et l'APK reste leger) — mais il rendait l'app IMPOSSIBLE a
+            // lancer sur un emulateur x86_64 : `libreactnative.so` n'existe pas pour cette
+            // architecture, Android tue le process avant la premiere ligne de JavaScript
+            // (`SoLoaderDSONotFoundError`). Autrement dit, aucun test automatise ne pouvait
+            // demarrer l'app — et c'est exactement pour ca que les pannes n'etaient decouvertes
+            // qu'en installant l'APK a la main.
+            abiFilters(*(project.findProperty("reactNativeArchitectures")
+                    ?: "arm64-v8a").split(",").collect { it.trim() } as String[])
         }
         applicationId 'com.marcusvance.app'
         minSdkVersion rootProject.ext.minSdkVersion
