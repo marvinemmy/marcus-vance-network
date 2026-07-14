@@ -50,11 +50,32 @@ jobs:
           # build-release-apk.yml et bundle-only.yml la passent) — et c'est justement lui qui
           # produit l'APK qu'on installe pour tester. Une cle PUBLIABLE n'est pas un secret
           # (elle part dans chaque app), d'ou le repli en clair si le secret n'est pas pose.
-          EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_live_51PoGTXRobXDNv4TLXjbuQ33od3ddUaHm7UhCeUw7HKTrQ0MBtFsZEiwcdCI5MORDblLv8wvmUqjl3v5f9g4sPqAn00BTrHqhgP' }}
+          EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY || 'pk_live_51PoGTXRobXDNv4TLXjbuQ33od3ddUaHm7UhCeUw7HKTrQ0MBtFsZEiwcdCI5MORDblLv8wvmUqjl3v5f9g4sPqAn00BTrHqhgP' }}
           EXPO_PUBLIC_API_URL: https://api.marcusvance.com
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+      # Le bundle existe des maintenant : on le juge TOUT DE SUITE, pas dans 20 minutes apres
+      # gradle. Et cette etape tranche une question qu'on ne pouvait pas trancher depuis l'APK :
+      # si une valeur manque DEJA ici, c'est le bundling ; si elle est ici mais absente de
+      # l'APK, c'est gradle qui a remplace le bundle derriere nous.
+      - name: Verifier le bundle GENERE (avant gradle)
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          B = "android/app/src/main/assets/index.android.bundle"
+          data = open(B, "rb").read()
+          print("bundle genere : %d octets, format=%s" % (
+              len(data), "hermes" if data[:4] == b"\xc6\x1f\xbc\x03" else "js"))
+          sha = os.environ["GITHUB_SHA"]
+          ok_sha = sha.encode() in data
+          m = re.search(rb"pk_(live|test)_[A-Za-z0-9]{20,}", data)
+          print("  commit %s inline : %s" % (sha[:7], ok_sha))
+          print("  cle Stripe inline : %s" % (m.group(0)[:16].decode() + "..." if m else "NON"))
+          if not ok_sha or not m:
+              sys.exit("✗ le bundling n'a pas inline ce qu'on lui a passe (voir l'env de l'etape « Bundle JS »)")
+          PY
 
       - name: Build debug APK
         run: |
@@ -64,10 +85,13 @@ jobs:
             -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m"
         env:
           BUNDLE_JS_IN_DEBUG: '1'
-          # Par securite : si un jour gradle se remet a bundler la variante debug, il doit
-          # produire un bundle qui porte le MEME commit — sinon il ecraserait le notre par un
-          # bundle sans temoin, et la verification virerait au rouge sans faute reelle.
+          # Gradle DOIT voir exactement le meme environnement que l'etape de bundling. S'il
+          # re-bundle (c'est ce que BUNDLE_JS_IN_DEBUG cherche a provoquer), il refabrique le
+          # bundle avec SON env : toute variable absente ici disparait du JS final, en silence.
+          # C'est le suspect n°1 du bundle qui portait le commit (present ci-dessous) mais PAS
+          # la cle Stripe (qui, elle, manquait ici). Les deux listes doivent rester identiques.
           EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}
+          EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY || 'pk_live_51PoGTXRobXDNv4TLXjbuQ33od3ddUaHm7UhCeUw7HKTrQ0MBtFsZEiwcdCI5MORDblLv8wvmUqjl3v5f9g4sPqAn00BTrHqhgP' }}
           EXPO_PUBLIC_API_URL: https://api.marcusvance.com
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
