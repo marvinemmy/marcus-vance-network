@@ -87,3 +87,11 @@ keystore_b64.txt
 # Déclaration de preuve d'un chantier (self_verify) : elle vaut pour LE chantier
 # qui la dépose. Suivie par git, elle survit et « prouve » le chantier suivant.
 .elise-proof.json
+
+# Bundles JS GENERES — jamais commites. Un bundle au depot est empaquete tel quel par la
+# variante debug (qui ne bundle pas) : l'APK part alors avec un JavaScript fige, plus vieux
+# que le commit qu'il pretend porter. C'est arrive : l'APK « de test » tournait sur le JS de
+# la v1.8.0. Le build les fabrique ; git ne les garde pas.
+android/app/src/main/assets/index.android.bundle
+android/app/src/main/assets/index.android.bundle.hbc
+android/app/src/main/assets/*.map

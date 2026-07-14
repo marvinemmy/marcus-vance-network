@@ -25,6 +25,26 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Le JS est bundlé ICI, explicitement. Gradle ne le fera pas : pour la variante debug il
+      # SAUTE le bundling (`debuggableVariants = ["debug"]` — il suppose un Metro en face), et
+      # aucune tâche `createBundleDebugJsAndAssets` n'est même enregistrée. L'APK partait donc
+      # avec l'`index.android.bundle` qui traînait dans `assets/` — un artefact commité, figé
+      # depuis la v1.8.0. Un APK « de test » portant le JS de juin ne teste rien : il invente
+      # des bugs, et il laisse dire « vérifié sur l'appareil » de ce qui ne l'a jamais été.
+      - name: Bundle JS (le commit qu'on build, pas ce qui traîne)
+        run: |
+          mkdir -p android/app/src/main/assets
+          npx expo export:embed \
+            --platform android \
+            --dev false \
+            --bundle-output android/app/src/main/assets/index.android.bundle \
+            --assets-dest android/app/src/main/res
+        env:
+          EXPO_PUBLIC_API_URL: https://api.marcusvance.com
+          EXPO_PUBLIC_APP_URL: https://marcusvance.com
+          EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
       - name: Build debug APK
         run: |
           chmod +x android/gradlew
@@ -32,10 +52,35 @@ jobs:
           ./gradlew assembleDebug --no-daemon \
             -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m"
         env:
+          BUNDLE_JS_IN_DEBUG: '1'
           EXPO_PUBLIC_API_URL: https://api.marcusvance.com
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+      # L'APK doit CONTENIR son JS, et ce JS doit être celui de CE commit. Sans cette
+      # verification, une etape de bundling qui casse repart en silence avec un APK muet (ou,
+      # pire, avec du vieux JS) — et personne ne le sait avant d'installer.
+      - name: Verifier que l'APK contient le JS de ce commit
+        run: |
+          python3 - <<'PY'
+          import sys, zipfile
+          APK = "android/app/build/outputs/apk/debug/app-debug.apk"
+          z = zipfile.ZipFile(APK)
+          bundles = [n for n in z.namelist() if n.startswith("assets/index.android.bundle")]
+          if not bundles:
+              sys.exit("✗ l'APK ne contient AUCUN bundle JS — l'app ne demarrera pas")
+          data = z.read(bundles[0])
+          if len(data) < 500_000:
+              sys.exit("✗ bundle suspect : %d octets" % len(data))
+          # Temoin : une chaine que seul le code source d'aujourd'hui contient.
+          temoin = open("lib/i18n.ts", encoding="utf-8").read()
+          import re
+          m = re.search(r"resourcesCtaSub: '([^']+)'", temoin)
+          if m and m.group(1).split(' ')[0].encode() not in data:
+              sys.exit("✗ le bundle de l'APK ne contient pas les chaines du code source — JS perime")
+          print("✓ %s — %d octets, chaines du commit presentes" % (bundles[0], len(data)))
+          PY
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

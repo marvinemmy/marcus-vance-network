@@ -34,6 +34,22 @@ react {
     //   If you add flavors like lite, prod, etc. you'll have to list your debuggableVariants.
     // debuggableVariants = ["liteDebug", "prodDebug"]
 
+    // ── L'APK de la CI doit contenir le JS DU COMMIT QU'IL BUILDE ────────────────────────
+    // Par defaut `debuggableVariants = ["debug"]`, et pour ces variantes gradle SAUTE la
+    // fabrication du bundle (il suppose Metro en face). L'APK n'embarquait donc aucun JS
+    // frais : il empaquetait `assets/index.android.bundle`, un artefact fige commite au
+    // depot depuis la v1.8.0. Resultat, l'APK « de test » tournait sur un JavaScript de
+    // JUIN contre du natif de juillet — le panier a 1 $ et les correctifs du jour n'y
+    // etaient pas, et l'app tombait sur un TypeError a la racine. Un canal de test qui ne
+    // teste pas le code qu'on lui donne est pire qu'absent : il ment.
+    //
+    // BUNDLE_JS_IN_DEBUG=1 (pose par build-apk.yml) => on vide debuggableVariants, donc la
+    // variante debug est bundlee comme une release (bundle + compilation Hermes). En local,
+    // la variable n'est pas posee : `expo run:android` garde Metro et le fast refresh.
+    if (System.getenv("BUNDLE_JS_IN_DEBUG") == "1") {
+        debuggableVariants = []
+    }
+
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
     nodeExecutableAndArgs = ["node", "--max-old-space-size=512"]
