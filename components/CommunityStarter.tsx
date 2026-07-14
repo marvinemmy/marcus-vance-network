@@ -7,8 +7,11 @@ import type { CommunityStarter as Starter } from '../lib/api-client'
  * Amorce d'un salon vide.
  *
  * Un salon sans message affichait une liste vide : un cul-de-sac. On le remplace par
- * trois choses qui donnent envie d'écrire, dans l'ordre où on les lit :
+ * quatre choses qui donnent envie d'écrire, dans l'ordre où on les lit :
  *
+ *   0. l'ACCUEIL — à quoi sert CE salon, et l'invitation explicite à poster le premier
+ *      message. Texte servi par le serveur (paramétrable, traduit) : on peut le corriger
+ *      sans republier l'APK. Absent d'un vieux backend → la carte disparaît, rien ne casse ;
  *   1. la QUESTION DU JOUR — un sujet concret, identique pour tous ce jour-là ;
  *   2. les MEMBRES PRÉSENTS — la preuve qu'on n'écrit pas dans le vide ; quand on est
  *      seul, on le dit franchement (« tu es le premier ici ») au lieu de gonfler un
@@ -37,7 +40,7 @@ export default function CommunityStarter({ starter, onPickMessage, refreshContro
   const { t } = useLang()
   const tt = t as any
 
-  const { question, suggestions, presence } = starter
+  const { welcome, question, suggestions, presence } = starter
   const shown = presence.members.slice(0, AVATAR_MAX)
   const overflow = Math.max(0, presence.online_count - shown.length)
 
@@ -51,6 +54,14 @@ export default function CommunityStarter({ starter, onPickMessage, refreshContro
       keyboardShouldPersistTaps="handled"
       refreshControl={refreshControl}
     >
+      {/* 0. Accueil du salon — ce qu'on fait ici, et l'invitation à ouvrir le bal. */}
+      {welcome?.body ? (
+        <View style={s.welcomeCard}>
+          <Text style={s.welcomeTitle}>{welcome.title}</Text>
+          <Text style={s.welcomeBody}>{welcome.body}</Text>
+        </View>
+      ) : null}
+
       {/* 1. Question du jour — la carte la plus visible, elle porte l'or de la marque. */}
       <View style={s.questionCard}>
         <View style={s.eyebrowRow}>
@@ -136,6 +147,16 @@ export default function CommunityStarter({ starter, onPickMessage, refreshContro
 const s = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: 16, paddingBottom: 24, gap: 20 },
+
+  // Accueil du salon — sobre (surface neutre) : c'est la question du jour qui doit
+  // attirer l'œil et l'or de la marque, l'accueil se lit puis s'efface.
+  welcomeCard: {
+    borderRadius: 16, padding: 16,
+    backgroundColor: palette.surface1,
+    borderWidth: 1, borderColor: palette.border,
+  },
+  welcomeTitle: { fontFamily: fontFamily.sansXBold, fontSize: 16, color: palette.fg, letterSpacing: -0.2 },
+  welcomeBody: { fontFamily: fontFamily.sans, fontSize: 13, lineHeight: 20, color: palette.muted, marginTop: 8 },
 
   // Question du jour
   questionCard: {

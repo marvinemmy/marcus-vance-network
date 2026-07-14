@@ -34,14 +34,6 @@ const KIND_ICON: Record<ResourceKind, IconName> = {
   workbook: 'pen', guide: 'compass', bundle: 'books', ebook: 'book', other: 'doc',
 }
 
-// Termes de marque, non traduits — comme « Podcast » ou le sous-titre « Listicles ·
-// Templates · Guides · Ebooks » déjà à l'écran. Seul `other` est un mot courant : il passe
-// par i18n.
-const KIND_LABEL: Record<Exclude<ResourceKind, 'other'>, string> = {
-  prompts: 'Prompts', checklist: 'Checklist', toolstack: 'Toolstack', template: 'Template',
-  workbook: 'Workbook', guide: 'Guide', bundle: 'Bundle', ebook: 'Ebook',
-}
-
 type Resource = {
   id: string
   slug: string
@@ -84,7 +76,11 @@ function prixLabel(item: Resource): string {
   return c % 100 === 0 ? `$${c / 100}` : `$${(c / 100).toFixed(2)}`
 }
 
-type TypeMeta = { type: ResourceKind; count: number }
+// ⚠️ PAS DE FILTRE PAR TYPE (checklist / template / prompts…) — décision de Marvin
+// (2026-07-13) : « on ne veut pas trier les ressources par type ». Le serveur renvoie bien
+// `types` (les comptes par famille) et accepte un paramètre `type`, mais l'app ne s'en sert
+// PAS : le `resource_type` ne sert qu'à choisir l'icône de la carte. Ne pas réintroduire de
+// chips de familles ici.
 
 // Retourne la première URL de fichier disponible sur la ressource, sinon null.
 function resourceFileUrl(item: Resource): string | null {
@@ -119,9 +115,7 @@ export default function ResourcesScreen() {
   const { t } = useLang()
   const [items, setItems] = useState<Resource[]>([])
   const [categories, setCategories] = useState<CategoryMeta[]>([])
-  const [types, setTypes] = useState<TypeMeta[]>([])
   const [activeCat, setActiveCat] = useState('all')
-  const [activeType, setActiveType] = useState<ResourceKind | 'all'>('all')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
@@ -161,20 +155,19 @@ export default function ResourcesScreen() {
       if (res.ok) {
         setPanier(new Set())
         // Recharge : le serveur renvoie maintenant `is_accessible` et l'URL signée du PDF.
-        await load(1, activeCat, query, activeType, false)
+        await load(1, activeCat, query, false)
       } else if (res.error && res.error !== 'cancelled') {
         AppAlert.alert('Paiement', res.error)
       }
     } finally {
       setAchatEnCours(false)
     }
-  }, [panier, achatEnCours, buyWithStripe, profile, userId, email, activeCat, query, activeType])
+  }, [panier, achatEnCours, buyWithStripe, profile, userId, email, activeCat, query])
 
-  const load = useCallback(async (p = 1, cat = activeCat, q = query, kind = activeType, append = false) => {
+  const load = useCallback(async (p = 1, cat = activeCat, q = query, append = false) => {
     try {
       const params = new URLSearchParams({ page: String(p), per_page: '40' })
       if (cat !== 'all') params.set('category', cat)
-      if (kind !== 'all') params.set('type', kind)
       if (q.trim()) params.set('q', q.trim())
       const res = await api(`/api/resources?${params}`)
       const newItems: Resource[] = (res.items ?? []).map((r: any) => ({
@@ -184,36 +177,33 @@ export default function ResourcesScreen() {
       setItems(prev => append ? [...prev, ...newItems] : newItems)
       setHasMore(p < (res.pages ?? 1))
       if (res.categories?.length > 0) setCategories(res.categories)
-      // `types` est compté AVANT le filtre de famille côté serveur : les chips gardent leur
-      // compte quand l'un d'eux est actif. Il suit en revanche la catégorie et la recherche.
-      if (res.types?.length > 0) setTypes(res.types)
       setError(false)
     } catch {
       if (!append) setError(true)
     }
-  }, [activeCat, query, activeType])
+  }, [activeCat, query])
 
   useEffect(() => {
     setLoading(true)
     setPage(1)
-    load(1, activeCat, query, activeType, false).finally(() => setLoading(false))
-  }, [activeCat, query, activeType])
+    load(1, activeCat, query, false).finally(() => setLoading(false))
+  }, [activeCat, query])
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     setPage(1)
-    await load(1, activeCat, query, activeType, false)
+    await load(1, activeCat, query, false)
     setRefreshing(false)
-  }, [load, activeCat, query, activeType])
+  }, [load, activeCat, query])
 
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore) return
     setLoadingMore(true)
     const next = page + 1
     setPage(next)
-    await load(next, activeCat, query, activeType, true)
+    await load(next, activeCat, query, true)
     setLoadingMore(false)
-  }, [loadingMore, hasMore, page, load, activeCat, query, activeType])
+  }, [loadingMore, hasMore, page, load, activeCat, query])
 
   const allCats = useMemo(() => ['all', ...categories.map(c => c.category)], [categories])
   const allTags = useMemo(() => [...new Set(items.flatMap(r => r.tags))].slice(0, 24), [items])
@@ -414,7 +404,7 @@ export default function ResourcesScreen() {
           title={t.loadErrorTitle}
           subtitle={t.loadErrorSub}
           actionLabel={t.retry}
-          onAction={() => { setLoading(true); load(1, activeCat, query, activeType, false).finally(() => setLoading(false)) }}
+          onAction={() => { setLoading(true); load(1, activeCat, query, false).finally(() => setLoading(false)) }}
           variant="empty"
         />
       ) : (

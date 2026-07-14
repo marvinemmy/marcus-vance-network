@@ -582,6 +582,29 @@ export default function CoursesScreen() {
         {/* S'abonner — débloque tout le catalogue (masqué si déjà abonné) */}
         <PremiumCTA compact />
 
+        {/* RESSOURCES — seconde porte d'entrée. `app/(tabs)/resources.tsx` est déclaré
+            `href: null` dans le layout des onglets : absent de la barre du bas, il n'est
+            atteignable que par un `push` explicite. Jusqu'ici un SEUL écran le faisait —
+            la grille « Accès rapide » de l'accueil — donc il fallait revenir à l'accueil
+            pour trouver un catalogue payant. On l'expose là où se trouve quelqu'un qui
+            parcourt DÉJÀ le catalogue. Placé APRÈS l'abonnement, qui inclut tout : on ne
+            cannibalise pas le plan. `scripts/test-resources-reachable.mjs` garde les deux
+            entrées — un écran `href: null` que plus personne ne pousse est une route morte. */}
+        <TouchableOpacity
+          style={s.resourcesLink}
+          onPress={() => { Haptics.selectionAsync(); router.push('/resources' as any) }}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={t.navResources}
+        >
+          <Icon name="doc" size={15} />
+          <View style={s.resourcesLinkBody}>
+            <Text style={s.resourcesLinkTitle}>{t.navResources}</Text>
+            <Text style={s.resourcesLinkSub}>{t.resourcesCtaSub}</Text>
+          </View>
+          <Text style={s.resourcesLinkArrow}>→</Text>
+        </TouchableOpacity>
+
         {/* Search bar */}
         <View style={s.searchWrap}>
           <Icon name="search" size={15} />
@@ -802,6 +825,12 @@ export default function CoursesScreen() {
 const s = StyleSheet.create({
   headerSub: { paddingHorizontal: sp[6], paddingBottom: sp[2], borderBottomWidth: 1, borderBottomColor: palette.border, gap: sp[3] },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: sp[2] },
+  resourcesLink: { flexDirection: 'row', alignItems: 'center', gap: sp[2], borderWidth: 1, borderColor: palette.brand + '45', backgroundColor: palette.brandFaint, borderRadius: radius.sm + 2, paddingHorizontal: sp[3], paddingVertical: sp[2] + 2 },
+  resourcesLinkBody: { flex: 1, gap: 1 },
+  resourcesLinkTitle: { fontFamily: fontFamily.sans, fontSize: fontSize.sm, color: palette.brandLight, fontWeight: '600' },
+  resourcesLinkSub: { fontFamily: fontFamily.sans, fontSize: fontSize.micro, color: palette.muted },
+  resourcesLinkArrow: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, color: palette.brandLight },
+
   creditsRow: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: palette.brandFaint, borderWidth: 1, borderColor: palette.brand + '40', borderRadius: radius.full, paddingHorizontal: sp[2] + 2, paddingVertical: sp[1] },
   creditsVal: { fontFamily: fontFamily.mono, fontSize: fontSize.sm, color: palette.brand, fontWeight: '700' },
   creditsUnit: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, color: palette.brandLight },
