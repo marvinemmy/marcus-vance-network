@@ -40,6 +40,10 @@ jobs:
             --bundle-output android/app/src/main/assets/index.android.bundle \
             --assets-dest android/app/src/main/res
         env:
+          # Lu par lib/buildinfo.ts, donc INLINE par Metro dans le bundle : c'est le temoin
+          # que l'etape de verification exigera plus bas. Un APK ne peut pas l'heriter d'un
+          # autre build, contrairement a n'importe quelle chaine du code source.
+          EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}
           EXPO_PUBLIC_API_URL: https://api.marcusvance.com
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
@@ -53,6 +57,10 @@ jobs:
             -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m"
         env:
           BUNDLE_JS_IN_DEBUG: '1'
+          # Par securite : si un jour gradle se remet a bundler la variante debug, il doit
+          # produire un bundle qui porte le MEME commit — sinon il ecraserait le notre par un
+          # bundle sans temoin, et la verification virerait au rouge sans faute reelle.
+          EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}
           EXPO_PUBLIC_API_URL: https://api.marcusvance.com
           EXPO_PUBLIC_APP_URL: https://marcusvance.com
           EXPO_PUBLIC_SUPABASE_URL: https://vymqilweddwdsqqoyqaq.supabase.co
@@ -61,10 +69,17 @@ jobs:
       # L'APK doit CONTENIR son JS, et ce JS doit être celui de CE commit. Sans cette
       # verification, une etape de bundling qui casse repart en silence avec un APK muet (ou,
       # pire, avec du vieux JS) — et personne ne le sait avant d'installer.
+      #
+      # Le temoin est le SHA du commit (injecte via EXPO_PUBLIC_BUILD_SHA, inline par Metro).
+      # La version precedente cherchait une chaine de traduction, et elle a recale un APK SAIN :
+      # le temoin tire de `lib/i18n.ts` etait 'Checklists · Prompts · … 1 $ pièce', qui contient
+      # du non-ASCII. Or Hermes stocke toute chaine non-ASCII en UTF-16, et Metro l'echappe en
+      # \uXXXX — une recherche UTF-8 ne la trouve dans AUCUN des deux formats. Un SHA est ASCII,
+      # unique par commit, et impossible a heriter d'un autre build : il ne peut pas mentir.
       - name: Verifier que l'APK contient le JS de ce commit
         run: |
           python3 - <<'PY'
-          import sys, zipfile
+          import os, sys, zipfile
           APK = "android/app/build/outputs/apk/debug/app-debug.apk"
           z = zipfile.ZipFile(APK)
           bundles = [n for n in z.namelist() if n.startswith("assets/index.android.bundle")]
@@ -73,21 +88,33 @@ jobs:
           data = z.read(bundles[0])
           if len(data) < 500_000:
               sys.exit("✗ bundle suspect : %d octets" % len(data))
-          # Temoin : une chaine que seul le code source d'aujourd'hui contient.
-          temoin = open("lib/i18n.ts", encoding="utf-8").read()
-          import re
-          m = re.search(r"resourcesCtaSub: '([^']+)'", temoin)
-          if m and m.group(1).split(' ')[0].encode() not in data:
-              sys.exit("✗ le bundle de l'APK ne contient pas les chaines du code source — JS perime")
-          print("✓ %s — %d octets, chaines du commit presentes" % (bundles[0], len(data)))
+
+          hermes = data[:4] == b"\xc6\x1f\xbc\x03"
+          sha = os.environ["GITHUB_SHA"]
+          # ASCII : present tel quel dans le bytecode Hermes comme dans le JS de Metro.
+          if sha.encode() not in data and sha.encode("utf-16-le") not in data:
+              sys.exit(
+                  "✗ le bundle ne porte PAS le commit %s (format=%s, %d octets) — "
+                  "JS perime ou bundling silencieusement casse"
+                  % (sha[:7], "hermes" if hermes else "js", len(data))
+              )
+          print(
+              "✓ %s — %d octets, format=%s, commit %s present dans le bundle"
+              % (bundles[0], len(data), "hermes" if hermes else "js", sha[:7])
+          )
           PY
 
+      # `always()` : quand la verification ci-dessus vire au rouge, l'APK est justement la seule
+      # piece a charge. Sans lui, un echec ne laisse RIEN a inspecter et il faut relancer 20 min
+      # de build a l'aveugle — c'est exactement ce qui s'est passe.
       - name: Upload APK artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: marcus-vance-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
+          if-no-files-found: warn
 
       - name: Upload APK to Render server
         if: success()

@@ -51,6 +51,7 @@ import { useP2PConsent } from '../../lib/useP2PConsent'
 import { SkeletonProfile } from '../../components/SkeletonLoader'
 import PremiumCTA from '../../components/PremiumCTA'
 import Icon from '../../lib/Icon'
+import { BUILD_SHORT } from '../../lib/buildinfo'
 
 type Badge = {
   id: string
@@ -1042,7 +1043,13 @@ export default function ProfileScreen() {
           <View style={s.card}>
             <StaticRow label={t.profileDownloads} value={downloadSize} />
             <StaticRow label={t.profileOfflineEpisodes} value={t.profileEpisodesCount.replace('{{n}}', String(offlineCount))} />
-            <StaticRow label={t.profileVersion} value={Constants.expoConfig?.version ?? '1.0.0'} />
+            {/* La version seule ne dit pas QUEL code tourne : deux APK « 1.8.43 » peuvent porter
+                des bundles differents. Le commit, lui, le dit — et il est lisible depuis l'appareil. */}
+            <StaticRow
+              label={t.profileVersion}
+              value={`${Constants.expoConfig?.version ?? '1.0.0'} · ${BUILD_SHORT}`}
+              mono
+            />
             <StaticRow label={t.profileMemberSince} value={memberSinceDate} />
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
