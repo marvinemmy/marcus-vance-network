@@ -55,9 +55,13 @@ if (/(probe|label):\s*\{[^}]*letterSpacing/s.test(CODE)) {
   fail('letterSpacing sur probe/label : casse la proportionnalité largeur↔fontSize')
 }
 const LETTER_SPACING = 0
-// L'état actif doit rester marqué — sinon « sobre » deviendrait « invisible ».
-if (!/indicator:\s*\{[^}]*backgroundColor: palette\.brand\b/s.test(LAYOUT)) {
-  fail('indicateur actif absent : il faut un trait doré (palette.brand) sous l\'onglet actif')
+// L'état actif doit rester marqué — sinon « sobre » deviendrait « invisible ». Ce qui est
+// exigé, c'est un indicateur PEINT DANS L'OR (famille `brand*`), pas une forme figée : le
+// trait souligné est devenu une pastille (Material 3), et la forme rebougera. Épingler
+// `palette.brand` exactement faisait échouer le test sur un simple `brandFaint`, c.-à-d.
+// sur un indicateur bien présent — un rouge qui ne dit rien du défaut qu'il est censé voir.
+if (!/indicator:\s*\{[^}]*backgroundColor: palette\.brand/s.test(LAYOUT)) {
+  fail('indicateur actif absent : l\'onglet actif doit porter un indicateur doré (palette.brand*)')
 }
 if (!/labelActive:\s*\{[^}]*color: palette\.brand\b/s.test(LAYOUT)) {
   fail('libellé actif : doit passer en or (palette.brand)')
