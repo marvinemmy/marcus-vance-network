@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { palette, fontFamily, fontSize, sp, radius } from '../../lib/design'
 import Icon, { type IconName } from '../../lib/Icon'
-import { setDailyGoal } from '../../lib/analytics'
+import { setDailyGoal, sendSetupAnswers } from '../../lib/analytics'
 import { registerForPushNotifications } from '../../lib/notificationsApi'
 
 /**
@@ -123,12 +123,22 @@ export default function SetupScreen() {
       await SecureStore.setItemAsync(SETUP_DONE_KEY, '1')
       await SecureStore.setItemAsync('mv_setup_answers', JSON.stringify(answers)).catch(() => {})
     } catch {}
+    // Les réponses REMONTENT au serveur. Avant, elles s'arrêtaient au SecureStore ci-dessus :
+    // on demandait « où as-tu découvert Marcus Vance ? » — la seule donnée qui dise quel canal
+    // pub ramène des gens — et on l'enfermait dans le téléphone de l'utilisateur. Personne ne
+    // pouvait la lire, donc personne ne pouvait s'en servir.
+    // Fire-and-forget : l'envoi ne doit JAMAIS retenir l'entrée dans l'app (un réseau lent ne
+    // bloque pas un onboarding). SecureStore reste le cache local.
+    sendSetupAnswers(answers)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     router.replace('/(tabs)')
   }
 
   async function skip() {
     try { await SecureStore.setItemAsync(SETUP_DONE_KEY, '1') } catch {}
+    // Même un tunnel abandonné a pu répondre « Instagram » avant de zapper le reste :
+    // cette réponse-là compte autant que les autres.
+    if (Object.keys(answers).length) sendSetupAnswers(answers)
     router.replace('/(tabs)')
   }
 

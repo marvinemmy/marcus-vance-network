@@ -274,6 +274,33 @@ export async function setDailyGoal(n: number): Promise<void> {
   try { await SecureStore.setItemAsync(GOAL_KEY, String(Math.min(10, Math.max(1, Math.round(n))))) } catch {}
 }
 
+/**
+ * Remonte les réponses du tunnel de setup (`(auth)/setup.tsx`).
+ *
+ * `source` = « Où as-tu découvert Marcus Vance ? ». C'est la seule donnée qui dise quel canal
+ * ramène des gens — l'`utm_*` ne voit ni le bouche-à-oreille, ni « vu sur TikTok ». Elle était
+ * écrite dans le SecureStore de l'appareil, et s'arrêtait là : on la demandait à l'utilisateur,
+ * et on la jetait. Le serveur la range à côté de l'attribution pub
+ * (`profiles.attribution.declared_source`), lisible via `GET /admin/acquisition`.
+ *
+ * Silencieux par construction : une réponse d'onboarding perdue ne doit jamais casser l'entrée
+ * dans l'app. Le SecureStore garde la copie locale.
+ */
+export async function sendSetupAnswers(answers: Record<string, string>): Promise<void> {
+  try {
+    await api('/api/onboarding/answers', {
+      method: 'POST',
+      body: JSON.stringify({
+        source: answers.source ?? null,
+        focus: answers.focus ?? null,
+        why: answers.why ?? null,
+        level: answers.level ?? null,
+        commit: answers.commit ?? null,
+      }),
+    })
+  } catch {}
+}
+
 // ── TRACKING INSTALL & FUNNEL ─────────────────────────────────────────────────
 
 /**
