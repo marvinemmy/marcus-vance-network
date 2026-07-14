@@ -18,7 +18,7 @@ const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, muted: palette.muted, dim: palette.dim,
   gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
-  success: palette.positive, error: palette.negative,
+  success: palette.positive, error: palette.negative, onBrand: palette.onBrand,
 }
 import { useLang } from '../../lib/LanguageContext'
 
@@ -112,7 +112,12 @@ export default function PodcastSeriesScreen() {
   const [progress, setProgress] = useState<Record<string, Progress>>({})
   const [sortKey, setSortKey] = useState<SortKey>('episode')
 
-  const palette = SERIES_PALETTES[hashIndex(seriesTitle ?? '', SERIES_PALETTES.length)]
+  // `accent` — la teinte de CETTE serie. Elle s'appelait `palette`, ce qui MASQUAIT
+  // le `palette` du design system importe en tete : dans tout ce composant,
+  // `palette.brandSubtle` et `palette.onBrand` valaient donc `undefined` (le bouton
+  // « debloquer en gemmes » se rendait SANS FOND). Les tokens de marque passent par
+  // `colors`, l'accent de serie par `accent` : deux noms, deux choses.
+  const accent = SERIES_PALETTES[hashIndex(seriesTitle ?? '', SERIES_PALETTES.length)]
   const artworkUrl = episodes.find(e => e.artwork_url ?? e.thumbnail_url)?.artwork_url
     ?? episodes.find(e => e.thumbnail_url)?.thumbnail_url
     ?? null
@@ -325,9 +330,9 @@ export default function PodcastSeriesScreen() {
       >
         {/* Pas d'artwork distant ici : le numéro d'épisode est plus utile qu'une vignette
             (et l'artwork hérité est hors-marque). La série, elle, porte l'emblème. */}
-        <View style={[s.epNum, { backgroundColor: (accessible || isFirst) ? palette.bg : 'rgba(255,255,255,0.04)' }]}>
+        <View style={[s.epNum, { backgroundColor: (accessible || isFirst) ? accent.bg : 'rgba(255,255,255,0.04)' }]}>
           {(accessible || isFirst)
-            ? <Text style={[s.epNumText, { color: palette.color }]}>{item.episode_number}</Text>
+            ? <Text style={[s.epNumText, { color: accent.color }]}>{item.episode_number}</Text>
             : <Icon name="lock" size={14} color={colors.dim} />
           }
           {!accessible && !isFirst && (
@@ -376,10 +381,10 @@ export default function PodcastSeriesScreen() {
         </View>
 
         {(accessible || isFirst)
-          ? <Icon name="play" size={16} color={palette.color} />
+          ? <Icon name="play" size={16} color={accent.color} />
           : cost > 0 && !enoughCredits
             ? <Text style={s.missingCredits}>+{cost - credits}</Text>
-            : <Icon name="credits" size={18} color={palette.color} />
+            : <Icon name="credits" size={18} color={accent.color} />
         }
       </TouchableOpacity>
     )
@@ -401,11 +406,11 @@ export default function PodcastSeriesScreen() {
             category={episodes[0]?.category}
             artworkUrl={artworkUrl}
             label={seriesTitle}
-            style={[s.headerIcon, { borderColor: palette.color + '40' }]}
+            style={[s.headerIcon, { borderColor: accent.color + '40' }]}
           />
           <View style={s.headerInfo}>
             {episodes[0]?.category && (
-              <Text style={[s.headerCat, { color: palette.color }]}>{episodes[0].category.toUpperCase()}</Text>
+              <Text style={[s.headerCat, { color: accent.color }]}>{episodes[0].category.toUpperCase()}</Text>
             )}
             <Text style={s.headerTitle} numberOfLines={2}>{seriesTitle}</Text>
             <Text style={s.headerEpCount}>
@@ -427,7 +432,7 @@ export default function PodcastSeriesScreen() {
         {/* Credits */}
         <View style={s.creditsRow}>
           <Text style={s.creditsLabel}>{t.creditsBalance}</Text>
-          <View style={[s.creditsBadge, s.creditsBadgeRow, { backgroundColor: palette.color }]}>
+          <View style={[s.creditsBadge, s.creditsBadgeRow, { backgroundColor: accent.color }]}>
             <Icon name="credits" size={13} color="#0A0A0A" />
             <Text style={s.creditsBadgeText}>{credits}</Text>
           </View>
@@ -437,7 +442,7 @@ export default function PodcastSeriesScreen() {
       {/* Episodes */}
       {loading ? (
         <View style={s.loadingBox}>
-          <ActivityIndicator color={palette.color} />
+          <ActivityIndicator color={accent.color} />
         </View>
       ) : (
         <FlatList
@@ -455,14 +460,14 @@ export default function PodcastSeriesScreen() {
                   onPress={() => handleEpisodePress(inProgressEp, inProgressEp.id === firstEpId)}
                   activeOpacity={0.85}
                 >
-                  <View style={[s.resumeIcon, { borderColor: palette.color + '40' }]}>
-                    <Icon name="play" size={14} color={palette.color} />
+                  <View style={[s.resumeIcon, { borderColor: accent.color + '40' }]}>
+                    <Icon name="play" size={14} color={accent.color} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={s.resumeLabel}>{t.podcastsResume}</Text>
                     <Text style={s.resumeTitle} numberOfLines={1}>{inProgressEp.episode_title}</Text>
                   </View>
-                  <Icon name="play" size={16} color={palette.color} />
+                  <Icon name="play" size={16} color={accent.color} />
                 </TouchableOpacity>
               )}
 
@@ -474,11 +479,11 @@ export default function PodcastSeriesScreen() {
                     return (
                       <TouchableOpacity
                         key={srt.key}
-                        style={[s.sortBtn, active && { borderColor: palette.color + '80', backgroundColor: palette.color + '14' }]}
+                        style={[s.sortBtn, active && { borderColor: accent.color + '80', backgroundColor: accent.color + '14' }]}
                         onPress={() => { Haptics.selectionAsync(); setSortKey(srt.key) }}
                         activeOpacity={0.8}
                       >
-                        <Text style={[s.sortText, active && { color: palette.color }]}>{sortLabels[srt.key]}</Text>
+                        <Text style={[s.sortText, active && { color: accent.color }]}>{sortLabels[srt.key]}</Text>
                       </TouchableOpacity>
                     )
                   })}
@@ -500,17 +505,17 @@ export default function PodcastSeriesScreen() {
       >
         <Pressable style={s.modalBackdrop} onPress={() => setUnlockModal(null)}>
           <View style={s.modalSheet}>
-            <View style={[s.modalThumb, { backgroundColor: palette.bg, borderColor: palette.color + '30' }]}>
-              <Text style={[s.modalThumbIcon, { color: palette.color }]}>{palette.icon}</Text>
+            <View style={[s.modalThumb, { backgroundColor: accent.bg, borderColor: accent.color + '30' }]}>
+              <Text style={[s.modalThumbIcon, { color: accent.color }]}>{accent.icon}</Text>
             </View>
             <Text style={s.modalSeries} numberOfLines={1}>{seriesTitle}</Text>
             <Text style={s.modalTitle} numberOfLines={2}>{unlockModal?.episode.episode_title}</Text>
 
             <View style={s.modalCostRow}>
-              <View style={[s.modalCostBox, { borderColor: palette.color + '40' }]}>
+              <View style={[s.modalCostBox, { borderColor: accent.color + '40' }]}>
                 <View style={s.modalCostNumRow}>
-                  <Icon name="credits" size={16} color={palette.color} />
-                  <Text style={[s.modalCostNum, { color: palette.color }]}>{unlockModal?.cost}</Text>
+                  <Icon name="credits" size={16} color={accent.color} />
+                  <Text style={[s.modalCostNum, { color: accent.color }]}>{unlockModal?.cost}</Text>
                 </View>
                 <Text style={s.modalCostLabel}>{t.podcastsCreditsNeeded}</Text>
               </View>
@@ -532,7 +537,7 @@ export default function PodcastSeriesScreen() {
 
             {credits >= (unlockModal?.cost ?? 0) ? (
               <TouchableOpacity
-                style={[s.modalBtn, { backgroundColor: palette.color }]}
+                style={[s.modalBtn, { backgroundColor: accent.color }]}
                 onPress={doUnlock}
                 disabled={unlocking}
                 activeOpacity={0.85}
@@ -558,14 +563,14 @@ export default function PodcastSeriesScreen() {
                 {/* Gemmes = or clair, crédits = or vif (cf. credits-history.tsx) : identité or/noir,
                     pas de violet. Solde insuffisant → bouton éteint, comme la voie crédits. */}
                 <TouchableOpacity
-                  style={[s.modalBtn, { backgroundColor: gems >= GEMS_COST.podcast ? palette.brandSubtle : colors.bg2, marginBottom: 10 }]}
+                  style={[s.modalBtn, { backgroundColor: gems >= GEMS_COST.podcast ? colors.gold3 : colors.bg2, marginBottom: 10 }]}
                   onPress={doUnlockWithGems}
                   disabled={unlockingGems || gems < GEMS_COST.podcast}
                   activeOpacity={0.85}
                 >
                   {unlockingGems
-                    ? <ActivityIndicator color={palette.onBrand} />
-                    : <Text style={[s.modalBtnText, { color: gems >= GEMS_COST.podcast ? palette.onBrand : colors.muted }]}>
+                    ? <ActivityIndicator color={colors.onBrand} />
+                    : <Text style={[s.modalBtnText, { color: gems >= GEMS_COST.podcast ? colors.onBrand : colors.muted }]}>
                         {gems >= GEMS_COST.podcast
                           ? t.pdUnlockGems.replace('{{cost}}', String(GEMS_COST.podcast)).replace('{{balance}}', String(gems))
                           : t.podcastsGemsNeed1}

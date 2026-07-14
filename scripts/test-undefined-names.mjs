@@ -63,21 +63,35 @@ try {
   }
 }
 
+// TS2304 « Cannot find name » et TS2552 (le même, avec une suggestion) : le nom n'existe pas.
+// TS2339 « Property X does not exist » : sous --noResolve, tout ce qui vient d'un import est
+// `any` — TS2339 ne peut donc se déclencher QUE sur un objet typé ICI, dans le dépôt. C'est
+// du signal, pas du bruit : les 3 premiers trouvés étaient trois vrais bugs, tous dans
+// `podcast-series/[series].tsx`, où un `const palette` local masquait le `palette` du design
+// system — `palette.brandSubtle` et `palette.onBrand` valaient `undefined`, et le bouton
+// « débloquer en gemmes » se rendait SANS FOND, exactement quand l'utilisateur pouvait payer.
+const CODES = /error (TS2304|TS2552|TS2339)/
+
 const introuvables = sortie.split('\n')
-  .filter(l => l.includes('error TS2304'))
+  .filter(l => CODES.test(l))
   .map(l => {
-    const m = l.match(/^(.+?)\((\d+),\d+\).*Cannot find name '([^']+)'/)
-    return m ? { fichier: m[1], ligne: +m[2], nom: m[3] } : null
+    const m = l.match(/^(.+?)\((\d+),\d+\): error (TS\d+): (.*?)(?:\.|$)/)
+    if (!m) return null
+    const nom = (m[4].match(/Cannot find name '([^']+)'/) || m[4].match(/Property '([^']+)'/) || [, m[4]])[1]
+    return { fichier: m[1], ligne: +m[2], code: m[3], nom, message: m[4] }
   })
   .filter(Boolean)
   .filter(x => !GLOBAUX_RUNTIME.has(x.nom))
 
 if (introuvables.length > 0) {
-  console.error(`✗ ${introuvables.length} nom(s) référencé(s) mais jamais déclaré(s) — l'app CRASHE à l'exécution :`)
+  console.error(`✗ ${introuvables.length} référence(s) à quelque chose qui n'existe pas :`)
   for (const x of introuvables) {
-    console.error(`  • ${x.fichier}:${x.ligne} — « ${x.nom} » n'existe pas (ni déclaré, ni importé)`)
+    const effet = x.code === 'TS2339'
+      ? `« ${x.nom} » n'existe pas sur cet objet → undefined à l'exécution`
+      : `« ${x.nom} » n'est ni déclaré ni importé → l'app CRASHE`
+    console.error(`  • ${x.fichier}:${x.ligne} — ${effet}`)
   }
-  console.error("\n  C'est le bug qui a fait tomber l'app au lancement en v1.8.43 (PLAN_ACCESS).")
+  console.error("\n  Livré une fois : PLAN_ACCESS (v1.8.43) faisait tomber l'app AU LANCEMENT.")
   process.exit(1)
 }
 
