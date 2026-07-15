@@ -112,6 +112,10 @@ export default function CoursesScreen() {
   const [activeSubcat, setActiveSubcat] = useState<string | null>(null)
   const [activeTag, setActiveTag] = useState<string | null>(null)
   const [categoryTree, setCategoryTree] = useState<CategoryNode[]>([])
+  // Total CANONIQUE des cours servi par /api/courses/categories — même chiffre que le Home
+  // et que la liste. On l'affiche sur la pastille « Tous les cours » plutôt que la somme des
+  // catégories (qui rate les cours à catégorie NULL).
+  const [catalogTotal, setCatalogTotal] = useState<number | undefined>(undefined)
   const [topTags, setTopTags] = useState<string[]>([])
   const [sort, setSort] = useState<SortOption>('az')
   const [showSortMenu, setShowSortMenu] = useState(false)
@@ -189,6 +193,7 @@ export default function CoursesScreen() {
       if (res?.categories) {
         setCategoryTree(res.categories)
         setTopTags(res.tags ?? [])
+        if (typeof res.total === 'number') setCatalogTotal(res.total)
       } else if (Array.isArray(res)) {
         // Legacy fallback
         const tree = res.map((c: any) => ({
@@ -310,9 +315,13 @@ export default function CoursesScreen() {
   }, [loadingMore, hasMore, page, loadData])
 
   const mainCats = useMemo(() => ['all', ...categoryTree.map(n => n.category)], [categoryTree])
+  // Total canonique du serveur en priorité (= Home + liste) ; repli sur la somme des
+  // catégories pour l'ancien format d'API sans champ `total`.
   const totalCourseCount = useMemo(
-    () => (categoryTree.length ? categoryTree.reduce((sum, n) => sum + (n.count ?? 0), 0) : undefined),
-    [categoryTree],
+    () => (catalogTotal != null
+      ? catalogTotal
+      : categoryTree.length ? categoryTree.reduce((sum, n) => sum + (n.count ?? 0), 0) : undefined),
+    [catalogTotal, categoryTree],
   )
 
   const favoriteCourses = useMemo(() =>

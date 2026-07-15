@@ -315,7 +315,9 @@ export default function CoachingScreen() {
     </SafeAreaView>
   )
 
-  const firstName = profile?.first_name ?? 'vous'
+  // Prénom si connu ; sinon on salue SANS nom (« Hello ! ») plutôt qu'avec un mot
+  // en dur d'une seule langue — « vous » affichait « Hello vous ! » à un anglophone.
+  const firstName = (profile?.first_name ?? '').trim()
   const activeCoach = COACHES.find(c => c.key === coach) ?? COACHES[0]
   const coachImg = activeCoach.img
 
@@ -408,7 +410,7 @@ export default function CoachingScreen() {
           {messages.length === 0 && (
             <View style={s.welcome}>
               <Image source={coachImg} style={s.welcomeAvatar} />
-              <Text style={s.welcomeTitle}>{t.coachingGreeting} {firstName} !</Text>
+              <Text style={s.welcomeTitle}>{firstName ? `${t.coachingGreeting} ${firstName} !` : `${t.coachingGreeting} !`}</Text>
               <Text style={s.welcomeText}>{t.coachingWelcomeText}</Text>
               <Text style={s.welcomeSub}>{t.coachingWelcomeSub}</Text>
               <View style={s.prompts}>
