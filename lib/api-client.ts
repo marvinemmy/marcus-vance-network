@@ -782,7 +782,7 @@ export const COMMUNITY_COUNTRIES = [
   { code: 'cu', name: 'Cuba', flag: '🇨🇺' },
   { code: 'cy', name: 'Cyprus', flag: '🇨🇾' },
   { code: 'cz', name: 'Czechia', flag: '🇨🇿' },
-  { code: 'ci', name: 'Côte d'Ivoire', flag: '🇨🇮' },
+  { code: 'ci', name: 'Côte d’Ivoire', flag: '🇨🇮' },
   { code: 'dk', name: 'Denmark', flag: '🇩🇰' },
   { code: 'dj', name: 'Djibouti', flag: '🇩🇯' },
   { code: 'dm', name: 'Dominica', flag: '🇩🇲' },
