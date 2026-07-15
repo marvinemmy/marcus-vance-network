@@ -243,6 +243,25 @@ export default function CommunityScreen() {
     ])
   }, [t, startEdit, confirmDelete])
 
+  // Signaler le message d'un AUTRE membre (modération / T&C). On choisit un motif, puis on
+  // envoie l'id + le contenu (le serveur ne conserve pas forcément une copie du message).
+  const onReport = useCallback((msg: CommunityMessage) => {
+    const send = async (reason: string) => {
+      try {
+        await communityApi.reportMessage(msg.id, reason, msg.content)
+        Alert.alert(tt.reportThanksTitle, tt.reportThanksMsg)
+      } catch (e: any) {
+        Alert.alert(t.error, e?.message || t.loadErrorSub)
+      }
+    }
+    Alert.alert(tt.reportTitle, tt.reportMsg, [
+      { text: tt.reportSpam, onPress: () => send('spam') },
+      { text: tt.reportInappropriate, onPress: () => send('inappropriate') },
+      { text: tt.reportHarassment, onPress: () => send('harassment') },
+      { text: t.cancel, style: 'cancel' },
+    ])
+  }, [t, tt])
+
   // ── Rendu ────────────────────────────────────────────────────────────────────
 
   const renderMessage = useCallback(({ item }: { item: CommunityMessage }) => {
@@ -289,7 +308,7 @@ export default function CommunityScreen() {
               <Icon name={item.liked ? 'heart' : 'heartOutline'} size={16} color={item.liked ? palette.negative : palette.muted} />
               {item.likes > 0 && <Text style={[s.likeCount, item.liked && s.likeCountOn]}>{item.likes}</Text>}
             </TouchableOpacity>
-            {mine && (
+            {mine ? (
               <>
                 <TouchableOpacity onPress={() => startEdit(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={s.inlineAction}>
                   <Text style={s.inlineActionText}>{t.edit}</Text>
@@ -298,6 +317,10 @@ export default function CommunityScreen() {
                   <Text style={[s.inlineActionText, { color: palette.negative }]}>{t.delete}</Text>
                 </TouchableOpacity>
               </>
+            ) : (
+              <TouchableOpacity onPress={() => onReport(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={s.inlineAction} accessibilityRole="button">
+                <Text style={s.inlineActionText}>{tt.reportAction}</Text>
+              </TouchableOpacity>
             )}
           </View>
         </View>

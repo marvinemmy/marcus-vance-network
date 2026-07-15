@@ -1028,6 +1028,16 @@ export const communityApi = {
     return await api(`/api/community/messages/${encodeURIComponent(id)}/like`, { method: 'POST' })
   },
 
+  // Signale un message (modération / T&C). On joint le CONTENU au signalement, pas
+  // seulement l'id : le stockage des messages passe côté appareil/P2P, le serveur ne
+  // conserve donc pas forcément une copie lisible du message incriminé.
+  async reportMessage(id: string, reason: string, content?: string): Promise<{ ok: boolean }> {
+    return await api('/api/report_message', {
+      method: 'POST',
+      body: JSON.stringify({ message_id: id, reason: reason.slice(0, 300), content: (content || '').slice(0, 500) }),
+    })
+  },
+
   // Édite SON message (403 sinon, géré par l'appelant).
   async editMessage(id: string, content: string): Promise<{ ok: boolean }> {
     return await api(`/api/community/messages/${encodeURIComponent(id)}`, {
