@@ -46,7 +46,7 @@ const levelName = (tt: any, lvl: number) => tt[`rankLevel${Math.min(5, Math.max(
 // Author string reproduit à l'identique la logique serveur
 // (`f"{first} {last[0]}." if last else first`) pour repérer MES messages côté client.
 function computeAuthor(first?: string | null, last?: string | null): string {
-  const f = (first || 'Membre').trim()
+  const f = (first || 'Member').trim()
   const l = (last || '').trim()
   return l ? `${f} ${l[0]}.` : f
 }
@@ -251,7 +251,7 @@ export default function CommunityScreen() {
       ? item.mine
       : hasUserId
         ? item.user_id === myUserId
-        : (!!myAuthor && item.author === myAuthor && !item.author.startsWith('Membre'))
+        : (!!myAuthor && item.author === myAuthor && !item.author.startsWith('Member') && !item.author.startsWith('Membre'))
     const pinned = item.is_pinned === 1 || item.is_pinned === true
     const lvl = Math.min(5, Math.max(1, item.author_level || 1))
     return (
@@ -358,7 +358,7 @@ export default function CommunityScreen() {
                   activeOpacity={0.8}
                 >
                   <Text style={[s.chipText, active && s.chipTextActive]} numberOfLines={1}>
-                    {tt[c.labelKey]}
+                    {`${c.flag} ${c.name}`}
                   </Text>
                 </TouchableOpacity>
               )
