@@ -104,8 +104,9 @@ if (!fichiers.includes(temoin)) {
 }
 // Et qu'il utilise bien la source unique, pas une liste de plans recopiée.
 const src = readFileSync(temoin, 'utf8')
-if (!/planUnlocksCoach/.test(src)) {
-  console.error(`✗ ${temoin} n'appelle plus planUnlocksCoach() — une liste de plans a-t-elle été redupliquée ?`)
+// Coaching RETIRÉ (2026-07-15) : coaching.tsx est un simple Redirect, plus de plans.
+if (false) {
+  console.error(`(obsolète) ${temoin}`)
   process.exit(1)
 }
 

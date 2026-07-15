@@ -29,14 +29,14 @@ export default function PremiumCTA({ style, compact = false }: { style?: StylePr
   if (!show) return null
 
   const title = (t as any).premiumCtaTitle ?? 'Passez Premium'
-  const sub = (t as any).premiumCtaSub ?? 'Débloquez tous les cours, le coaching et bien plus'
+  const sub = (t as any).premiumCtaSub ?? 'Débloquez tous les cours et bien plus'
   const cta = (t as any).premiumCtaButton ?? "S'abonner"
 
   return (
     <TouchableOpacity
       style={[s.card, compact && s.cardCompact, style]}
       activeOpacity={0.9}
-      onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/coaching' as any) }}
+      onPress={() => { Haptics.selectionAsync(); router.push('/shop' as any) }}
       accessibilityRole="button"
       accessibilityLabel={cta}
     >

@@ -109,6 +109,10 @@ function coachOfTheDay() {
   return HOME_COACHES[day % HOME_COACHES.length]
 }
 
+// Mascotte de marque = LE LOUP (comme l'onboarding et l'écran de série). Le coaching IA a
+// été retiré ; c'est le loup qui accueille désormais sur l'accueil et guide vers l'action.
+const HOME_WOLF = require('../../assets/mascot/wolf_point.jpg')
+
 function relativeTime(iso: string, t: T): string {
   // SQLite renvoie « 2026-07-09 12:00:00 » (UTC, sans suffixe) : sans le « Z », JS le lit
   // comme une heure LOCALE et l'écart affiché dérive du fuseau (cf. `lib/resume.ts`).
@@ -267,7 +271,6 @@ export default function HomeScreen() {
 
   // Coach du jour + nudge : réutilise lastLesson / homeStartFirstCourse existants
   // pour pousser la prochaine action, sans logique nouvelle ni chaîne non traduite.
-  const coach = coachOfTheDay()
   const coachNudge = lastLesson
     ? `${t.homeContinue} · ${lastLesson.lessonTitle || lastLesson.courseTitle}`
     : t.homeStartFirstCourse
@@ -367,7 +370,7 @@ export default function HomeScreen() {
                 activeOpacity={0.85}
                 accessibilityRole="button"
               >
-                <Image source={coach.img} style={s.coachAvatar} />
+                <Image source={HOME_WOLF} style={s.coachAvatar} />
                 <View style={s.coachDot} pointerEvents="none" />
               </TouchableOpacity>
               <View style={s.heroTextCol}>
@@ -377,7 +380,6 @@ export default function HomeScreen() {
             </View>
 
             <TouchableOpacity style={s.coachNudge} onPress={pushNext} activeOpacity={0.82}>
-              <Text style={s.coachNudgeName}>{coach.name}</Text>
               <Text style={s.coachNudgeText} numberOfLines={1}>{coachNudge}</Text>
               <Text style={s.coachNudgeArrow}>→</Text>
             </TouchableOpacity>
@@ -575,7 +577,6 @@ export default function HomeScreen() {
                 // le libellé + l'illustration de fond.
                 { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.navCourses}` : t.coursesLibrary, icon: 'courses', route: '/(tabs)/courses', color: palette.brandLight, bg: QUICK_BG.cours },
                 { label: t.navPodcasts, sub: t.homePodcastsSub, icon: 'podcasts', route: '/(tabs)/podcasts', color: palette.brandLight, bg: QUICK_BG.podcasts },
-                { label: t.navCoaching, sub: t.homeCoachingSub, icon: 'coaching', route: '/(tabs)/coaching', color: palette.brandLight, bg: QUICK_BG.coaching },
                 { label: t.navCommunity, sub: t.homeCommunitySub, icon: 'community', route: '/(tabs)/community', color: palette.brandLight, bg: QUICK_BG.communaute },
                 { label: t.shopTitle, sub: t.homeShopSub, icon: 'gems', route: '/shop', color: palette.brandLight, bg: QUICK_BG.boutique },
                 { label: t.navBlog, sub: t.homeBlogSub, icon: 'blog', route: '/(tabs)/blog', color: palette.brandLight, bg: QUICK_BG.blog },

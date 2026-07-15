@@ -23,7 +23,6 @@ const TABS: { name: string; icon: IconName; labelKey: string; label: string }[] 
   { name: 'blog',      icon: 'blog',      labelKey: 'navBlog',      label: 'Blog' },
   { name: 'community', icon: 'community', labelKey: 'navCommunity', label: 'Communauté' },
   { name: 'events',    icon: 'events',    labelKey: 'navEvents',    label: 'Événements' },
-  { name: 'coaching',  icon: 'coaching',  labelKey: 'navCoaching',  label: 'Coaching' },
   { name: 'resources', icon: 'resources', labelKey: 'navResources', label: 'Ressources' },
   { name: 'profile',   icon: 'profile',   labelKey: 'navProfile',   label: 'Profil' },
 ]

@@ -49,7 +49,7 @@ for (const [, key, rel] of bgKeys) {
 
 const tilesBlock = HOME.match(/<View style=\{s\.quickGrid\}>([\s\S]*?)\n\s*<\/View>\s*\n\s*<\/Section>/)?.[1] ?? ''
 const tileDefs = [...tilesBlock.matchAll(/\{\s*label:[\s\S]*?bg:\s*([^\s,}]+)/g)].map(m => m[1])
-check(tileDefs.length === 8, `la grille doit compter 8 tuiles (rangées pleines de 2) — ${tileDefs.length} trouvée(s)`)
+check(tileDefs.length === 7, `la grille doit compter 7 tuiles (coaching retiré 2026-07-15) — ${tileDefs.length} trouvée(s)`)
 for (const bg of tileDefs) {
   check(bg.startsWith('QUICK_BG.'), `tuile sans fond illustré (bg: ${bg}) — chaque carte doit en avoir un`)
 }
@@ -158,11 +158,10 @@ function values(key) {
   if (!out.length) throw new Error(`clé i18n introuvable : ${key}`)
   return out
 }
-// (titre, sous-titre) des 8 tuiles, dans l'ordre du code.
+// (titre, sous-titre) des 7 tuiles, dans l'ordre du code (coaching retiré).
 const TILES = [
   ['navCourses', 'coursesLibrary'],
   ['navPodcasts', 'homePodcastsSub'],
-  ['navCoaching', 'homeCoachingSub'],
   ['navCommunity', 'homeCommunitySub'],
   ['shopTitle', 'homeShopSub'],
   ['navBlog', 'homeBlogSub'],
