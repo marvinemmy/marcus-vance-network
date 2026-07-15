@@ -63,12 +63,12 @@ check('appareil FR, compte neuf',
 check('appareil ES, compte neuf',
   journey({ device: ['es_ES'] }),
   { preLogin: 'es', postLogin: 'es', pushToAccount: 'es' })
-check('appareil non supporté → défaut FR de bout en bout',
+check('appareil non supporté → défaut EN de bout en bout',
   journey({ device: ['sv_SE'] }),
-  { preLogin: 'fr', postLogin: 'fr', pushToAccount: 'fr' })
-check('aucune locale lisible → défaut FR',
+  { preLogin: 'en', postLogin: 'en', pushToAccount: 'en' })
+check('aucune locale lisible → défaut EN',
   journey({ device: [] }),
-  { preLogin: 'fr', postLogin: 'fr', pushToAccount: 'fr' })
+  { preLogin: 'en', postLogin: 'en', pushToAccount: 'en' })
 
 console.log('\nrégression : Intl ment sous Hermes (en-US en dernier recours)')
 check('natif FR prime sur Intl en-US',

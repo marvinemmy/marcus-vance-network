@@ -27,7 +27,10 @@ export type Lang = 'fr' | 'en' | 'es' | 'it' | 'pt' | 'ru' | 'de' | 'zh' | 'hi' 
 
 export const SUPPORTED_LANGS: Lang[] = ['fr', 'en', 'es', 'it', 'pt', 'ru', 'de', 'zh', 'hi', 'ar', 'id', 'ja', 'tr']
 
-export const DEFAULT_LANG: Lang = 'fr'
+// Langue par défaut = ANGLAIS (décision Marvin 2026-07-15 : « l'app n'est absolument pas
+// française, la langue par défaut est l'anglais »). C'est le repli quand l'appareil ne
+// rapporte aucune locale exploitable et que l'utilisateur n'a jamais choisi.
+export const DEFAULT_LANG: Lang = 'en'
 
 /** `fr_FR`, `en-GB`, `PT-br` → `fr` / `en` / `pt`. `null` si non supportée. */
 export function normalizeLang(raw?: string | null): Lang | null {
