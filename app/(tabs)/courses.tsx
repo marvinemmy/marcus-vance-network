@@ -439,7 +439,7 @@ export default function CoursesScreen() {
             {/* Pastille vide si le cours n'a ni sous-catégorie ni catégorie : on ne la rend pas. */}
             {catLabel ? (
               <View style={[s.catPill, { backgroundColor: CHIP_GOLD.bg, borderColor: CHIP_GOLD.border }]}>
-                <Text style={[s.catPillText, { color: CHIP_GOLD.text }]} numberOfLines={1}>{catLabel}</Text>
+                <Text style={[s.catPillText, { color: CHIP_GOLD.text }]} numberOfLines={2} ellipsizeMode="tail">{catLabel}</Text>
               </View>
             ) : <View />}
             {item.section_count != null && item.lesson_count != null && (

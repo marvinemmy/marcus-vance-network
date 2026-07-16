@@ -365,7 +365,7 @@ export default function CommunityScreen() {
                   style={[s.chip, active && s.chipActive]}
                   activeOpacity={0.8}
                 >
-                  <Text style={[s.chipText, active && s.chipTextActive]} numberOfLines={1}>
+                  <Text style={[s.chipText, active && s.chipTextActive]}>
                     {tt[SALON_META[sl].labelKey]}
                   </Text>
                 </TouchableOpacity>
@@ -380,7 +380,7 @@ export default function CommunityScreen() {
                   style={[s.chip, active && s.chipActive]}
                   activeOpacity={0.8}
                 >
-                  <Text style={[s.chipText, active && s.chipTextActive]} numberOfLines={1}>
+                  <Text style={[s.chipText, active && s.chipTextActive]}>
                     {`${c.flag} ${c.name}`}
                   </Text>
                 </TouchableOpacity>
