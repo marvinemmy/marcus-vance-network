@@ -209,7 +209,7 @@ export default function HomeScreen() {
   useEffect(() => {
     let alive = true
     SecureStore.getItemAsync('mv_setup_done')
-      .then(v => { if (alive && !v) router.replace('/(auth)/setup' as any) })
+      .then(v => { if (alive && !v) router.replace('/setup' as any) })
       .catch(() => {})
     return () => { alive = false }
   }, [])

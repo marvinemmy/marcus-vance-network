@@ -218,6 +218,11 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
             {state === 'unauthed'          && <Stack.Screen name="(auth)" />}
             {state === 'authed'            && <Stack.Screen name="(tabs)" />}
+            {/* setup = tunnel d'engagement du NOUVEL inscrit. Sorti de (auth) car il est
+                déclenché quand l'utilisateur est déjà `authed` (Home le redirige) : dans
+                (auth) il n'était jamais monté → redirection avalée, funnel + attribution
+                perdus. Route autonome, toujours enregistrée (fix 2026-07-16). */}
+            <Stack.Screen name="setup" />
             <Stack.Screen name="podcast/[id]" options={{ presentation: 'modal' }} />
             <Stack.Screen name="podcast-series/[series]" />
             <Stack.Screen name="lesson/[id]"  options={{ presentation: 'modal' }} />

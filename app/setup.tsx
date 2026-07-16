@@ -4,12 +4,12 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
-import { palette, fontFamily, fontSize, sp, radius } from '../../lib/design'
-import Icon, { type IconName } from '../../lib/Icon'
-import { setDailyGoal, sendSetupAnswers } from '../../lib/analytics'
-import { registerForPushNotifications } from '../../lib/notificationsApi'
-import { useLang } from '../../lib/LanguageContext'
-import type { T } from '../../lib/i18n'
+import { palette, fontFamily, fontSize, sp, radius } from '../lib/design'
+import Icon, { type IconName } from '../lib/Icon'
+import { setDailyGoal, sendSetupAnswers } from '../lib/analytics'
+import { registerForPushNotifications } from '../lib/notificationsApi'
+import { useLang } from '../lib/LanguageContext'
+import type { T } from '../lib/i18n'
 
 /**
  * setup.tsx — TUNNEL D'ENGAGEMENT (première ouverture), inspiré du parcours d'onboarding
@@ -48,10 +48,10 @@ const FOCUS: Focus[] = [
 // Mascotte UNIQUE = le LOUP (kit gpt-image-1 black & gold), à la demande de Marvin : un seul
 // coach, comme Duo. Émotion par étape → il vit le parcours avec l'utilisateur.
 const WOLF = {
-  neutral: require('../../assets/mascot/wolf_neutral.jpg'),
-  point: require('../../assets/mascot/wolf_point.jpg'),
-  excited: require('../../assets/mascot/wolf_excited.jpg'),
-  cheer: require('../../assets/mascot/wolf_cheer.jpg'),
+  neutral: require('../assets/mascot/wolf_neutral.jpg'),
+  point: require('../assets/mascot/wolf_point.jpg'),
+  excited: require('../assets/mascot/wolf_excited.jpg'),
+  cheer: require('../assets/mascot/wolf_cheer.jpg'),
 }
 
 // `tk` = clé de traduction ; `brand` = nom de marque, JAMAIS traduit (Instagram reste Instagram

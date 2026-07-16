@@ -13,7 +13,7 @@ import {
 import { AppAlert as Alert } from '../../lib/alert'
 import Screen from '../../components/ui/Screen'
 import ScreenHeader from '../../components/ui/ScreenHeader'
-import { useLocalSearchParams, router } from 'expo-router'
+import { useLocalSearchParams, router, useFocusEffect } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { db, api, creditsApi, gemsApi, GEMS_COST } from '../../lib/api-client'
@@ -113,10 +113,15 @@ export default function CourseDetailScreen() {
   const [unlockingGems, setUnlockingGems] = useState(false)
   const gemCost = GEMS_COST.course
   const unlockCost = Number(costParam) || Number(course?.credit_cost ?? 0) || 0
-  useEffect(() => {
+  // Le solde (gemmes/crédits) doit être FRAIS à chaque prise de focus. Sinon, au retour de la
+  // boutique — `/shop` fait `router.back()`, cet écran reste MONTÉ — le solde acheté n'apparaît
+  // jamais : l'utilisateur vient de PAYER et le cours reste verrouillé, il reboucle « Acheter des
+  // gemmes ». `useFocusEffect` couvre le montage initial ET chaque retour d'écran (fix 2026-07-16).
+  const refreshSoldes = useCallback(() => {
     creditsApi.getBalance().then(r => setCredits(r.balance ?? 0)).catch(() => {})
     gemsApi.getBalance().then(r => setGems(r.balance ?? 0)).catch(() => {})
   }, [])
+  useFocusEffect(refreshSoldes)
 
   // FedAvg : signal de complétion de cours
   const [nodeUuid, setNodeUuid] = useState<string | null>(null)
