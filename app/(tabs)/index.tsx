@@ -338,18 +338,19 @@ export default function HomeScreen() {
               <Icon name={rank.icon} size={13} />
               <Text style={s.rankChipText}>{rank.label}</Text>
             </TouchableOpacity>
-            {streak > 0 && (
-              <TouchableOpacity
-                style={s.streakBadge}
-                onPress={() => { Haptics.selectionAsync(); router.push('/streak' as any) }}
-                accessibilityRole="button"
-                accessibilityLabel={`${streak} ${t.streakLabel}`}
-                hitSlop={HIT}
-              >
-                <Icon name="streak" size={13} />
-                <Text style={s.streakVal}>{streak} {t.streakLabel}</Text>
-              </TouchableOpacity>
-            )}
+            {/* Toujours visible, même à 0 : c'est le SEUL accès à /streak (gel, calendrier,
+                mécanique d'habitude). Le gater à streak>0 cachait l'outil d'amorçage au
+                nouvel inscrit — celui qui en a le plus besoin (fix 2026-07-17). */}
+            <TouchableOpacity
+              style={s.streakBadge}
+              onPress={() => { Haptics.selectionAsync(); router.push('/streak' as any) }}
+              accessibilityRole="button"
+              accessibilityLabel={`${streak} ${t.streakLabel}`}
+              hitSlop={HIT}
+            >
+              <Icon name="streak" size={13} />
+              <Text style={s.streakVal}>{streak} {t.streakLabel}</Text>
+            </TouchableOpacity>
             <TouchableOpacity
               style={s.searchBtn}
               onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/search' as any) }}

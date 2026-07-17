@@ -18,6 +18,7 @@ import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { db, api, creditsApi, gemsApi, GEMS_COST } from '../../lib/api-client'
 import { useFederated } from '../../lib/useFederated'
+import { recordLessonToday } from '../../lib/analytics'
 import type { EngagementEvent } from '../../lib/useFederated'
 import { palette, radius, fontSize, fontFamily } from '../../lib/design'
 import Icon from '../../lib/Icon'
@@ -112,6 +113,8 @@ export default function CourseDetailScreen() {
   const [gems, setGems] = useState(0)
   const [unlockingGems, setUnlockingGems] = useState(false)
   const gemCost = GEMS_COST.course
+  // Leçons déjà récompensées cette session (anti-farm sur le toggle de la liste du cours).
+  const rewardedRef = useRef<Set<string>>(new Set())
   const unlockCost = Number(costParam) || Number(course?.credit_cost ?? 0) || 0
   // Le solde (gemmes/crédits) doit être FRAIS à chaque prise de focus. Sinon, au retour de la
   // boutique — `/shop` fait `router.back()`, cet écran reste MONTÉ — le solde acheté n'apparaît
@@ -269,6 +272,22 @@ export default function CourseDetailScreen() {
     try {
       if (!done) {
         await api('/api/progress', { method: 'POST', body: JSON.stringify({ lesson_id: lessonId }) })
+        // MÊME récompense que l'écran leçon : cocher une leçon SANS quiz depuis la LISTE du
+        // cours ne donnait NI XP NI streak NI badge NI défi du jour — un cours entier pouvait
+        // se finir (+ certificat) sans une seule récompense (mesuré 2026-07-17). Anti-farm :
+        // 1 fois par leçon/session + recordLessonToday dédup au jour.
+        if (!rewardedRef.current.has(lessonId)) {
+          rewardedRef.current.add(lessonId)
+          try {
+            const res = await api('/api/activity/lesson-complete', { method: 'POST' })
+            const badges = res?.new_badges
+            if (Array.isArray(badges) && badges.length > 0) {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+              Alert.alert('🎖️ ' + t.badgeUnlockedTitle, t.badgeUnlockedMsg)
+            }
+          } catch {}
+          recordLessonToday(lessonId)
+        }
       } else {
         await api('/api/progress/delete', { method: 'POST', body: JSON.stringify({ lesson_id: lessonId }) })
       }
