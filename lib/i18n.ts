@@ -1244,6 +1244,9 @@ const fr: T = {
   homeGoodMorning: 'Bonjour',
   homeGoodAfternoon: 'Bon après-midi',
   homeGoodEvening: 'Bonsoir',
+  // Gamification / récompenses — ces clés étaient présentes en EN mais ABSENTES du
+  // bloc FR (un user français voyait tout le bloc « Daily Challenges » en anglais).
+  courseCompleted: 'Cours terminé !', courseCompletedSub: 'leçons validées.', rewardLessonTitle: 'Leçon terminée !', dailyChallengesTitle: 'Défis du jour', dcSubtitle: 'Reviens chaque jour · garde ta série', dcAllDone: 'Tout est fait — reviens demain !', badgeUnlockedTitle: 'Badge débloqué !', premiumCtaTitle: 'Passer Premium', premiumCtaSub: 'Débloque tous les cours et plus', premiumCtaButton: "S'abonner", badgeUnlockedMsg: 'Retrouve-le dans ton profil.', dcLesson: 'Termine une leçon', dcQuiz: 'Réussis un quiz', dcGoal: 'Objectif : {{n}} leçons',
   homeQuickAccess: 'ACCÈS RAPIDE',
   homeExplorer: 'Explorateur', homeExploreCatalog: 'Explorez le catalogue →', homeAiSub: 'Conseiller IA', homeShopSub: 'Gems · Accès illimité', homeCoachingSub: 'Coach business 24/7', homePodcastsSub: 'Épisodes audio', homeBlogSub: 'Articles', homeEventsSub: 'Agenda', homeResourcesSub: 'Guides & modèles', homeP2PTitle: 'Réseau P2P', homeP2PSub: '🪙 Crédits gratuits',
   homeP2PNetwork: 'RÉSEAU P2P',
