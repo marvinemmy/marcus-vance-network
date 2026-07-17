@@ -639,6 +639,10 @@ export type T = {
   searchClearBtn: string; searchStart: string; searchStartSub: string; searchRecent: string
   searchSuggestions: string; searchTip: string
   courseNotFound: string; courseResetConfirm: string; courseCongrats: string; courseShareAchievement: string
+  // Progression INTER-cours (parcours). Optionnelles : repli EN dans le composant
+  // pour les locales non traduites — pas de mur TypeScript sur 15 langues.
+  pathContinueTitle?: string; pathNextCta?: string; pathNewTrackTitle?: string
+  pathProgressLabel?: string; pathCompleteTitle?: string
   lessonText: string; lessonTextVideo: string; lessonVideo: string; lessonOpenVideo: string
   lessonNotFound: string; lessonNotFoundSub: string; lessonContentSoon: string; lessonContentSoonSub: string
   lessonPreparing: string
@@ -1451,6 +1455,7 @@ const fr: T = {
   searchClearBtn: 'Effacer', searchStart: 'Commencez à chercher', searchStartSub: 'Tapez au moins 2 caractères pour trouver des cours, podcasts et séries.', searchRecent: 'RECHERCHES RÉCENTES',
   searchSuggestions: 'SUGGESTIONS', searchTip: 'Tapez au moins 2 caractères pour lancer la recherche dans les cours et podcasts.',
   courseNotFound: 'Cours introuvable.', courseResetConfirm: 'Supprimer les {{n}} leçons complétées de ce cours ?', courseCongrats: 'Félicitations', courseShareAchievement: 'Partager ma réussite',
+  pathContinueTitle: 'Continuez votre parcours', pathNextCta: 'Cours suivant', pathNewTrackTitle: 'Prêt pour la suite ?', pathProgressLabel: '{{done}}/{{total}} cours du parcours', pathCompleteTitle: 'Parcours terminé 🎉',
   lessonText: 'Texte', lessonTextVideo: 'Texte + vidéo', lessonVideo: 'Vidéo', lessonOpenVideo: 'Ouvrir la vidéo',
   lessonNotFound: 'Leçon introuvable', lessonNotFoundSub: "Cette leçon n'existe pas ou a été supprimée.", lessonContentSoon: 'Contenu à venir', lessonContentSoonSub: 'Le contenu de cette leçon sera disponible prochainement.', lessonPreparing: 'Préparation de votre leçon…',
   lessonHint: 'INDICE — tentative {{n}}', lessonHintFallback: 'Relisez attentivement le contenu de la leçon ci-dessus.',
@@ -2331,6 +2336,7 @@ const en: T = {
   searchClearBtn: 'Clear', searchStart: 'Start searching', searchStartSub: 'Type at least 2 characters to find courses, podcasts and series.', searchRecent: 'RECENT SEARCHES',
   searchSuggestions: 'SUGGESTIONS', searchTip: 'Type at least 2 characters to search courses and podcasts.',
   courseNotFound: 'Course not found.', courseResetConfirm: 'Delete the {{n}} completed lessons of this course?', courseCongrats: 'Congratulations', courseShareAchievement: 'Share my achievement',
+  pathContinueTitle: 'Continue your track', pathNextCta: 'Next course', pathNewTrackTitle: 'Ready for what\'s next?', pathProgressLabel: '{{done}}/{{total}} courses in track', pathCompleteTitle: 'Track complete 🎉',
   lessonText: 'Text', lessonTextVideo: 'Text + video', lessonVideo: 'Video', lessonOpenVideo: 'Open video',
   lessonNotFound: 'Lesson not found', lessonNotFoundSub: 'This lesson does not exist or has been removed.', lessonContentSoon: 'Content coming soon', lessonContentSoonSub: 'The content of this lesson will be available soon.', lessonPreparing: 'Preparing your lesson…',
   lessonHint: 'HINT — attempt {{n}}', lessonHintFallback: 'Carefully re-read the lesson content above.',

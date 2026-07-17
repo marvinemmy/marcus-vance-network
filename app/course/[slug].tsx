@@ -71,6 +71,27 @@ type Course = {
 
 type Progress = Record<string, boolean>
 
+// Progression INTER-cours : le prochain cours à faire + l'état du parcours (catégorie).
+type NextCourse = {
+  slug: string
+  title: string
+  category: string | null
+  credit_cost?: number
+  thumbnail_icon?: string | null
+  thumbnail_color?: string | null
+  thumbnail_bg?: string | null
+  same_path?: boolean
+}
+type PathInfo = {
+  category: string | null
+  total: number
+  completed_count: number
+  progress_pct: number
+  is_path_complete: boolean
+  next_course: NextCourse | null
+  next_course_overall?: NextCourse | null
+}
+
 function mapCourseCategory(raw?: string | null): EngagementEvent['category'] {
   const c = (raw ?? '').toLowerCase()
   if (c.includes('market'))                           return 'marketing'
@@ -97,6 +118,7 @@ export default function CourseDetailScreen() {
   const [submittingReview, setSubmittingReview] = useState(false)
   const [prevPct, setPrevPct] = useState(0)
   const [showConfetti, setShowConfetti] = useState(false)
+  const [pathInfo, setPathInfo] = useState<PathInfo | null>(null)
   // Le détail est consultable même verrouillé (description + curriculum) ; les leçons sont gated.
   // Verrou d'AFFICHAGE seulement (le serveur gate réellement les leçons via 403/can_access_lesson).
   // RÉGRESSION CORRIGÉE (07/07) : le défaut « verrouillé sauf locked=='0' » verrouillait à TORT les
@@ -198,6 +220,12 @@ export default function CourseDetailScreen() {
           }
           setProgress(map)
           hasProgress = Object.keys(map).length > 0
+        } catch {}
+        // Parcours d'apprentissage (cours suivant + état de complétion). Best-effort :
+        // l'écran fonctionne sans, on ne bloque jamais le rendu là-dessus.
+        try {
+          const p = await api(`/api/courses/${encodeURIComponent(slug)}/path`)
+          if (p && typeof p === 'object') setPathInfo(p as PathInfo)
         } catch {}
       }
       setUnlocked(isFree || entitled || hasProgress)
@@ -728,6 +756,44 @@ export default function CourseDetailScreen() {
               <Text style={s.completeTitle}>{t.courseCompleted}</Text>
               <Text style={s.completeSub}>{t.courseCongrats} — {completedLessons} {t.courseCompletedSub}</Text>
 
+              {/* SORTIE DU DEAD-END : progression INTER-cours. On propose explicitement
+                  le prochain cours (même parcours si dispo, sinon amorce d'un nouveau)
+                  au lieu de laisser l'apprenant re-fouiller le catalogue. */}
+              {pathInfo && (pathInfo.total > 1 || pathInfo.next_course_overall) && (
+                <View style={s.pathCard}>
+                  {pathInfo.total > 1 && (
+                    <Text style={s.pathProgress}>
+                      {pathInfo.is_path_complete
+                        ? (t.pathCompleteTitle ?? 'Track complete 🎉')
+                        : (t.pathProgressLabel ?? '{{done}}/{{total}} courses in track')
+                            .replace('{{done}}', String(pathInfo.completed_count))
+                            .replace('{{total}}', String(pathInfo.total))}
+                    </Text>
+                  )}
+                  {pathInfo.next_course_overall && (
+                    <>
+                      <Text style={s.pathNextLabel}>
+                        {pathInfo.next_course_overall.same_path
+                          ? (t.pathContinueTitle ?? 'Continue your track')
+                          : (t.pathNewTrackTitle ?? "Ready for what's next?")}
+                      </Text>
+                      <TouchableOpacity
+                        style={s.pathNextBtn}
+                        onPress={() => {
+                          Haptics.selectionAsync()
+                          router.push({ pathname: '/course/[slug]', params: { slug: pathInfo.next_course_overall!.slug } })
+                        }}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={s.pathNextBtnText} numberOfLines={1}>
+                          {t.pathNextCta ?? 'Next course'} : {pathInfo.next_course_overall.title} →
+                        </Text>
+                      </TouchableOpacity>
+                    </>
+                  )}
+                </View>
+              )}
+
               {/* Note 5 étoiles */}
               <View style={s.ratingWrap}>
                 <Text style={s.ratingLabel}>{t.rateCourseLabel}</Text>
@@ -973,6 +1039,11 @@ const s = StyleSheet.create({
   completeIcon: { fontSize: 32 },
   completeTitle: { fontSize: 18, fontWeight: '900', color: colors.gold2, letterSpacing: -0.4 },
   completeSub: { fontSize: 13, color: colors.muted, marginBottom: 6 },
+  pathCard: { alignSelf: 'stretch', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 4, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.2)', borderBottomWidth: 1, borderBottomColor: 'rgba(196,150,58,0.2)', marginBottom: 4 },
+  pathProgress: { fontSize: 12, fontWeight: '800', color: colors.gold2, letterSpacing: 0.3 },
+  pathNextLabel: { fontSize: 13, color: colors.fg2, fontWeight: '600' },
+  pathNextBtn: { alignSelf: 'stretch', backgroundColor: colors.gold, borderRadius: 100, paddingHorizontal: 20, paddingVertical: 13 },
+  pathNextBtnText: { fontSize: 14, fontWeight: '800', color: '#0A0A0A', textAlign: 'center', letterSpacing: 0.2 },
   ratingWrap: { alignItems: 'center', gap: 10, width: '100%', paddingTop: 16, paddingBottom: 16, borderTopWidth: 1, borderTopColor: 'rgba(196,150,58,0.2)' },
   ratingLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted },
   // Ce vert (#4ADE80) n'était dans aucun token : un 5ᵉ vert, invisible du design system.
