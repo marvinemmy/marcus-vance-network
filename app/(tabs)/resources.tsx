@@ -3,7 +3,7 @@ import {
   View, Text, FlatList, TouchableOpacity, TextInput,
   StyleSheet, RefreshControl, ActivityIndicator, Image, Linking, Alert,
 } from 'react-native'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { api } from '../../lib/api-client'
 import Screen from '../../components/ui/Screen'
@@ -131,6 +131,16 @@ export default function ResourcesScreen() {
   const { buyWithStripe } = useStripePurchase()
   const { profile, userId, email } = useProfile()
 
+  // Amorçage du panier depuis la page ressource dédiée : `router.push('/(tabs)/resources',
+  // { cartAdd: <id> })` pré-sélectionne cette ressource ici (le panier vit dans cet écran, la
+  // page détail ne peut pas encaisser un item seul sous le minimum de 5). On consomme le
+  // paramètre une seule fois par valeur pour ne pas re-ajouter à chaque rendu.
+  const { cartAdd } = useLocalSearchParams<{ cartAdd?: string }>()
+  useEffect(() => {
+    if (!cartAdd) return
+    setPanier(prev => (prev.has(cartAdd) ? prev : new Set(prev).add(cartAdd)))
+  }, [cartAdd])
+
   const basculer = useCallback((id: string) => {
     Haptics.selectionAsync()
     setPanier(prev => {
@@ -238,10 +248,12 @@ export default function ResourcesScreen() {
         style={s.card}
         onPress={() => {
           Haptics.selectionAsync()
-          // Les ressources sont des lignes de la table `courses` (get_resources) → /blog/{slug}
-          // faisait GET /api/articles/{slug} (table blog_articles) = 404 « introuvable ».
-          // On ouvre le détail cours ; le fichier téléchargeable a son propre bouton ci-dessous.
-          router.push({ pathname: '/course/[slug]', params: { slug: item.slug } } as any)
+          // PAGE RESSOURCE DÉDIÉE : description + panier + « Commencer le parcours ». Avant, on
+          // ouvrait le détail COURS (`/course/[slug]`), qui affichait « contenu à venir » sur une
+          // ressource sans leçon (coquille) et n'offrait ni panier ni téléchargement en tête. Les
+          // ressources restent des lignes de la table `courses` : `/resource/[slug]` (GET
+          // /api/resources/{slug}) les sert avec leur fichier gaté par le paywall.
+          router.push({ pathname: '/resource/[slug]', params: { slug: item.slug } } as any)
         }}
         activeOpacity={0.85}
       >

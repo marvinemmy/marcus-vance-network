@@ -227,6 +227,7 @@ export default function RootLayout() {
             <Stack.Screen name="podcast-series/[series]" />
             <Stack.Screen name="lesson/[id]"  options={{ presentation: 'modal' }} />
             <Stack.Screen name="course/[slug]" />
+            <Stack.Screen name="resource/[slug]" />
             <Stack.Screen name="certificate/[slug]" />
             <Stack.Screen name="coach/[id]" />
             <Stack.Screen name="referral" />
