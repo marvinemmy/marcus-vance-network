@@ -4,6 +4,7 @@ import {
   ActivityIndicator, RefreshControl, ScrollView, KeyboardAvoidingView,
   Platform, Alert, Image,
 } from 'react-native'
+import { router } from 'expo-router'
 import Screen from '../../components/ui/Screen'
 import ScreenHeader from '../../components/ui/ScreenHeader'
 import { palette, fontFamily, fontSize } from '../../lib/design'
@@ -262,6 +263,14 @@ export default function CommunityScreen() {
     ])
   }, [t, tt])
 
+  // Ouvre une conversation privée (chiffrée, stockée sur l'appareil) avec l'auteur d'un
+  // message. Nécessite l'identité stable de l'auteur (user_id) — sinon on ne saurait pas
+  // à qui adresser le colis chiffré.
+  const onDirectMessage = useCallback((msg: CommunityMessage) => {
+    if (!msg.user_id) return
+    router.push({ pathname: '/messages/[peerId]', params: { peerId: msg.user_id, name: msg.author } })
+  }, [])
+
   // ── Rendu ────────────────────────────────────────────────────────────────────
 
   const renderMessage = useCallback(({ item }: { item: CommunityMessage }) => {
@@ -318,15 +327,22 @@ export default function CommunityScreen() {
                 </TouchableOpacity>
               </>
             ) : (
-              <TouchableOpacity onPress={() => onReport(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={s.inlineAction} accessibilityRole="button">
-                <Text style={s.inlineActionText}>{tt.reportAction}</Text>
-              </TouchableOpacity>
+              <>
+                {!!item.user_id && (
+                  <TouchableOpacity onPress={() => onDirectMessage(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={s.inlineAction} accessibilityRole="button">
+                    <Text style={s.inlineActionText}>✉️ {tt.dmAction ?? 'Message'}</Text>
+                  </TouchableOpacity>
+                )}
+                <TouchableOpacity onPress={() => onReport(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={s.inlineAction} accessibilityRole="button">
+                  <Text style={s.inlineActionText}>{tt.reportAction}</Text>
+                </TouchableOpacity>
+              </>
             )}
           </View>
         </View>
       </TouchableOpacity>
     )
-  }, [myAuthor, myUserId, t, tt, onToggleLike, onLongPressMine, startEdit, confirmDelete])
+  }, [myAuthor, myUserId, t, tt, onToggleLike, onLongPressMine, onDirectMessage, startEdit, confirmDelete])
 
   // Sélecteur de DIMENSION (Thématiques / Pays)
   const DimensionToggle = (
@@ -448,7 +464,11 @@ export default function CommunityScreen() {
 
       <KeyboardAvoidingView
         style={s.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // Android : 'height' (PAS undefined). En edge-to-edge (Android 15) le
+        // windowSoftInputMode=adjustResize ne redimensionne plus la fenêtre → sans behavior,
+        // le clavier recouvrait le composer pendant la saisie (signalé par Marvin 18/07).
+        // 'height' = le même comportement que les écrans qui marchent (login/signup/ai/profile).
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
         {RankCard}

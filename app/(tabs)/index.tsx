@@ -856,7 +856,7 @@ const s = StyleSheet.create({
   quickCard: {
     // Fond QUASI NOIR (et non surface1, gris bleuté) : le motif doré du fond illustré n'a de
     // contraste que sur du noir. Filet doré très dilué au lieu du liseré blanc.
-    width: '47.5%', minHeight: 128, backgroundColor: palette.bg,
+    width: '47.5%', minHeight: 96, backgroundColor: palette.bg,
     borderWidth: 1, borderColor: palette.brandDim + '4D',
     borderRadius: radius.lg, overflow: 'hidden', position: 'relative',
     justifyContent: 'flex-end',
@@ -875,8 +875,8 @@ const s = StyleSheet.create({
   // titre par le haut. `zIndex: 2` suffit à le poser au-dessus de l'illustration ; surtout
   // PAS d'`elevation`, qui sur Android fait échapper le texte à l'`overflow: hidden` du
   // parent et le laisse déborder sur la tuile voisine.
-  quickCardInner: { padding: sp[3], gap: 2, zIndex: 2 },
-  quickIconWrap:  { width: 36, height: 36, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', marginBottom: sp[1] },
+  quickCardInner: { padding: sp[2] + 2, gap: 1, zIndex: 2 },
+  quickIconWrap:  { width: 30, height: 30, borderRadius: radius.sm + 2, alignItems: 'center', justifyContent: 'center', marginBottom: sp[1] },
   // Pas de `lineHeight` explicite sur le titre : combiné à `adjustsFontSizeToFit`, iOS garde
   // la hauteur de ligne d'origine et rogne le texte rétréci.
   quickLabel: { fontSize: fontSize.md, fontFamily: fontFamily.sansBold, color: palette.fg, letterSpacing: -0.3 },

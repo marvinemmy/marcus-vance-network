@@ -79,7 +79,7 @@ export default function ResetPasswordScreen() {
   if (!email || !question) {
     return (
       <SafeAreaView style={s.root}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.inner}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.inner}>
           <Text style={s.logo}>MARCUS VANCE</Text>
           <Text style={s.title}>{t.resetPwdInvalidLinkTitle}</Text>
           <Text style={s.sub}>{t.resetPwdRestartBody}</Text>
@@ -93,7 +93,7 @@ export default function ResetPasswordScreen() {
 
   return (
     <SafeAreaView style={s.root}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.inner}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.inner}>
         <Text style={s.logo}>MARCUS VANCE</Text>
         <Text style={s.title}>{t.resetPwdTitle}</Text>
         <Text style={s.sub}>{t.resetPwdSecQSub}</Text>
