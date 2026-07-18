@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'r
 import * as Haptics from 'expo-haptics'
 import { palette, fontFamily, fontSize, sp, radius } from '../lib/design'
 import Icon, { type IconName } from '../lib/Icon'
+import { useLang } from '../lib/LanguageContext'
 
 /**
  * LearningPath.tsx — le CHEMIN d'apprentissage façon Duolingo, mais en identité MARCUS :
@@ -41,6 +42,7 @@ function nodeIcon(l: PathLesson, state: 'done' | 'active' | 'todo'): IconName {
 }
 
 export default function LearningPath({ sections, progress, unlocked = true, onNodePress, xpPerLesson = 10 }: Props) {
+  const { t } = useLang()
   const { width } = useWindowDimensions()
   const amp = Math.min(width * 0.2, 82)
 
@@ -61,9 +63,9 @@ export default function LearningPath({ sections, progress, unlocked = true, onNo
           <View key={sec.id} style={s.section}>
             {/* Bandeau d'unité — or plein sur noir */}
             <View style={[s.banner, { backgroundColor: gold }]}>
-              <Text style={s.bannerEyebrow}>UNIT {si + 1}</Text>
+              <Text style={s.bannerEyebrow}>{t.lpUnit.replace('{{n}}', String(si + 1))}</Text>
               <Text style={s.bannerTitle} numberOfLines={2}>{sec.title}</Text>
-              <Text style={s.bannerMeta}>{done}/{sec.lessons.length} lessons</Text>
+              <Text style={s.bannerMeta}>{t.lpLessonsProgress.replace('{{done}}', String(done)).replace('{{total}}', String(sec.lessons.length))}</Text>
             </View>
 
             {sec.lessons.map((l) => {
@@ -76,8 +78,8 @@ export default function LearningPath({ sections, progress, unlocked = true, onNo
                 <View key={l.id} style={[s.nodeRow, { transform: [{ translateX: dx }] }]}>
                   {isActive && (
                     <View style={[s.startBubble, { borderColor: gold }]}>
-                      <Text style={[s.startText, { color: gold }]}>START</Text>
-                      <Text style={s.startXp}>+{xpPerLesson} XP</Text>
+                      <Text style={[s.startText, { color: gold }]}>{t.lpStart}</Text>
+                      <Text style={s.startXp}>{t.lpXp.replace('{{xp}}', String(xpPerLesson))}</Text>
                       <View style={[s.startTail, { borderTopColor: palette.surface1 }]} />
                     </View>
                   )}

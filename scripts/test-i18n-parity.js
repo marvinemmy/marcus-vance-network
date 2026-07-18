@@ -29,6 +29,7 @@ const I18N = path.join(RACINE, 'lib', 'i18n.ts')
 // `undefined` sous le bouton « Créer un compte », dans les 6 langues à jour.
 const CONSOMMATEURS = [
   path.join(RACINE, 'components', 'CommunityStarter.tsx'),
+  path.join(RACINE, 'components', 'LearningPath.tsx'),
   path.join(RACINE, 'app', '(tabs)', 'community.tsx'),
   path.join(RACINE, 'app', '(auth)', 'login.tsx'),
   path.join(RACINE, 'app', '(auth)', 'onboarding.tsx'),

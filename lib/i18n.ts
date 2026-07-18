@@ -935,6 +935,11 @@ export type T = {
   setupDoneTitle: string
   setupDoneBig: string
   setupDoneSub: string
+  // LearningPath (chemin d'apprentissage façon Duolingo — accueil)
+  lpUnit: string
+  lpLessonsProgress: string
+  lpStart: string
+  lpXp: string
 }
 
 const fr: T = {
@@ -1834,6 +1839,10 @@ const fr: T = {
   setupDoneTitle: 'Tout est prêt. On commence.',
   setupDoneBig: 'Ta première leçon t\'attend.',
   setupDoneSub: 'Termine-la aujourd\'hui et ta série démarre au jour un.',
+  lpUnit: 'UNITÉ {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} leçons',
+  lpStart: 'COMMENCER',
+  lpXp: '+{{xp}} XP',
 }
 
 const en: T = {
@@ -2730,6 +2739,10 @@ const en: T = {
   setupDoneTitle: 'You\'re all set. Let\'s begin.',
   setupDoneBig: 'Your first lesson is ready.',
   setupDoneSub: 'Finish it today and your streak starts at day one.',
+  lpUnit: 'UNIT {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} lessons',
+  lpStart: 'START',
+  lpXp: '+{{xp}} XP',
 }
 
 const es: T = {
@@ -3613,6 +3626,10 @@ const es: T = {
   setupDoneTitle: 'Todo listo. Empecemos.',
   setupDoneBig: 'Tu primera lección está lista.',
   setupDoneSub: 'Termínala hoy y tu racha empieza en el día uno.',
+  lpUnit: 'UNIDAD {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} lecciones',
+  lpStart: 'EMPEZAR',
+  lpXp: '+{{xp}} XP',
 }
 
 const it: T = {
@@ -4496,6 +4513,10 @@ const it: T = {
   setupDoneTitle: 'È tutto pronto. Cominciamo.',
   setupDoneBig: 'La tua prima lezione ti aspetta.',
   setupDoneSub: 'Finiscila oggi e la tua serie parte dal giorno uno.',
+  lpUnit: 'UNITÀ {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} lezioni',
+  lpStart: 'INIZIA',
+  lpXp: '+{{xp}} XP',
 }
 
 const pt: T = {
@@ -5379,6 +5400,10 @@ const pt: T = {
   setupDoneTitle: 'Tudo pronto. Vamos começar.',
   setupDoneBig: 'Sua primeira lição está pronta.',
   setupDoneSub: 'Termine hoje e sua sequência começa no dia um.',
+  lpUnit: 'UNIDADE {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} lições',
+  lpStart: 'COMEÇAR',
+  lpXp: '+{{xp}} XP',
 }
 
 const ru: T = {
@@ -6263,6 +6288,10 @@ const ru: T = {
   setupDoneTitle: 'Всё готово. Начинаем.',
   setupDoneBig: 'Твой первый урок готов.',
   setupDoneSub: 'Закончи его сегодня — и серия начнётся с первого дня.',
+  lpUnit: 'РАЗДЕЛ {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} уроков',
+  lpStart: 'НАЧАТЬ',
+  lpXp: '+{{xp}} XP',
 }
 
 const de: T = {
@@ -7145,6 +7174,10 @@ const de: T = {
   setupDoneTitle: 'Alles bereit. Los geht\'s.',
   setupDoneBig: 'Deine erste Lektion wartet.',
   setupDoneSub: 'Schließ sie heute ab und deine Serie startet an Tag eins.',
+  lpUnit: 'EINHEIT {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} Lektionen',
+  lpStart: 'START',
+  lpXp: '+{{xp}} XP',
 }
 
 
@@ -8042,6 +8075,10 @@ const zh: T = {
   setupDoneTitle: '一切就绪，开始吧。',
   setupDoneBig: '你的第一节课已准备好。',
   setupDoneSub: '今天完成它，你的连胜就从第一天开始。',
+  lpUnit: '单元 {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} 节课',
+  lpStart: '开始',
+  lpXp: '+{{xp}} XP',
 }
 
 const hi: T = {
@@ -8937,6 +8974,10 @@ const hi: T = {
   setupDoneTitle: 'सब तैयार है। चलो शुरू करें।',
   setupDoneBig: 'तुम्हारा पहला पाठ तैयार है।',
   setupDoneSub: 'आज इसे पूरा करो और तुम्हारी स्ट्रीक पहले दिन से शुरू।',
+  lpUnit: 'यूनिट {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} पाठ',
+  lpStart: 'शुरू करें',
+  lpXp: '+{{xp}} XP',
 }
 
 const ar: T = {
@@ -9832,6 +9873,10 @@ const ar: T = {
   setupDoneTitle: 'كل شيء جاهز. لنبدأ.',
   setupDoneBig: 'درسك الأول جاهز.',
   setupDoneSub: 'أنهِه اليوم وستبدأ سلسلتك من اليوم الأول.',
+  lpUnit: 'الوحدة {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} دروس',
+  lpStart: 'ابدأ',
+  lpXp: '+{{xp}} XP',
 }
 
 const id: T = {
@@ -10727,6 +10772,10 @@ const id: T = {
   setupDoneTitle: 'Semua siap. Ayo mulai.',
   setupDoneBig: 'Pelajaran pertamamu sudah siap.',
   setupDoneSub: 'Selesaikan hari ini dan streak-mu dimulai dari hari pertama.',
+  lpUnit: 'UNIT {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} pelajaran',
+  lpStart: 'MULAI',
+  lpXp: '+{{xp}} XP',
 }
 
 const ja: T = {
@@ -11622,6 +11671,10 @@ const ja: T = {
   setupDoneTitle: '準備完了。始めよう。',
   setupDoneBig: '最初のレッスンが待っている。',
   setupDoneSub: '今日終わらせれば、連続記録は1日目からスタートだ。',
+  lpUnit: 'ユニット {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} レッスン',
+  lpStart: 'スタート',
+  lpXp: '+{{xp}} XP',
 }
 
 const tr: T = {
@@ -12517,6 +12570,10 @@ const tr: T = {
   setupDoneTitle: 'Her şey hazır. Başlayalım.',
   setupDoneBig: 'İlk dersin hazır.',
   setupDoneSub: 'Bugün bitir, serin birinci günden başlasın.',
+  lpUnit: 'ÜNİTE {{n}}',
+  lpLessonsProgress: '{{done}}/{{total}} ders',
+  lpStart: 'BAŞLA',
+  lpXp: '+{{xp}} XP',
 }
 
 export const TRANSLATIONS: Record<Lang, T> = { fr, en, es, it, pt, ru, de, zh, hi, ar, id, ja, tr }
