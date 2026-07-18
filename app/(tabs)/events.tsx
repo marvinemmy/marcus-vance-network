@@ -36,7 +36,7 @@ type Ev = {
 }
 
 export default function EventsScreen() {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [items, setItems] = useState<Ev[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -76,7 +76,15 @@ export default function EventsScreen() {
   const fmtDate = (iso: string | null) => {
     if (!iso) return ''
     const d = new Date(iso)
-    return isNaN(d.getTime()) ? '' : d.toLocaleDateString()
+    if (isNaN(d.getTime())) return ''
+    // La date d'un événement doit suivre la langue de l'app, pas la locale de l'appareil :
+    // sans passer `lang`, toLocaleDateString retombe sur la locale système (souvent en-US),
+    // ce qui affichait « 3/15/2026 » à un francophone.
+    try {
+      return d.toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' })
+    } catch {
+      return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+    }
   }
 
   const renderItem = ({ item }: { item: Ev }) => (

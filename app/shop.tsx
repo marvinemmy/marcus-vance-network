@@ -47,7 +47,7 @@ export default function ShopScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       const newBalance = await gemsApi.getBalance().catch(() => null)
       if (newBalance) setGemBalance(newBalance.balance)
-      Alert.alert('💎 ' + t.gemsTitle, `${lot.gems} gems ${t.creditsUnlockSuccess.toLowerCase()}`, [
+      Alert.alert('💎 ' + t.gemsTitle, `${lot.gems} ${t.gemsUnit} · ${t.creditsUnlockSuccess}`, [
         { text: 'OK', onPress: () => router.back() }
       ])
     } else if (result.error && result.error !== 'cancelled') {
@@ -82,7 +82,7 @@ export default function ShopScreen() {
         <ScreenHeader
           onBack={() => router.back()}
           eyebrow={t.shopTitle}
-          subtitle={gemBalance !== null ? `💎 ${gemBalance} gems` : undefined}
+          subtitle={gemBalance !== null ? `💎 ${gemBalance} ${t.gemsUnit}` : undefined}
         />
       }
     >
@@ -172,7 +172,7 @@ export default function ShopScreen() {
                 <Text style={[s.lotGems, isBest && { color: colors.gold }]}>{lot.gems}</Text>
                 <View style={s.lotGemsLabelRow}>
                   <Icon name="gems" size={12} color={colors.gold2} />
-                  <Text style={s.lotGemsLabel}>gems</Text>
+                  <Text style={s.lotGemsLabel}>{t.gemsUnit}</Text>
                 </View>
                 <Text style={s.lotPrice}>${lot.price_usd}</Text>
                 <Text style={s.lotPerGem}>${perGem}/gem</Text>
