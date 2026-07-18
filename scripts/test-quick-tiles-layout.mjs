@@ -64,7 +64,11 @@ check(bgOpacity >= 0.5, `le motif doit rester visible : opacity ${bgOpacity} < 0
 check(scrimAlpha <= 0.35, `scrim trop opaque (${scrimAlpha}) : il éteindrait le motif`)
 
 // ── 1. Contrat de style ────────────────────────────────────────────────────────
-check(/minHeight:\s*128/.test(quickCard), 'quickCard doit utiliser minHeight (hauteur non figée)')
+// On vérifie le CONTRAT (une hauteur MINIMALE, jamais figée), pas une valeur littérale :
+// figer `128` ici rendait le garde-fou faux dès qu'on ajustait la tuile (18/07 : le code est
+// passé à 96 et ce test validait encore une tuile 33 % plus haute que celle qui shippait).
+// C'est la SIMULATION plus bas (MIN_H) qui prouve que la valeur retenue suffit vraiment.
+check(/minHeight:\s*\d+/.test(quickCard), 'quickCard doit utiliser minHeight (hauteur non figée)')
 check(!/(^|[^n])\bheight:\s*\d/.test(quickCard), 'quickCard ne doit PAS figer `height` : le contenu rognerait')
 check(/justifyContent:\s*'flex-end'/.test(quickCard), "quickCard doit ancrer son contenu en bas (justifyContent: 'flex-end')")
 check(/overflow:\s*'hidden'/.test(quickCard), 'quickCard doit garder overflow hidden (coins arrondis sur le fond illustré)')
@@ -91,9 +95,9 @@ check(!/quickLabel:[^}]*lineHeight/.test(HOME),
 const SCREENS = [320, 360, 412]  // iPhone SE · Android médian · Pixel large
 const BODY_PAD = 20              // s.body.paddingHorizontal = sp[5]
 const CARD_W_PCT = 0.475         // s.quickCard.width
-const PAD = 12                   // s.quickCardInner.padding = sp[3]
-const MIN_H = 128                // s.quickCard.minHeight
-const ICON = 36 + 4              // quickIconWrap height + marginBottom (sp[1])
+const PAD = 10                   // s.quickCardInner.padding = sp[2] + 2
+const MIN_H = 96                 // s.quickCard.minHeight (reduit le 18/07)
+const ICON = 30 + 4              // quickIconWrap height + marginBottom (sp[1])
 const GAP_INNER = 2              // quickCardInner.gap
 // `maxScale` = maxFontSizeMultiplier ; `minScale` = minimumFontScale (adjustsFontSizeToFit).
 // Le titre n'a pas de lineHeight explicite → hauteur de ligne par défaut ≈ 1.35 × taille.
@@ -201,8 +205,13 @@ check(cardH >= worst.h, `contenu (${worst.h}pt) plus haut que la tuile (${cardH}
 
 // ── 4. Témoin de régression : l'ANCIENNE mise en page rognait bien ─────────────
 // hauteur figée 128 + contenu absolu ancré en bas + padding 16 + sous-titre 13/17pt.
+// ⚠️ Ce témoin rejoue un scénario HISTORIQUE : il doit être AUTONOME, avec les valeurs de
+// l'époque figées en dur. Il réutilisait `ICON` (constante COURANTE) : le jour où l'icône a
+// rétréci (36 → 30 le 18/07), le témoin a cru que l'ancienne tuile tenait dans 128pt et s'est
+// déclaré cassé — alors que le bug historique, lui, n'a pas changé.
 const OLD_H = 128
-const oldContent = 2 * 16 + ICON + 20 + 2 * GAP_INNER + 2 * 17  // titre 1 ligne + sous-titre 2 lignes
+const OLD_ICON = 36 + 4          // taille d'icône de l'époque (ne PAS lier à ICON)
+const oldContent = 2 * 16 + OLD_ICON + 20 + 2 * GAP_INNER + 2 * 17  // titre 1 ligne + sous-titre 2 lignes
 check(oldContent > OLD_H,
   `témoin de régression cassé : l'ancienne tuile (${oldContent}pt de contenu) tenait dans ${OLD_H}pt`)
 

@@ -330,7 +330,8 @@ export default function CommunityScreen() {
               <>
                 {!!item.user_id && (
                   <TouchableOpacity onPress={() => onDirectMessage(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={s.inlineAction} accessibilityRole="button">
-                    <Text style={s.inlineActionText}>✉️ {tt.dmAction ?? 'Message'}</Text>
+                    <Icon name="mail" size={13} />
+                    <Text style={s.inlineActionText}>{tt.dmAction}</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity onPress={() => onReport(item)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={s.inlineAction} accessibilityRole="button">
@@ -695,7 +696,8 @@ const s = StyleSheet.create({
   likeBtn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   likeCount: { fontFamily: fontFamily.sansSemibold, fontSize: 12, color: palette.muted },
   likeCountOn: { color: palette.negative },
-  inlineAction: {},
+  // Rangée icône + libellé (l'emoji ✉️ a été retiré : identité or/noir, iconographie `Icon`).
+  inlineAction: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   inlineActionText: { fontFamily: fontFamily.sansSemibold, fontSize: 12, color: palette.muted },
 
   // Composer
