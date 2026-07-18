@@ -157,12 +157,12 @@ export default function ResourcesScreen() {
         // Recharge : le serveur renvoie maintenant `is_accessible` et l'URL signée du PDF.
         await load(1, activeCat, query, false)
       } else if (res.error && res.error !== 'cancelled') {
-        AppAlert.alert('Paiement', res.error)
+        AppAlert.alert(t.resPaymentTitle, res.error)
       }
     } finally {
       setAchatEnCours(false)
     }
-  }, [panier, achatEnCours, buyWithStripe, profile, userId, email, activeCat, query])
+  }, [panier, achatEnCours, buyWithStripe, profile, userId, email, activeCat, query, t])
 
   const load = useCallback(async (p = 1, cat = activeCat, q = query, append = false) => {
     try {
@@ -291,7 +291,7 @@ export default function ResourcesScreen() {
               activeOpacity={0.8}
             >
               <Text style={[s.buyBtnText, { color: accent }]}>
-                {choisie ? '✓  Dans le panier' : `🔒  ${prixLabel(item)}  ·  Ajouter`}
+                {choisie ? `✓  ${t.resInCart}` : `🔒  ${prixLabel(item)}  ·  ${t.resAdd}`}
               </Text>
             </TouchableOpacity>
           ) : fileUrl ? (
@@ -436,12 +436,14 @@ export default function ResourcesScreen() {
         <View style={s.panierBar}>
           <View style={{ flex: 1 }}>
             <Text style={s.panierCount}>
-              {panier.size} {panier.size > 1 ? 'ressources' : 'ressource'} · ${panier.size}
+              {panier.size} {panier.size > 1 ? t.resCartItems : t.resCartItem} · ${panier.size}
             </Text>
             <Text style={s.panierHint}>
               {panier.size < PANIER_MIN
-                ? `Encore ${PANIER_MIN - panier.size} pour valider (minimum ${PANIER_MIN})`
-                : 'Inclus à vie dans votre compte'}
+                ? t.resCartNeedMore
+                    .replace('{{n}}', String(PANIER_MIN - panier.size))
+                    .replace('{{min}}', String(PANIER_MIN))
+                : t.resCartLifetime}
             </Text>
           </View>
           <TouchableOpacity
@@ -452,7 +454,7 @@ export default function ResourcesScreen() {
           >
             {achatEnCours
               ? <ActivityIndicator color={colors.bg} size="small" />
-              : <Text style={s.panierBtnText}>Acheter ${panier.size}</Text>}
+              : <Text style={s.panierBtnText}>{t.resBuy.replace('{{amount}}', `$${panier.size}`)}</Text>}
           </TouchableOpacity>
         </View>
       )}
