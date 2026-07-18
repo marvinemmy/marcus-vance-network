@@ -5,19 +5,33 @@ import { haptics } from '../lib/haptics'
 import Icon, { type IconName } from '../lib/Icon'
 
 /**
- * Écran de récompense CINÉMATIQUE plein écran (inspiré du dossier SkillQuest de
- * Lucky North Star). Une vraie célébration : image cinématique plein cadre en fond,
- * scrim dégradé, carte qui « pop », halo, sparkles en éventail, haptique de réussite.
+ * Écran de récompense CINÉMATIQUE plein écran (façon Duolingo, décliné or/noir).
+ * Une vraie célébration : image cinématique plein cadre en fond, scrim dégradé,
+ * carte qui « pop », halo pulsant, RAFALE de particules dorées en éventail (coins /
+ * étincelles), haptique de réussite.
+ *
+ * Cinq MOMENTS de récompense (les cinq de Duolingo, palette or/noir) :
+ *   - `lesson` (leçon terminée)   ← PILOTE, câblé en premier dans lesson/[id].tsx
+ *   - `step`   (étape franchie / checkpoint d'un cours)
+ *   - `streak` (série de jours)   ← montre un compteur (`count`)
+ *   - `badge`  (badge / succès débloqué)
+ *   - `chest`  (coffre : l'icône « tremble » puis éclate en pièces dorées)
  *
  * Honnêteté des données : on n'affiche AUCUN chiffre fabriqué. Le score du quiz n'est
- * montré que s'il est réellement > 0 ; sinon on célèbre sans nombre.
+ * montré que s'il est réellement > 0 ; le compteur `count` (série, XP) seulement s'il
+ * est fourni et > 0. Sinon on célèbre sans nombre.
  *
- * API rétro-compatible : `variant` ('lesson' | 'course') est conservé et pilote le
- * fond cinématique par défaut. Un prop `type` OPTIONNEL permet de forcer une autre
- * cinématique (levelup / certificate / achievement / streak) sans changer l'appelant.
+ * Motion : 100 % `Animated` (RN core, pilote natif) + icônes `react-native-svg`.
+ * Aucune dépendance native ajoutée (ni Lottie ni Reanimated) → tourne dans le build
+ * EAS existant sans relink. Les ressorts/étalements reproduisent le ressenti Reanimated.
+ *
+ * Rétro-compatibilité : `variant` ('lesson' | 'course') et `type` sont conservés.
+ * Un prop `kind` OPTIONNEL prend le dessus et pilote icône + accent + cinématique +
+ * particules. Sans `kind`, `variant` mappe comme avant (lesson→lesson, course→badge).
  */
 export type RewardVariant = 'lesson' | 'course'
 export type RewardType = 'levelup' | 'certificate' | 'achievement' | 'streak'
+export type RewardKind = 'lesson' | 'step' | 'streak' | 'badge' | 'chest'
 
 type Props = {
   visible: boolean
@@ -28,6 +42,10 @@ type Props = {
   buttonLabel: string
   onDismiss: () => void
   type?: RewardType        // optionnel : force la cinématique de fond
+  kind?: RewardKind        // optionnel : force le moment (icône + accent + particules)
+  subtitle?: string        // optionnel : ligne secondaire sous le titre
+  count?: number           // optionnel : compteur réel (série de jours, XP…) ; affiché si > 0
+  countLabel?: string      // optionnel : libellé du compteur (ex. "JOURS")
 }
 
 // Cinématiques disponibles (assets/cinematics/cine_*.jpg)
@@ -38,30 +56,54 @@ const CINE: Record<RewardType, any> = {
   streak:      require('../assets/cinematics/cine_4_streak.jpg'),
 }
 
-const SPARKLES: IconName[] = ['sparkle', 'star', 'sparkle', 'star', 'sparkle', 'star']
+// Configuration par MOMENT. Tous les accents sont des variantes d'OR (charte or/noir) :
+// aucune couleur hors palette dorée n'est introduite ici.
+type KindCfg = { icon: IconName; cine: RewardType; accent: string; particle: IconName; wobble: boolean }
+const KIND: Record<RewardKind, KindCfg> = {
+  lesson: { icon: 'check', cine: 'levelup',     accent: palette.brandLight,  particle: 'sparkle', wobble: false },
+  step:   { icon: 'flag',  cine: 'levelup',     accent: palette.brandSubtle, particle: 'sparkle', wobble: false },
+  streak: { icon: 'flame', cine: 'streak',      accent: palette.brandLight,  particle: 'flame',   wobble: false },
+  badge:  { icon: 'medal', cine: 'achievement', accent: palette.brandLight,  particle: 'star',    wobble: true },
+  chest:  { icon: 'gift',  cine: 'certificate', accent: palette.brandSubtle, particle: 'coin',    wobble: true },
+}
 
-export default function RewardOverlay({ visible, variant, title, scoreLabel, score, buttonLabel, onDismiss, type }: Props) {
+// Rafale de particules dorées (façon Duolingo) : 12 particules en éventail.
+const BURST_N = 12
+
+export default function RewardOverlay({
+  visible, variant, title, scoreLabel, score, buttonLabel, onDismiss,
+  type, kind, subtitle, count, countLabel,
+}: Props) {
   const scrim = useRef(new Animated.Value(0)).current
   const bgScale = useRef(new Animated.Value(1.12)).current
   const cardTranslate = useRef(new Animated.Value(24)).current
   const cardScale = useRef(new Animated.Value(0.8)).current
   const cardOpacity = useRef(new Animated.Value(0)).current
   const haloScale = useRef(new Animated.Value(0.6)).current
-  const sparkAnims = useRef(SPARKLES.map(() => new Animated.Value(0))).current
+  const wobble = useRef(new Animated.Value(0)).current
+  const burst = useRef(Array.from({ length: BURST_N }, () => new Animated.Value(0))).current
 
   const isCourse = variant === 'course'
-  const iconName: IconName = isCourse ? 'graduate' : 'star'
-  const accent = isCourse ? '#E8B84B' : palette.brandLight
-  // Choix de la cinématique : prop explicite > défaut selon variante.
-  const cine = CINE[type ?? (isCourse ? 'certificate' : 'levelup')]
+  // Résolution du moment : prop `kind` explicite > mappe depuis `variant`.
+  const resolvedKind: RewardKind = kind ?? (isCourse ? 'badge' : 'lesson')
+  const cfg = KIND[resolvedKind]
+  const accent = cfg.accent
+  // L'icône « course » historique reste un chapeau de diplômé ; sinon l'icône du moment.
+  const iconName: IconName = (!kind && isCourse) ? 'graduate' : cfg.icon
+  // Choix de la cinématique : prop `type` explicite > défaut du moment.
+  const cine = CINE[type ?? cfg.cine]
 
   useEffect(() => {
     if (visible) {
       haptics.success()
       scrim.setValue(0); bgScale.setValue(1.12)
       cardScale.setValue(0.8); cardOpacity.setValue(0); cardTranslate.setValue(24)
-      haloScale.setValue(0.6)
-      sparkAnims.forEach(a => a.setValue(0))
+      haloScale.setValue(0.6); wobble.setValue(0)
+      burst.forEach(a => a.setValue(0))
+
+      // Le coffre / badge « tremblent » avant d'éclater : on retarde la rafale.
+      const burstDelay = cfg.wobble ? 420 : 120
+
       Animated.parallel([
         Animated.timing(scrim, { toValue: 1, duration: 260, useNativeDriver: true }),
         // Ken-Burns léger sur le fond : entre en zoomant lentement vers 1.
@@ -75,14 +117,32 @@ export default function RewardOverlay({ visible, variant, title, scoreLabel, sco
             Animated.timing(haloScale, { toValue: 0.6, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
           ])
         ),
-        Animated.stagger(60, sparkAnims.map(a =>
-          Animated.spring(a, { toValue: 1, tension: 90, friction: 6, useNativeDriver: true })
+        // Tremblement d'ouverture (coffre/badge) : petite oscillation amortie.
+        ...(cfg.wobble ? [
+          Animated.sequence([
+            Animated.timing(wobble, { toValue: 1, duration: 90, useNativeDriver: true }),
+            Animated.timing(wobble, { toValue: -1, duration: 90, useNativeDriver: true }),
+            Animated.timing(wobble, { toValue: 0.6, duration: 90, useNativeDriver: true }),
+            Animated.timing(wobble, { toValue: 0, duration: 90, useNativeDriver: true }),
+          ]),
+        ] : []),
+        // Rafale de particules dorées : chaque particule jaillit en ressort, étalée.
+        Animated.stagger(28, burst.map(a =>
+          Animated.spring(a, { toValue: 1, tension: 70, friction: 7, delay: burstDelay, useNativeDriver: true })
         )),
       ]).start()
+
+      if (cfg.wobble) {
+        // Petit « thump » haptique au moment où le coffre s'ouvre.
+        const id = setTimeout(() => haptics.success(), burstDelay)
+        return () => clearTimeout(id)
+      }
     }
   }, [visible])
 
   if (!visible) return null
+
+  const showCount = typeof count === 'number' && count > 0
 
   return (
     <Modal transparent visible={visible} animationType="fade" onRequestClose={onDismiss} statusBarTranslucent>
@@ -107,38 +167,57 @@ export default function RewardOverlay({ visible, variant, title, scoreLabel, sco
             },
           ]}
         >
-          {/* Halo pulsant derrière l'icône */}
+          {/* Halo pulsant + icône du moment ; le coffre/badge oscillent à l'ouverture */}
           <View style={st.iconWrap}>
             <Animated.View style={[st.halo, { backgroundColor: accent + '22', transform: [{ scale: haloScale }] }]} />
-            <Icon name={iconName} size={68} color={accent} />
-            {/* Sparkles en éventail */}
-            {SPARKLES.map((sp2, i) => {
-              const angle = (i / SPARKLES.length) * Math.PI * 2
-              const R = 62
+            <Animated.View
+              style={{
+                transform: [{
+                  rotate: wobble.interpolate({ inputRange: [-1, 1], outputRange: ['-12deg', '12deg'] }),
+                }],
+              }}
+            >
+              <Icon name={iconName} size={68} color={accent} />
+            </Animated.View>
+
+            {/* Rafale de particules dorées en éventail (façon Duolingo) */}
+            {burst.map((a, i) => {
+              const angle = (i / BURST_N) * Math.PI * 2
+              const R = 78
               const tx = Math.cos(angle) * R
               const ty = Math.sin(angle) * R
               return (
                 <Animated.View
                   key={i}
+                  pointerEvents="none"
                   style={[
                     st.spark,
                     {
-                      opacity: sparkAnims[i],
+                      opacity: a.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0, 1, 0.9] }),
                       transform: [
-                        { translateX: sparkAnims[i].interpolate({ inputRange: [0, 1], outputRange: [0, tx] }) },
-                        { translateY: sparkAnims[i].interpolate({ inputRange: [0, 1], outputRange: [0, ty] }) },
-                        { scale: sparkAnims[i] },
+                        { translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, tx] }) },
+                        { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, ty] }) },
+                        { scale: a.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0.2, 1.1, 0.9] }) },
+                        { rotate: a.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '160deg'] }) },
                       ],
                     },
                   ]}
                 >
-                  <Icon name={sp2} size={18} color={accent} />
+                  <Icon name={cfg.particle} size={i % 2 ? 16 : 20} color={i % 3 ? accent : palette.brandSubtle} />
                 </Animated.View>
               )
             })}
           </View>
 
           <Text style={[st.title, { color: accent }]}>{title}</Text>
+          {!!subtitle && <Text style={st.subtitle}>{subtitle}</Text>}
+
+          {showCount && (
+            <View style={[st.scoreChip, { borderColor: accent + '40' }]}>
+              <Text style={[st.scoreValue, { color: accent }]}>{count}</Text>
+              <Text style={st.scoreLabel}>{(countLabel ?? '').toUpperCase()}</Text>
+            </View>
+          )}
 
           {typeof score === 'number' && score > 0 && (
             <View style={[st.scoreChip, { borderColor: accent + '40' }]}>
@@ -172,11 +251,12 @@ const st = StyleSheet.create({
     // Ombre dorée pour décoller la carte du fond photographique.
     shadowColor: '#000', shadowOffset: { width: 0, height: 18 }, shadowOpacity: 0.6, shadowRadius: 34, elevation: 20,
   },
-  iconWrap: { width: 150, height: 150, alignItems: 'center', justifyContent: 'center' },
+  iconWrap: { width: 172, height: 172, alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute', width: 130, height: 130, borderRadius: 65 },
   icon: { fontSize: 68 },
-  spark: { position: 'absolute', fontSize: 18 },
+  spark: { position: 'absolute' },
   title: { fontSize: fontSize.h3, fontFamily: fontFamily.sansBlack, textAlign: 'center', letterSpacing: -0.5 },
+  subtitle: { fontSize: fontSize.sm, fontFamily: fontFamily.sans, color: palette.muted, textAlign: 'center', marginTop: -sp[2] },
   scoreChip: {
     flexDirection: 'row', alignItems: 'center', gap: sp[2],
     borderWidth: 1, borderRadius: radius.full, paddingHorizontal: sp[4], paddingVertical: sp[2],

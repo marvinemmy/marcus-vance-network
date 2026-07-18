@@ -545,6 +545,7 @@ export default function LessonScreen() {
           <RewardOverlay
             visible={rewardVisible}
             variant={isCourseComplete ? 'course' : 'lesson'}
+            kind={isCourseComplete ? 'badge' : 'lesson'}
             title={isCourseComplete ? t.courseCompleted : t.rewardLessonTitle}
             scoreLabel={t.quizScore}
             score={quizScore}
