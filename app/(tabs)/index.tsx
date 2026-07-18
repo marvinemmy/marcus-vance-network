@@ -30,6 +30,7 @@ type Stats = {
   lessonsCompleted: number
   episodesDownloaded: number
   totalCourses: number
+  totalLessons: number
   totalPodcasts: number
 }
 
@@ -159,10 +160,17 @@ export default function HomeScreen() {
     if (profileRes?.data?.first_name) setFirstName(profileRes.data.first_name)
     // sinon : pas de repli sur l'identifiant email (laid) — le hero affiche le défaut neutre
 
+    // Compteurs CATALOGUE (parallèles à la tuile COURSES) : le serveur `/api/stats`
+    // renvoie déjà `courses`/`lessons`/`podcasts` — on les câble tous, sinon les
+    // tuiles Leçons/Épisodes restaient à « — » faute d'être lues.
     let totalCourses = 0
+    let totalLessons = 0
+    let totalPodcasts = 0
     try {
       const statsData = await api('/api/stats')
       totalCourses = statsData?.courses ?? 0
+      totalLessons = statsData?.lessons ?? 0
+      totalPodcasts = statsData?.podcasts ?? 0
     } catch {}
 
     const dlCount = await offlineAudioCount().catch(() => 0)
@@ -172,7 +180,8 @@ export default function HomeScreen() {
       lessonsCompleted: progressRes?.data?.length ?? 0,
       episodesDownloaded: dlCount,
       totalCourses,
-      totalPodcasts: 0,
+      totalLessons,
+      totalPodcasts,
     })
     refreshContrib()
 
@@ -182,8 +191,10 @@ export default function HomeScreen() {
       setFeaturedCourses(data.slice(0, 3))
     } catch {}
 
+    // Le catalogue CDN affine le compteur d'épisodes s'il répond ; mais un CDN muet
+    // (0 / erreur) ne doit PAS écraser le compteur serveur déjà posé (sinon « — »).
     fetchPodcastCatalog().then(eps => {
-      setStats(prev => prev ? { ...prev, totalPodcasts: eps.length } : prev)
+      if (eps.length > 0) setStats(prev => prev ? { ...prev, totalPodcasts: eps.length } : prev)
     }).catch(() => {})
 
     // Un seul appel : le serveur sait déjà quelle leçon reprendre (et à quel %).
@@ -392,7 +403,7 @@ export default function HomeScreen() {
         {/* ── Stats pill ── */}
         {stats && (
           <View style={s.statsPill}>
-            <StatCard value={stats.lessonsCompleted > 0 ? String(stats.lessonsCompleted) : '—'} label={t.homeStatLessons} icon="book" />
+            <StatCard value={stats.totalLessons > 0 ? String(stats.totalLessons) : '—'} label={t.homeStatLessons} icon="book" />
             <View style={s.statsDivider} />
             <StatCard value={stats.totalCourses > 0 ? String(stats.totalCourses) : '—'} label={t.navCourses} icon="courses" />
             <View style={s.statsDivider} />
