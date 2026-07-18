@@ -561,22 +561,34 @@ export default function PodcastSeriesScreen() {
                     L'API gemsApi.unlock(episode.id) ne débloque qu'un épisode : pas de
                     fausse promesse « toute la série ». */}
                 {/* Gemmes = or clair, crédits = or vif (cf. credits-history.tsx) : identité or/noir,
-                    pas de violet. Solde insuffisant → bouton éteint, comme la voie crédits. */}
-                <TouchableOpacity
-                  style={[s.modalBtn, { backgroundColor: gems >= GEMS_COST.podcast ? colors.gold3 : colors.bg2, marginBottom: 10 }]}
-                  onPress={doUnlockWithGems}
-                  disabled={unlockingGems || gems < GEMS_COST.podcast}
-                  activeOpacity={0.85}
-                >
-                  {unlockingGems
-                    ? <ActivityIndicator color={colors.onBrand} />
-                    : <Text style={[s.modalBtnText, { color: gems >= GEMS_COST.podcast ? colors.onBrand : colors.muted }]}>
-                        {gems >= GEMS_COST.podcast
-                          ? t.pdUnlockGems.replace('{{cost}}', String(GEMS_COST.podcast)).replace('{{balance}}', String(gems))
-                          : t.podcastsGemsNeed1}
-                      </Text>
-                  }
-                </TouchableOpacity>
+                    pas de violet. Solde gems suffisant → on débloque ici ; sinon on NE renvoie
+                    PAS l'utilisateur au néant au moment de l'intention d'achat : CTA vers la
+                    boutique (cf. course/[slug].tsx). Fermer le modal AVANT le push pour qu'un
+                    retour boutique → série ré-affiche l'épisode à débloquer. */}
+                {gems >= GEMS_COST.podcast ? (
+                  <TouchableOpacity
+                    style={[s.modalBtn, { backgroundColor: colors.gold3, marginBottom: 10 }]}
+                    onPress={doUnlockWithGems}
+                    disabled={unlockingGems}
+                    activeOpacity={0.85}
+                  >
+                    {unlockingGems
+                      ? <ActivityIndicator color={colors.onBrand} />
+                      : <Text style={[s.modalBtnText, { color: colors.onBrand }]}>
+                          {t.pdUnlockGems.replace('{{cost}}', String(GEMS_COST.podcast)).replace('{{balance}}', String(gems))}
+                        </Text>
+                    }
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    style={[s.modalBtn, { backgroundColor: colors.gold, marginBottom: 10 }]}
+                    onPress={() => { Haptics.selectionAsync(); setUnlockModal(null); router.push('/shop' as any) }}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[s.modalBtnText, { color: '#0A0A0A' }]}>{t.pdBuyGems}</Text>
+                  </TouchableOpacity>
+                )}
                 <TouchableOpacity style={s.modalBtnSecondary} onPress={() => setUnlockModal(null)}>
                   <Text style={s.modalBtnSecondaryText}>{t.close}</Text>
                 </TouchableOpacity>
