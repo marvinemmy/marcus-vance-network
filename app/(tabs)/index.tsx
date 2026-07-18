@@ -857,11 +857,18 @@ const s = StyleSheet.create({
   // Quick grid
   // `alignItems: stretch` (défaut) + hauteur NON figée → toutes les tuiles d'une même
   // rangée adoptent la hauteur de la plus haute : rangées régulières sans rien rogner.
-  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[2] + 2 },
+  // `alignContent: 'flex-start'` : sans lui, les LIGNES d'une grille `flexWrap` absorbent
+  // toute la hauteur disponible du parent au lieu de se serrer sur leur contenu.
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: sp[2] + 2, alignContent: 'flex-start' },
   quickCard: {
     // Fond QUASI NOIR (et non surface1, gris bleuté) : le motif doré du fond illustré n'a de
     // contraste que sur du noir. Filet doré très dilué au lieu du liseré blanc.
-    width: '47.5%', minHeight: 96, backgroundColor: palette.bg,
+    // `alignSelf: 'flex-start'` = la tuile se dimensionne sur SON contenu et ne se laisse plus
+    // étirer par la ligne. MESURÉ sur appareil le 18/07 : sans lui, les tuiles sortaient à
+    // 441 px et 812 px de haut (pour ~144 dp de contenu) — c'est ÇA que Marvin voyait comme
+    // « cards trop grandes », pas la valeur de minHeight (la baisser de 128 à 96 n'avait donc
+    // rien changé : le levier n'était pas là).
+    width: '47.5%', minHeight: 96, alignSelf: 'flex-start', backgroundColor: palette.bg,
     borderWidth: 1, borderColor: palette.brandDim + '4D',
     borderRadius: radius.lg, overflow: 'hidden', position: 'relative',
     justifyContent: 'flex-end',
