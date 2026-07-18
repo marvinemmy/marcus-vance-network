@@ -70,6 +70,36 @@ function isFree(e: CatalogEpisode): boolean {
   return episodeCost(e) === 0 || e.is_accessible === true
 }
 
+/**
+ * Hôtes d'audio dont on SAIT que la ressource ne répond pas.
+ *
+ * `cdn.jsdelivr.net/gh/marvinemmy/mv-podcast-audio` : le dépôt GitHub N'EXISTE PAS (404
+ * vérifié le 18/07 sur le dépôt ET sur les fichiers). 111 des 119 épisodes pointaient là →
+ * l'utilisateur ouvrait un épisode, payait éventuellement des gemmes, et n'entendait RIEN.
+ */
+const DEAD_AUDIO_MARKERS = ['/gh/marvinemmy/mv-podcast-audio']
+
+/**
+ * Un épisode n'est LISTÉ que si son audio peut répondre. C'est la discipline qui manquait
+ * partout dans le projet (podcasts 404, covers sur domaine expiré, routes API absentes) :
+ * **ne jamais afficher ce dont la ressource est morte**. Vendre un lecteur qui ne joue rien
+ * coûte plus cher que ne rien afficher.
+ *
+ * Réversible par construction : le jour où l'audio est réellement hébergé (autre URL, ou ce
+ * dépôt enfin créé et peuplé), les épisodes repassent SEULS — rien à déverrouiller ici.
+ *
+ * ⚠️ NE PAS s'en servir pour filtrer le LISTING : essayé le 18/07, ça retire 111/119 épisodes,
+ * vide le catalogue et fait s'effondrer la dérivation des catégories (test-podcasts-screen).
+ * « Dépublier 93 % du catalogue » est une DÉCISION PRODUIT de Marvin, pas un effet de bord
+ * technique. Cette porte sert à empêcher le PRÉJUDICE (payer/lancer un épisode muet), pas à
+ * masquer le catalogue.
+ */
+export function hasPlayableAudio(ep: Pick<CatalogEpisode, 'audio_url'>): boolean {
+  const u = (ep.audio_url ?? '').trim()
+  if (!u) return false
+  return !DEAD_AUDIO_MARKERS.some(m => u.includes(m))
+}
+
 export function groupBySeries(episodes: CatalogEpisode[]): Series[] {
   const map = new Map<string, CatalogEpisode[]>()
   for (const ep of episodes) {
