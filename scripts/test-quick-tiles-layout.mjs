@@ -49,13 +49,16 @@ for (const [, key, rel] of bgKeys) {
 
 const tilesBlock = HOME.match(/<View style=\{s\.quickGrid\}>([\s\S]*?)\n\s*<\/View>\s*\n\s*<\/Section>/)?.[1] ?? ''
 const tileDefs = [...tilesBlock.matchAll(/\{\s*label:[\s\S]*?bg:\s*([^\s,}]+)/g)].map(m => m[1])
-check(tileDefs.length === 7, `la grille doit compter 7 tuiles (coaching retiré 2026-07-15) — ${tileDefs.length} trouvée(s)`)
+check(tileDefs.length === 8, `la grille doit compter 8 tuiles (Coach IA ajouté 2026-07-18) — ${tileDefs.length} trouvée(s)`)
 for (const bg of tileDefs) {
   check(bg.startsWith('QUICK_BG.'), `tuile sans fond illustré (bg: ${bg}) — chaque carte doit en avoir un`)
 }
 check(!/bg:\s*null/.test(tilesBlock), 'plus aucune tuile ne doit avoir `bg: null`')
 // Ressources : onglet masqué de la nav du bas → cette tuile est son seul point d'entrée.
 check(/route:\s*'\/\(tabs\)\/resources'/.test(tilesBlock), 'la tuile Ressources doit exister (sinon la route est morte)')
+// Coach IA (Marcus Intelligence) : onglet masqué (href: null) → cette tuile est son SEUL point
+// d'entrée. Sans elle, /(tabs)/ai est un écran mort (le différenciateur invisible d'origine).
+check(/route:\s*'\/\(tabs\)\/ai'/.test(tilesBlock), 'la tuile Coach IA doit exister (sinon /(tabs)/ai est inatteignable)')
 
 // Le fond doit primer sur le scrim, sinon on retombe sur des tuiles quasi vides.
 const bgOpacity = Number(HOME.match(/quickBg:\s*\{[^}]*opacity:\s*([\d.]+)/)?.[1])
@@ -162,8 +165,9 @@ function values(key) {
   if (!out.length) throw new Error(`clé i18n introuvable : ${key}`)
   return out
 }
-// (titre, sous-titre) des 7 tuiles, dans l'ordre du code (coaching retiré).
+// (titre, sous-titre) des 8 tuiles, dans l'ordre du code (Coach IA en tête).
 const TILES = [
+  ['navAI', 'homeAiSub'],
   ['navCourses', 'coursesLibrary'],
   ['navPodcasts', 'homePodcastsSub'],
   ['navCommunity', 'homeCommunitySub'],

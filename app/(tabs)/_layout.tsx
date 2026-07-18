@@ -206,10 +206,10 @@ export default function TabsLayout() {
         <Tabs.Screen name="coaching"  options={{ href: null }} />
         <Tabs.Screen name="events"    options={{ href: null }} />
         <Tabs.Screen name="resources" options={{ href: null }} />
-        {/* IA (Marcus Intelligence) masquée — DÉCISION PRODUIT à confirmer par Marvin :
-            offre/tarif de l'assistant IA non finalisés (coût d'inférence par message, quota
-            gratuit vs payant). L'écran et le backend (/api/ai/chat, /api/ai/learning-path)
-            existent et répondent ; route conservée, retirée de la nav en attendant l'arbitrage. */}
+        {/* IA (Marcus Intelligence) hors nav du bas (règle ≤5 onglets core), MAIS atteignable :
+            l'Accueil porte une tuile « Marcus AI » (grille Accès rapide) qui mène à /(tabs)/ai.
+            Même motif que search/blog/resources/events. L'écran et le backend (/api/ai/chat,
+            /api/ai/learning-path) existent et répondent — ce n'est plus un cul-de-sac. */}
         <Tabs.Screen name="ai"        options={{ href: null }} />
         {/* Ligue masquée — DÉCISION PRODUIT à confirmer par Marvin : le classement hebdomadaire
             n'a d'intérêt qu'avec une base d'utilisateurs actifs (sinon ligue vide / peu motivante).

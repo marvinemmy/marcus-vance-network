@@ -579,7 +579,7 @@ export default function HomeScreen() {
 
           {/* ── Quick Access ── */}
           {/* Cartes avec FOND ILLUSTRÉ semi-transparent (or/noir, motif allover) qui illustre
-              chaque destination — plus AUCUNE carte vide. Coaching/Boutique/Blog/Ressources/
+              chaque destination — plus AUCUNE carte vide. Coach IA/Boutique/Blog/Ressources/
               Événements y sont exposés (ces onglets ne sont plus dans la nav du bas), donc
               8 tuiles = 4 rangées pleines de 2 : pas de tuile orpheline en fin de grille. */}
           <Section label={t.homeQuickAccess}>
@@ -587,6 +587,10 @@ export default function HomeScreen() {
               {([
                 // Identité or/noir : TOUTES les icônes en doré (fini bleu/violet). Distinction par
                 // le libellé + l'illustration de fond.
+                // Coach IA (Marcus Intelligence) : SEUL point d'entrée vers /(tabs)/ai — l'onglet
+                // reste hors nav du bas (href: null, règle ≤5 onglets), mais l'écran EST atteignable
+                // ici. Placé en tête = différenciateur mis en avant. Icône ✨ (sparkle) = convention IA.
+                { label: t.navAI, sub: t.homeAiSub, icon: 'sparkle', route: '/(tabs)/ai', color: palette.brandLight, bg: QUICK_BG.coaching },
                 { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.navCourses}` : t.coursesLibrary, icon: 'courses', route: '/(tabs)/courses', color: palette.brandLight, bg: QUICK_BG.cours },
                 { label: t.navPodcasts, sub: t.homePodcastsSub, icon: 'podcasts', route: '/(tabs)/podcasts', color: palette.brandLight, bg: QUICK_BG.podcasts },
                 { label: t.navCommunity, sub: t.homeCommunitySub, icon: 'community', route: '/(tabs)/community', color: palette.brandLight, bg: QUICK_BG.communaute },
@@ -596,7 +600,8 @@ export default function HomeScreen() {
                 // (sinon routes mortes, atteignables par aucun écran).
                 { label: t.navResources, sub: t.homeResourcesSub, icon: 'resources', route: '/(tabs)/resources', color: palette.brandLight, bg: QUICK_BG.ressources },
                 { label: t.navEvents, sub: t.homeEventsSub, icon: 'events', route: '/(tabs)/events', color: palette.brandLight, bg: QUICK_BG.evenements },
-                // NB : aucun lien ne mène à un écran mort (IA/Ligue masqués car cul-de-sac).
+                // NB : le Coach IA est désormais atteignable (tuile en tête) ; la Ligue reste
+                // masquée (cul-de-sac tant que l'audience ne justifie pas un classement).
               ] as const).map(item => (
                 <TouchableOpacity
                   key={item.label}
