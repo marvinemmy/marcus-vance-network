@@ -438,9 +438,9 @@ export default function PodcastDetailScreen() {
   const durationSec = isCurrentTrack ? player.durationSec : (episode.duration_sec ?? 0)
   const progress = durationSec > 0 ? positionSec / durationSec : 0
 
-  // Artwork distant filtré : celui de la base pointe vers realbizcourses.com (expiré) et rend
-  // des couvertures d'ebook bleues, hors marque. `liveArtwork()` ne laisse passer que nos hôtes ;
-  // sinon le fond ET la pochette rendent la MÊME scène or/noir, celle de la série.
+  // Artwork distant filtré par `liveArtwork()` : la cover COULEUR d'origine de l'épisode
+  // (realbizcourses.com/wp-content/uploads) passe ; un hôte inconnu est écarté. Absente ou
+  // morte (404), le fond ET la pochette rendent la MÊME scène or/noir, celle de la série.
   const seedKey = episode.series_title || episode.id
   // Un hôte de marque peut quand même servir un 404 (les artworks jsDelivr le font) : sans le
   // `onError` ci-dessous, le fond flouté resterait vide derrière l'overlay.

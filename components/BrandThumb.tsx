@@ -10,9 +10,10 @@
  * sans rognage ni déformation. C'est ce qui manquait à la version « emblème centré dans une
  * viewBox carrée avec 14 % de marge », invisible dans un cadre large.
  *
- * Une image distante n'est affichée qu'à travers `liveArtwork()` : un hôte hors-marque
- * (l'artwork `realbizcourses.com` expiré, ses couvertures d'ebook bleues) ne franchit jamais
- * cette porte, même si l'appareil l'a en cache. Un `onError` retombe sur la scène.
+ * Une image distante n'est affichée qu'à travers `liveArtwork()` : les vraies covers COULEUR
+ * d'origine des cours/podcasts (`realbizcourses.com/wp-content/uploads/…`) franchissent la porte
+ * — décision de Marvin : les cours portent leurs images d'origine, pas une vignette or/noir. Un
+ * hôte inconnu reste écarté, et un `onError` retombe sur la scène quand une cover est morte (404).
  */
 import React, { memo, useMemo, useState } from 'react'
 import { Image, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'

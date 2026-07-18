@@ -1,5 +1,6 @@
 // Tests des garanties des vignettes de marque (lib/thumbnail.ts + components/BrandThumb.tsx) :
-//   1. `brandArtwork()` n'accepte QUE nos hôtes (les couvertures d'ebook bleues sont écartées).
+//   1. `brandArtwork()` accepte nos hôtes ET les covers COULEUR d'origine des cours/podcasts
+//      (realbizcourses.com/wp-content/uploads), et rejette tout hôte/chemin inconnu.
 //   2. `liveArtwork()` retombe sur la scène locale quand un hôte de marque sert un 404.
 //   3. `thumbScene()` produit une vignette UNIQUE par titre, stable, en or/noir strict, sans
 //      anneau, et qui REMPLIT son cadre à tout ratio. Ce sont les quatre reproches de Marvin.
@@ -45,10 +46,12 @@ const check = (name, cond, detail = '') => {
 
 // ── 1. Allowlist d'artwork ────────────────────────────────────────────────────
 const REJECTED = [
-  'https://realbizcourses.com/wp-content/uploads/cover.jpg', // domaine expiré, couvertures bleues
-  'https://www.realbizcourses.com/x.png',
+  'https://www.realbizcourses.com/x.png',                    // realbiz HORS du dossier médias
+  'https://realbizcourses.com/some-page.jpg',                // idem : seul /wp-content/uploads est de confiance
   'http://marcusvance.com/a.jpg',                            // http en clair
+  'http://realbizcourses.com/wp-content/uploads/a.jpg',      // realbiz en http clair
   'https://evil.com/marcusvance.com/a.jpg',                  // hôte piégeux
+  'https://evilrealbizcourses.com/wp-content/uploads/a.jpg', // suffixe piégeux (host ≠ realbizcourses.com)
   'https://cdn.jsdelivr.net/gh/someoneelse/repo/a.jpg',      // jsDelivr hors de nos dépôts
   'data:image/png;base64,iVBOR',
   '',
@@ -65,6 +68,10 @@ const ACCEPTED = [
   'https://image.pollinations.ai/prompt/x?seed=1',
   'https://cdn.jsdelivr.net/gh/marvinemmy/assets/a.jpg',
   'https://MarcusVance.com/a.jpg', // casse de l'hôte indifférente
+  // Covers COULEUR d'origine des cours/podcasts (décision Marvin : PAS d'or/noir-isation).
+  'https://realbizcourses.com/wp-content/uploads/2025/10/1757411765236-Visual-Selling-Ebook.jpg',
+  'https://www.realbizcourses.com/wp-content/uploads/2025/10/cover.jpg',
+  'https://RealBizCourses.com/wp-content/uploads/x.jpg', // casse de l'hôte indifférente
 ]
 for (const url of ACCEPTED) {
   check(`accepte ${url}`, brandArtwork(url) === url.trim(), `→ ${brandArtwork(url)}`)
@@ -78,8 +85,11 @@ const DEAD_JSDELIVR = 'https://cdn.jsdelivr.net/gh/marvinemmy/mv-podcast-audio@m
 const LIVE_A = 'https://api.marcusvance.com/static/a.jpg'
 const LIVE_B = 'https://api.marcusvance.com/static/b.jpg'
 
+const LIVE_COVER = 'https://realbizcourses.com/wp-content/uploads/2025/10/Blockchain-Explained.jpg'
 check('liveArtwork laisse passer un artwork de marque jamais tombé', liveArtwork(LIVE_A, null) === LIVE_A)
-check('liveArtwork écarte un hôte hors marque', liveArtwork('https://realbizcourses.com/c.jpg', null) === null)
+check('liveArtwork laisse passer une cover couleur d\'origine', liveArtwork(LIVE_COVER, null) === LIVE_COVER)
+check('liveArtwork écarte realbiz hors du dossier médias', liveArtwork('https://realbizcourses.com/c.jpg', null) === null)
+check('liveArtwork retombe sur la scène après un 404 d\'une cover', liveArtwork(LIVE_COVER, LIVE_COVER) === null)
 check('liveArtwork retombe sur la scène après un 404', liveArtwork(DEAD_JSDELIVR, DEAD_JSDELIVR) === null)
 check("l'échec de A ne contamine pas B", liveArtwork(LIVE_B, LIVE_A) === LIVE_B)
 check('un artwork absent reste absent', liveArtwork(null, null) === null)

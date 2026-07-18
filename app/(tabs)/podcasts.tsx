@@ -209,9 +209,9 @@ export default function PodcastsScreen() {
         }}
         activeOpacity={0.82}
       >
-        {/* Artwork — scène or/noir UNIQUE, dérivée du titre de la série. L'artwork distant
-            hérité pointe vers realbizcourses.com (expiré) : ses couvertures d'ebook bleues
-            sont écartées par `brandArtwork()`, y compris quand l'appareil les a en cache. */}
+        {/* Artwork — la cover COULEUR d'origine de la série (realbizcourses.com/wp-content/
+            uploads), passée par `brandArtwork()`. Absente ou morte (404) → BrandThumb retombe
+            sur une scène or/noir UNIQUE dérivée du titre. Jamais d'image cassée. */}
         <BrandThumb
           seedKey={item.title}
           category={item.category}

@@ -383,9 +383,10 @@ export default function CoursesScreen() {
       >
         {/* Thumbnail header */}
         <View style={[s.cardThumb, { backgroundColor: bg }]}>
-          {/* Vignette UNIQUE par cours : une scène or/noir entièrement dérivée du slug — plus
-              aucune image partagée par catégorie. `thumbnail_url` n'est affiché que s'il vient
-              d'un hôte de marque — l'artwork realbizcourses.com expiré est écarté. */}
+          {/* Cover COULEUR d'origine du cours (`thumbnail_url`, servie depuis realbizcourses.com/
+              wp-content/uploads) — comme les podcasts, décision de Marvin : PAS d'or/noir-isation.
+              Si la cover est absente ou morte (404), BrandThumb retombe sur une scène or/noir UNIQUE
+              dérivée du slug (jamais une image cassée, jamais une tuile partagée par catégorie). */}
           <BrandThumb
             seedKey={item.slug || item.id}
             category={item.category}

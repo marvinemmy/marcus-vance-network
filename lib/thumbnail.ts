@@ -82,6 +82,21 @@ const BRAND_HOSTS: ReadonlyArray<string> = [
 const JSDELIVR_PREFIX = '/gh/marvinemmy/'
 
 /**
+ * Couvertures COULEUR d'origine des cours et podcasts (export Drive « robin » → WordPress).
+ *
+ * Décision de Marvin (2026-07-18, prioritaire) : les COURS doivent porter leurs vraies images
+ * couleur d'origine, exactement comme les podcasts — PAS de vignette or/noir à la place. Ces
+ * covers vivent toutes sous `/wp-content/uploads/` de `realbizcourses.com` (la base pointe déjà
+ * 660 cours + tous les podcasts ici). On les laisse donc passer, path-gated comme jsDelivr :
+ * seul le dossier des médias est de confiance, pas une page arbitraire du domaine.
+ *
+ * Sûreté : `BrandThumb` garde son `onError` → une cover réellement morte (404) retombe sur la
+ * scène or/noir. Aucune image cassée ne peut donc apparaître ; au pire on affiche la vignette.
+ */
+const REALBIZ_HOSTS: ReadonlySet<string> = new Set(['realbizcourses.com', 'www.realbizcourses.com'])
+const REALBIZ_PREFIX = '/wp-content/uploads/'
+
+/**
  * Renvoie l'URL si elle est servie par un hôte de marque, sinon `null`.
  * Un `null` signifie « génère la vignette de marque » — jamais « affiche rien ».
  */
@@ -97,6 +112,7 @@ export function brandArtwork(url?: string | null): string | null {
   const path = slash === -1 ? '/' : rest.slice(slash)
 
   if (host === 'cdn.jsdelivr.net') return path.startsWith(JSDELIVR_PREFIX) ? u : null
+  if (REALBIZ_HOSTS.has(host)) return path.startsWith(REALBIZ_PREFIX) ? u : null
   return BRAND_HOSTS.includes(host) ? u : null
 }
 
