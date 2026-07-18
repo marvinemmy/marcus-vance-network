@@ -457,6 +457,16 @@ export default function CommunityScreen() {
         compact
         title={t.communityTitle}
         subtitle={dimension === 'themes' ? tt[SALON_META[themeSalon].descKey] : tt.communityCountryHint}
+        right={
+          <TouchableOpacity
+            onPress={() => router.push('/messages' as any)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            accessibilityRole="button"
+            accessibilityLabel="Messages privés"
+          >
+            <Icon name="chat" size={22} color={palette.brandLight} />
+          </TouchableOpacity>
+        }
       />
 
       {DimensionToggle}

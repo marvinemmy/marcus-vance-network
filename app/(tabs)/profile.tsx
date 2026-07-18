@@ -51,6 +51,7 @@ import { useP2PConsent } from '../../lib/useP2PConsent'
 import { SkeletonProfile } from '../../components/SkeletonLoader'
 import PremiumCTA from '../../components/PremiumCTA'
 import Icon from '../../lib/Icon'
+import * as dm from '../../lib/dm'
 import { BUILD_SHORT } from '../../lib/buildinfo'
 
 type Badge = {
@@ -162,6 +163,7 @@ export default function ProfileScreen() {
   const [showLangPicker, setShowLangPicker] = useState(false)
   const { credits, refresh: refreshCredits } = useCredits() // solde partagé (source unique)
   const [inboxUnread, setInboxUnread] = useState(0)
+  const [dmUnread, setDmUnread] = useState(0)
   const [earnRate, setEarnRate] = useState<{ credits_per_p2p_hour: number; total_content_credits: number } | null>(null)
   const [gems, setGems] = useState(0)
   const [isUnlimited, setIsUnlimited] = useState(false)
@@ -186,6 +188,10 @@ export default function ProfileScreen() {
 
   const loadInbox = useCallback(async () => {
     try { setInboxUnread(await inboxApi.unreadCount()) } catch {}
+  }, [])
+
+  const loadDm = useCallback(async () => {
+    try { setDmUnread(await dm.totalUnread()) } catch {}
   }, [])
 
   const loadGems = useCallback(async () => {
@@ -293,6 +299,7 @@ export default function ProfileScreen() {
     loadCredits()
     loadGems()
     loadInbox()
+    loadDm()
     db.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return
       if (user.created_at) setMemberSinceIso(user.created_at)
@@ -305,7 +312,7 @@ export default function ProfileScreen() {
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
     try {
-      await Promise.all([refresh(), contrib.refresh(), loadBadgesAndXP(), loadCredits(), loadGems(), loadInbox()])
+      await Promise.all([refresh(), contrib.refresh(), loadBadgesAndXP(), loadCredits(), loadGems(), loadInbox(), loadDm()])
       getDownloadedSize().then(setDownloadSize).catch(() => {})
       offlineAudioCount().then(setOfflineCount).catch(() => {})
     } catch {} finally {
@@ -913,6 +920,23 @@ export default function ProfileScreen() {
           <View style={s.card}>
             <TouchableOpacity
               style={[rs.row]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/messages' as any) }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Icon name="chat" size={18} />
+                <Text style={rs.label}>Messages</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {dmUnread > 0 && (
+                  <View style={s.inboxBadge}>
+                    <Text style={s.inboxBadgeText}>{dmUnread > 9 ? '9+' : dmUnread}</Text>
+                  </View>
+                )}
+                <Text style={rs.actionText}>→</Text>
+              </View>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/inbox' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
