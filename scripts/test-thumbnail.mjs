@@ -68,11 +68,21 @@ const ACCEPTED = [
   'https://image.pollinations.ai/prompt/x?seed=1',
   'https://cdn.jsdelivr.net/gh/marvinemmy/assets/a.jpg',
   'https://MarcusVance.com/a.jpg', // casse de l'hôte indifférente
-  // Covers COULEUR d'origine des cours/podcasts (décision Marvin : PAS d'or/noir-isation).
+]
+
+// ⛔ `realbizcourses.com` N'EST PLUS accepté, même dans /wp-content/uploads (audit 18/07) :
+// le domaine est EXPIRÉ et parqué — mesuré `HTTP 200` + `Content-Type: text/html` sur les
+// URLs réelles du catalogue. Le laisser passer ne ramenait AUCUNE couleur (RN reçoit du HTML
+// → onError → vignette or/noir quand même) et envoyait ~1061 requêtes par parcours vers un
+// domaine que n'importe qui peut racheter. Ces URLs doivent donc être REJETÉES.
+const EXPIRED_DOMAIN = [
   'https://realbizcourses.com/wp-content/uploads/2025/10/1757411765236-Visual-Selling-Ebook.jpg',
   'https://www.realbizcourses.com/wp-content/uploads/2025/10/cover.jpg',
-  'https://RealBizCourses.com/wp-content/uploads/x.jpg', // casse de l'hôte indifférente
+  'https://RealBizCourses.com/wp-content/uploads/x.jpg',
 ]
+for (const url of EXPIRED_DOMAIN) {
+  check(`rejette le domaine EXPIRÉ ${url}`, brandArtwork(url) === null, `→ ${brandArtwork(url)}`)
+}
 for (const url of ACCEPTED) {
   check(`accepte ${url}`, brandArtwork(url) === url.trim(), `→ ${brandArtwork(url)}`)
 }
@@ -85,11 +95,12 @@ const DEAD_JSDELIVR = 'https://cdn.jsdelivr.net/gh/marvinemmy/mv-podcast-audio@m
 const LIVE_A = 'https://api.marcusvance.com/static/a.jpg'
 const LIVE_B = 'https://api.marcusvance.com/static/b.jpg'
 
-const LIVE_COVER = 'https://realbizcourses.com/wp-content/uploads/2025/10/Blockchain-Explained.jpg'
 check('liveArtwork laisse passer un artwork de marque jamais tombé', liveArtwork(LIVE_A, null) === LIVE_A)
-check('liveArtwork laisse passer une cover couleur d\'origine', liveArtwork(LIVE_COVER, null) === LIVE_COVER)
-check('liveArtwork écarte realbiz hors du dossier médias', liveArtwork('https://realbizcourses.com/c.jpg', null) === null)
-check('liveArtwork retombe sur la scène après un 404 d\'une cover', liveArtwork(LIVE_COVER, LIVE_COVER) === null)
+// Le domaine expiré est écarté EN AMONT (allowlist), quel que soit le chemin : plus aucune
+// requête utilisateur ne part vers lui.
+check('liveArtwork écarte le domaine expiré (dossier médias)',
+  liveArtwork('https://realbizcourses.com/wp-content/uploads/2025/10/Blockchain-Explained.jpg', null) === null)
+check('liveArtwork écarte le domaine expiré (hors dossier médias)', liveArtwork('https://realbizcourses.com/c.jpg', null) === null)
 check('liveArtwork retombe sur la scène après un 404', liveArtwork(DEAD_JSDELIVR, DEAD_JSDELIVR) === null)
 check("l'échec de A ne contamine pas B", liveArtwork(LIVE_B, LIVE_A) === LIVE_B)
 check('un artwork absent reste absent', liveArtwork(null, null) === null)
