@@ -23,7 +23,6 @@ import { useLang } from '../lib/LanguageContext'
  */
 
 const FREEZE_COST = 10
-const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 // Le loup incarne l'état de la série : fier avec la flamme quand elle tient, déçu à zéro.
 const WOLF_FLAME = require('../assets/mascot/wolf_flame.jpg')
 const WOLF_SAD = require('../assets/mascot/wolf_sad.jpg')
@@ -35,6 +34,7 @@ export default function StreakScreen() {
   const [tab, setTab] = useState<'personal' | 'friends'>('personal')
   const [monthOffset, setMonthOffset] = useState(0)   // 0 = mois courant, -1 = précédent…
   const [freezing, setFreezing] = useState(false)
+  const weekdays = useMemo(() => t.streakWeekdays.split(','), [t])
 
   useEffect(() => { getStreak().then(setStreak).catch(() => {}) }, [])
 
@@ -63,7 +63,7 @@ export default function StreakScreen() {
   async function useFreeze() {
     if (freezing) return
     if (gems < FREEZE_COST) {
-      Alert.alert('Streak Freeze', (t as any).streakFreezeInsufficient?.replace('{{n}}', String(gems)) ?? `You have ${gems} gems — not enough.`)
+      Alert.alert(t.streakFreezeTitle, t.streakFreezeInsufficient.replace('{{n}}', String(gems)))
       return
     }
     setFreezing(true)
@@ -71,16 +71,16 @@ export default function StreakScreen() {
     try {
       await api('/api/streak/freeze', { method: 'POST' })
       refreshGems()
-      Alert.alert((t as any).streakFreezeActivatedTitle ?? 'Freeze active!', (t as any).streakFreezeActivatedMsg ?? 'Your streak is protected for 24h.')
+      Alert.alert(t.streakFreezeActivatedTitle, t.streakFreezeActivatedMsg)
     } catch (e: any) {
-      Alert.alert((t as any).error ?? 'Error', e?.message ?? (t as any).streakFreezeError ?? 'Could not activate the freeze.')
+      Alert.alert(t.error, e?.message ?? t.streakFreezeError)
     } finally {
       setFreezing(false)
     }
   }
 
   function shareStreak() {
-    Share.share({ message: `🔥 ${streak}-day streak on Marcus Vance Network. Building the habit.\nmarcusvance.com` }).catch(() => {})
+    Share.share({ message: t.streakShareMsg.replace('{{n}}', String(streak)) }).catch(() => {})
   }
 
   const hot = streak > 0
@@ -89,11 +89,11 @@ export default function StreakScreen() {
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       {/* En-tête : fermer · titre · partager */}
       <View style={s.header}>
-        <TouchableOpacity style={s.hBtn} onPress={() => router.back()} accessibilityLabel="Close">
+        <TouchableOpacity style={s.hBtn} onPress={() => router.back()} accessibilityLabel={t.close}>
           <Icon name="close" size={22} />
         </TouchableOpacity>
-        <Text style={s.hTitle}>Streak</Text>
-        <TouchableOpacity style={s.hBtn} onPress={shareStreak} accessibilityLabel="Share streak">
+        <Text style={s.hTitle}>{t.streakScreenTitle}</Text>
+        <TouchableOpacity style={s.hBtn} onPress={shareStreak} accessibilityLabel={t.streakShareA11y}>
           <Icon name="share" size={20} />
         </TouchableOpacity>
       </View>
@@ -102,7 +102,7 @@ export default function StreakScreen() {
       <View style={s.tabs}>
         {(['personal', 'friends'] as const).map(k => (
           <TouchableOpacity key={k} style={s.tab} onPress={() => { Haptics.selectionAsync(); setTab(k) }}>
-            <Text style={[s.tabText, tab === k && s.tabTextOn]}>{k === 'personal' ? 'PERSONAL' : 'FRIENDS'}</Text>
+            <Text style={[s.tabText, tab === k && s.tabTextOn]}>{k === 'personal' ? t.streakTabPersonal : t.streakTabFriends}</Text>
             <View style={[s.tabBar, tab === k && s.tabBarOn]} />
           </TouchableOpacity>
         ))}
@@ -115,7 +115,7 @@ export default function StreakScreen() {
             <View style={s.hero}>
               <View style={{ flex: 1 }}>
                 <Text style={[s.bigNum, !hot && s.bigNumOff]}>{streak}</Text>
-                <Text style={[s.bigLabel, !hot && s.bigLabelOff]}>day streak!</Text>
+                <Text style={[s.bigLabel, !hot && s.bigLabelOff]}>{t.streakDayLabel}</Text>
               </View>
               <View style={[s.flameWrap, hot && s.flameWrapOn]}>
                 <Image source={hot ? WOLF_FLAME : WOLF_SAD} style={s.heroWolf} />
@@ -126,9 +126,9 @@ export default function StreakScreen() {
             <View style={s.freezeCard}>
               <View style={s.freezeIcon}><Icon name="hexagon" size={26} active /></View>
               <View style={{ flex: 1 }}>
-                <Text style={s.freezeTitle}>Streak Freeze</Text>
+                <Text style={s.freezeTitle}>{t.streakFreezeTitle}</Text>
                 <Text style={s.freezeDesc}>
-                  {(t as any).streakFreezeDesc?.replace('{{n}}', String(streak)) ?? 'Protect your streak for 24h if you miss a day.'}
+                  {t.streakFreezeDesc.replace('{{n}}', String(streak))}
                 </Text>
               </View>
               <TouchableOpacity style={[s.freezeBtn, freezing && s.freezeBtnOff]} disabled={freezing} onPress={useFreeze}>
@@ -138,7 +138,7 @@ export default function StreakScreen() {
             </View>
 
             {/* Calendrier */}
-            <Text style={s.section}>Streak Calendar</Text>
+            <Text style={s.section}>{t.streakCalendarTitle}</Text>
             <View style={s.calCard}>
               <View style={s.calHead}>
                 <TouchableOpacity style={s.calNav} onPress={() => setMonthOffset(o => o - 1)}><Icon name="back" size={18} /></TouchableOpacity>
@@ -148,7 +148,7 @@ export default function StreakScreen() {
                 </TouchableOpacity>
               </View>
               <View style={s.calGrid}>
-                {WEEKDAYS.map(w => <Text key={w} style={s.calWd}>{w}</Text>)}
+                {weekdays.map((w, i) => <Text key={i} style={s.calWd}>{w}</Text>)}
                 {cal.cells.map((c, i) => (
                   <View key={i} style={s.calCell}>
                     {c && (
@@ -167,10 +167,10 @@ export default function StreakScreen() {
           // Onglet Amis — pas de fausse donnée : invitation honnête vers la communauté
           <View style={s.friends}>
             <View style={s.flameWrap}><Icon name="community" size={48} active /></View>
-            <Text style={s.friendsTitle}>Keep each other accountable</Text>
-            <Text style={s.friendsDesc}>Friend streaks are better together. Invite people from the community and grow the habit side by side.</Text>
+            <Text style={s.friendsTitle}>{t.streakFriendsTitle}</Text>
+            <Text style={s.friendsDesc}>{t.streakFriendsDesc}</Text>
             <TouchableOpacity style={s.inviteBtn} onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/community' as any) }}>
-              <Text style={s.inviteText}>Find friends</Text>
+              <Text style={s.inviteText}>{t.streakFindFriends}</Text>
             </TouchableOpacity>
           </View>
         )}
