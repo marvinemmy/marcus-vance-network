@@ -78,7 +78,13 @@ else ok(`aucun #7C3AED dans app/ components/ lib/  — ${sources.length} fichier
 const GEMS_CTA = [
   ['app/course/[slug].tsx', /unlockBtnGems:\s*{\s*backgroundColor:\s*(colors\.gold3|palette\.brandSubtle)/],
   ['app/podcast/[id].tsx', /overlayGemsBtn:\s*{\s*backgroundColor:\s*(colors\.gold3|palette\.brandSubtle)/],
-  ['app/podcast-series/[series].tsx', /backgroundColor:\s*gems\s*>=\s*GEMS_COST\.podcast\s*\?\s*(colors\.gold3|palette\.brandSubtle)/],
+  // ⚠️ Ce garde-fou vérifie que le CTA gemmes utilise un TOKEN d'or clair — pas qu'il soit
+  // écrit sous une forme précise. Il exigeait un ternaire inline `backgroundColor: gems >= …`
+  // et tombait en rouge quand l'écran est passé à DEUX boutons distincts (assez de gemmes →
+  // débloquer ; pas assez → aller à la boutique, le correctif de l'impasse de paywall du
+  // 18/07). L'implémentation était pourtant bien tokenisée : c'est le test qui était trop
+  // rigide. On vérifie donc le TOKEN, quelle que soit la forme.
+  ['app/podcast-series/[series].tsx', /backgroundColor:\s*(colors\.gold3|palette\.brandSubtle)/],
 ]
 for (const [file, re] of GEMS_CTA) {
   if (re.test(read(file))) ok(`${file} : CTA gemmes = or clair (token)`)

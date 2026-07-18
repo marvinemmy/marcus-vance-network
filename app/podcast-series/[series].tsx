@@ -586,7 +586,7 @@ export default function PodcastSeriesScreen() {
                     activeOpacity={0.85}
                     accessibilityRole="button"
                   >
-                    <Text style={[s.modalBtnText, { color: '#0A0A0A' }]}>{t.pdBuyGems}</Text>
+                    <Text style={[s.modalBtnText, { color: colors.onBrand }]}>{t.pdBuyGems}</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity style={s.modalBtnSecondary} onPress={() => setUnlockModal(null)}>
