@@ -1271,7 +1271,7 @@ const fr: T = {
   homeGoodEvening: 'Bonsoir',
   // Gamification / récompenses — ces clés étaient présentes en EN mais ABSENTES du
   // bloc FR (un user français voyait tout le bloc « Daily Challenges » en anglais).
-  courseCompleted: 'Cours terminé !', courseCompletedSub: 'leçons validées.', rewardLessonTitle: 'Leçon terminée !', dailyChallengesTitle: 'Défis du jour', dcSubtitle: 'Reviens chaque jour · garde ta série', dcAllDone: 'Tout est fait — reviens demain !', badgeUnlockedTitle: 'Badge débloqué !', premiumCtaTitle: 'Passer Premium', premiumCtaSub: 'Débloque tous les cours et plus', premiumCtaButton: "S'abonner", badgeUnlockedMsg: 'Retrouve-le dans ton profil.', dcLesson: 'Termine une leçon', dcQuiz: 'Réussis un quiz', dcGoal: 'Objectif : {{n}} leçons',
+  courseCompleted: 'Cours terminé !', courseCompletedSub: 'leçons validées.', rewardLessonTitle: 'Leçon terminée !', dailyChallengesTitle: 'Défis du jour', dcSubtitle: 'Reviens chaque jour · garde ta série', dcAllDone: 'Tout est fait — reviens demain !', badgeUnlockedTitle: 'Badge débloqué !', premiumCtaTitle: 'Passe Premium', premiumCtaSub: 'Débloque tous les cours et plus', premiumCtaButton: "S'abonner", badgeUnlockedMsg: 'Retrouve-le dans ton profil.', dcLesson: 'Termine une leçon', dcQuiz: 'Réussis un quiz', dcGoal: 'Objectif : {{n}} leçons',
   homeQuickAccess: 'ACCÈS RAPIDE',
   homeExplorer: 'Explorateur', homeExploreCatalog: 'Explorez le catalogue →', homeAiSub: 'Conseiller IA', homeShopSub: 'Gems · Accès illimité', homeCoachingSub: 'Coach business 24/7', homePodcastsSub: 'Épisodes audio', homeBlogSub: 'Articles', homeEventsSub: 'Agenda', homeResourcesSub: 'Guides & modèles', homeP2PTitle: 'Réseau P2P', homeP2PSub: '🪙 Crédits gratuits',
   homeP2PNetwork: 'RÉSEAU P2P',
@@ -1327,7 +1327,6 @@ const fr: T = {
   notifBadges: '🏅 Badges & récompenses', notifLeague: '🏆 Résultats de ligue', notifStreak: '🔥 Rappel de série',
   notifWeekly: '📊 Bilan hebdomadaire', notifCreditThreshold: '🔓 Seuils de crédits',
   notifNewArticle: '📰 Nouveaux articles', notifNewMember: '🌟 Nouveaux membres',
-  courseCompleted: 'Cours terminé !', courseCompletedSub: 'leçons validées.', rewardLessonTitle: 'Leçon terminée !', dailyChallengesTitle: 'Défis du jour', dcSubtitle: 'Reviens chaque jour · garde ta série vivante', dcAllDone: 'Tout est fait — reviens demain !', badgeUnlockedTitle: 'Badge débloqué !', premiumCtaTitle: 'Passez Premium', premiumCtaSub: 'Débloquez tous les cours et bien plus', premiumCtaButton: 'S\'abonner', badgeUnlockedMsg: 'Retrouve-le dans ton profil.', dcLesson: 'Terminer une leçon', dcQuiz: 'Réussir un quiz', dcGoal: 'Objectif : {{n}} leçons',
   rateCourseLabel: 'NOTER CE COURS', courseReviewLabel: 'VOTRE AVIS (OPTIONNEL)',
   courseReviewPlaceholder: 'Ce que vous avez aimé, ce qui pourrait être amélioré…', sendReview: 'Envoyer l\'avis', viewCertificate: 'Voir le certificat', certCertifies: 'certifie que', certCompleted: 'a complété avec succès',
   resetProgress: 'Réinitialiser la progression', openAll: 'Tout ouvrir', closeAll: 'Tout fermer',
