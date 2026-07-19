@@ -112,7 +112,9 @@ def reexposer(im):
       - le 99e centile (« un trait dore ressort »). Un motif tres epars, comme la planche
         de livres, a une moyenne honnete et des traits pourtant invisibles : caler sur la
         seule moyenne le laissait gris-noir.
-    Idempotent : une image deja exposee ressort avec un gain ~1.
+    Travaille sur le canal GRIS, avant colorize : les cibles, elles, sont exprimees en
+    luminance doree finale, d'ou la division par GOLD_LUM plus bas. Pour re-exposer un asset
+    DEJA colorise, c'est `reparer` qu'il faut — ce detour-la se paie, voir sa docstring.
     """
     w, h = im.size
     haut = list(im.crop((0, 0, w, max(1, int(TOP_BAND * h)))).getdata())
@@ -137,11 +139,29 @@ def goldify(raw_path):
 def reparer(path):
     """Re-expose un asset DEJA fabrique, sans reseau (la generation n'est plus rejouable :
     `.raw/` n'est pas versionne et Pollinations ne garantit pas la meme image dans le temps).
-    On repasse par le canal de luminance, on re-colorise : le dessin est intact, seule
-    l'exposition change."""
-    im = Image.open(path).convert("L")
-    im, gain = reexposer(im)
-    return ImageOps.colorize(im, black=BLACK, white=GOLD), gain
+
+    On multiplie les TROIS CANAUX, sans repasser par `convert("L")` + `colorize`. Ce detour
+    semblait anodin : il ne l'est pas. `convert("L")` applique Rec.601, qui envoie l'or plein
+    (196,150,58) sur 153 — puis `colorize` renvoie ce 153 sur 60 % de l'or. Chaque passe
+    assombrissait donc l'image d'un facteur 0.6 que le gain rattrapait aussitot : la
+    correction affichait « x1.50 » sur une image DEJA correcte, et se declarait idempotente
+    en ne l'etant pas (mesure : deuxieme passe a +0.6 % a +14 % selon la tuile).
+    En travaillant sur les canaux, la teinte est preservee telle quelle et le point fixe est
+    exact : une image deja exposee ressort avec un gain de 1.00 et un fichier equivalent.
+    """
+    im = Image.open(path).convert("RGB")
+    w, h = im.size
+    haut = im.crop((0, 0, w, max(1, int(TOP_BAND * h))))
+    lum = [0.2126 * r + 0.7152 * g + 0.0722 * b for r, g, b in haut.getdata()]
+
+    moyenne = sum(lum) / len(lum)
+    p99 = sorted(lum)[int(0.99 * (len(lum) - 1))]
+    gain = max(TARGET_TOP_MEAN / moyenne if moyenne > 1 else 1.0,
+               TARGET_TOP_P99 / p99 if p99 > 1 else 1.0)
+    gain = min(gain, GAIN_MAX)
+
+    table = [min(255, round(v * gain)) for v in range(256)] * 3
+    return im.point(table), gain
 
 
 def main():
