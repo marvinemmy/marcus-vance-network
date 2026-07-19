@@ -836,6 +836,7 @@ export type T = {
   rankCardTitle: string; rankMaxed: string; rankNextLabel: string; rankRemaining: string
   rankNeedMessages: string; rankNeedLikes: string; rankNeedProfile: string; rankNeedDays: string
   rankLevel1: string; rankLevel2: string; rankLevel3: string; rankLevel4: string; rankLevel5: string
+  rankUnavailable?: string
   loginProfileError: string
   quizUnavailableTitle: string
   quizUnavailableSub: string
@@ -1739,6 +1740,7 @@ const fr: T = {
   rankCardTitle: 'Ta progression', rankMaxed: 'Palier maximum atteint — tu es au sommet', rankNextLabel: 'Prochain palier', rankRemaining: 'Il te reste',
   rankNeedMessages: '+{{n}} messages', rankNeedLikes: '+{{n}} likes reçus', rankNeedProfile: 'complète ton profil', rankNeedDays: '+{{n}} j d\'ancienneté',
   rankLevel1: 'Nouveau', rankLevel2: 'Membre', rankLevel3: 'Contributeur', rankLevel4: 'Mentor', rankLevel5: 'VIP / Élite',
+  rankUnavailable: 'Progression indisponible — appuyer pour réessayer',
   loginProfileError: 'Connexion réussie mais impossible de charger ton profil — réessaie.',
   quizUnavailableTitle: 'Quiz indisponible',
   quizUnavailableSub: 'Ce quiz est mal configuré. Tu peux quand même terminer cette leçon et continuer.',
@@ -2639,6 +2641,7 @@ const en: T = {
   rankCardTitle: 'Your progress', rankMaxed: 'Top tier reached — you\'re at the summit', rankNextLabel: 'Next tier', rankRemaining: 'Still needed',
   rankNeedMessages: '+{{n}} messages', rankNeedLikes: '+{{n}} likes received', rankNeedProfile: 'complete your profile', rankNeedDays: '+{{n}} days of seniority',
   rankLevel1: 'Newcomer', rankLevel2: 'Member', rankLevel3: 'Contributor', rankLevel4: 'Mentor', rankLevel5: 'VIP / Elite',
+  rankUnavailable: 'Progress unavailable — tap to retry',
   loginProfileError: 'Signed in, but we couldn\'t load your profile — please try again.',
   quizUnavailableTitle: 'Quiz unavailable',
   quizUnavailableSub: 'This quiz is misconfigured. You can still complete this lesson and continue.',

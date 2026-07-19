@@ -1052,8 +1052,12 @@ export const communityApi = {
   },
 
   // Palier de progression de l'utilisateur (calculé serveur, vraies métriques).
-  async getRank(): Promise<CommunityRank | null> {
-    try { return await api('/api/community/rank') } catch { return null }
+  // NE PAS avaler l'erreur ici : la carte de rang est une fonctionnalité principale,
+  // l'appelant doit pouvoir journaliser la panne et afficher un état dégradé plutôt
+  // que de masquer la carte sans le moindre signal. La route répond 200 en régime
+  // normal (au pire palier 1), donc un throw ici est un vrai incident réseau/serveur.
+  async getRank(): Promise<CommunityRank> {
+    return await api('/api/community/rank')
   },
 
   // Amorce du salon : question du jour, membres présents, premiers messages suggérés.

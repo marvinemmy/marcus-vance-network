@@ -74,6 +74,7 @@ export default function CommunityScreen() {
   const [myAuthor, setMyAuthor] = useState<string>('')
   const [myUserId, setMyUserId] = useState<string>('')
   const [rank, setRank] = useState<CommunityRank | null>(null)
+  const [rankError, setRankError] = useState(false)
 
   // Amorce du salon (question du jour + membres présents + messages suggérés).
   // Chargée en parallèle des messages : elle ne sert que si le salon est vide, mais la
@@ -89,7 +90,16 @@ export default function CommunityScreen() {
   const pendingScrollRef = useRef(false)
 
   const loadRank = useCallback(async () => {
-    try { setRank(await communityApi.getRank()) } catch { /* carte masquée si indisponible */ }
+    // La carte de rang est une fonctionnalité PRINCIPALE (progression = moteur de
+    // rétention). Une panne ne doit JAMAIS être avalée en silence : on journalise et on
+    // passe en état dégradé visible plutôt que de masquer la carte sans aucun signal.
+    try {
+      setRank(await communityApi.getRank())
+      setRankError(false)
+    } catch (e) {
+      console.warn('[community] chargement du rang indisponible', e)
+      setRankError(true)
+    }
   }, [])
 
   // Session + identité (pour repérer mes messages + déduire mon salon pays par défaut)
@@ -439,7 +449,17 @@ export default function CommunityScreen() {
         </View>
       </View>
     )
-  })() : null
+  })() : (rankError ? (
+    // État dégradé VISIBLE : la carte de rang n'a pas pu charger. On ne masque pas la
+    // fonctionnalité en silence — on montre un repli discret + retry, et la panne a été
+    // journalisée dans loadRank.
+    <TouchableOpacity style={s.rankCard} onPress={loadRank} accessibilityRole="button">
+      <View style={s.rankInfo}>
+        <Text style={s.rankCardTitle}>{tt.rankCardTitle}</Text>
+        <Text style={s.rankNextText}>{tt.rankUnavailable || 'Progression indisponible — appuyer pour réessayer'}</Text>
+      </View>
+    </TouchableOpacity>
+  ) : null)
 
   // ── États bloquants ──────────────────────────────────────────────────────────
 
