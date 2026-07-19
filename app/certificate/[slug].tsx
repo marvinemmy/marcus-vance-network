@@ -110,7 +110,7 @@ export default function CertificateScreen() {
           <Text style={s.back}>← {t.back}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={share} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Text style={s.shareLink}>🔗 {t.courseShareAchievement ?? 'Share'}</Text>
+          <Text style={s.shareLink}>🔗 {t.courseShareAchievement}</Text>
         </TouchableOpacity>
       </View>
 
@@ -148,7 +148,7 @@ export default function CertificateScreen() {
         <Animated.View style={{ width: '100%', transform: [{ scale: btnPulse }] }}>
           <TouchableOpacity style={s.shareBtn} onPress={share} activeOpacity={0.85}>
             <Text style={s.shareBtnIcon}>🔗</Text>
-            <Text style={s.shareBtnText}>{t.courseShareAchievement ?? 'Share'}</Text>
+            <Text style={s.shareBtnText}>{t.courseShareAchievement}</Text>
           </TouchableOpacity>
         </Animated.View>
         <Text style={s.shareHint}>marcusvance.com</Text>

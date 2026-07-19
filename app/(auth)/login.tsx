@@ -203,7 +203,7 @@ export default function LoginScreen() {
               ici — trois occasions d'abandonner avant même d'avoir vu un cours. */}
           <View style={s.divider}>
             <View style={s.dividerLine} />
-            <Text style={s.dividerText}>{(t.or ?? 'OU').toUpperCase()}</Text>
+            <Text style={s.dividerText}>{t.or.toUpperCase()}</Text>
             <View style={s.dividerLine} />
           </View>
 

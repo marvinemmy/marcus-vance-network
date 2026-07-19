@@ -13,6 +13,17 @@
  *      (une clé en trop est une clé morte, ou une faute de frappe qui masque la vraie).
  *   2. USAGE — chaque clé lue par un composant (`tt.maCle`) existe dans `T`. Sinon le composant
  *      affiche `undefined` dans les 13 langues.
+ *   3. PARITÉ RÉELLE — chaque clé servie par `en` est servie par les 12 autres. L'invariant 1
+ *      ne suffisait PAS : il exempte les clés `optionnelles` de `T` (`maCle?: string`), et c'est
+ *      exactement par là que le trou est passé. Les 7 clés du parcours et des défis quotidiens
+ *      (`pathContinueTitle`, `dcAllDone`, …) étaient les 7 SEULES optionnelles du type, donc
+ *      absentes de 11 locales sur 13 — et ce test restait vert. `en` est le référentiel : il est
+ *      la langue de rédaction, la seule dont on sait qu'elle est complète par construction.
+ *   4. AUCUN REPLI EN DUR — `tt.maCle || 'Texte'` avec du texte traduisible est interdit. Ce
+ *      motif ne « protège » de rien : il substitue silencieusement UNE langue aux 12 autres.
+ *      Le cas réel : `tt.rankUnavailable || 'Progression indisponible…'` affichait du FRANÇAIS
+ *      aux 11 locales qui n'avaient pas la clé — sans jamais rien casser, donc sans jamais
+ *      alerter personne. Un repli neutre (`'+{{n}}'`, `'{{n}}h'`) reste toléré.
  *
  *   node scripts/test-i18n-parity.js        # exit 0 = vert
  */
@@ -92,6 +103,36 @@ function clesDeNiveau1(src, depuis, optionnelles = null) {
   throw new Error("littéral objet non refermé — la source est-elle valide ?")
 }
 
+/** Tous les `.ts`/`.tsx` d'un dossier, récursivement. `node_modules` exclu. */
+function sources(dir, acc = []) {
+  if (!fs.existsSync(dir)) return acc
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'node_modules' || e.name.startsWith('.')) continue
+    const p = path.join(dir, e.name)
+    if (e.isDirectory()) sources(p, acc)
+    else if (/\.tsx?$/.test(e.name)) acc.push(p)
+  }
+  return acc
+}
+
+// `t.maCle || 'Texte'` / `tt.maCle ?? "Texte"` — le repli d'affichage d'une traduction.
+const REPLI = /\b(tt?|T)\.([A-Za-z0-9_$]+)\s*(\|\||\?\?)\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`[^`{]*`)/g
+const LETTRE = /\p{L}/gu
+
+/**
+ * Ce littéral de repli est-il de la LANGUE NATURELLE (donc interdit) ?
+ *
+ * Seuil : plus de 3 lettres une fois les placeholders `{{…}}` retirés. Il laisse passer les
+ * replis structurels (`'+{{n}}'`, `'{{n}}h'`, `'{{n}} min'`) et arrête les phrases (`'Cours
+ * suivant'`, `'Progression indisponible…'`). Un seuil plus bas condamnerait `'min'` ; c'est le
+ * compromis assumé, et il est du bon côté : ce qui échappe au filtre tient en 3 lettres, donc
+ * ne peut pas être une phrase d'interface.
+ */
+function estLangueNaturelle(litteral) {
+  const txt = litteral.slice(1, -1).replace(/\{\{[^}]*\}\}/g, '')
+  return (txt.match(LETTRE) || []).length > 3
+}
+
 function echoue(messages) {
   console.error(`✗ ${messages.length} défaut(s) de traduction :\n`)
   for (const m of messages) console.error(`  ${m}`)
@@ -116,6 +157,13 @@ function main() {
 
   const defauts = []
 
+  // Invariant 3 : `en` est le référentiel. On le lit AVANT la boucle pour comparer chaque
+  // locale à ce qui est réellement servi, et non au type (dont l'optionnalité est le trou).
+  const enAt = src.search(/\bconst\s+en\s*:\s*T\s*=\s*{/)
+  if (enAt === -1) throw new Error('locale de référence `en` introuvable dans lib/i18n.ts')
+  const clesEn = new Set(clesDeNiveau1(src, enAt))
+  if (clesEn.size < 50) throw new Error(`locale en suspicieusement petite (${clesEn.size} clés)`)
+
   for (const loc of locales) {
     const at = src.search(new RegExp(`\\bconst\\s+${loc}\\s*:\\s*T\\s*=\\s*{`))
     if (at === -1) { defauts.push(`locale « ${loc} » listée dans TRANSLATIONS mais jamais définie`); continue }
@@ -126,6 +174,30 @@ function main() {
     const en_trop = [...cles].filter((k) => !attendues.has(k))
     if (manquantes.length) defauts.push(`${loc} : ${manquantes.length} clé(s) MANQUANTE(s) → ${manquantes.slice(0, 8).join(', ')}`)
     if (en_trop.length) defauts.push(`${loc} : ${en_trop.length} clé(s) INCONNUE(s) de T → ${en_trop.slice(0, 8).join(', ')}`)
+
+    // Invariant 3 — indépendant de l'optionnalité de `T` : ce que `en` sert, tous le servent.
+    if (loc !== 'en') {
+      const absentes = [...clesEn].filter((k) => !cles.has(k))
+      if (absentes.length) {
+        defauts.push(`${loc} : ${absentes.length} clé(s) servie(s) par « en » mais PAS par « ${loc} » ` +
+                     `→ ${absentes.slice(0, 8).join(', ')}`)
+      }
+    }
+  }
+
+  // Invariant 4 — aucun repli en dur d'une langue naturelle dans l'UI.
+  let replisTolerés = 0
+  for (const f of [...sources(path.join(RACINE, 'app')), ...sources(path.join(RACINE, 'components'))]) {
+    const code = fs.readFileSync(f, 'utf8')
+    for (const m of code.matchAll(REPLI)) {
+      const [, , cle, op, litteral] = m
+      if (!estLangueNaturelle(litteral)) { replisTolerés++; continue }
+      const ligne = code.slice(0, m.index).split('\n').length
+      defauts.push(
+        `${path.relative(RACINE, f)}:${ligne} — repli EN DUR « ${cle} ${op} ${litteral} » : ` +
+        `si la clé manque, les 12 autres langues affichent CE texte-là. Servir la clé partout, ` +
+        `puis retirer le repli.`)
+    }
   }
 
   let lues = 0
@@ -142,8 +214,10 @@ function main() {
   }
 
   if (defauts.length) echoue(defauts)
-  console.log(`✓ ${locales.length} locales × ${attendues.size} clés : parité complète ; ` +
-              `${lues} clé(s) lue(s) par les écrans, toutes déclarées.`)
+  console.log(`✓ ${locales.length} locales × ${attendues.size} clés : parité complète ` +
+              `(dont ${clesEn.size} servies par « en », présentes partout) ; ` +
+              `${lues} clé(s) lue(s) par les écrans, toutes déclarées ; ` +
+              `0 repli en dur (${replisTolerés} repli(s) neutre(s) toléré(s)).`)
 }
 
 // Importable (`require('./test-i18n-parity')`) pour outiller une réparation, sans relancer

@@ -84,7 +84,6 @@ export default function ReferralScreen() {
     if (!code) return  // pas de vrai code serveur → ne rien partager (jamais un code factice)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     const template = t.referralShareMessage
-      ?? '🚀 Rejoins-moi sur Marcus Vance Network — cours business, IA & marketing. Utilise mon code {{code}} :\n{{link}}'
     const message = template.replace('{{code}}', code).replace('{{link}}', link)
     await Share.share({ message }).catch(() => {})
   }
@@ -92,17 +91,17 @@ export default function ReferralScreen() {
   const steps: Array<{ n: string; title: string; desc: string }> = [
     {
       n: '1',
-      title: t.referralStep1 ?? 'Partage ton code',
-      desc: t.referralStep1Desc ?? 'Envoie ton lien de parrainage à un ami par message, réseaux ou email.',
+      title: t.referralStep1,
+      desc: t.referralStep1Desc,
     },
     {
       n: '2',
-      title: t.referralStep2 ?? 'Ton ami s’inscrit',
-      desc: t.referralStep2Desc ?? 'Il crée son compte via ton lien : le code est rattaché à son inscription.',
+      title: t.referralStep2,
+      desc: t.referralStep2Desc,
     },
     {
       n: '3',
-      title: t.referralStep3 ?? 'Vous gagnez tous les deux',
+      title: t.referralStep3,
       // HONNÊTE : la récompense (crédits) est attribuée quand le filleul S'ACTIVE
       // (débloque un cours ou achète), pas « termine son 1er cours ». Aligné backend.
       desc: (t as any).referralStep3DescActive ?? 'Les crédits sont attribués quand ton filleul s’active (débloque un cours ou effectue un achat).',
@@ -129,8 +128,8 @@ export default function ReferralScreen() {
         {/* Hero */}
         <View style={s.hero}>
           <View style={s.heroEmoji}><Icon name="gift" size={52} /></View>
-          <Text style={s.eyebrow}>{(t.referralEyebrow ?? 'Invite & gagne').toUpperCase()}</Text>
-          <Text style={s.headline}>{t.referralHeadline ?? 'Parraine un ami, gagnez tous les deux'}</Text>
+          <Text style={s.eyebrow}>{(t.referralEyebrow).toUpperCase()}</Text>
+          <Text style={s.headline}>{t.referralHeadline}</Text>
           <Text style={s.intro}>
             {/* HONNÊTE : condition = s'inscrire + S'ACTIVER (débloque un cours ou achète). */}
             {(t as any).referralIntroCredits ?? 'Partage Marcus Vance Network. Quand ton filleul s’inscrit avec ton code et s’active (débloque un cours ou effectue un achat), vous recevez chacun vos crédits.'}
@@ -140,7 +139,7 @@ export default function ReferralScreen() {
         {/* Récompense — VRAIE valeur backend : 50 crédits parrain / 25 filleul.
             Plus de « 500 XP + 1 semaine Premium » (jamais crédité). */}
         <View style={s.rewardCard}>
-          <Text style={s.rewardLabel}>{(t.referralRewardLabel ?? 'Votre récompense').toUpperCase()}</Text>
+          <Text style={s.rewardLabel}>{(t.referralRewardLabel).toUpperCase()}</Text>
           <Text style={s.rewardValue}>{(t as any).referralRewardCredits ?? '🪙 50 crédits pour toi + 25 pour ton ami'}</Text>
           <Text style={s.rewardNote}>
             {(t as any).referralRewardCreditsNote ?? 'Créditée au parrain (50) ET au filleul (25) une fois que ton filleul s’active (débloque un cours ou achète).'}
@@ -149,7 +148,7 @@ export default function ReferralScreen() {
 
         {/* Code de parrainage */}
         <View style={s.codeSection}>
-          <Text style={s.groupLabel}>{(t.referralYourCode ?? 'Ton code de parrainage').toUpperCase()}</Text>
+          <Text style={s.groupLabel}>{(t.referralYourCode).toUpperCase()}</Text>
           <TouchableOpacity style={s.codeCard} onPress={share} activeOpacity={0.85} disabled={!code}>
             {code ? (
               <>
@@ -168,21 +167,21 @@ export default function ReferralScreen() {
         {/* Partager */}
         <TouchableOpacity style={[s.shareBtn, !code && { opacity: 0.5 }]} onPress={share} activeOpacity={0.85} disabled={!code}>
           <Icon name="share" size={17} color={palette.onBrand} />
-          <Text style={s.shareBtnText}>{t.referralShareBtn ?? 'Partager mon lien'}</Text>
+          <Text style={s.shareBtnText}>{t.referralShareBtn}</Text>
         </TouchableOpacity>
 
         {/* Compteur de filleuls — 0 tant qu'aucun backend ne le confirme (honnête) */}
         <View style={s.countCard}>
           <Text style={s.countValue}>{count}</Text>
-          <Text style={s.countLabel}>{t.referralCountLabel ?? 'Filleuls inscrits'}</Text>
+          <Text style={s.countLabel}>{t.referralCountLabel}</Text>
           <Text style={s.countNote}>
-            {t.referralCountNote ?? 'L’attribution se fait à l’inscription de ton filleul (via le lien). Le compteur se met à jour dès que le suivi de parrainage est actif.'}
+            {t.referralCountNote}
           </Text>
         </View>
 
         {/* Comment ça marche */}
         <View style={s.howSection}>
-          <Text style={s.groupLabel}>{(t.referralHowTitle ?? 'Comment ça marche').toUpperCase()}</Text>
+          <Text style={s.groupLabel}>{(t.referralHowTitle).toUpperCase()}</Text>
           <View style={s.stepsCard}>
             {steps.map((step, idx) => (
               <View

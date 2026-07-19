@@ -764,8 +764,8 @@ export default function CourseDetailScreen() {
                   {pathInfo.total > 1 && (
                     <Text style={s.pathProgress}>
                       {pathInfo.is_path_complete
-                        ? (t.pathCompleteTitle ?? 'Track complete 🎉')
-                        : (t.pathProgressLabel ?? '{{done}}/{{total}} courses in track')
+                        ? (t.pathCompleteTitle)
+                        : (t.pathProgressLabel)
                             .replace('{{done}}', String(pathInfo.completed_count))
                             .replace('{{total}}', String(pathInfo.total))}
                     </Text>
@@ -774,8 +774,8 @@ export default function CourseDetailScreen() {
                     <>
                       <Text style={s.pathNextLabel}>
                         {pathInfo.next_course_overall.same_path
-                          ? (t.pathContinueTitle ?? 'Continue your track')
-                          : (t.pathNewTrackTitle ?? "Ready for what's next?")}
+                          ? (t.pathContinueTitle)
+                          : (t.pathNewTrackTitle)}
                       </Text>
                       <TouchableOpacity
                         style={s.pathNextBtn}
@@ -786,7 +786,7 @@ export default function CourseDetailScreen() {
                         activeOpacity={0.85}
                       >
                         <Text style={s.pathNextBtnText} numberOfLines={1}>
-                          {t.pathNextCta ?? 'Next course'} : {pathInfo.next_course_overall.title} →
+                          {t.pathNextCta} : {pathInfo.next_course_overall.title} →
                         </Text>
                       </TouchableOpacity>
                     </>

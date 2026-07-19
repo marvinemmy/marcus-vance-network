@@ -476,7 +476,7 @@ export type T = {
   affiliateLabel: string; syncOfflineLabel: string; syncing: string; syncSuccess: string; clearCacheConfirmMsg: string
   notifBadges: string; notifLeague: string; notifStreak: string; notifWeekly: string
   notifCreditThreshold: string; notifNewArticle: string; notifNewMember: string
-  courseCompleted: string; courseCompletedSub: string; rewardLessonTitle: string; dailyChallengesTitle: string; dcSubtitle?: string; dcAllDone?: string; dcLesson: string; dcQuiz: string; dcGoal: string; badgeUnlockedTitle: string; badgeUnlockedMsg: string; premiumCtaTitle: string; premiumCtaSub: string; premiumCtaButton: string
+  courseCompleted: string; courseCompletedSub: string; rewardLessonTitle: string; dailyChallengesTitle: string; dcSubtitle: string; dcAllDone: string; dcLesson: string; dcQuiz: string; dcGoal: string; badgeUnlockedTitle: string; badgeUnlockedMsg: string; premiumCtaTitle: string; premiumCtaSub: string; premiumCtaButton: string
   rateCourseLabel: string; courseReviewLabel: string; courseReviewPlaceholder: string; sendReview: string; viewCertificate: string; certCertifies: string; certCompleted: string
   resetProgress: string; openAll: string; closeAll: string; continueBtn: string; nextLessonTag: string
   descriptionLabel: string; learningObjectivesLabel: string; prerequisitesLabel: string
@@ -642,8 +642,8 @@ export type T = {
   courseNotFound: string; courseResetConfirm: string; courseCongrats: string; courseShareAchievement: string
   // Progression INTER-cours (parcours). Optionnelles : repli EN dans le composant
   // pour les locales non traduites — pas de mur TypeScript sur 15 langues.
-  pathContinueTitle?: string; pathNextCta?: string; pathNewTrackTitle?: string
-  pathProgressLabel?: string; pathCompleteTitle?: string
+  pathContinueTitle: string; pathNextCta: string; pathNewTrackTitle: string
+  pathProgressLabel: string; pathCompleteTitle: string
   lessonText: string; lessonTextVideo: string; lessonVideo: string; lessonOpenVideo: string
   lessonNotFound: string; lessonNotFoundSub: string; lessonContentSoon: string; lessonContentSoonSub: string
   lessonPreparing: string
@@ -836,7 +836,7 @@ export type T = {
   rankCardTitle: string; rankMaxed: string; rankNextLabel: string; rankRemaining: string
   rankNeedMessages: string; rankNeedLikes: string; rankNeedProfile: string; rankNeedDays: string
   rankLevel1: string; rankLevel2: string; rankLevel3: string; rankLevel4: string; rankLevel5: string
-  rankUnavailable?: string
+  rankUnavailable: string
   loginProfileError: string
   quizUnavailableTitle: string
   quizUnavailableSub: string
@@ -3118,6 +3118,7 @@ const es: T = {
   notifWeekly: '📊 Resumen semanal', notifCreditThreshold: '🔓 Umbrales de créditos',
   notifNewArticle: '📰 Nuevos artículos', notifNewMember: '🌟 Nuevos miembros',
   courseCompleted: '¡Curso completado!', courseCompletedSub: 'lecciones validadas.', rewardLessonTitle: '¡Lección completada!', dailyChallengesTitle: 'Retos diarios', badgeUnlockedTitle: '¡Insignia desbloqueada!', premiumCtaTitle: 'Hazte Premium', premiumCtaSub: 'Desbloquea todos los cursos y más', premiumCtaButton: 'Suscribirse', badgeUnlockedMsg: 'Encuéntrala en tu perfil.', dcLesson: 'Completar una lección', dcQuiz: 'Aprobar un test', dcGoal: 'Meta: {{n}} lecciones',
+  dcSubtitle: 'Vuelve cada día · mantén tu racha', dcAllDone: '¡Todo hecho! Vuelve mañana',
   rateCourseLabel: 'VALORAR ESTE CURSO', courseReviewLabel: 'TU OPINIÓN (OPCIONAL)',
   courseReviewPlaceholder: 'Lo que te gustó, lo que podría mejorar…', sendReview: 'Enviar opinión', viewCertificate: 'Ver certificado', certCertifies: 'certifica que', certCompleted: 'ha completado con éxito',
   resetProgress: 'Restablecer progreso', openAll: 'Abrir todo', closeAll: 'Cerrar todo',
@@ -3266,6 +3267,7 @@ const es: T = {
   searchClearBtn: 'Borrar', searchStart: 'Empieza a buscar', searchStartSub: 'Escribe al menos 2 caracteres para encontrar cursos, podcasts y series.', searchRecent: 'BÚSQUEDAS RECIENTES',
   searchSuggestions: 'SUGERENCIAS', searchTip: 'Escribe al menos 2 caracteres para buscar en cursos y podcasts.',
   courseNotFound: 'Curso no encontrado.', courseResetConfirm: '¿Eliminar las {{n}} lecciones completadas de este curso?', courseCongrats: 'Felicidades', courseShareAchievement: 'Compartir mi logro',
+  pathContinueTitle: 'Continúa tu ruta', pathNextCta: 'Siguiente curso', pathNewTrackTitle: '¿Listo para lo siguiente?', pathProgressLabel: '{{done}}/{{total}} cursos de la ruta', pathCompleteTitle: '¡Ruta completada! 🎉',
   lessonText: 'Texto', lessonTextVideo: 'Texto + vídeo', lessonVideo: 'Vídeo', lessonOpenVideo: 'Abrir vídeo',
   lessonNotFound: 'Lección no encontrada', lessonNotFoundSub: 'Esta lección no existe o ha sido eliminada.', lessonContentSoon: 'Contenido próximamente', lessonContentSoonSub: 'El contenido de esta lección estará disponible pronto.', lessonPreparing: 'Preparando tu lección…',
   lessonHint: 'PISTA — intento {{n}}', lessonHintFallback: 'Vuelve a leer con atención el contenido de la lección anterior.',
@@ -3526,7 +3528,7 @@ const es: T = {
   communityDimThemes: 'Temas', communityDimCountries: 'Países', communityCountryHint: 'Habla con miembros de tu país',
   countryIntl: '🌍 Internacional', countryFr: '🇫🇷 Francia', countryBe: '🇧🇪 Bélgica', countryCh: '🇨🇭 Suiza', countryCa: '🇨🇦 Canadá',
   countrySn: '🇸🇳 Senegal', countryCi: '🇨🇮 Costa de Marfil', countryMa: '🇲🇦 Marruecos', countryUk: '🇬🇧 Reino Unido', countryUs: '🇺🇸 Estados Unidos',
-  rankCardTitle: 'Tu progreso', rankMaxed: 'Nivel máximo alcanzado — estás en la cima', rankNextLabel: 'Próximo nivel', rankRemaining: 'Aún te falta',
+  rankCardTitle: 'Tu progreso', rankMaxed: 'Nivel máximo alcanzado — estás en la cima', rankNextLabel: 'Próximo nivel', rankRemaining: 'Aún te falta', rankUnavailable: 'Progreso no disponible — toca para reintentar',
   rankNeedMessages: '+{{n}} mensajes', rankNeedLikes: '+{{n}} me gusta recibidos', rankNeedProfile: 'completa tu perfil', rankNeedDays: '+{{n}} días de antigüedad',
   rankLevel1: 'Nuevo', rankLevel2: 'Miembro', rankLevel3: 'Colaborador', rankLevel4: 'Mentor', rankLevel5: 'VIP / Élite',
   loginProfileError: 'Sesión iniciada, pero no pudimos cargar tu perfil — inténtalo de nuevo.',
@@ -4005,6 +4007,7 @@ const it: T = {
   notifWeekly: '📊 Riepilogo settimanale', notifCreditThreshold: '🔓 Soglie crediti',
   notifNewArticle: '📰 Nuovi articoli', notifNewMember: '🌟 Nuovi membri',
   courseCompleted: 'Corso completato!', courseCompletedSub: 'lezioni validate.', rewardLessonTitle: 'Lezione completata!', dailyChallengesTitle: 'Sfide del giorno', badgeUnlockedTitle: 'Distintivo sbloccato!', premiumCtaTitle: 'Passa a Premium', premiumCtaSub: 'Sblocca tutti i corsi e altro', premiumCtaButton: 'Abbonati', badgeUnlockedMsg: 'Trovalo nel tuo profilo.', dcLesson: 'Completa una lezione', dcQuiz: 'Supera un quiz', dcGoal: 'Obiettivo: {{n}} lezioni',
+  dcSubtitle: 'Torna ogni giorno · mantieni la tua serie', dcAllDone: 'Tutto fatto — torna domani!',
   rateCourseLabel: 'VALUTA QUESTO CORSO', courseReviewLabel: 'LA TUA OPINIONE (OPZIONALE)',
   courseReviewPlaceholder: 'Cosa ti è piaciuto, cosa potrebbe migliorare…', sendReview: 'Invia recensione', viewCertificate: 'Vedi certificato', certCertifies: 'certifica che', certCompleted: 'ha completato con successo',
   resetProgress: 'Reimposta progresso', openAll: 'Apri tutto', closeAll: 'Chiudi tutto',
@@ -4153,6 +4156,7 @@ const it: T = {
   searchClearBtn: 'Cancella', searchStart: 'Inizia a cercare', searchStartSub: 'Digita almeno 2 caratteri per trovare corsi, podcast e serie.', searchRecent: 'RICERCHE RECENTI',
   searchSuggestions: 'SUGGERIMENTI', searchTip: 'Digita almeno 2 caratteri per cercare tra corsi e podcast.',
   courseNotFound: 'Corso non trovato.', courseResetConfirm: 'Eliminare le {{n}} lezioni completate di questo corso?', courseCongrats: 'Congratulazioni', courseShareAchievement: 'Condividi il mio successo',
+  pathContinueTitle: 'Continua il tuo percorso', pathNextCta: 'Corso successivo', pathNewTrackTitle: 'Pronto per il prossimo passo?', pathProgressLabel: '{{done}}/{{total}} corsi del percorso', pathCompleteTitle: 'Percorso completato 🎉',
   lessonText: 'Testo', lessonTextVideo: 'Testo + video', lessonVideo: 'Video', lessonOpenVideo: 'Apri video',
   lessonNotFound: 'Lezione non trovata', lessonNotFoundSub: 'Questa lezione non esiste o è stata rimossa.', lessonContentSoon: 'Contenuto in arrivo', lessonContentSoonSub: 'Il contenuto di questa lezione sarà presto disponibile.', lessonPreparing: 'Preparazione della tua lezione…',
   lessonHint: 'SUGGERIMENTO — tentativo {{n}}', lessonHintFallback: 'Rileggi attentamente il contenuto della lezione qui sopra.',
@@ -4413,7 +4417,7 @@ const it: T = {
   communityDimThemes: 'Argomenti', communityDimCountries: 'Paesi', communityCountryHint: 'Parla con i membri del tuo paese',
   countryIntl: '🌍 Internazionale', countryFr: '🇫🇷 Francia', countryBe: '🇧🇪 Belgio', countryCh: '🇨🇭 Svizzera', countryCa: '🇨🇦 Canada',
   countrySn: '🇸🇳 Senegal', countryCi: '🇨🇮 Costa d\'Avorio', countryMa: '🇲🇦 Marocco', countryUk: '🇬🇧 Regno Unito', countryUs: '🇺🇸 Stati Uniti',
-  rankCardTitle: 'I tuoi progressi', rankMaxed: 'Livello massimo raggiunto — sei in cima', rankNextLabel: 'Prossimo livello', rankRemaining: 'Ti manca ancora',
+  rankCardTitle: 'I tuoi progressi', rankMaxed: 'Livello massimo raggiunto — sei in cima', rankNextLabel: 'Prossimo livello', rankRemaining: 'Ti manca ancora', rankUnavailable: 'Progressi non disponibili — tocca per riprovare',
   rankNeedMessages: '+{{n}} messaggi', rankNeedLikes: '+{{n}} like ricevuti', rankNeedProfile: 'completa il profilo', rankNeedDays: '+{{n}} giorni di anzianità',
   rankLevel1: 'Nuovo', rankLevel2: 'Membro', rankLevel3: 'Contributore', rankLevel4: 'Mentore', rankLevel5: 'VIP / Élite',
   loginProfileError: 'Accesso riuscito, ma non è stato possibile caricare il tuo profilo — riprova.',
@@ -4892,6 +4896,7 @@ const pt: T = {
   notifWeekly: '📊 Resumo semanal', notifCreditThreshold: '🔓 Limites de créditos',
   notifNewArticle: '📰 Novos artigos', notifNewMember: '🌟 Novos membros',
   courseCompleted: 'Curso concluído!', courseCompletedSub: 'lições validadas.', rewardLessonTitle: 'Lição concluída!', dailyChallengesTitle: 'Desafios diários', badgeUnlockedTitle: 'Emblema desbloqueado!', premiumCtaTitle: 'Seja Premium', premiumCtaSub: 'Desbloqueie todos os cursos e mais', premiumCtaButton: 'Assinar', badgeUnlockedMsg: 'Encontra-o no teu perfil.', dcLesson: 'Concluir uma lição', dcQuiz: 'Passar num quiz', dcGoal: 'Meta: {{n}} lições',
+  dcSubtitle: 'Volta todos os dias · mantém a tua sequência', dcAllDone: 'Tudo feito — volta amanhã!',
   rateCourseLabel: 'AVALIAR ESTE CURSO', courseReviewLabel: 'SUA AVALIAÇÃO (OPCIONAL)',
   courseReviewPlaceholder: 'O que você gostou, o que poderia melhorar…', sendReview: 'Enviar avaliação', viewCertificate: 'Ver certificado', certCertifies: 'certifica que', certCompleted: 'concluiu com sucesso',
   resetProgress: 'Redefinir progresso', openAll: 'Abrir tudo', closeAll: 'Fechar tudo',
@@ -5040,6 +5045,7 @@ const pt: T = {
   searchClearBtn: 'Limpar', searchStart: 'Comece a pesquisar', searchStartSub: 'Digite pelo menos 2 caracteres para encontrar cursos, podcasts e séries.', searchRecent: 'BUSCAS RECENTES',
   searchSuggestions: 'SUGESTÕES', searchTip: 'Digite pelo menos 2 caracteres para pesquisar cursos e podcasts.',
   courseNotFound: 'Curso não encontrado.', courseResetConfirm: 'Excluir as {{n}} lições concluídas deste curso?', courseCongrats: 'Parabéns', courseShareAchievement: 'Compartilhar minha conquista',
+  pathContinueTitle: 'Continua o teu percurso', pathNextCta: 'Curso seguinte', pathNewTrackTitle: 'Pronto para o próximo passo?', pathProgressLabel: '{{done}}/{{total}} cursos do percurso', pathCompleteTitle: 'Percurso concluído 🎉',
   lessonText: 'Texto', lessonTextVideo: 'Texto + vídeo', lessonVideo: 'Vídeo', lessonOpenVideo: 'Abrir vídeo',
   lessonNotFound: 'Lição não encontrada', lessonNotFoundSub: 'Esta lição não existe ou foi removida.', lessonContentSoon: 'Conteúdo em breve', lessonContentSoonSub: 'O conteúdo desta lição estará disponível em breve.', lessonPreparing: 'Preparando sua lição…',
   lessonHint: 'DICA — tentativa {{n}}', lessonHintFallback: 'Releia com atenção o conteúdo da lição acima.',
@@ -5300,7 +5306,7 @@ const pt: T = {
   communityDimThemes: 'Temas', communityDimCountries: 'Países', communityCountryHint: 'Converse com membros do seu país',
   countryIntl: '🌍 Internacional', countryFr: '🇫🇷 França', countryBe: '🇧🇪 Bélgica', countryCh: '🇨🇭 Suíça', countryCa: '🇨🇦 Canadá',
   countrySn: '🇸🇳 Senegal', countryCi: '🇨🇮 Costa do Marfim', countryMa: '🇲🇦 Marrocos', countryUk: '🇬🇧 Reino Unido', countryUs: '🇺🇸 Estados Unidos',
-  rankCardTitle: 'Seu progresso', rankMaxed: 'Nível máximo atingido — você está no topo', rankNextLabel: 'Próximo nível', rankRemaining: 'Ainda falta',
+  rankCardTitle: 'Seu progresso', rankMaxed: 'Nível máximo atingido — você está no topo', rankNextLabel: 'Próximo nível', rankRemaining: 'Ainda falta', rankUnavailable: 'Progresso indisponível — toque para tentar novamente',
   rankNeedMessages: '+{{n}} mensagens', rankNeedLikes: '+{{n}} curtidas recebidas', rankNeedProfile: 'complete seu perfil', rankNeedDays: '+{{n}} dias de antiguidade',
   rankLevel1: 'Novato', rankLevel2: 'Membro', rankLevel3: 'Contribuidor', rankLevel4: 'Mentor', rankLevel5: 'VIP / Elite',
   loginProfileError: 'Login efetuado, mas não foi possível carregar o teu perfil — tenta novamente.',
@@ -5778,6 +5784,7 @@ const ru: T = {
   notifWeekly: '📊 Еженедельный отчёт', notifCreditThreshold: '🔓 Пороги кредитов',
   notifNewArticle: '📰 Новые статьи', notifNewMember: '🌟 Новые участники',
   courseCompleted: 'Курс пройден!', courseCompletedSub: 'уроков пройдено.', rewardLessonTitle: 'Урок завершён!', dailyChallengesTitle: 'Задания дня', badgeUnlockedTitle: 'Значок получен!', premiumCtaTitle: 'Стать Premium', premiumCtaSub: 'Откройте все курсы и многое другое', premiumCtaButton: 'Подписаться', badgeUnlockedMsg: 'Найди его в профиле.', dcLesson: 'Пройти урок', dcQuiz: 'Пройти тест', dcGoal: 'Цель: {{n}} уроков',
+  dcSubtitle: 'Заходи каждый день · не теряй серию', dcAllDone: 'Всё выполнено — возвращайся завтра!',
   rateCourseLabel: 'ОЦЕНИТЬ КУРС', courseReviewLabel: 'ВАШЕ МНЕНИЕ (НЕОБЯЗАТЕЛЬНО)',
   courseReviewPlaceholder: 'Что понравилось, что можно улучшить…', sendReview: 'Отправить отзыв', viewCertificate: 'Смотреть сертификат', certCertifies: 'удостоверяет, что', certCompleted: 'успешно завершил(а)',
   resetProgress: 'Сбросить прогресс', openAll: 'Открыть все', closeAll: 'Закрыть все',
@@ -5928,6 +5935,7 @@ const ru: T = {
   searchClearBtn: 'Очистить', searchStart: 'Начните поиск', searchStartSub: 'Введите не менее 2 символов, чтобы найти курсы, подкасты и серии.', searchRecent: 'НЕДАВНИЕ ЗАПРОСЫ',
   searchSuggestions: 'ПОДСКАЗКИ', searchTip: 'Введите не менее 2 символов для поиска по курсам и подкастам.',
   courseNotFound: 'Курс не найден.', courseResetConfirm: 'Удалить {{n}} завершённых уроков этого курса?', courseCongrats: 'Поздравляем', courseShareAchievement: 'Поделиться достижением',
+  pathContinueTitle: 'Продолжай свой путь', pathNextCta: 'Следующий курс', pathNewTrackTitle: 'Готов двигаться дальше?', pathProgressLabel: 'Пройдено {{done}}/{{total}} курсов', pathCompleteTitle: 'Путь пройден 🎉',
   lessonText: 'Текст', lessonTextVideo: 'Текст + видео', lessonVideo: 'Видео', lessonOpenVideo: 'Открыть видео',
   lessonNotFound: 'Урок не найден', lessonNotFoundSub: 'Этот урок не существует или был удалён.', lessonContentSoon: 'Контент скоро появится', lessonContentSoonSub: 'Содержание этого урока скоро будет доступно.', lessonPreparing: 'Подготовка вашего урока…',
   lessonHint: 'ПОДСКАЗКА — попытка {{n}}', lessonHintFallback: 'Внимательно перечитайте содержание урока выше.',
@@ -6188,7 +6196,7 @@ const ru: T = {
   communityDimThemes: 'Темы', communityDimCountries: 'Страны', communityCountryHint: 'Общайтесь с участниками из вашей страны',
   countryIntl: '🌍 Международный', countryFr: '🇫🇷 Франция', countryBe: '🇧🇪 Бельгия', countryCh: '🇨🇭 Швейцария', countryCa: '🇨🇦 Канада',
   countrySn: '🇸🇳 Сенегал', countryCi: '🇨🇮 Кот-д\'Ивуар', countryMa: '🇲🇦 Марокко', countryUk: '🇬🇧 Великобритания', countryUs: '🇺🇸 США',
-  rankCardTitle: 'Ваш прогресс', rankMaxed: 'Достигнут высший уровень — вы на вершине', rankNextLabel: 'Следующий уровень', rankRemaining: 'Осталось',
+  rankCardTitle: 'Ваш прогресс', rankMaxed: 'Достигнут высший уровень — вы на вершине', rankNextLabel: 'Следующий уровень', rankRemaining: 'Осталось', rankUnavailable: 'Прогресс недоступен — нажмите, чтобы повторить',
   rankNeedMessages: '+{{n}} сообщений', rankNeedLikes: '+{{n}} лайков получено', rankNeedProfile: 'заполните профиль', rankNeedDays: '+{{n}} дней стажа',
   rankLevel1: 'Новичок', rankLevel2: 'Участник', rankLevel3: 'Активист', rankLevel4: 'Наставник', rankLevel5: 'VIP / Элита',
   loginProfileError: 'Вход выполнен, но не удалось загрузить профиль — попробуйте снова.',
@@ -6666,6 +6674,7 @@ const de: T = {
   notifWeekly: '📊 Wochenübersicht', notifCreditThreshold: '🔓 Kreditschwellen',
   notifNewArticle: '📰 Neue Artikel', notifNewMember: '🌟 Neue Mitglieder',
   courseCompleted: 'Kurs abgeschlossen!', courseCompletedSub: 'Lektionen abgeschlossen.', rewardLessonTitle: 'Lektion abgeschlossen!', dailyChallengesTitle: 'Tägliche Challenges', badgeUnlockedTitle: 'Abzeichen freigeschaltet!', premiumCtaTitle: 'Premium werden', premiumCtaSub: 'Alle Kurse und mehr freischalten', premiumCtaButton: 'Abonnieren', badgeUnlockedMsg: 'Sieh es in deinem Profil.', dcLesson: 'Eine Lektion abschließen', dcQuiz: 'Ein Quiz bestehen', dcGoal: 'Ziel: {{n}} Lektionen',
+  dcSubtitle: 'Komm täglich zurück · halte deine Serie am Leben', dcAllDone: 'Alles erledigt — bis morgen!',
   rateCourseLabel: 'DIESEN KURS BEWERTEN', courseReviewLabel: 'IHRE BEWERTUNG (OPTIONAL)',
   courseReviewPlaceholder: 'Was Ihnen gefiel, was verbessert werden könnte…', sendReview: 'Bewertung senden', viewCertificate: 'Zertifikat ansehen', certCertifies: 'bescheinigt, dass', certCompleted: 'erfolgreich abgeschlossen hat',
   resetProgress: 'Fortschritt zurücksetzen', openAll: 'Alle öffnen', closeAll: 'Alle schließen',
@@ -6814,6 +6823,7 @@ const de: T = {
   searchClearBtn: 'Löschen', searchStart: 'Suche starten', searchStartSub: 'Gib mindestens 2 Zeichen ein, um Kurse, Podcasts und Serien zu finden.', searchRecent: 'LETZTE SUCHEN',
   searchSuggestions: 'VORSCHLÄGE', searchTip: 'Gib mindestens 2 Zeichen ein, um Kurse und Podcasts zu durchsuchen.',
   courseNotFound: 'Kurs nicht gefunden.', courseResetConfirm: 'Die {{n}} abgeschlossenen Lektionen dieses Kurses löschen?', courseCongrats: 'Glückwunsch', courseShareAchievement: 'Meinen Erfolg teilen',
+  pathContinueTitle: 'Setze deinen Lernpfad fort', pathNextCta: 'Nächster Kurs', pathNewTrackTitle: 'Bereit für den nächsten Schritt?', pathProgressLabel: '{{done}}/{{total}} Kurse im Lernpfad', pathCompleteTitle: 'Lernpfad abgeschlossen 🎉',
   lessonText: 'Text', lessonTextVideo: 'Text + Video', lessonVideo: 'Video', lessonOpenVideo: 'Video öffnen',
   lessonNotFound: 'Lektion nicht gefunden', lessonNotFoundSub: 'Diese Lektion existiert nicht oder wurde entfernt.', lessonContentSoon: 'Inhalt folgt in Kürze', lessonContentSoonSub: 'Der Inhalt dieser Lektion ist bald verfügbar.', lessonPreparing: 'Deine Lektion wird vorbereitet…',
   lessonHint: 'HINWEIS — Versuch {{n}}', lessonHintFallback: 'Lies den obigen Lektionsinhalt aufmerksam noch einmal.',
@@ -7074,7 +7084,7 @@ const de: T = {
   communityDimThemes: 'Themen', communityDimCountries: 'Länder', communityCountryHint: 'Tausche dich mit Mitgliedern aus deinem Land aus',
   countryIntl: '🌍 International', countryFr: '🇫🇷 Frankreich', countryBe: '🇧🇪 Belgien', countryCh: '🇨🇭 Schweiz', countryCa: '🇨🇦 Kanada',
   countrySn: '🇸🇳 Senegal', countryCi: '🇨🇮 Elfenbeinküste', countryMa: '🇲🇦 Marokko', countryUk: '🇬🇧 Vereinigtes Königreich', countryUs: '🇺🇸 USA',
-  rankCardTitle: 'Dein Fortschritt', rankMaxed: 'Höchste Stufe erreicht — du bist an der Spitze', rankNextLabel: 'Nächste Stufe', rankRemaining: 'Noch nötig',
+  rankCardTitle: 'Dein Fortschritt', rankMaxed: 'Höchste Stufe erreicht — du bist an der Spitze', rankNextLabel: 'Nächste Stufe', rankRemaining: 'Noch nötig', rankUnavailable: 'Fortschritt nicht verfügbar — zum Wiederholen tippen',
   rankNeedMessages: '+{{n}} Beiträge', rankNeedLikes: '+{{n}} erhaltene Likes', rankNeedProfile: 'vervollständige dein Profil', rankNeedDays: '+{{n}} Tage Zugehörigkeit',
   rankLevel1: 'Neuling', rankLevel2: 'Mitglied', rankLevel3: 'Beitragender', rankLevel4: 'Mentor', rankLevel5: 'VIP / Elite',
   loginProfileError: 'Angemeldet, aber dein Profil konnte nicht geladen werden — bitte versuche es erneut.',
@@ -7567,6 +7577,7 @@ const zh: T = {
   notifWeekly: '📊 每周回顾', notifCreditThreshold: '🔓 积分门槛',
   notifNewArticle: '📰 新文章', notifNewMember: '🌟 新成员',
   courseCompleted: '课程已完成！', courseCompletedSub: '个课时已通过。', rewardLessonTitle: '课时完成！', dailyChallengesTitle: '每日挑战', badgeUnlockedTitle: '徽章已解锁！', premiumCtaTitle: '升级高级会员', premiumCtaSub: '解锁所有课程及更多', premiumCtaButton: '订阅', badgeUnlockedMsg: '在你的个人资料中查看。', dcLesson: '完成一个课时', dcQuiz: '通过一次测验', dcGoal: '目标：{{n}} 个课时',
+  dcSubtitle: '每天回来 · 保持连续打卡', dcAllDone: '今天全部完成 — 明天再来！',
   rateCourseLabel: '为本课程评分', courseReviewLabel: '你的评价（可选）',
   courseReviewPlaceholder: '你喜欢的地方，可以改进的地方…', sendReview: '提交评价', viewCertificate: '查看证书', certCertifies: '兹证明', certCompleted: '已成功完成',
   resetProgress: '重置进度', openAll: '全部展开', closeAll: '全部收起',
@@ -7715,6 +7726,7 @@ const zh: T = {
   searchClearBtn: '清除', searchStart: '开始搜索', searchStartSub: '输入至少 2 个字符以查找课程、播客和系列。', searchRecent: '最近搜索',
   searchSuggestions: '推荐', searchTip: '输入至少 2 个字符以搜索课程和播客。',
   courseNotFound: '未找到课程。', courseResetConfirm: '删除本课程已完成的 {{n}} 个课时？', courseCongrats: '恭喜', courseShareAchievement: '分享我的成就',
+  pathContinueTitle: '继续你的学习路径', pathNextCta: '下一门课程', pathNewTrackTitle: '准备好继续了吗？', pathProgressLabel: '路径中已完成 {{done}}/{{total}} 门课程', pathCompleteTitle: '路径已完成 🎉',
   lessonText: '文字', lessonTextVideo: '文字 + 视频', lessonVideo: '视频', lessonOpenVideo: '打开视频',
   lessonNotFound: '未找到课时', lessonNotFoundSub: '此课时不存在或已被移除。', lessonContentSoon: '内容即将上线', lessonContentSoonSub: '本课时的内容即将提供。', lessonPreparing: '正在准备你的课时…',
   lessonHint: '提示 — 第 {{n}} 次尝试', lessonHintFallback: '请仔细重读上方的课时内容。',
@@ -7975,7 +7987,7 @@ const zh: T = {
   communityDimThemes: '主题', communityDimCountries: '国家', communityCountryHint: '与你所在国家的成员交流',
   countryIntl: '🌍 国际', countryFr: '🇫🇷 法国', countryBe: '🇧🇪 比利时', countryCh: '🇨🇭 瑞士', countryCa: '🇨🇦 加拿大',
   countrySn: '🇸🇳 塞内加尔', countryCi: '🇨🇮 科特迪瓦', countryMa: '🇲🇦 摩洛哥', countryUk: '🇬🇧 英国', countryUs: '🇺🇸 美国',
-  rankCardTitle: '你的进度', rankMaxed: '已达到最高等级——你已登顶', rankNextLabel: '下一等级', rankRemaining: '还需要',
+  rankCardTitle: '你的进度', rankMaxed: '已达到最高等级——你已登顶', rankNextLabel: '下一等级', rankRemaining: '还需要', rankUnavailable: '进度不可用——点击重试',
   rankNeedMessages: '+{{n}} 条消息', rankNeedLikes: '+{{n}} 个获赞', rankNeedProfile: '完善你的资料', rankNeedDays: '+{{n}} 天资历',
   rankLevel1: '新手', rankLevel2: '成员', rankLevel3: '贡献者', rankLevel4: '导师', rankLevel5: 'VIP / 精英',
   loginProfileError: '登录成功，但无法加载你的个人资料——请重试。',
@@ -8466,6 +8478,7 @@ const hi: T = {
   notifWeekly: '📊 साप्ताहिक सारांश', notifCreditThreshold: '🔓 क्रेडिट सीमाएँ',
   notifNewArticle: '📰 नए लेख', notifNewMember: '🌟 नए सदस्य',
   courseCompleted: 'कोर्स पूरा हुआ!', courseCompletedSub: 'पाठ मान्य हुए।', rewardLessonTitle: 'पाठ पूरा हुआ!', dailyChallengesTitle: 'दैनिक चुनौतियाँ', badgeUnlockedTitle: 'बैज अनलॉक हुआ!', premiumCtaTitle: 'प्रीमियम लें', premiumCtaSub: 'सभी कोर्स और बहुत कुछ अनलॉक करें', premiumCtaButton: 'सदस्यता लें', badgeUnlockedMsg: 'इसे अपनी प्रोफ़ाइल में देखें।', dcLesson: 'एक पाठ पूरा करें', dcQuiz: 'एक क्विज़ पास करें', dcGoal: 'लक्ष्य: {{n}} पाठ',
+  dcSubtitle: 'रोज़ आएँ · अपनी स्ट्रीक बनाए रखें', dcAllDone: 'सब पूरा — कल फिर आएँ!',
   rateCourseLabel: 'इस कोर्स को रेट करें', courseReviewLabel: 'आपकी समीक्षा (वैकल्पिक)',
   courseReviewPlaceholder: 'आपको क्या पसंद आया, क्या बेहतर हो सकता है…', sendReview: 'समीक्षा भेजें', viewCertificate: 'प्रमाणपत्र देखें', certCertifies: 'प्रमाणित करता है कि', certCompleted: 'ने सफलतापूर्वक पूरा किया',
   resetProgress: 'प्रगति रीसेट करें', openAll: 'सभी खोलें', closeAll: 'सभी बंद करें',
@@ -8614,6 +8627,7 @@ const hi: T = {
   searchClearBtn: 'साफ़ करें', searchStart: 'खोजना शुरू करें', searchStartSub: 'कोर्स, पॉडकास्ट और सीरीज़ खोजने के लिए कम से कम 2 अक्षर टाइप करें।', searchRecent: 'हाल की खोजें',
   searchSuggestions: 'सुझाव', searchTip: 'कोर्स और पॉडकास्ट खोजने के लिए कम से कम 2 अक्षर टाइप करें।',
   courseNotFound: 'कोर्स नहीं मिला।', courseResetConfirm: 'इस कोर्स के {{n}} पूरे हुए पाठ हटाएँ?', courseCongrats: 'बधाई हो', courseShareAchievement: 'मेरी उपलब्धि साझा करें',
+  pathContinueTitle: 'अपना पथ जारी रखें', pathNextCta: 'अगला कोर्स', pathNewTrackTitle: 'आगे बढ़ने के लिए तैयार हैं?', pathProgressLabel: 'पथ के {{done}}/{{total}} कोर्स', pathCompleteTitle: 'पथ पूरा हुआ 🎉',
   lessonText: 'टेक्स्ट', lessonTextVideo: 'टेक्स्ट + वीडियो', lessonVideo: 'वीडियो', lessonOpenVideo: 'वीडियो खोलें',
   lessonNotFound: 'पाठ नहीं मिला', lessonNotFoundSub: 'यह पाठ मौजूद नहीं है या हटा दिया गया है।', lessonContentSoon: 'कंटेंट जल्द आ रहा है', lessonContentSoonSub: 'इस पाठ का कंटेंट जल्द ही उपलब्ध होगा।', lessonPreparing: 'आपका पाठ तैयार हो रहा है…',
   lessonHint: 'संकेत — प्रयास {{n}}', lessonHintFallback: 'ऊपर दिए गए पाठ कंटेंट को ध्यान से फिर पढ़ें।',
@@ -8874,7 +8888,7 @@ const hi: T = {
   communityDimThemes: 'विषय', communityDimCountries: 'देश', communityCountryHint: 'अपने देश के सदस्यों से बात करें',
   countryIntl: '🌍 अंतरराष्ट्रीय', countryFr: '🇫🇷 फ़्रांस', countryBe: '🇧🇪 बेल्जियम', countryCh: '🇨🇭 स्विट्ज़रलैंड', countryCa: '🇨🇦 कनाडा',
   countrySn: '🇸🇳 सेनेगल', countryCi: '🇨🇮 आइवरी कोस्ट', countryMa: '🇲🇦 मोरक्को', countryUk: '🇬🇧 यूनाइटेड किंगडम', countryUs: '🇺🇸 संयुक्त राज्य',
-  rankCardTitle: 'आपकी प्रगति', rankMaxed: 'सर्वोच्च स्तर प्राप्त — आप शिखर पर हैं', rankNextLabel: 'अगला स्तर', rankRemaining: 'अभी भी चाहिए',
+  rankCardTitle: 'आपकी प्रगति', rankMaxed: 'सर्वोच्च स्तर प्राप्त — आप शिखर पर हैं', rankNextLabel: 'अगला स्तर', rankRemaining: 'अभी भी चाहिए', rankUnavailable: 'प्रगति उपलब्ध नहीं — पुनः प्रयास के लिए टैप करें',
   rankNeedMessages: '+{{n}} संदेश', rankNeedLikes: '+{{n}} लाइक प्राप्त', rankNeedProfile: 'अपनी प्रोफ़ाइल पूरी करें', rankNeedDays: '+{{n}} दिन की वरिष्ठता',
   rankLevel1: 'नया', rankLevel2: 'सदस्य', rankLevel3: 'योगदानकर्ता', rankLevel4: 'मेंटर', rankLevel5: 'VIP / एलीट',
   loginProfileError: 'लॉगिन सफल रहा, लेकिन आपकी प्रोफ़ाइल लोड नहीं हो सकी — कृपया फिर से प्रयास करें।',
@@ -9365,6 +9379,7 @@ const ar: T = {
   notifWeekly: '📊 ملخص أسبوعي', notifCreditThreshold: '🔓 حدود الأرصدة',
   notifNewArticle: '📰 مقالات جديدة', notifNewMember: '🌟 أعضاء جدد',
   courseCompleted: 'اكتملت الدورة!', courseCompletedSub: 'درسًا مُتحقَّقًا منه.', rewardLessonTitle: 'اكتمل الدرس!', dailyChallengesTitle: 'التحديات اليومية', badgeUnlockedTitle: 'تم فتح شارة!', premiumCtaTitle: 'اشترك في المميز', premiumCtaSub: 'افتح كل الدورات والتدريب والمزيد', premiumCtaButton: 'اشترك', badgeUnlockedMsg: 'ستجدها في ملفك الشخصي.', dcLesson: 'أكمل درسًا', dcQuiz: 'اجتَز اختبارًا', dcGoal: 'الهدف: {{n}} درس',
+  dcSubtitle: 'عُد كل يوم · حافظ على سلسلتك', dcAllDone: 'أنجزت كل شيء — عُد غدًا!',
   rateCourseLabel: 'قيّم هذه الدورة', courseReviewLabel: 'مراجعتك (اختياري)',
   courseReviewPlaceholder: 'ما أعجبك، وما يمكن تحسينه…', sendReview: 'إرسال المراجعة', viewCertificate: 'عرض الشهادة', certCertifies: 'تشهد بأن', certCompleted: 'أكمل بنجاح',
   resetProgress: 'إعادة تعيين التقدّم', openAll: 'فتح الكل', closeAll: 'إغلاق الكل',
@@ -9513,6 +9528,7 @@ const ar: T = {
   searchClearBtn: 'مسح', searchStart: 'ابدأ البحث', searchStartSub: 'اكتب حرفين على الأقل للعثور على دورات وبودكاست وسلاسل.', searchRecent: 'عمليات البحث الأخيرة',
   searchSuggestions: 'اقتراحات', searchTip: 'اكتب حرفين على الأقل للبحث في الدورات والبودكاست.',
   courseNotFound: 'الدورة غير موجودة.', courseResetConfirm: 'حذف الـ {{n}} درس المكتمل في هذه الدورة؟', courseCongrats: 'تهانينا', courseShareAchievement: 'شارك إنجازي',
+  pathContinueTitle: 'واصل مسارك', pathNextCta: 'الدورة التالية', pathNewTrackTitle: 'مستعد للخطوة التالية؟', pathProgressLabel: '{{done}}/{{total}} دورة في المسار', pathCompleteTitle: 'اكتمل المسار 🎉',
   lessonText: 'نص', lessonTextVideo: 'نص + فيديو', lessonVideo: 'فيديو', lessonOpenVideo: 'فتح الفيديو',
   lessonNotFound: 'الدرس غير موجود', lessonNotFoundSub: 'هذا الدرس غير موجود أو تمت إزالته.', lessonContentSoon: 'المحتوى قريبًا', lessonContentSoonSub: 'سيتوفّر محتوى هذا الدرس قريبًا.', lessonPreparing: 'جارٍ تحضير درسك…',
   lessonHint: 'تلميح — المحاولة {{n}}', lessonHintFallback: 'أعد قراءة محتوى الدرس أعلاه بعناية.',
@@ -9773,7 +9789,7 @@ const ar: T = {
   communityDimThemes: 'المواضيع', communityDimCountries: 'الدول', communityCountryHint: 'تحدّث مع الأعضاء من بلدك',
   countryIntl: '🌍 دولي', countryFr: '🇫🇷 فرنسا', countryBe: '🇧🇪 بلجيكا', countryCh: '🇨🇭 سويسرا', countryCa: '🇨🇦 كندا',
   countrySn: '🇸🇳 السنغال', countryCi: '🇨🇮 ساحل العاج', countryMa: '🇲🇦 المغرب', countryUk: '🇬🇧 المملكة المتحدة', countryUs: '🇺🇸 الولايات المتحدة',
-  rankCardTitle: 'تقدّمك', rankMaxed: 'وصلت إلى أعلى مستوى — أنت في القمة', rankNextLabel: 'المستوى التالي', rankRemaining: 'ما زال مطلوبًا',
+  rankCardTitle: 'تقدّمك', rankMaxed: 'وصلت إلى أعلى مستوى — أنت في القمة', rankNextLabel: 'المستوى التالي', rankRemaining: 'ما زال مطلوبًا', rankUnavailable: 'التقدّم غير متاح — اضغط لإعادة المحاولة',
   rankNeedMessages: '+{{n}} رسائل', rankNeedLikes: '+{{n}} إعجابات مستلمة', rankNeedProfile: 'أكمل ملفك الشخصي', rankNeedDays: '+{{n}} يوم من الأقدمية',
   rankLevel1: 'جديد', rankLevel2: 'عضو', rankLevel3: 'مساهم', rankLevel4: 'مرشد', rankLevel5: 'VIP / نخبة',
   loginProfileError: 'تم تسجيل الدخول، لكن تعذّر تحميل ملفك الشخصي — يرجى المحاولة مرة أخرى.',
@@ -10264,6 +10280,7 @@ const id: T = {
   notifWeekly: '📊 Rangkuman mingguan', notifCreditThreshold: '🔓 Ambang kredit',
   notifNewArticle: '📰 Artikel baru', notifNewMember: '🌟 Anggota baru',
   courseCompleted: 'Kursus selesai!', courseCompletedSub: 'pelajaran tervalidasi.', rewardLessonTitle: 'Pelajaran selesai!', dailyChallengesTitle: 'Tantangan Harian', badgeUnlockedTitle: 'Lencana terbuka!', premiumCtaTitle: 'Jadi Premium', premiumCtaSub: 'Buka semua kursus dan lainnya', premiumCtaButton: 'Berlangganan', badgeUnlockedMsg: 'Temukan di profil Anda.', dcLesson: 'Selesaikan sebuah pelajaran', dcQuiz: 'Lulus sebuah kuis', dcGoal: 'Target: {{n}} pelajaran',
+  dcSubtitle: 'Kembali setiap hari · jaga rentetan Anda', dcAllDone: 'Semua selesai — kembali besok!',
   rateCourseLabel: 'NILAI KURSUS INI', courseReviewLabel: 'ULASAN ANDA (OPSIONAL)',
   courseReviewPlaceholder: 'Apa yang Anda sukai, apa yang bisa ditingkatkan…', sendReview: 'Kirim ulasan', viewCertificate: 'Lihat Sertifikat', certCertifies: 'menyatakan bahwa', certCompleted: 'telah berhasil menyelesaikan',
   resetProgress: 'Reset kemajuan', openAll: 'Buka semua', closeAll: 'Tutup semua',
@@ -10412,6 +10429,7 @@ const id: T = {
   searchClearBtn: 'Hapus', searchStart: 'Mulai mencari', searchStartSub: 'Ketik minimal 2 karakter untuk menemukan kursus, podcast, dan seri.', searchRecent: 'PENCARIAN TERBARU',
   searchSuggestions: 'SARAN', searchTip: 'Ketik minimal 2 karakter untuk mencari kursus dan podcast.',
   courseNotFound: 'Kursus tidak ditemukan.', courseResetConfirm: 'Hapus {{n}} pelajaran yang telah diselesaikan dari kursus ini?', courseCongrats: 'Selamat', courseShareAchievement: 'Bagikan pencapaian saya',
+  pathContinueTitle: 'Lanjutkan jalur Anda', pathNextCta: 'Kursus berikutnya', pathNewTrackTitle: 'Siap untuk langkah berikutnya?', pathProgressLabel: '{{done}}/{{total}} kursus dalam jalur', pathCompleteTitle: 'Jalur selesai 🎉',
   lessonText: 'Teks', lessonTextVideo: 'Teks + video', lessonVideo: 'Video', lessonOpenVideo: 'Buka video',
   lessonNotFound: 'Pelajaran tidak ditemukan', lessonNotFoundSub: 'Pelajaran ini tidak ada atau telah dihapus.', lessonContentSoon: 'Konten segera hadir', lessonContentSoonSub: 'Konten pelajaran ini akan segera tersedia.', lessonPreparing: 'Menyiapkan pelajaran Anda…',
   lessonHint: 'PETUNJUK — percobaan {{n}}', lessonHintFallback: 'Baca ulang konten pelajaran di atas dengan saksama.',
@@ -10672,7 +10690,7 @@ const id: T = {
   communityDimThemes: 'Topik', communityDimCountries: 'Negara', communityCountryHint: 'Mengobrol dengan anggota dari negaramu',
   countryIntl: '🌍 Internasional', countryFr: '🇫🇷 Prancis', countryBe: '🇧🇪 Belgia', countryCh: '🇨🇭 Swiss', countryCa: '🇨🇦 Kanada',
   countrySn: '🇸🇳 Senegal', countryCi: '🇨🇮 Pantai Gading', countryMa: '🇲🇦 Maroko', countryUk: '🇬🇧 Britania Raya', countryUs: '🇺🇸 Amerika Serikat',
-  rankCardTitle: 'Kemajuanmu', rankMaxed: 'Tingkat tertinggi tercapai — kamu di puncak', rankNextLabel: 'Tingkat berikutnya', rankRemaining: 'Masih perlu',
+  rankCardTitle: 'Kemajuanmu', rankMaxed: 'Tingkat tertinggi tercapai — kamu di puncak', rankNextLabel: 'Tingkat berikutnya', rankRemaining: 'Masih perlu', rankUnavailable: 'Progres tidak tersedia — ketuk untuk coba lagi',
   rankNeedMessages: '+{{n}} pesan', rankNeedLikes: '+{{n}} suka diterima', rankNeedProfile: 'lengkapi profilmu', rankNeedDays: '+{{n}} hari senioritas',
   rankLevel1: 'Baru', rankLevel2: 'Anggota', rankLevel3: 'Kontributor', rankLevel4: 'Mentor', rankLevel5: 'VIP / Elite',
   loginProfileError: 'Berhasil masuk, tetapi profilmu tidak dapat dimuat — coba lagi.',
@@ -11163,6 +11181,7 @@ const ja: T = {
   notifWeekly: '📊 週間まとめ', notifCreditThreshold: '🔓 クレジットのしきい値',
   notifNewArticle: '📰 新着記事', notifNewMember: '🌟 新メンバー',
   courseCompleted: 'コース完了！', courseCompletedSub: 'レッスンを達成しました。', rewardLessonTitle: 'レッスン完了！', dailyChallengesTitle: 'デイリーチャレンジ', badgeUnlockedTitle: 'バッジをロック解除！', premiumCtaTitle: 'プレミアムへ', premiumCtaSub: 'すべてのコースなどをロック解除', premiumCtaButton: '登録する', badgeUnlockedMsg: 'プロフィールで確認できます。', dcLesson: 'レッスンを完了する', dcQuiz: 'クイズに合格する', dcGoal: '目標：{{n}}レッスン',
+  dcSubtitle: '毎日続けて · 連続記録をキープ', dcAllDone: 'すべて完了 — また明日！',
   rateCourseLabel: 'このコースを評価', courseReviewLabel: 'あなたのレビュー（任意）',
   courseReviewPlaceholder: '良かった点、改善できる点…', sendReview: 'レビューを送信', viewCertificate: '証明書を見る', certCertifies: '以下を証明します', certCompleted: 'を無事に修了しました',
   resetProgress: '進捗をリセット', openAll: 'すべて開く', closeAll: 'すべて閉じる',
@@ -11311,6 +11330,7 @@ const ja: T = {
   searchClearBtn: 'クリア', searchStart: '検索を始める', searchStartSub: '2文字以上入力してコース、ポッドキャスト、シリーズを検索。', searchRecent: '最近の検索',
   searchSuggestions: 'おすすめ', searchTip: '2文字以上入力してコースとポッドキャストを検索してください。',
   courseNotFound: 'コースが見つかりません。', courseResetConfirm: 'このコースで完了した{{n}}件のレッスンを削除しますか？', courseCongrats: 'おめでとうございます', courseShareAchievement: '実績を共有',
+  pathContinueTitle: '学習パスを続ける', pathNextCta: '次のコース', pathNewTrackTitle: '次に進む準備はできましたか？', pathProgressLabel: 'パスのコース {{done}}/{{total}}', pathCompleteTitle: 'パス完了 🎉',
   lessonText: 'テキスト', lessonTextVideo: 'テキスト＋動画', lessonVideo: '動画', lessonOpenVideo: '動画を開く',
   lessonNotFound: 'レッスンが見つかりません', lessonNotFoundSub: 'このレッスンは存在しないか、削除されました。', lessonContentSoon: 'コンテンツは近日公開', lessonContentSoonSub: 'このレッスンのコンテンツはまもなく利用可能になります。', lessonPreparing: 'レッスンを準備しています…',
   lessonHint: 'ヒント — {{n}}回目の挑戦', lessonHintFallback: '上のレッスン内容を注意深く読み直してください。',
@@ -11571,7 +11591,7 @@ const ja: T = {
   communityDimThemes: 'テーマ', communityDimCountries: '国', communityCountryHint: '同じ国のメンバーと交流しよう',
   countryIntl: '🌍 インターナショナル', countryFr: '🇫🇷 フランス', countryBe: '🇧🇪 ベルギー', countryCh: '🇨🇭 スイス', countryCa: '🇨🇦 カナダ',
   countrySn: '🇸🇳 セネガル', countryCi: '🇨🇮 コートジボワール', countryMa: '🇲🇦 モロッコ', countryUk: '🇬🇧 イギリス', countryUs: '🇺🇸 アメリカ',
-  rankCardTitle: 'あなたの進捗', rankMaxed: '最高ランク到達 — 頂点です', rankNextLabel: '次のランク', rankRemaining: 'あと必要',
+  rankCardTitle: 'あなたの進捗', rankMaxed: '最高ランク到達 — 頂点です', rankNextLabel: '次のランク', rankRemaining: 'あと必要', rankUnavailable: '進捗を取得できません — タップして再試行',
   rankNeedMessages: '+{{n}} 投稿', rankNeedLikes: '+{{n}} いいね獲得', rankNeedProfile: 'プロフィールを完成', rankNeedDays: '+{{n}} 日の在籍',
   rankLevel1: '新人', rankLevel2: 'メンバー', rankLevel3: '貢献者', rankLevel4: 'メンター', rankLevel5: 'VIP / エリート',
   loginProfileError: 'ログインは成功しましたが、プロフィールを読み込めませんでした。もう一度お試しください。',
@@ -12062,6 +12082,7 @@ const tr: T = {
   notifWeekly: '📊 Haftalık özet', notifCreditThreshold: '🔓 Kredi eşikleri',
   notifNewArticle: '📰 Yeni makaleler', notifNewMember: '🌟 Yeni üyeler',
   courseCompleted: 'Kurs tamamlandı!', courseCompletedSub: 'ders doğrulandı.', rewardLessonTitle: 'Ders tamamlandı!', dailyChallengesTitle: 'Günlük Görevler', badgeUnlockedTitle: 'Rozet kazanıldı!', premiumCtaTitle: 'Premium\'a Geç', premiumCtaSub: 'Tüm kursların, koçluğun ve daha fazlasının kilidini açın', premiumCtaButton: 'Abone ol', badgeUnlockedMsg: 'Profilinizde bulun.', dcLesson: 'Bir dersi tamamla', dcQuiz: 'Bir sınavı geç', dcGoal: 'Hedef: {{n}} ders',
+  dcSubtitle: 'Her gün geri gel · serini koru', dcAllDone: 'Hepsi tamam — yarın görüşürüz!',
   rateCourseLabel: 'BU KURSU DEĞERLENDİR', courseReviewLabel: 'YORUMUNUZ (İSTEĞE BAĞLI)',
   courseReviewPlaceholder: 'Neyi beğendiniz, neler geliştirilebilir…', sendReview: 'Yorum gönder', viewCertificate: 'Sertifikayı Görüntüle', certCertifies: 'onaylar ki', certCompleted: 'başarıyla tamamladı',
   resetProgress: 'İlerlemeyi sıfırla', openAll: 'Tümünü aç', closeAll: 'Tümünü kapat',
@@ -12210,6 +12231,7 @@ const tr: T = {
   searchClearBtn: 'Temizle', searchStart: 'Aramaya başla', searchStartSub: 'Kursları, podcastleri ve serileri bulmak için en az 2 karakter yazın.', searchRecent: 'SON ARAMALAR',
   searchSuggestions: 'ÖNERİLER', searchTip: 'Kursları ve podcastleri aramak için en az 2 karakter yazın.',
   courseNotFound: 'Kurs bulunamadı.', courseResetConfirm: 'Bu kursun tamamlanmış {{n}} dersi silinsin mi?', courseCongrats: 'Tebrikler', courseShareAchievement: 'Başarımı paylaş',
+  pathContinueTitle: 'Rotana devam et', pathNextCta: 'Sonraki kurs', pathNewTrackTitle: 'Sıradakine hazır mısın?', pathProgressLabel: 'Rotadaki {{done}}/{{total}} kurs', pathCompleteTitle: 'Rota tamamlandı 🎉',
   lessonText: 'Metin', lessonTextVideo: 'Metin + video', lessonVideo: 'Video', lessonOpenVideo: 'Videoyu aç',
   lessonNotFound: 'Ders bulunamadı', lessonNotFoundSub: 'Bu ders yok veya kaldırılmış.', lessonContentSoon: 'İçerik yakında', lessonContentSoonSub: 'Bu dersin içeriği yakında kullanılabilir olacak.', lessonPreparing: 'Dersiniz hazırlanıyor…',
   lessonHint: 'İPUCU — deneme {{n}}', lessonHintFallback: 'Yukarıdaki ders içeriğini dikkatlice yeniden okuyun.',
@@ -12470,7 +12492,7 @@ const tr: T = {
   communityDimThemes: 'Konular', communityDimCountries: 'Ülkeler', communityCountryHint: 'Ülkendeki üyelerle sohbet et',
   countryIntl: '🌍 Uluslararası', countryFr: '🇫🇷 Fransa', countryBe: '🇧🇪 Belçika', countryCh: '🇨🇭 İsviçre', countryCa: '🇨🇦 Kanada',
   countrySn: '🇸🇳 Senegal', countryCi: '🇨🇮 Fildişi Sahili', countryMa: '🇲🇦 Fas', countryUk: '🇬🇧 Birleşik Krallık', countryUs: '🇺🇸 Amerika Birleşik Devletleri',
-  rankCardTitle: 'İlerlemen', rankMaxed: 'En üst seviyeye ulaştın — zirvedesin', rankNextLabel: 'Sonraki seviye', rankRemaining: 'Hâlâ gerekli',
+  rankCardTitle: 'İlerlemen', rankMaxed: 'En üst seviyeye ulaştın — zirvedesin', rankNextLabel: 'Sonraki seviye', rankRemaining: 'Hâlâ gerekli', rankUnavailable: 'İlerleme kullanılamıyor — yeniden denemek için dokun',
   rankNeedMessages: '+{{n}} mesaj', rankNeedLikes: '+{{n}} beğeni alındı', rankNeedProfile: 'profilini tamamla', rankNeedDays: '+{{n}} gün kıdem',
   rankLevel1: 'Yeni', rankLevel2: 'Üye', rankLevel3: 'Katkıda Bulunan', rankLevel4: 'Mentor', rankLevel5: 'VIP / Elit',
   loginProfileError: 'Giriş yapıldı ancak profilin yüklenemedi — lütfen tekrar dene.',

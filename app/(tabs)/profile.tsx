@@ -958,7 +958,7 @@ export default function ProfileScreen() {
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Icon name="gift" size={18} />
-                <Text style={rs.label}>{t.referralProfileLink ?? 'Parrainer un ami'}</Text>
+                <Text style={rs.label}>{t.referralProfileLink}</Text>
               </View>
               <Text style={rs.actionText}>→</Text>
             </TouchableOpacity>
