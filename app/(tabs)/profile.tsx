@@ -954,6 +954,16 @@ export default function ProfileScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
+              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/messages' as any) }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Icon name="chat" size={18} />
+                <Text style={rs.label}>{t.dmTitle}</Text>
+              </View>
+              <Text style={rs.actionText}>→</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[rs.row, { borderTopWidth: 1, borderTopColor: colors.border }]}
               onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push('/referral' as any) }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

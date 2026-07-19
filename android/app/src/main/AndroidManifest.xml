@@ -12,11 +12,8 @@
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" tools:replace="android:maxSdkVersion"/>
-  <!-- Auto-update : téléchargement et installation d'APK hors Play Store -->
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
-  <!-- API 31+ : mise à jour silencieuse quand l'app est reconnue comme installateur de confiance -->
   <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
-  <!-- API 33+ : affichage de la notification "Mise à jour prête" -->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <queries>
     <intent>
@@ -55,20 +52,16 @@
         <data android:scheme="marcusvance"/>
       </intent-filter>
     </activity>
-    <!-- Auto-update receivers -->
-    <!-- InstallActionReceiver : déclenché par l'action "Installer" dans la notification -->
     <receiver android:name=".InstallActionReceiver" android:exported="false">
       <intent-filter>
         <action android:name="com.marcusvance.app.UPDATE_INSTALL"/>
       </intent-filter>
     </receiver>
-    <!-- InstallResultReceiver : reçoit le résultat de la session PackageInstaller -->
     <receiver android:name=".InstallResultReceiver" android:exported="false">
       <intent-filter>
         <action android:name="com.marcusvance.app.INSTALL_RESULT"/>
       </intent-filter>
     </receiver>
-
     <receiver android:name=".BootReceiver" android:exported="true" android:enabled="true">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED"/>

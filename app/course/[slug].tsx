@@ -25,12 +25,14 @@ import Icon from '../../lib/Icon'
 const colors = {
   bg: palette.bg, bg1: palette.surface1, bg2: palette.surface2,
   border: palette.border, fg: palette.fg, fg2: palette.fg2, muted: palette.muted, dim: palette.dim,
-  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
+  gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle, onBrand: palette.onBrand,
   success: palette.positive, error: palette.negative, info: palette.info,
 }
 import { useLang } from '../../lib/LanguageContext'
 import StarRating from '../../components/StarRating'
 import BrandThumb from '../../components/BrandThumb'
+import LearningPath from '../../components/LearningPath'
+import RewardOverlay, { type RewardType, type RewardVariant } from '../../components/RewardOverlay'
 import { stripHtml, htmlToMarkdown } from '../../lib/html'
 // Niveau de difficulté : table + normalisation PARTAGÉES avec `(tabs)/courses.tsx`.
 import { levelStyle } from '../../lib/courseLevel'
@@ -119,6 +121,17 @@ export default function CourseDetailScreen() {
   const [prevPct, setPrevPct] = useState(0)
   const [showConfetti, setShowConfetti] = useState(false)
   const [pathInfo, setPathInfo] = useState<PathInfo | null>(null)
+  // Vue du curriculum : PARCOURS visuel (chemin façon Duolingo, black & gold) par défaut,
+  // ou LISTE (accordéon LMS classique) accessible d'un tap — on ne perd aucune fonction.
+  const [viewMode, setViewMode] = useState<'path' | 'list'>('path')
+  // Cinématique de JALON en cours (unité terminée / cours 100 %), null = aucune.
+  type CineState = { type: RewardType; variant: RewardVariant; title: string }
+  const [cine, setCine] = useState<CineState | null>(null)
+  const cineQueue = useRef<CineState[]>([])
+  // Baseline anti-« célébration d'un jalon déjà atteint à l'ouverture ».
+  const primedRef = useRef(false)
+  const prevUnitsRef = useRef<Set<string>>(new Set())
+  const prevAll100Ref = useRef(false)
   // Le détail est consultable même verrouillé (description + curriculum) ; les leçons sont gated.
   // Verrou d'AFFICHAGE seulement (le serveur gate réellement les leçons via 403/can_access_lesson).
   // RÉGRESSION CORRIGÉE (07/07) : le défaut « verrouillé sauf locked=='0' » verrouillait à TORT les
@@ -270,6 +283,70 @@ export default function CourseDetailScreen() {
     }
     setPrevPct(pct)
   }, [progress, course, loading])
+
+  // --- Cinématiques aux JALONS (chemin façon Duolingo) ------------------------------
+  // Une seule file, un jalon à la fois. `showCine` n'écrase pas une cinématique visible.
+  function showCine(items: CineState[]) {
+    if (!items.length) return
+    cineQueue.current.push(...items)
+    setCine(prev => prev ?? (cineQueue.current.shift() ?? null))
+  }
+  function nextCine() { setCine(cineQueue.current.shift() ?? null) }
+
+  // Détection sur TOUTE variation de progression (chemin OU liste, coche OU quiz réussi
+  // au retour de l'écran leçon) : unité fraîchement terminée → cinématique « achievement » ;
+  // cours 100 % → cinématique « certificate ». Baseline amorcée au 1er passage : on ne
+  // célèbre jamais un jalon déjà acquis à l'ouverture (aucun chiffre fabriqué).
+  useEffect(() => {
+    if (loading || !course) return
+    let total = 0, done = 0
+    const nowUnits = new Set<string>()
+    course.course_sections.forEach(sec => {
+      total += sec.lessons.length
+      let all = sec.lessons.length > 0
+      sec.lessons.forEach(l => { if (progress[l.id]) done++; else all = false })
+      if (all) nowUnits.add(sec.id)
+    })
+    const all100 = total > 0 && done >= total
+    if (!primedRef.current) {
+      prevUnitsRef.current = nowUnits
+      prevAll100Ref.current = all100
+      primedRef.current = true
+      return
+    }
+    const newUnits = [...nowUnits].filter(id => !prevUnitsRef.current.has(id))
+    const justCourse = all100 && !prevAll100Ref.current
+    prevUnitsRef.current = nowUnits
+    prevAll100Ref.current = all100
+    // Le cours vient de se terminer : le certificat PRIME (on n'empile pas d'unité en plus).
+    if (justCourse) {
+      showCine([{ type: 'certificate', variant: 'course', title: t.courseCompleted }])
+    } else if (newUnits.length) {
+      // Une seule célébration même si plusieurs unités tombent d'un coup (enchaînement de leçons).
+      showCine([{ type: 'achievement', variant: 'lesson', title: t.unitCompleteTitle }])
+    }
+  }, [progress, course, loading])
+
+  // Le chemin doit AVANCER au retour de l'écran leçon (progression modifiée côté serveur).
+  // `load()` couvre le montage ; ce focus-effect ne recharge QUE la progression ensuite —
+  // et alimente la détection de jalons ci-dessus. On saute le tout premier focus (montage).
+  const didFocusMount = useRef(false)
+  const reloadProgress = useCallback(async () => {
+    if (!course) return
+    try {
+      const prog = await api('/api/progress')
+      const lessonIds = new Set(course.course_sections.flatMap(sc => sc.lessons.map(l => l.id)))
+      const map: Progress = {}
+      if (Array.isArray(prog)) prog.forEach((p: any) => { if (p?.lesson_id && lessonIds.has(p.lesson_id)) map[p.lesson_id] = true })
+      setProgress(map)
+    } catch {}
+  }, [course])
+  useFocusEffect(
+    useCallback(() => {
+      if (!didFocusMount.current) { didFocusMount.current = true; return }
+      reloadProgress()
+    }, [reloadProgress])
+  )
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
@@ -570,6 +647,23 @@ export default function CourseDetailScreen() {
         />
       }
     >
+        {/* Cinématique plein écran aux JALONS (unité terminée / cours 100 %). Rétro-compatible
+            avec l'écran leçon : même composant, mêmes assets cinématiques. */}
+        <RewardOverlay
+          visible={!!cine}
+          variant={cine?.variant ?? 'lesson'}
+          type={cine?.type}
+          title={cine?.title ?? ''}
+          buttonLabel={cine?.variant === 'course' ? t.viewCertificate : t.continueBtn}
+          onDismiss={() => {
+            const wasCourse = cine?.variant === 'course'
+            nextCine()
+            if (wasCourse && slug) {
+              router.push({ pathname: '/certificate/[slug]', params: { slug, title: course?.title ?? '' } })
+            }
+          }}
+        />
+
         {/* Bandeau : la MÊME vignette que la carte de la liste (même `seedKey`), pour que le
             cours reste reconnaissable une fois ouvert. Le détail n'avait aucune image. */}
         <BrandThumb
@@ -871,6 +965,50 @@ export default function CourseDetailScreen() {
           ) : null}
         </View>
 
+        {/* Bascule PARCOURS ↔ LISTE. Le parcours (chemin façon Duolingo) est la vue par
+            DÉFAUT ; la liste (accordéon LMS) reste à un tap — cases à cocher + métadonnées. */}
+        <View style={s.viewToggle}>
+          <TouchableOpacity
+            style={[s.viewTab, viewMode === 'path' && s.viewTabActive]}
+            onPress={() => { Haptics.selectionAsync(); setViewMode('path') }}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityState={{ selected: viewMode === 'path' }}
+          >
+            <Icon name="compass" size={14} color={viewMode === 'path' ? colors.onBrand : colors.muted} />
+            <Text style={[s.viewTabText, viewMode === 'path' && s.viewTabTextActive]}>{t.viewPath}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[s.viewTab, viewMode === 'list' && s.viewTabActive]}
+            onPress={() => { Haptics.selectionAsync(); setViewMode('list') }}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityState={{ selected: viewMode === 'list' }}
+          >
+            <Icon name="list" size={14} color={viewMode === 'list' ? colors.onBrand : colors.muted} />
+            <Text style={[s.viewTabText, viewMode === 'list' && s.viewTabTextActive]}>{t.viewList}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {viewMode === 'path' ? (
+          /* PARCOURS VISUEL — chemin à nœuds façon Duolingo posé sur le VRAI curriculum. */
+          <View style={s.pathWrap}>
+            <LearningPath
+              sections={course.course_sections}
+              progress={progress}
+              unlocked={unlocked}
+              onNodePress={(id) => {
+                if (!unlocked) {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)
+                  Alert.alert('🔒', t.locked)
+                  return
+                }
+                router.push({ pathname: '/lesson/[id]', params: { id, courseSlug: slug } })
+              }}
+            />
+          </View>
+        ) : (
+        <>
         {/* Section controls */}
         {course.course_sections.length > 1 && (
           <View style={s.sectionControls}>
@@ -951,6 +1089,8 @@ export default function CourseDetailScreen() {
             </View>
           )
         })}
+        </>
+        )}
 
         <View style={{ height: 80 }} />
     </Screen>
@@ -1057,6 +1197,14 @@ const s = StyleSheet.create({
   certBtnText: { fontSize: 14, fontWeight: '800', color: '#0A0A0A', letterSpacing: 0.2 },
   shareBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: 'rgba(196,150,58,0.4)', borderRadius: 100, paddingHorizontal: 20, paddingVertical: 10, alignSelf: 'center' },
   shareBtnText: { fontSize: 13, fontWeight: '700', color: colors.gold2 },
+
+  // Bascule Parcours ↔ Liste : segmenté sobre or/noir (l'onglet actif = or plein sur noir).
+  viewToggle: { flexDirection: 'row', gap: 6, marginHorizontal: 24, marginTop: 16, marginBottom: 8, padding: 4, borderRadius: radius.full, backgroundColor: colors.bg1, borderWidth: 1, borderColor: colors.border },
+  viewTab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: radius.full },
+  viewTabActive: { backgroundColor: colors.gold },
+  viewTabText: { fontFamily: fontFamily.mono, fontSize: 11, letterSpacing: 1, color: colors.muted },
+  viewTabTextActive: { color: colors.onBrand, fontWeight: '800' },
+  pathWrap: { paddingHorizontal: 16, paddingTop: 12 },
 
   sectionControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
   sectionControlsLabel: { fontFamily: fontFamily.mono, fontSize: 10, letterSpacing: 2, color: colors.muted },

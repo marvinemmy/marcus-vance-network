@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import { palette, fontFamily, fontSize, sp, radius } from '../lib/design'
@@ -31,6 +31,27 @@ type Props = {
 
 // Zigzag : décalage horizontal par index (motif doux, répété).
 const ZIG = [0, 1, 1.7, 1, 0, -1, -1.7, -1]
+
+// TRACÉ reliant deux nœuds consécutifs d'une unité : c'est LA signature d'un chemin façon
+// Duolingo (sans lui, des cercles flottants). Pointillé décoratif en or sombre (`brandDim`,
+// « décor seul »), géométrie DÉTERMINISTE : on interpole entre l'offset x du nœud précédent
+// (`from`) et celui du nœud courant (`to`) sur une hauteur FIXE — aucune mesure de layout, donc
+// rien qui puisse casser à l'exécution. Purement visuel : `pointerEvents="none"`.
+const TRAIL_H = 30
+const TRAIL_DOTS = 4
+const DOT = 8
+function Trail({ from, to }: { from: number; to: number }) {
+  return (
+    <View style={s.trail} pointerEvents="none">
+      {Array.from({ length: TRAIL_DOTS }).map((_, i) => {
+        const t = (i + 1) / (TRAIL_DOTS + 1)
+        const x = from + (to - from) * t
+        const y = t * TRAIL_H
+        return <View key={i} style={[s.trailDot, { top: y, transform: [{ translateX: x - DOT / 2 }] }]} />
+      })}
+    </View>
+  )
+}
 
 function nodeIcon(l: PathLesson, state: 'done' | 'active' | 'todo'): IconName {
   if (state === 'done') return 'check'
@@ -68,14 +89,18 @@ export default function LearningPath({ sections, progress, unlocked = true, onNo
               <Text style={s.bannerMeta}>{t.lpLessonsProgress.replace('{{done}}', String(done)).replace('{{total}}', String(sec.lessons.length))}</Text>
             </View>
 
-            {sec.lessons.map((l) => {
+            {sec.lessons.map((l, li) => {
               flatIndex++
               const isDone = !!progress[l.id]
               const isActive = l.id === activeId
               const state: 'done' | 'active' | 'todo' = isDone ? 'done' : isActive ? 'active' : 'todo'
               const dx = ZIG[flatIndex % ZIG.length] * amp
+              // Tracé vers le nœud précédent — dans l'UNITÉ seulement (le bandeau sépare les unités).
+              const prevDx = li === 0 ? null : ZIG[(flatIndex - 1) % ZIG.length] * amp
               return (
-                <View key={l.id} style={[s.nodeRow, { transform: [{ translateX: dx }] }]}>
+                <Fragment key={l.id}>
+                {prevDx !== null && <Trail from={prevDx} to={dx} />}
+                <View style={[s.nodeRow, { transform: [{ translateX: dx }] }]}>
                   {isActive && (
                     <View style={[s.startBubble, { borderColor: gold }]}>
                       <Text style={[s.startText, { color: gold }]}>{t.lpStart}</Text>
@@ -102,6 +127,7 @@ export default function LearningPath({ sections, progress, unlocked = true, onNo
                   </TouchableOpacity>
                   <Text style={[s.nodeLabel, isActive && { color: gold }]} numberOfLines={1}>{l.title}</Text>
                 </View>
+                </Fragment>
               )
             })}
 
@@ -129,6 +155,10 @@ const s = StyleSheet.create({
   bannerEyebrow: { color: palette.onBrand, fontFamily: fontFamily.sansBlack, fontSize: fontSize.mini, letterSpacing: 1.2, opacity: 0.8 },
   bannerTitle: { color: palette.onBrand, fontFamily: fontFamily.sansXBold, fontSize: fontSize.h4, marginTop: 2 },
   bannerMeta: { color: palette.onBrand, fontFamily: fontFamily.sansBold, fontSize: fontSize.xs, opacity: 0.8, marginTop: 4 },
+
+  // Tracé pointillé entre nœuds : pleine largeur, hauteur fixe, dots absolus centrés (left 50% + dx).
+  trail: { alignSelf: 'stretch', height: TRAIL_H, marginBottom: sp[1] },
+  trailDot: { position: 'absolute', left: '50%', width: DOT, height: DOT, borderRadius: DOT / 2, backgroundColor: palette.brandDim },
 
   nodeRow: { alignItems: 'center', marginBottom: sp[5] },
   node: {

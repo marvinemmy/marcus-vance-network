@@ -10,6 +10,7 @@
 import * as Notifications from 'expo-notifications'
 import * as Device from 'expo-device'
 import Constants from 'expo-constants'
+import { router } from 'expo-router'
 import { api } from './api-client'
 
 // ── Notification display handler ──────────────────────────────────────────────
@@ -28,6 +29,69 @@ export function setupNotificationHandlers(): void {
       shouldShowList: true,
     }),
   })
+}
+
+// ── Tap → navigation (deep-link routing) ──────────────────────────────────────
+
+/**
+ * Route un tap sur une notification vers le bon écran, à partir de son `data`.
+ *
+ * Le relais de messagerie privée (`dm_router._notify_recipient`) envoie un push SANS
+ * contenu, portant seulement `{type:'dm', peer_id}` : c'est ici qu'on transforme ce tap
+ * en ouverture de la conversation avec l'expéditeur. Sans ce routage, la notif « Nouveau
+ * message privé » n'amènerait nulle part et la messagerie resterait invisible.
+ *
+ * Best-effort : toute erreur (navigation pas encore montée, data absente) est avalée —
+ * une notif qui n'ouvre rien ne doit jamais faire crasher l'app.
+ */
+function routeFromNotificationData(data: any): void {
+  try {
+    if (!data || typeof data !== 'object') return
+    const type = String((data as any).type || '')
+    if (type === 'dm') {
+      const peerId = String((data as any).peer_id || (data as any).peerId || '')
+      if (peerId) {
+        router.push({ pathname: '/messages/[peerId]', params: { peerId } })
+      } else {
+        router.push('/messages' as any)
+      }
+    }
+  } catch {
+    // Navigation indisponible / data malformée → on ignore.
+  }
+}
+
+let _responseSub: Notifications.Subscription | null = null
+
+/**
+ * Branche le routage des taps sur notification. À appeler une fois au démarrage (après
+ * que la navigation racine est montée). Gère les deux cas :
+ *   - app FERMÉE puis ouverte via la notif → `getLastNotificationResponseAsync`
+ *     (léger différé pour laisser la stack de navigation se monter) ;
+ *   - app EN TÂCHE DE FOND / active → écouteur `addNotificationResponseReceivedListener`.
+ * Renvoie une fonction de nettoyage.
+ */
+export function setupNotificationResponseRouting(): () => void {
+  try {
+    // Cold-start : l'app a été ouverte en tapant une notif.
+    Notifications.getLastNotificationResponseAsync()
+      .then((resp) => {
+        const data = resp?.notification?.request?.content?.data
+        if (data) setTimeout(() => routeFromNotificationData(data), 400)
+      })
+      .catch(() => {})
+
+    // App déjà lancée : tap pendant qu'elle tourne (foreground/background).
+    _responseSub = Notifications.addNotificationResponseReceivedListener((resp) => {
+      routeFromNotificationData(resp?.notification?.request?.content?.data)
+    })
+  } catch {
+    // expo-notifications indisponible (simulateur, permission) → no-op.
+  }
+  return () => {
+    try { _responseSub?.remove() } catch {}
+    _responseSub = null
+  }
 }
 
 // ── Token registration ─────────────────────────────────────────────────────────

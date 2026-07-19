@@ -396,7 +396,6 @@ export type T = {
   leagueXPWeek: string
   leagueViewBtn: string
   streakLabel: string
-  dmAction: string
   // Home — greetings & sections
   homeGoodMorning: string
   homeGoodAfternoon: string
@@ -478,7 +477,7 @@ export type T = {
   notifCreditThreshold: string; notifNewArticle: string; notifNewMember: string
   courseCompleted: string; courseCompletedSub: string; rewardLessonTitle: string; dailyChallengesTitle: string; dcSubtitle: string; dcAllDone: string; dcLesson: string; dcQuiz: string; dcGoal: string; badgeUnlockedTitle: string; badgeUnlockedMsg: string; premiumCtaTitle: string; premiumCtaSub: string; premiumCtaButton: string
   rateCourseLabel: string; courseReviewLabel: string; courseReviewPlaceholder: string; sendReview: string; viewCertificate: string; certCertifies: string; certCompleted: string
-  resetProgress: string; openAll: string; closeAll: string; continueBtn: string; nextLessonTag: string
+  resetProgress: string; openAll: string; closeAll: string; continueBtn: string; nextLessonTag: string; unitCompleteTitle: string; viewPath: string; viewList: string
   descriptionLabel: string; learningObjectivesLabel: string; prerequisitesLabel: string
   lessonsLabel: string; sectionsLabel: string
   myCourses: string
@@ -635,6 +634,8 @@ export type T = {
   profileCompletion: string; profileCompleteMissing: string
   // Community screen ("Bientôt disponible")
   communityTitle: string; communitySoonBadge: string; communityBody: string; homeCommunitySub: string
+  dmAction: string   // libellé du bouton « écrire à ce membre » (messagerie privée)
+  dmTitle: string    // titre de l'écran/section « messages privés »
   // --- Audit i18n: chrome écrans (search/course/lesson/resources/blog/league/events) ---
   searchGlobal: string; searchPlaceholder: string; searchNoResults: string; searchNoResultsSub: string
   searchClearBtn: string; searchStart: string; searchStartSub: string; searchRecent: string
@@ -1267,6 +1268,7 @@ const fr: T = {
   leagueViewBtn: 'Voir le classement',
   streakLabel: 'jours de suite',
   dmAction: 'Message',
+  dmTitle: 'Messages privés',
   homeGoodMorning: 'Bonjour',
   homeGoodAfternoon: 'Bon après-midi',
   homeGoodEvening: 'Bonsoir',
@@ -1331,7 +1333,7 @@ const fr: T = {
   rateCourseLabel: 'NOTER CE COURS', courseReviewLabel: 'VOTRE AVIS (OPTIONNEL)',
   courseReviewPlaceholder: 'Ce que vous avez aimé, ce qui pourrait être amélioré…', sendReview: 'Envoyer l\'avis', viewCertificate: 'Voir le certificat', certCertifies: 'certifie que', certCompleted: 'a complété avec succès',
   resetProgress: 'Réinitialiser la progression', openAll: 'Tout ouvrir', closeAll: 'Tout fermer',
-  continueBtn: 'CONTINUER', nextLessonTag: 'SUIVANTE',
+  continueBtn: 'CONTINUER', nextLessonTag: 'SUIVANTE', unitCompleteTitle: 'Unité terminée !', viewPath: 'Parcours', viewList: 'Liste',
   descriptionLabel: 'DESCRIPTION', learningObjectivesLabel: 'CE QUE VOUS APPRENDREZ', prerequisitesLabel: 'PRÉREQUIS',
   lessonsLabel: 'LEÇONS', sectionsLabel: 'SECTIONS',
   myCourses: 'MES COURS',
@@ -2118,6 +2120,7 @@ const en: T = {
   leagueViewBtn: 'View leaderboard',
   streakLabel: 'day streak',
   dmAction: 'Message',
+  dmTitle: 'Private messages',
   creditsLabel: 'credits',
   coursesLibrary: 'LIBRARY',
   noCCp2p: '◈ No credit card — earn credits by contributing to the P2P network',
@@ -2232,7 +2235,7 @@ const en: T = {
   rateCourseLabel: 'RATE THIS COURSE', courseReviewLabel: 'YOUR REVIEW (OPTIONAL)',
   courseReviewPlaceholder: 'What you liked, what could be improved…', sendReview: 'Send review', viewCertificate: 'View Certificate', certCertifies: 'certifies that', certCompleted: 'has successfully completed',
   resetProgress: 'Reset progress', openAll: 'Open all', closeAll: 'Close all',
-  continueBtn: 'CONTINUE', nextLessonTag: 'NEXT',
+  continueBtn: 'CONTINUE', nextLessonTag: 'NEXT', unitCompleteTitle: 'Unit complete!', viewPath: 'Path', viewList: 'List',
   descriptionLabel: 'DESCRIPTION', learningObjectivesLabel: 'WHAT YOU\'LL LEARN', prerequisitesLabel: 'PREREQUISITES',
   lessonsLabel: 'LESSONS', sectionsLabel: 'SECTIONS',
   myCourses: 'MY COURSES',
@@ -3019,6 +3022,7 @@ const es: T = {
   leagueViewBtn: 'Ver clasificación',
   streakLabel: 'días seguidos',
   dmAction: 'Mensaje',
+  dmTitle: 'Mensajes privados',
   creditsLabel: 'créditos',
   coursesLibrary: 'BIBLIOTECA',
   noCCp2p: '◈ Sin tarjeta de crédito — gana créditos contribuyendo a la red P2P',
@@ -3122,7 +3126,7 @@ const es: T = {
   rateCourseLabel: 'VALORAR ESTE CURSO', courseReviewLabel: 'TU OPINIÓN (OPCIONAL)',
   courseReviewPlaceholder: 'Lo que te gustó, lo que podría mejorar…', sendReview: 'Enviar opinión', viewCertificate: 'Ver certificado', certCertifies: 'certifica que', certCompleted: 'ha completado con éxito',
   resetProgress: 'Restablecer progreso', openAll: 'Abrir todo', closeAll: 'Cerrar todo',
-  continueBtn: 'CONTINUAR', nextLessonTag: 'SIGUIENTE',
+  continueBtn: 'CONTINUAR', nextLessonTag: 'SIGUIENTE', unitCompleteTitle: '¡Unidad completada!', viewPath: 'Ruta', viewList: 'Lista',
   descriptionLabel: 'DESCRIPCIÓN', learningObjectivesLabel: 'LO QUE APRENDERÁS', prerequisitesLabel: 'PRERREQUISITOS',
   lessonsLabel: 'LECCIONES', sectionsLabel: 'SECCIONES',
   myCourses: 'MIS CURSOS',
@@ -3908,6 +3912,7 @@ const it: T = {
   leagueViewBtn: 'Vedi classifica',
   streakLabel: 'giorni consecutivi',
   dmAction: 'Messaggio',
+  dmTitle: 'Messaggi privati',
   creditsLabel: 'crediti',
   coursesLibrary: 'LIBRERIA',
   noCCp2p: '◈ Nessuna carta di credito — guadagna crediti contribuendo alla rete P2P',
@@ -4011,7 +4016,7 @@ const it: T = {
   rateCourseLabel: 'VALUTA QUESTO CORSO', courseReviewLabel: 'LA TUA OPINIONE (OPZIONALE)',
   courseReviewPlaceholder: 'Cosa ti è piaciuto, cosa potrebbe migliorare…', sendReview: 'Invia recensione', viewCertificate: 'Vedi certificato', certCertifies: 'certifica che', certCompleted: 'ha completato con successo',
   resetProgress: 'Reimposta progresso', openAll: 'Apri tutto', closeAll: 'Chiudi tutto',
-  continueBtn: 'CONTINUA', nextLessonTag: 'PROSSIMA',
+  continueBtn: 'CONTINUA', nextLessonTag: 'PROSSIMA', unitCompleteTitle: 'Unità completata !', viewPath: 'Percorso', viewList: 'Elenco',
   descriptionLabel: 'DESCRIZIONE', learningObjectivesLabel: 'COSA IMPARERAI', prerequisitesLabel: 'PREREQUISITI',
   lessonsLabel: 'LEZIONI', sectionsLabel: 'SEZIONI',
   myCourses: 'I MIEI CORSI',
@@ -4797,6 +4802,7 @@ const pt: T = {
   leagueViewBtn: 'Ver classificação',
   streakLabel: 'dias seguidos',
   dmAction: 'Mensagem',
+  dmTitle: 'Mensagens privadas',
   creditsLabel: 'créditos',
   coursesLibrary: 'BIBLIOTECA',
   noCCp2p: '◈ Sem cartão de crédito — ganhe créditos contribuindo para a rede P2P',
@@ -4900,7 +4906,7 @@ const pt: T = {
   rateCourseLabel: 'AVALIAR ESTE CURSO', courseReviewLabel: 'SUA AVALIAÇÃO (OPCIONAL)',
   courseReviewPlaceholder: 'O que você gostou, o que poderia melhorar…', sendReview: 'Enviar avaliação', viewCertificate: 'Ver certificado', certCertifies: 'certifica que', certCompleted: 'concluiu com sucesso',
   resetProgress: 'Redefinir progresso', openAll: 'Abrir tudo', closeAll: 'Fechar tudo',
-  continueBtn: 'CONTINUAR', nextLessonTag: 'PRÓXIMA',
+  continueBtn: 'CONTINUAR', nextLessonTag: 'PRÓXIMA', unitCompleteTitle: 'Unidade concluída !', viewPath: 'Trajeto', viewList: 'Lista',
   descriptionLabel: 'DESCRIÇÃO', learningObjectivesLabel: 'O QUE VOCÊ VAI APRENDER', prerequisitesLabel: 'PRÉ-REQUISITOS',
   lessonsLabel: 'LIÇÕES', sectionsLabel: 'SEÇÕES',
   myCourses: 'MEUS CURSOS',
@@ -5686,6 +5692,7 @@ const ru: T = {
   leagueViewBtn: 'Перейти к рейтингу',
   streakLabel: 'дней подряд',
   dmAction: 'Сообщение',
+  dmTitle: 'Личные сообщения',
   coursesLibrary: 'БИБЛИОТЕКА',
   noCCp2p: '◈ Без банковской карты — зарабатывайте кредиты, участвуя в сети P2P',
   slide1Tag: 'ПЛАТФОРМА',
@@ -5788,7 +5795,7 @@ const ru: T = {
   rateCourseLabel: 'ОЦЕНИТЬ КУРС', courseReviewLabel: 'ВАШЕ МНЕНИЕ (НЕОБЯЗАТЕЛЬНО)',
   courseReviewPlaceholder: 'Что понравилось, что можно улучшить…', sendReview: 'Отправить отзыв', viewCertificate: 'Смотреть сертификат', certCertifies: 'удостоверяет, что', certCompleted: 'успешно завершил(а)',
   resetProgress: 'Сбросить прогресс', openAll: 'Открыть все', closeAll: 'Закрыть все',
-  continueBtn: 'ПРОДОЛЖИТЬ', nextLessonTag: 'СЛЕДУЮЩАЯ',
+  continueBtn: 'ПРОДОЛЖИТЬ', nextLessonTag: 'СЛЕДУЮЩАЯ', unitCompleteTitle: 'Раздел пройден !', viewPath: 'Путь', viewList: 'Список',
   descriptionLabel: 'ОПИСАНИЕ', learningObjectivesLabel: 'ЧТО ВЫ ИЗУЧИТЕ', prerequisitesLabel: 'ПРЕДВАРИТЕЛЬНЫЕ ТРЕБОВАНИЯ',
   lessonsLabel: 'УРОКИ', sectionsLabel: 'РАЗДЕЛЫ',
   myCourses: 'МОИ КУРСЫ',
@@ -6575,6 +6582,7 @@ const de: T = {
   leagueViewBtn: 'Bestenliste anzeigen',
   streakLabel: 'Tage in Folge',
   dmAction: 'Nachricht',
+  dmTitle: 'Private Nachrichten',
   creditsLabel: 'Credits',
   coursesLibrary: 'BIBLIOTHEK',
   noCCp2p: '◈ Keine Kreditkarte — verdienen Sie Credits durch Beiträge zum P2P-Netzwerk',
@@ -6678,7 +6686,7 @@ const de: T = {
   rateCourseLabel: 'DIESEN KURS BEWERTEN', courseReviewLabel: 'IHRE BEWERTUNG (OPTIONAL)',
   courseReviewPlaceholder: 'Was Ihnen gefiel, was verbessert werden könnte…', sendReview: 'Bewertung senden', viewCertificate: 'Zertifikat ansehen', certCertifies: 'bescheinigt, dass', certCompleted: 'erfolgreich abgeschlossen hat',
   resetProgress: 'Fortschritt zurücksetzen', openAll: 'Alle öffnen', closeAll: 'Alle schließen',
-  continueBtn: 'WEITER', nextLessonTag: 'NÄCHSTE',
+  continueBtn: 'WEITER', nextLessonTag: 'NÄCHSTE', unitCompleteTitle: 'Einheit abgeschlossen!', viewPath: 'Pfad', viewList: 'Liste',
   descriptionLabel: 'BESCHREIBUNG', learningObjectivesLabel: 'WAS SIE LERNEN WERDEN', prerequisitesLabel: 'VORAUSSETZUNGEN',
   lessonsLabel: 'LEKTIONEN', sectionsLabel: 'ABSCHNITTE',
   myCourses: 'MEINE KURSE',
@@ -7466,6 +7474,7 @@ const zh: T = {
   leagueViewBtn: '查看排行榜',
   streakLabel: '天连续打卡',
   dmAction: '私信',
+  dmTitle: '私信',
   creditsLabel: '积分',
   coursesLibrary: '课程库',
   noCCp2p: '◈ 无需信用卡 — 通过为 P2P 网络做贡献赚取积分',
@@ -7581,7 +7590,7 @@ const zh: T = {
   rateCourseLabel: '为本课程评分', courseReviewLabel: '你的评价（可选）',
   courseReviewPlaceholder: '你喜欢的地方，可以改进的地方…', sendReview: '提交评价', viewCertificate: '查看证书', certCertifies: '兹证明', certCompleted: '已成功完成',
   resetProgress: '重置进度', openAll: '全部展开', closeAll: '全部收起',
-  continueBtn: '继续', nextLessonTag: '下一课',
+  continueBtn: '继续', nextLessonTag: '下一课', unitCompleteTitle: '单元完成！', viewPath: '路径', viewList: '列表',
   descriptionLabel: '简介', learningObjectivesLabel: '你将学到', prerequisitesLabel: '先修要求',
   lessonsLabel: '课时', sectionsLabel: '章节',
   myCourses: '我的课程',
@@ -8367,6 +8376,7 @@ const hi: T = {
   leagueViewBtn: 'लीडरबोर्ड देखें',
   streakLabel: 'दिन की स्ट्रीक',
   dmAction: 'संदेश',
+  dmTitle: 'निजी संदेश',
   creditsLabel: 'क्रेडिट',
   coursesLibrary: 'लाइब्रेरी',
   noCCp2p: '◈ कोई क्रेडिट कार्ड नहीं — P2P नेटवर्क में योगदान करके क्रेडिट कमाएँ',
@@ -8482,7 +8492,7 @@ const hi: T = {
   rateCourseLabel: 'इस कोर्स को रेट करें', courseReviewLabel: 'आपकी समीक्षा (वैकल्पिक)',
   courseReviewPlaceholder: 'आपको क्या पसंद आया, क्या बेहतर हो सकता है…', sendReview: 'समीक्षा भेजें', viewCertificate: 'प्रमाणपत्र देखें', certCertifies: 'प्रमाणित करता है कि', certCompleted: 'ने सफलतापूर्वक पूरा किया',
   resetProgress: 'प्रगति रीसेट करें', openAll: 'सभी खोलें', closeAll: 'सभी बंद करें',
-  continueBtn: 'जारी रखें', nextLessonTag: 'अगला',
+  continueBtn: 'जारी रखें', nextLessonTag: 'अगला', unitCompleteTitle: 'यूनिट पूरी!', viewPath: 'पथ', viewList: 'सूची',
   descriptionLabel: 'विवरण', learningObjectivesLabel: 'आप क्या सीखेंगे', prerequisitesLabel: 'पूर्वापेक्षाएँ',
   lessonsLabel: 'पाठ', sectionsLabel: 'सेक्शन',
   myCourses: 'मेरे कोर्स',
@@ -9268,6 +9278,7 @@ const ar: T = {
   leagueViewBtn: 'عرض لوحة المتصدرين',
   streakLabel: 'يوم متتالٍ',
   dmAction: 'رسالة',
+  dmTitle: 'الرسائل الخاصة',
   creditsLabel: 'أرصدة',
   coursesLibrary: 'المكتبة',
   noCCp2p: '◈ لا حاجة لبطاقة ائتمان — اكسب أرصدة بالمساهمة في شبكة P2P',
@@ -9383,7 +9394,7 @@ const ar: T = {
   rateCourseLabel: 'قيّم هذه الدورة', courseReviewLabel: 'مراجعتك (اختياري)',
   courseReviewPlaceholder: 'ما أعجبك، وما يمكن تحسينه…', sendReview: 'إرسال المراجعة', viewCertificate: 'عرض الشهادة', certCertifies: 'تشهد بأن', certCompleted: 'أكمل بنجاح',
   resetProgress: 'إعادة تعيين التقدّم', openAll: 'فتح الكل', closeAll: 'إغلاق الكل',
-  continueBtn: 'متابعة', nextLessonTag: 'التالي',
+  continueBtn: 'متابعة', nextLessonTag: 'التالي', unitCompleteTitle: 'اكتملت الوحدة!', viewPath: 'المسار', viewList: 'القائمة',
   descriptionLabel: 'الوصف', learningObjectivesLabel: 'ما ستتعلّمه', prerequisitesLabel: 'المتطلبات المسبقة',
   lessonsLabel: 'الدروس', sectionsLabel: 'الأقسام',
   myCourses: 'دوراتي',
@@ -10169,6 +10180,7 @@ const id: T = {
   leagueViewBtn: 'Lihat papan peringkat',
   streakLabel: 'hari beruntun',
   dmAction: 'Pesan',
+  dmTitle: 'Pesan pribadi',
   creditsLabel: 'kredit',
   coursesLibrary: 'PERPUSTAKAAN',
   noCCp2p: '◈ Tanpa kartu kredit — dapatkan kredit dengan berkontribusi pada jaringan P2P',
@@ -10284,7 +10296,7 @@ const id: T = {
   rateCourseLabel: 'NILAI KURSUS INI', courseReviewLabel: 'ULASAN ANDA (OPSIONAL)',
   courseReviewPlaceholder: 'Apa yang Anda sukai, apa yang bisa ditingkatkan…', sendReview: 'Kirim ulasan', viewCertificate: 'Lihat Sertifikat', certCertifies: 'menyatakan bahwa', certCompleted: 'telah berhasil menyelesaikan',
   resetProgress: 'Reset kemajuan', openAll: 'Buka semua', closeAll: 'Tutup semua',
-  continueBtn: 'LANJUTKAN', nextLessonTag: 'BERIKUTNYA',
+  continueBtn: 'LANJUTKAN', nextLessonTag: 'BERIKUTNYA', unitCompleteTitle: 'Unit selesai!', viewPath: 'Jalur', viewList: 'Daftar',
   descriptionLabel: 'DESKRIPSI', learningObjectivesLabel: 'YANG AKAN ANDA PELAJARI', prerequisitesLabel: 'PRASYARAT',
   lessonsLabel: 'PELAJARAN', sectionsLabel: 'BAGIAN',
   myCourses: 'KURSUS SAYA',
@@ -11070,6 +11082,7 @@ const ja: T = {
   leagueViewBtn: 'ランキングを見る',
   streakLabel: '日連続',
   dmAction: 'メッセージ',
+  dmTitle: 'ダイレクトメッセージ',
   creditsLabel: 'クレジット',
   coursesLibrary: 'ライブラリ',
   noCCp2p: '◈ クレジットカード不要 — P2Pネットワークへの貢献でクレジットを獲得',
@@ -11185,7 +11198,7 @@ const ja: T = {
   rateCourseLabel: 'このコースを評価', courseReviewLabel: 'あなたのレビュー（任意）',
   courseReviewPlaceholder: '良かった点、改善できる点…', sendReview: 'レビューを送信', viewCertificate: '証明書を見る', certCertifies: '以下を証明します', certCompleted: 'を無事に修了しました',
   resetProgress: '進捗をリセット', openAll: 'すべて開く', closeAll: 'すべて閉じる',
-  continueBtn: '続ける', nextLessonTag: '次',
+  continueBtn: '続ける', nextLessonTag: '次', unitCompleteTitle: 'ユニット完了！', viewPath: 'パス', viewList: 'リスト',
   descriptionLabel: '説明', learningObjectivesLabel: '学べること', prerequisitesLabel: '前提条件',
   lessonsLabel: 'レッスン', sectionsLabel: 'セクション',
   myCourses: '私のコース',
@@ -11971,6 +11984,7 @@ const tr: T = {
   leagueViewBtn: 'Lider tablosunu gör',
   streakLabel: 'günlük seri',
   dmAction: 'Mesaj',
+  dmTitle: 'Özel mesajlar',
   creditsLabel: 'kredi',
   coursesLibrary: 'KÜTÜPHANE',
   noCCp2p: '◈ Kredi kartı yok — P2P ağına katkıda bulunarak kredi kazanın',
@@ -12086,7 +12100,7 @@ const tr: T = {
   rateCourseLabel: 'BU KURSU DEĞERLENDİR', courseReviewLabel: 'YORUMUNUZ (İSTEĞE BAĞLI)',
   courseReviewPlaceholder: 'Neyi beğendiniz, neler geliştirilebilir…', sendReview: 'Yorum gönder', viewCertificate: 'Sertifikayı Görüntüle', certCertifies: 'onaylar ki', certCompleted: 'başarıyla tamamladı',
   resetProgress: 'İlerlemeyi sıfırla', openAll: 'Tümünü aç', closeAll: 'Tümünü kapat',
-  continueBtn: 'DEVAM ET', nextLessonTag: 'SONRAKİ',
+  continueBtn: 'DEVAM ET', nextLessonTag: 'SONRAKİ', unitCompleteTitle: 'Ünite tamamlandı !', viewPath: 'Yol', viewList: 'Liste',
   descriptionLabel: 'AÇIKLAMA', learningObjectivesLabel: 'NELER ÖĞRENECEKSİNİZ', prerequisitesLabel: 'ÖN KOŞULLAR',
   lessonsLabel: 'DERSLER', sectionsLabel: 'BÖLÜMLER',
   myCourses: 'KURSLARIM',

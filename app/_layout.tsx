@@ -15,7 +15,7 @@ import { CreditsProvider } from '../lib/CreditsContext'
 import { db, api } from '../lib/api-client'
 import { colors } from '../lib/theme'
 import { trackAppOpen, trackLocation, updateLastSeen, updateStreak, trackInstall } from '../lib/analytics'
-import { setupNotificationHandlers, registerForPushNotifications, updatePushTokenLastSeen } from '../lib/notificationsApi'
+import { setupNotificationHandlers, setupNotificationResponseRouting, registerForPushNotifications, updatePushTokenLastSeen } from '../lib/notificationsApi'
 import ErrorBoundary from '../components/ErrorBoundary'
 import UpdateBanner from '../components/UpdateBanner'
 import { LanguageProvider } from '../lib/LanguageContext'
@@ -61,6 +61,8 @@ export default function RootLayout() {
 
     // Configure foreground notification display before anything else
     setupNotificationHandlers()
+    // Route les taps sur notification (ex. « Nouveau message privé » → conversation).
+    const disposeNotifRouting = setupNotificationResponseRouting()
 
     // Splash incompressible : l'écran de chargement reste affiché au moins ~2 s,
     // même si l'auth se résout instantanément (l'animation a le temps de jouer).
@@ -115,6 +117,7 @@ export default function RootLayout() {
       if (otaRetryRef.current) clearTimeout(otaRetryRef.current)
       subscription.unsubscribe()
       stopHeartbeat()
+      disposeNotifRouting()
     }
   }, [])
 
@@ -237,6 +240,8 @@ export default function RootLayout() {
             <Stack.Screen name="reset-password" options={{ headerShown: false }} />
             <Stack.Screen name="credits-history" />
             <Stack.Screen name="inbox" />
+            <Stack.Screen name="messages" />
+            <Stack.Screen name="messages/[peerId]" />
             <Stack.Screen name="p2p-stats" />
             <Stack.Screen name="blog/[slug]" />
             <Stack.Screen name="faq" />
