@@ -880,14 +880,21 @@ const s = StyleSheet.create({
   // cuit par `scripts/make-nav-backgrounds.py`, faute de LinearGradient ici), donc le scrim
   // plat n'a plus à être opaque pour protéger le texte.
   // Valeurs mesurées à ce réglage : contraste titre ≥ 10.7, sous-titre ≥ 3.5 (pire pixel).
+  // ⚠️ 19/07 — ce commentaire disait vrai et l'écran restait NOIR : on avait mesuré la
+  // lisibilité du TEXTE (qui pousse à tout assombrir) sans jamais mesurer la visibilité du
+  // MOTIF. Les deux tirent en sens inverse. `scripts/nav_bg_metrics.py` les mesure ensemble
+  // sur le PIXEL FINAL (image → opacity → scrim → carte) : à 0.62/0.30, les 8 tuiles
+  // sortaient entre 12.5 et 16.7/255 sur un fond à 6 — du noir sur du noir. Le scrim n'a
+  // d'ailleurs plus rien à protéger : l'extinction du bas est CUITE dans l'asset. On le
+  // ramène donc à un simple voile d'unification et on laisse passer le motif.
   // Positionnement ÉCRIT EN DUR (plus de spread `...StyleSheet.absoluteFillObject`).
   // MESURÉ sur appareil le 18/07 : la tuile sortait à 163×230 dp et ne contenait QUE
   // l'ImageView (229 dp) — or 230 dp = 163 dp ÷ 0,71, soit exactement le RATIO de l'image.
   // Autrement dit le fond n'était pas hors-flux : il dictait la hauteur de la carte. C'est
   // la vraie cause des « cards trop grandes » (ni minHeight, ni alignSelf, ni alignContent —
   // mes trois hypothèses précédentes, toutes fausses, mesures à l'appui).
-  quickBg:      { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.62, zIndex: 0 },
-  quickBgScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(5,6,9,0.3)', zIndex: 1 },
+  quickBg:      { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.88, zIndex: 0 },
+  quickBgScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(5,6,9,0.1)', zIndex: 1 },
   // Contenu dans le FLUX (plus d'`absolute`) : il dicte la hauteur de la tuile, donc un
   // sous-titre qui passe sur deux lignes pousse la carte au lieu de rogner l'icône et le
   // titre par le haut. `zIndex: 2` suffit à le poser au-dessus de l'illustration ; surtout

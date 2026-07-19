@@ -52,11 +52,30 @@ TILES = [
 
 W, H = 512, 448          # ~ ratio de la tuile (152/140), le cover recadre a peine
 GAMMA = 1.9              # ecrase les gris moyens : ne restent que les traits nets
-TARGET_MEAN = 46.0       # luminance moyenne visee -> les 8 tuiles ont la meme presence
 RAMP_START = 0.28        # ou le bas commence a s'eteindre (fraction de hauteur)
 RAMP_FLOOR = 0.06        # ce qu'il reste du motif tout en bas, sous le texte
 BLACK = (5, 6, 9)        # lib/design.ts palette.bg
 GOLD = (196, 150, 58)    # lib/design.ts palette.brand
+
+# ── Exposition : on vise la BANDE HAUTE, apres la rampe ────────────────────────
+# Bug corrige le 19/07 : l'exposition etait calee sur la moyenne de l'image AVANT la rampe
+# d'extinction, puis la rampe eteignait le bas. Le fichier ECRIT sortait donc a ~22/255 pour
+# une cible de 46 — moitie de ce qu'on croyait livrer, et rien ne mesurait le fichier livre.
+# Compose a l'ecran (opacity x scrim), il ne restait ~10/255 sur un fond a 6 : huit tuiles
+# noires, que `test-quick-tiles-layout.mjs` declarait vertes (il verifiait que le fichier
+# EXISTE, pas qu'on le VOIT). Desormais on normalise EN DERNIER, et sur la bande haute :
+# la moyenne globale ne veut rien dire quand un tiers de l'image est volontairement eteint.
+TOP_BAND = 0.60          # la part haute de l'image, celle qui porte le motif visible
+GAIN_MAX = 3.0           # au-dela, on amplifie le bruit JPEG plus que le dessin
+
+# ⚠️ Cibles exprimees en LUMINANCE Rec.709 DE L'IMAGE DOREE FINALE, pas sur le canal gris.
+# Piege mesure le 19/07 : `colorize` envoie L=255 sur l'or (196,150,58), dont la luminance
+# ne vaut que 153/255 — soit 0.60. Viser 118 « en gris » ne livrait donc que 71 de luminance
+# reelle, et trois tuiles restaient sous la barre alors que le generateur s'annoncait au but.
+# La conversion se fait dans `reexposer` : ici on raisonne dans l'unite qu'on VOIT.
+TARGET_TOP_MEAN = 33.0   # presence moyenne du motif dans cette bande
+TARGET_TOP_P99 = 132.0   # les traits dores doivent RESSORTIR, pas seulement exister
+GOLD_LUM = (0.2126 * GOLD[0] + 0.7152 * GOLD[1] + 0.0722 * GOLD[2]) / 255
 
 GAMMA_CURVE = [round(255 * (i / 255) ** GAMMA) for i in range(256)]
 
@@ -74,22 +93,54 @@ def generate(motif, seed):
         return r.read()
 
 
-def goldify(raw_path):
-    im = Image.open(raw_path).convert("L").point(GAMMA_CURVE)
-
-    px = im.tobytes()
-    mean = sum(px) / len(px)
-    gain = TARGET_MEAN / mean if mean > 1 else 1.0
-    im = im.point(lambda v, g=gain: min(255, round(v * g)))
-
+def _eteindre_le_bas(im):
+    """Cuit la rampe sombre dans l'asset (faute de LinearGradient cote RN)."""
     w, h = im.size
     ramp = Image.new("L", (1, h))
     ramp.putdata([
         round(255 * (1 - (1 - RAMP_FLOOR) * smoothstep((y / (h - 1) - RAMP_START) / (1 - RAMP_START))))
         for y in range(h)
     ])
-    im = ImageChops.multiply(im, ramp.resize((w, h), Image.NEAREST))
+    return ImageChops.multiply(im, ramp.resize((w, h), Image.NEAREST))
 
+
+def reexposer(im):
+    """Amene la BANDE HAUTE a l'exposition visee. A appeler EN DERNIER, rampe comprise.
+
+    Deux exigences a satisfaire ensemble, d'ou deux gains dont on garde le plus fort :
+      - la moyenne (« il se passe quelque chose sur cette tuile ») ;
+      - le 99e centile (« un trait dore ressort »). Un motif tres epars, comme la planche
+        de livres, a une moyenne honnete et des traits pourtant invisibles : caler sur la
+        seule moyenne le laissait gris-noir.
+    Idempotent : une image deja exposee ressort avec un gain ~1.
+    """
+    w, h = im.size
+    haut = list(im.crop((0, 0, w, max(1, int(TOP_BAND * h)))).getdata())
+    moyenne = sum(haut) / len(haut)
+    p99 = sorted(haut)[int(0.99 * (len(haut) - 1))]
+
+    # Les cibles sont en luminance doree : on les ramene sur le canal gris qu'on manipule.
+    cible_moy, cible_p99 = TARGET_TOP_MEAN / GOLD_LUM, TARGET_TOP_P99 / GOLD_LUM
+    gain = max(cible_moy / moyenne if moyenne > 1 else 1.0,
+               cible_p99 / p99 if p99 > 1 else 1.0)
+    gain = min(gain, GAIN_MAX)
+    return im.point(lambda v, g=gain: min(255, round(v * g))), gain
+
+
+def goldify(raw_path):
+    im = Image.open(raw_path).convert("L").point(GAMMA_CURVE)
+    im = _eteindre_le_bas(im)
+    im, gain = reexposer(im)
+    return ImageOps.colorize(im, black=BLACK, white=GOLD), gain
+
+
+def reparer(path):
+    """Re-expose un asset DEJA fabrique, sans reseau (la generation n'est plus rejouable :
+    `.raw/` n'est pas versionne et Pollinations ne garantit pas la meme image dans le temps).
+    On repasse par le canal de luminance, on re-colorise : le dessin est intact, seule
+    l'exposition change."""
+    im = Image.open(path).convert("L")
+    im, gain = reexposer(im)
     return ImageOps.colorize(im, black=BLACK, white=GOLD), gain
 
 
@@ -97,6 +148,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=OUT_DEFAULT)
     ap.add_argument("--only", help="ne refaire qu'une tuile (ex. bg_cours)")
+    ap.add_argument("--repair", action="store_true",
+                    help="re-expose les assets existants sans reseau (pas de regeneration)")
     args = ap.parse_args()
 
     out = args.out
@@ -105,6 +158,15 @@ def main():
 
     for name, motif, seed in TILES:
         if args.only and name != args.only:
+            continue
+        dst_existant = os.path.join(out, f"{name}.jpg")
+        if args.repair:
+            if not os.path.exists(dst_existant):
+                print(f"!! {name} : absent, rien a reparer")
+                continue
+            img, gain = reparer(dst_existant)
+            img.save(dst_existant, "JPEG", quality=82, optimize=True)
+            print(f"ok {name:15} {os.path.getsize(dst_existant):>7} o   re-exposition x{gain:4.2f}")
             continue
         raw = os.path.join(raw_dir, f"{name}.jpg")
         if not os.path.exists(raw):

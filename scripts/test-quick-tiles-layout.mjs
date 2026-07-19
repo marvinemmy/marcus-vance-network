@@ -61,6 +61,10 @@ check(/route:\s*'\/\(tabs\)\/resources'/.test(tilesBlock), 'la tuile Ressources 
 check(/route:\s*'\/\(tabs\)\/ai'/.test(tilesBlock), 'la tuile Coach IA doit exister (sinon /(tabs)/ai est inatteignable)')
 
 // Le fond doit primer sur le scrim, sinon on retombe sur des tuiles quasi vides.
+// ⚠️ Ces deux bornes sont NÉCESSAIRES mais très insuffisantes : elles étaient vertes
+// (0.62 / 0.30) alors que les huit tuiles s'affichaient noires — elles ne regardent que les
+// constantes de style, jamais la luminance des images. La vraie garde est
+// `test-nav-backgrounds-contrast.mjs`, qui mesure le pixel composité.
 const bgOpacity = Number(HOME.match(/quickBg:\s*\{[^}]*opacity:\s*([\d.]+)/)?.[1])
 const scrimAlpha = Number(HOME.match(/quickBgScrim:[^}]*rgba\([\d\s,]+,\s*([\d.]+)\)/)?.[1])
 check(bgOpacity >= 0.5, `le motif doit rester visible : opacity ${bgOpacity} < 0.5`)
