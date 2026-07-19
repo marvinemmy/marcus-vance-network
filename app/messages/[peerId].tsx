@@ -35,7 +35,14 @@ export default function ThreadScreen() {
   }, [peerId])
 
   const syncAndLoad = useCallback(async () => {
-    try { await dm.sync() } catch {}
+    // Une synchro qui échoue se DIT : sans cela, un relais injoignable (ou une route
+    // absente) ressemblait à « personne ne vous a écrit ».
+    try {
+      const res = await dm.sync()
+      setNotice(res.ok ? null : (res.message ?? 'Synchronisation impossible.'))
+    } catch (e: any) {
+      setNotice(`Synchronisation impossible : ${String(e?.message ?? e)}`)
+    }
     await load()
     await dm.markRead(peerId)
   }, [load, peerId])
@@ -60,11 +67,9 @@ export default function ThreadScreen() {
     const res = await dm.sendMessage(peerId, text, peerName)
     await load()
     if (!res.ok) {
-      setNotice(
-        res.error === 'no_peer_key'
-          ? "Ce membre n'a pas encore activé sa messagerie privée."
-          : "Échec de l'envoi — le message est conservé, réessayez."
-      )
+      // `res.message` porte la cause RÉELLE (URL + statut HTTP le cas échéant) : on la
+      // montre telle quelle plutôt qu'un « réessayez » qui masque une panne permanente.
+      setNotice(res.message ?? "Échec de l'envoi — le message est conservé, réessayez.")
     }
     setSending(false)
     requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }))

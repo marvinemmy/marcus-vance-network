@@ -32,10 +32,21 @@ export default function MessagesListScreen() {
   const { lang } = useLang()
   const [convos, setConvos] = useState<Conversation[]>([])
   const [loading, setLoading] = useState(true)
+  const [notice, setNotice] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    // Le relais est éphémère : on tire d'abord les nouveaux colis, puis on relit le local.
-    try { await dm.sync() } catch {}
+    // 1) Publier ma clé publique : sans elle je suis INJOIGNABLE (personne ne peut chiffrer
+    //    à mon intention) — et rien à l'écran ne le disait.
+    const ready = await dm.ensureMessagingEnabled()
+    // 2) Le relais est éphémère : on tire les nouveaux colis, puis on relit le local.
+    let syncMsg: string | null = null
+    try {
+      const res = await dm.sync()
+      if (!res.ok) syncMsg = res.message ?? 'Synchronisation impossible.'
+    } catch (e: any) {
+      syncMsg = `Synchronisation impossible : ${String(e?.message ?? e)}`
+    }
+    setNotice(ready.ok ? syncMsg : (ready.message ?? null))
     const list = await dm.listConversations()
     setConvos(list)
     setLoading(false)
@@ -81,6 +92,8 @@ export default function MessagesListScreen() {
         <View style={{ width: 24 }} />
       </View>
 
+      {!!notice && <Text style={s.notice}>{notice}</Text>}
+
       {loading ? (
         <ActivityIndicator color={colors.gold2} style={{ marginTop: 80 }} />
       ) : (
@@ -115,6 +128,7 @@ const s = StyleSheet.create({
   },
   back: { color: colors.gold2, fontSize: 20, width: 24 },
   topBarTitle: { fontSize: 15, fontWeight: '700', color: colors.fg, flex: 1, textAlign: 'center', marginHorizontal: 8 },
+  notice: { color: colors.error, fontSize: 12, textAlign: 'center', paddingHorizontal: 20, paddingTop: 10 },
 
   row: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
