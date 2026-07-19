@@ -107,8 +107,21 @@ if (dm) {
   }
   asrt(/from '\.\/dmStore'/.test(dm), 'lib/dm.ts doit s\'appuyer sur le cœur dmStore')
   asrt(/expo-file-system/.test(dm), 'lib/dm.ts doit persister sur l\'appareil (expo-file-system)')
-  // Le serveur ne conserve PAS le contenu : au mieux un relais éphémère.
-  asrt(/\/api\/community\/dm\//.test(dm), 'lib/dm.ts: le transport doit passer par un relais /api/community/dm/*')
+
+  // ⚠️ CETTE ASSERTION ÉTAIT FAUSSE ET EXIGEAIT LE DÉFAUT.
+  // Elle réclamait `/api/community/dm/*` — une route qui n'a JAMAIS existé côté serveur.
+  // C'est précisément ce qui faisait que la messagerie ne livrait rien (404 avalé), corrigé
+  // en 419ac02. Ce fichier vit dans `tools/`, que `scripts/test-all.mjs` ne balaie pas : il
+  // est donc resté vert dans son coin puis rouge sans que personne ne le voie. On assère
+  // désormais le VRAI contrat de relais (server/app_routers/dm_router.py, préfixe /api/dm),
+  // et le transport lui-même est prouvé par exécution dans scripts/test-dm-transport.mjs.
+  const transport = read('lib/dmTransport.js') ?? ''
+  asrt(!/\/api\/community\/dm\//.test(dm + transport),
+    'la route morte /api/community/dm/* ne doit pas revenir')
+  asrt(/['"]\/api\/dm\/send['"]/.test(transport) && /['"]\/api\/dm\/poll['"]/.test(transport),
+    'le transport doit passer par le relais éphémère /api/dm/{send,poll,ack}')
+  asrt(/from '\.\/dmTransport'/.test(dm),
+    'lib/dm.ts doit déléguer le transport à dmTransport (pur, donc exécutable par la preuve)')
 }
 // Accès depuis Community ET Profile.
 asrt(!!community && /router\.push\('\/messages' as any\)/.test(community), 'Community doit donner accès à /messages')

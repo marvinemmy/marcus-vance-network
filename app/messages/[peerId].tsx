@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import {
   View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet,
-  KeyboardAvoidingView, Platform, ActivityIndicator,
+  KeyboardAvoidingView, Platform, ActivityIndicator, Modal, Alert, ScrollView,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams, useFocusEffect } from 'expo-router'
@@ -29,6 +29,22 @@ export default function ThreadScreen() {
   const [notice, setNotice] = useState<string | null>(null)
   const listRef = useRef<FlatList<DmMessage>>(null)
 
+  // Sécurité de la conversation : empreinte vérifiable + état de confiance de la clé.
+  // Un chiffrement de bout en bout n'existe que s'il est VÉRIFIABLE ; sans ces deux
+  // éléments, rien ne distingue une conversation chiffrée d'un relais qui déchiffre tout.
+  const [fingerprint, setFingerprint] = useState<string | null>(null)
+  const [trust, setTrust] = useState<string>('unknown')
+  const [showSecurity, setShowSecurity] = useState(false)
+
+  const refreshSecurity = useCallback(async () => {
+    try {
+      setTrust(await dm.peerTrustStatus(peerId))
+      setFingerprint(await dm.conversationFingerprint(peerId))
+    } catch {
+      /* l'écran reste utilisable ; l'état de confiance restera « unknown » */
+    }
+  }, [peerId])
+
   const load = useCallback(async () => {
     const thread = await dm.getThread(peerId)
     setMsgs(thread)
@@ -45,7 +61,33 @@ export default function ThreadScreen() {
     }
     await load()
     await dm.markRead(peerId)
-  }, [load, peerId])
+    await refreshSecurity()
+  }, [load, peerId, refreshSecurity])
+
+  // La clé du correspondant a changé : soit il a réinstallé, soit quelqu'un s'intercale.
+  // On ne tranche pas à sa place — on l'ALERTE et on exige une confirmation explicite.
+  const confirmKeyChange = useCallback(() => {
+    Alert.alert(
+      'La clé de sécurité a changé',
+      `La clé de chiffrement de ${peerName} n'est plus la même.\n\n` +
+      'C\'est normal s\'il a réinstallé l\'application ou changé de téléphone. ' +
+      'Sinon, quelqu\'un pourrait tenter d\'intercepter vos messages.\n\n' +
+      'Vérifiez la nouvelle empreinte avec lui par un autre moyen (appel, en personne) ' +
+      'avant d\'accepter.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'J\'ai vérifié, accepter',
+          style: 'destructive',
+          onPress: async () => {
+            await dm.confirmPeerKeyChange(peerId)
+            await refreshSecurity()
+            setNotice(null)
+          },
+        },
+      ],
+    )
+  }, [peerId, peerName, refreshSecurity])
 
   useEffect(() => {
     syncAndLoad().finally(() => setLoading(false))
@@ -98,8 +140,24 @@ export default function ThreadScreen() {
           <Text style={s.back}>←</Text>
         </TouchableOpacity>
         <Text style={s.topBarTitle} numberOfLines={1}>{peerName}</Text>
-        <View style={{ width: 24 }} />
+        <TouchableOpacity
+          onPress={() => setShowSecurity(true)}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+          accessibilityLabel="Sécurité de la conversation"
+        >
+          <Text style={[s.shield, trust === 'changed' && s.shieldAlert]}>
+            {trust === 'changed' ? '⚠' : '🔒'}
+          </Text>
+        </TouchableOpacity>
       </View>
+
+      {trust === 'changed' && (
+        <TouchableOpacity style={s.alertBar} onPress={confirmKeyChange}>
+          <Text style={s.alertText}>
+            ⚠ La clé de sécurité de {peerName} a changé. Envoi bloqué — appuyez pour vérifier.
+          </Text>
+        </TouchableOpacity>
+      )}
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -148,6 +206,54 @@ export default function ThreadScreen() {
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+
+      {/* Écran d'empreinte : le SEUL moyen de prouver qu'aucun tiers ne s'intercale. */}
+      <Modal visible={showSecurity} animationType="slide" transparent onRequestClose={() => setShowSecurity(false)}>
+        <View style={s.modalBack}>
+          <View style={s.modalCard}>
+            <ScrollView>
+              <Text style={s.modalTitle}>Sécurité de la conversation</Text>
+              <Text style={s.modalBody}>
+                Vos messages sont chiffrés de bout en bout. Le serveur ne transporte que des
+                colis chiffrés — il ne peut pas les lire.
+              </Text>
+              <Text style={s.modalBody}>
+                Pour en être certain, comparez cette empreinte avec {peerName} par un autre
+                moyen (appel, en personne). Si vos deux téléphones affichent la même suite,
+                personne ne s'est intercalé.
+              </Text>
+
+              {fingerprint ? (
+                <View style={s.fpBox}>
+                  <Text style={s.fpText}>{fingerprint}</Text>
+                </View>
+              ) : (
+                <Text style={s.modalWarn}>
+                  Empreinte indisponible : la clé de {peerName} n'est pas encore connue de cet
+                  appareil (il n'a peut-être pas activé sa messagerie).
+                </Text>
+              )}
+
+              <Text style={s.modalState}>
+                {trust === 'pinned' && '✓ Clé vérifiée et inchangée depuis le premier échange.'}
+                {trust === 'first_seen' && '• Première clé enregistrée. Comparez l\'empreinte pour la valider.'}
+                {trust === 'changed' && '⚠ La clé a CHANGÉ depuis le premier échange. Envoi bloqué.'}
+                {trust === 'unknown' && '• Aucune clé connue pour ce membre.'}
+              </Text>
+
+              {trust === 'changed' && (
+                <TouchableOpacity style={s.modalDanger} onPress={confirmKeyChange}>
+                  <Text style={s.modalDangerTxt}>Examiner le changement de clé</Text>
+                </TouchableOpacity>
+              )}
+
+              <TouchableOpacity style={s.modalClose} onPress={() => setShowSecurity(false)}>
+                <Text style={s.modalCloseTxt}>Fermer</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   )
 }
@@ -160,6 +266,24 @@ const s = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: colors.border,
   },
   back: { color: colors.gold2, fontSize: 20, width: 24 },
+  shield: { color: colors.gold2, fontSize: 16, width: 24, textAlign: 'right' },
+  shieldAlert: { color: colors.error },
+
+  alertBar: { backgroundColor: 'rgba(220,60,60,0.14)', borderBottomWidth: 1, borderBottomColor: colors.error, paddingHorizontal: 16, paddingVertical: 9 },
+  alertText: { color: colors.error, fontSize: 12, fontWeight: '700', lineHeight: 17 },
+
+  modalBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 22 },
+  modalCard: { backgroundColor: colors.bg2, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 22, maxHeight: '85%' },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: colors.gold2, marginBottom: 12 },
+  modalBody: { fontSize: 13, color: colors.muted, lineHeight: 19, marginBottom: 10 },
+  modalWarn: { fontSize: 13, color: colors.error, lineHeight: 19, marginVertical: 10 },
+  fpBox: { backgroundColor: colors.bg, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: 14, marginVertical: 12 },
+  fpText: { fontFamily: 'Courier New', fontSize: 15, color: colors.fg, letterSpacing: 1.5, lineHeight: 24, textAlign: 'center' },
+  modalState: { fontSize: 12, color: colors.dim, lineHeight: 18, marginBottom: 14 },
+  modalDanger: { borderWidth: 1, borderColor: colors.error, borderRadius: 12, paddingVertical: 11, alignItems: 'center', marginBottom: 10 },
+  modalDangerTxt: { color: colors.error, fontSize: 13, fontWeight: '700' },
+  modalClose: { backgroundColor: colors.gold, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
+  modalCloseTxt: { color: colors.bg, fontSize: 14, fontWeight: '800' },
   topBarTitle: { fontSize: 15, fontWeight: '700', color: colors.fg, flex: 1, textAlign: 'center', marginHorizontal: 8 },
 
   bubbleRow: { flexDirection: 'row', marginVertical: 4 },

@@ -174,6 +174,46 @@ export function sealTo(plaintext: string, theirPublicKeyB64: string, mySecretKey
   }
 }
 
+// ── Chiffrement SYMÉTRIQUE local (repli de stockage) ─────────────────────────
+//
+// Sert à protéger la clé privée d'identité quand — et SEULEMENT quand — SecureStore
+// (Android Keystore) s'est révélé incapable de la conserver et qu'il faut se rabattre sur un
+// fichier. Format de fil identique au reste : base64( nonce[24] ‖ secretbox ).
+
+/** Chiffre `plaintext` avec une clé symétrique de 32 octets. */
+export function secretboxSeal(plaintext: string, key32: Uint8Array): string | null {
+  try {
+    const nonce = nacl.randomBytes(nacl.secretbox.nonceLength)
+    const box = nacl.secretbox(new TextEncoder().encode(plaintext), nonce, key32)
+    if (!box) return null
+    const wire = new Uint8Array(nonce.length + box.length)
+    wire.set(nonce)
+    wire.set(box, nonce.length)
+    return encodeBase64(wire)
+  } catch {
+    return null
+  }
+}
+
+/** Ouvre un fil produit par `secretboxSeal`. null si altéré ou mauvaise clé. */
+export function secretboxOpen(wireB64: string, key32: Uint8Array): string | null {
+  try {
+    const wire = decodeBase64(wireB64)
+    const nonce = wire.slice(0, nacl.secretbox.nonceLength)
+    const box = wire.slice(nacl.secretbox.nonceLength)
+    const plain = nacl.secretbox.open(box, nonce, key32)
+    if (!plain) return null
+    return new TextDecoder().decode(plain)
+  } catch {
+    return null
+  }
+}
+
+/** Octets aléatoires cryptographiques (sel de dérivation, etc.). */
+export function randomBytes(n: number): Uint8Array {
+  return nacl.randomBytes(n)
+}
+
 /**
  * Ouvre un fil reçu de `theirPublicKeyB64`. Renvoie null si le colis a été altéré, s'il ne
  * vient pas de ce pair, ou s'il n'est pas pour nous — jamais d'exception : un colis
