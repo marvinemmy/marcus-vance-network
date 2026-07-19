@@ -458,7 +458,7 @@ export default function CommunityScreen() {
     <TouchableOpacity style={s.rankCard} onPress={loadRank} accessibilityRole="button">
       <View style={s.rankInfo}>
         <Text style={s.rankCardTitle}>{tt.rankCardTitle}</Text>
-        <Text style={s.rankNextText}>{tt.rankUnavailable || 'Progression indisponible — appuyer pour réessayer'}</Text>
+        <Text style={s.rankNextText}>{tt.rankUnavailable}</Text>
       </View>
     </TouchableOpacity>
   ) : null)
