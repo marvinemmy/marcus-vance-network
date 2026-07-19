@@ -78,7 +78,7 @@ def _asset_synthetique(chemin: Path, seed: int = 7) -> None:
         x, y = rng.randrange(w), rng.randrange(h)
         k = rng.uniform(0.25, 1.0)
         px[x, y] = tuple(max(0, min(255, round(c * k))) for c in nav.GOLD)
-    return im.save(chemin)
+    im.save(chemin)
 
 
 class TestReparerEstIdempotent(unittest.TestCase):

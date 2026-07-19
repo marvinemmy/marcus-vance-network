@@ -44,8 +44,27 @@ DESIGN = os.path.join(ROOT, "lib", "design.ts")
 
 # Bandes de la tuile. Le texte est ancre EN BAS (quickCard.justifyContent: 'flex-end'),
 # l'icone et le motif vivent en haut : les deux bandes ont des exigences OPPOSEES.
+# ATTENTION : ce sont des fractions de la TUILE AFFICHEE, pas du fichier. Voir RATIOS_TUILE.
 BANDE_MOTIF = (0.00, 0.60)   # doit etre VISIBLE
 BANDE_TEXTE = (0.75, 1.00)   # doit rester SOMBRE (le texte clair passe dessus)
+
+# `resizeMode="cover"` : l'image ne s'affiche JAMAIS en entier. Elle est mise a l'echelle pour
+# remplir la tuile, puis recadree au centre. Mesurer le fichier entier, c'est donc mesurer des
+# pixels que l'oeil ne voit pas — et, pire, RATER ceux qu'il voit : l'extinction du bas (celle
+# qui protege le texte) est cuite dans le bas du FICHIER, or c'est precisement la zone que le
+# recadrage supprime. A ratio 1.70, seuls les 67 % centraux de la hauteur restent a l'ecran :
+# la bande « texte » 0.75-1.00 du fichier n'est tout simplement pas affichee.
+#
+# La hauteur exacte de la tuile n'est pas connaissable ici : `quickCard` fait `width: '47.5%'`
+# et sa hauteur suit son CONTENU (icone + titre + sous-titre, `minHeight: 96`), donc elle depend
+# de la largeur d'ecran, de la densite et de la langue (un sous-titre qui passe sur deux lignes
+# allonge la tuile). Plutot que de faire semblant de connaitre une geometrie qu'on ne mesure pas,
+# on balaie l'INTERVALLE plausible et on retient le PIRE cas. Un reglage qui tient sur tout
+# l'intervalle tient sur l'appareil, quelle que soit sa taille — c'est une garantie plus forte
+# qu'une mesure sur une geometrie unique et supposee.
+#   borne basse 1.05 : tuile haute (sous-titre sur deux lignes, petit ecran)
+#   borne haute 1.75 : tuile au plancher `minHeight: 96` sur un ecran large (~168 dp / 96 dp)
+RATIOS_TUILE = (1.05, 1.25, 1.45, 1.75)
 
 # Seuils, en luminance Rec.709 sur 255, APRES composition.
 MIN_MOYENNE_MOTIF = 20.0   # sous ~20 sur un fond a 6, la tuile lit « noir uni »
@@ -91,9 +110,31 @@ def lire_style():
     return {"opacity": opacity, "scrim": scrim, "scrim_a": scrim_a, "carte": carte, "fonds": fonds}
 
 
-def composer(chemin, style):
-    """Rend l'image comme l'ecran le fera, et renvoie la luminance de chaque pixel."""
-    im = Image.open(chemin).convert("RGB")
+def recadrer_cover(im, ratio):
+    """Applique le recadrage de `resizeMode="cover"` pour une tuile de rapport `ratio` (l/h).
+
+    L'image remplit la tuile en conservant ses proportions, le surplus est rogne au CENTRE.
+    Rendre les pixels reellement affiches, et eux seuls.
+    """
+    if not ratio:
+        return im
+    w, h = im.size
+    if ratio > w / h:          # tuile plus large que l'image : on cale sur la largeur, on rogne en haut/bas
+        garde = w / ratio
+        y0 = (h - garde) / 2
+        return im.crop((0, int(round(y0)), w, int(round(y0 + garde))))
+    garde = h * ratio          # tuile plus haute : on cale sur la hauteur, on rogne a gauche/droite
+    x0 = (w - garde) / 2
+    return im.crop((int(round(x0)), 0, int(round(x0 + garde)), h))
+
+
+def composer(chemin, style, ratio=None):
+    """Rend l'image comme l'ecran le fera, et renvoie la luminance de chaque pixel.
+
+    `ratio` = rapport largeur/hauteur de la tuile affichee. Fourni, l'image est d'abord
+    recadree comme `resizeMode="cover"` le fera : on ne mesure alors que le visible.
+    """
+    im = recadrer_cover(Image.open(chemin).convert("RGB"), ratio)
     a, (sr, sg, sb), sa = style["opacity"], style["scrim"], style["scrim_a"]
     cr, cg, cb = style["carte"]
 
@@ -127,30 +168,44 @@ def mesurer(style=None):
         if not os.path.exists(chemin):
             resultats.append({"tuile": cle, "erreur": "fichier absent", "defauts": ["fichier absent"]})
             continue
-        lignes, _w, h = composer(chemin, style)
-
-        motif = _bande(lignes, h, BANDE_MOTIF)
-        texte = _bande(lignes, h, BANDE_TEXTE)
-        motif_tri = sorted(motif)
-        # Pic = 99e centile, pas le maximum : un unique pixel de compression JPEG ne prouve
-        # rien, alors qu'un centieme de la bande, c'est un trait qu'on voit.
-        pic = motif_tri[int(0.99 * (len(motif_tri) - 1))]
-        moy_motif = sum(motif) / len(motif)
-        moy_texte = sum(texte) / len(texte)
+        # Pire cas sur l'intervalle de geometries plausibles : le motif est juge sur le ratio
+        # qui l'eteint le plus, le texte sur celui qui l'eclaircit le plus. Ce ne sont pas
+        # forcement les memes — c'est bien pour ca qu'on prend le pire de CHAQUE critere.
+        moy_motif = pic = None
+        moy_texte = None
+        pires = {}
+        for ratio in RATIOS_TUILE:
+            lignes, _w, h = composer(chemin, style, ratio)
+            motif = _bande(lignes, h, BANDE_MOTIF)
+            texte = _bande(lignes, h, BANDE_TEXTE)
+            motif_tri = sorted(motif)
+            # Pic = 99e centile, pas le maximum : un unique pixel de compression JPEG ne prouve
+            # rien, alors qu'un centieme de la bande, c'est un trait qu'on voit.
+            r_pic = motif_tri[int(0.99 * (len(motif_tri) - 1))]
+            r_moy_motif = sum(motif) / len(motif)
+            r_moy_texte = sum(texte) / len(texte)
+            if moy_motif is None or r_moy_motif < moy_motif:
+                moy_motif, pires["moyenne_motif"] = r_moy_motif, ratio
+            if pic is None or r_pic < pic:
+                pic, pires["pic_motif"] = r_pic, ratio
+            if moy_texte is None or r_moy_texte > moy_texte:
+                moy_texte, pires["moyenne_texte"] = r_moy_texte, ratio
 
         defauts = []
         if moy_motif < MIN_MOYENNE_MOTIF:
-            defauts.append("motif eteint (moyenne %.1f < %.1f) — la tuile lit noir uni"
-                           % (moy_motif, MIN_MOYENNE_MOTIF))
+            defauts.append("motif eteint (moyenne %.1f < %.1f, tuile de rapport %.2f) — lit noir uni"
+                           % (moy_motif, MIN_MOYENNE_MOTIF, pires["moyenne_motif"]))
         if pic < MIN_PIC_MOTIF:
-            defauts.append("aucun trait ne ressort (pic %.1f < %.1f)" % (pic, MIN_PIC_MOTIF))
+            defauts.append("aucun trait ne ressort (pic %.1f < %.1f, tuile de rapport %.2f)"
+                           % (pic, MIN_PIC_MOTIF, pires["pic_motif"]))
         if moy_texte > MAX_MOYENNE_TEXTE:
-            defauts.append("zone de texte trop claire (moyenne %.1f > %.1f) — le titre s'y noie"
-                           % (moy_texte, MAX_MOYENNE_TEXTE))
+            defauts.append("zone de texte trop claire (moyenne %.1f > %.1f, tuile de rapport %.2f) "
+                           "— le titre s'y noie"
+                           % (moy_texte, MAX_MOYENNE_TEXTE, pires["moyenne_texte"]))
 
         resultats.append({"tuile": cle, "moyenne_motif": round(moy_motif, 1),
                           "pic_motif": round(pic, 1), "moyenne_texte": round(moy_texte, 1),
-                          "defauts": defauts})
+                          "pires_ratios": pires, "defauts": defauts})
     return style, resultats
 
 
@@ -207,10 +262,13 @@ def main():
         print(json.dumps({"style": {k: v for k, v in style.items() if k != "fonds"},
                           "seuils": {"moyenne_motif": MIN_MOYENNE_MOTIF, "pic_motif": MIN_PIC_MOTIF,
                                      "moyenne_texte": MAX_MOYENNE_TEXTE},
+                          "ratios_tuile": list(RATIOS_TUILE),
                           "tuiles": resultats}, ensure_ascii=False, indent=2))
     else:
         print("composition : opacity %.2f, scrim alpha %.2f sur carte rgb%s"
               % (style["opacity"], style["scrim_a"], style["carte"]))
+        print("recadrage cover, pire cas sur les rapports de tuile : %s"
+              % ", ".join("%.2f" % r for r in RATIOS_TUILE))
         print("%-13s %9s %9s %9s" % ("tuile", "motif", "pic", "texte"))
         for r in resultats:
             if "erreur" in r:
