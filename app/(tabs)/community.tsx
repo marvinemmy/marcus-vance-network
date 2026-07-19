@@ -18,6 +18,7 @@ import {
 import EmptyState from '../../components/EmptyState'
 import CommunityStarter from '../../components/CommunityStarter'
 import Icon from '../../lib/Icon'
+import { useKeyboardHeight } from '../../lib/useKeyboardHeight'
 
 const MAX_LEN = 500
 
@@ -85,6 +86,7 @@ export default function CommunityScreen() {
   const [sending, setSending] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
 
+  const kbHeight = useKeyboardHeight()
   const listRef = useRef<FlatList<CommunityMessage>>(null)
   const inputRef = useRef<TextInput>(null)
   const pendingScrollRef = useRef(false)
@@ -559,7 +561,11 @@ export default function CommunityScreen() {
         )}
 
         {/* Zone de composition */}
-        <View style={s.composer}>
+        {/* `paddingBottom` = hauteur RÉELLE du clavier (cf. lib/useKeyboardHeight).
+            MESURÉ sur appareil : la fenêtre ne se redimensionne pas à l'ouverture du clavier,
+            donc KeyboardAvoidingView ne recevait aucun signal et le composer restait DESSOUS
+            (champ à y1282, clavier dès y≈1040). On compense donc nous-mêmes. */}
+        <View style={[s.composer, { paddingBottom: 10 + kbHeight }]}>
           {editingId && (
             <View style={s.editBanner}>
               <Text style={s.editBannerText} numberOfLines={1}>{tt.communityEditTitle}</Text>
