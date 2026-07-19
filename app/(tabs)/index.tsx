@@ -77,7 +77,7 @@ type RecentPodcast = {
 const QUICK_BG = {
   cours:      require('../../assets/nav/bg_cours.jpg'),
   podcasts:   require('../../assets/nav/bg_podcasts.jpg'),
-  coaching:   require('../../assets/nav/bg_coaching.jpg'),
+  ai:         require('../../assets/nav/bg_ai.jpg'),
   communaute: require('../../assets/nav/bg_communaute.jpg'),
   boutique:   require('../../assets/nav/bg_boutique.jpg'),
   blog:       require('../../assets/nav/bg_blog.jpg'),
@@ -88,30 +88,9 @@ const QUICK_BG = {
 // Zone tactile ≥44px (cible mini) pour les petits boutons du hero (rang, recherche).
 const HIT = { top: 8, right: 8, bottom: 8, left: 8 } as const
 
-// ── Coach du jour ─────────────────────────────────────────────────
-// Le coach animalier (feature payante) devient présent DÈS l'accueil : il salue
-// l'utilisateur et pousse la prochaine leçon. Rotation DÉTERMINISTE par jour
-// (même coach toute la journée pour tout le monde) — aucun aléatoire.
-const HOME_COACHES = [
-  { name: 'Leo',   img: require('../../assets/coaches/coach_strategy_leo.jpg') },
-  { name: 'Rex',   img: require('../../assets/coaches/coach_sales_rex.jpg') },
-  { name: 'Axel',  img: require('../../assets/coaches/coach_marketing_axel.jpg') },
-  { name: 'Croc',  img: require('../../assets/coaches/coach_finance_croc.jpg') },
-  { name: 'Aiko',  img: require('../../assets/coaches/coach_leadership_aiko.jpg') },
-  { name: 'Kong',  img: require('../../assets/coaches/coach_mindset_kong.jpg') },
-  { name: 'Bruno', img: require('../../assets/coaches/coach_branding_bruno.jpg') },
-  { name: 'Max',   img: require('../../assets/coaches/coach_hr_max.jpg') },
-] as const
-
-function coachOfTheDay() {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), 0, 0)
-  const day = Math.floor((now.getTime() - start.getTime()) / 86400000)
-  return HOME_COACHES[day % HOME_COACHES.length]
-}
-
-// Mascotte de marque = LE LOUP (comme l'onboarding et l'écran de série). Le coaching IA a
-// été retiré ; c'est le loup qui accueille désormais sur l'accueil et guide vers l'action.
+// Mascotte de marque = LE LOUP (comme l'onboarding et l'écran de série). C'est le loup
+// qui accueille sur l'accueil et guide vers l'action — identité or/noir, aucune autre
+// figure. (La galerie de figures animalières payantes a été entièrement retirée.)
 const HOME_WOLF = require('../../assets/mascot/wolf_point.jpg')
 
 function relativeTime(iso: string, t: T): string {
@@ -280,9 +259,9 @@ export default function HomeScreen() {
   const hour = new Date().getHours()
   const greeting = hour < 12 ? t.homeGoodMorning : hour < 18 ? t.homeGoodAfternoon : t.homeGoodEvening
 
-  // Coach du jour + nudge : réutilise lastLesson / homeStartFirstCourse existants
+  // Nudge du hero : réutilise lastLesson / homeStartFirstCourse existants
   // pour pousser la prochaine action, sans logique nouvelle ni chaîne non traduite.
-  const coachNudge = lastLesson
+  const heroNudge = lastLesson
     ? `${t.homeContinue} · ${lastLesson.lessonTitle || lastLesson.courseTitle}`
     : t.homeStartFirstCourse
   // « Continuer » = rouvrir la LEÇON de reprise (pas la page du cours) : c'est
@@ -375,15 +354,15 @@ export default function HomeScreen() {
 
           <View style={s.heroBody}>
             <Text style={s.heroTag}>M A R C U S  V A N C E</Text>
-            <View style={s.heroCoachRow}>
+            <View style={s.heroIdentityRow}>
               <TouchableOpacity
-                style={s.coachAvatarWrap}
+                style={s.heroAvatarWrap}
                 onPress={pushNext}
                 activeOpacity={0.85}
                 accessibilityRole="button"
               >
-                <Image source={HOME_WOLF} style={s.coachAvatar} />
-                <View style={s.coachDot} pointerEvents="none" />
+                <Image source={HOME_WOLF} style={s.heroAvatar} />
+                <View style={s.heroDot} pointerEvents="none" />
               </TouchableOpacity>
               <View style={s.heroTextCol}>
                 <Text style={s.heroGreeting}>{greeting},</Text>
@@ -391,9 +370,9 @@ export default function HomeScreen() {
               </View>
             </View>
 
-            <TouchableOpacity style={s.coachNudge} onPress={pushNext} activeOpacity={0.82}>
-              <Text style={s.coachNudgeText} numberOfLines={1}>{coachNudge}</Text>
-              <Text style={s.coachNudgeArrow}>→</Text>
+            <TouchableOpacity style={s.heroNudge} onPress={pushNext} activeOpacity={0.82}>
+              <Text style={s.heroNudgeText} numberOfLines={1}>{heroNudge}</Text>
+              <Text style={s.heroNudgeArrow}>→</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -579,7 +558,7 @@ export default function HomeScreen() {
 
           {/* ── Quick Access ── */}
           {/* Cartes avec FOND ILLUSTRÉ semi-transparent (or/noir, motif allover) qui illustre
-              chaque destination — plus AUCUNE carte vide. Coach IA/Boutique/Blog/Ressources/
+              chaque destination — plus AUCUNE carte vide. Marcus AI/Boutique/Blog/Ressources/
               Événements y sont exposés (ces onglets ne sont plus dans la nav du bas), donc
               8 tuiles = 4 rangées pleines de 2 : pas de tuile orpheline en fin de grille. */}
           <Section label={t.homeQuickAccess}>
@@ -587,10 +566,10 @@ export default function HomeScreen() {
               {([
                 // Identité or/noir : TOUTES les icônes en doré (fini bleu/violet). Distinction par
                 // le libellé + l'illustration de fond.
-                // Coach IA (Marcus Intelligence) : SEUL point d'entrée vers /(tabs)/ai — l'onglet
+                // Marcus Intelligence (conseiller IA) : SEUL point d'entrée vers /(tabs)/ai — l'onglet
                 // reste hors nav du bas (href: null, règle ≤5 onglets), mais l'écran EST atteignable
                 // ici. Placé en tête = différenciateur mis en avant. Icône ✨ (sparkle) = convention IA.
-                { label: t.navAI, sub: t.homeAiSub, icon: 'sparkle', route: '/(tabs)/ai', color: palette.brandLight, bg: QUICK_BG.coaching },
+                { label: t.navAI, sub: t.homeAiSub, icon: 'sparkle', route: '/(tabs)/ai', color: palette.brandLight, bg: QUICK_BG.ai },
                 { label: t.navCourses, sub: stats ? `${stats.totalCourses} ${t.navCourses}` : t.coursesLibrary, icon: 'courses', route: '/(tabs)/courses', color: palette.brandLight, bg: QUICK_BG.cours },
                 { label: t.navPodcasts, sub: t.homePodcastsSub, icon: 'podcasts', route: '/(tabs)/podcasts', color: palette.brandLight, bg: QUICK_BG.podcasts },
                 { label: t.navCommunity, sub: t.homeCommunitySub, icon: 'community', route: '/(tabs)/community', color: palette.brandLight, bg: QUICK_BG.communaute },
@@ -600,7 +579,7 @@ export default function HomeScreen() {
                 // (sinon routes mortes, atteignables par aucun écran).
                 { label: t.navResources, sub: t.homeResourcesSub, icon: 'resources', route: '/(tabs)/resources', color: palette.brandLight, bg: QUICK_BG.ressources },
                 { label: t.navEvents, sub: t.homeEventsSub, icon: 'events', route: '/(tabs)/events', color: palette.brandLight, bg: QUICK_BG.evenements },
-                // NB : le Coach IA est désormais atteignable (tuile en tête) ; la Ligue reste
+                // NB : Marcus AI est désormais atteignable (tuile en tête) ; la Ligue reste
                 // masquée (cul-de-sac tant que l'audience ne justifie pas un classement).
               ] as const).map(item => (
                 <TouchableOpacity
@@ -732,32 +711,31 @@ const s = StyleSheet.create({
   },
   heroBody:   { position: 'absolute', left: sp[6], bottom: sp[8], right: sp[6], gap: sp[1] },
   heroTag:    { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 3.5, color: palette.brandLight },
-  heroCoachRow: { flexDirection: 'row', alignItems: 'center', gap: sp[3], marginTop: sp[2] },
+  heroIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: sp[3], marginTop: sp[2] },
   heroTextCol: { flex: 1 },
-  coachAvatarWrap: {
+  heroAvatarWrap: {
     width: 56, height: 56, borderRadius: 28,
     borderWidth: 2, borderColor: palette.brand + '99',
     overflow: 'hidden', backgroundColor: palette.surface2, position: 'relative',
     ...elevation.brand,
   },
-  coachAvatar: { width: '100%', height: '100%' },
-  coachDot: {
+  heroAvatar: { width: '100%', height: '100%' },
+  heroDot: {
     position: 'absolute', right: 1, bottom: 1,
     width: 12, height: 12, borderRadius: 6,
     backgroundColor: palette.positive, borderWidth: 2, borderColor: '#0D0C00',
   },
   heroGreeting: { fontSize: fontSize.md, fontFamily: fontFamily.sansMedium, color: palette.muted },
   heroName:   { fontSize: 34, fontFamily: fontFamily.sansBlack, color: palette.fg, letterSpacing: -1.5, lineHeight: 38 },
-  coachNudge: {
+  heroNudge: {
     flexDirection: 'row', alignItems: 'center', gap: sp[2], alignSelf: 'flex-start',
     marginTop: sp[3], maxWidth: '100%',
     backgroundColor: 'rgba(0,0,0,0.35)',
     borderWidth: 1, borderColor: palette.brand + '33',
     borderRadius: radius.full, paddingHorizontal: sp[3], paddingVertical: sp[1] + 2,
   },
-  coachNudgeName: { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.brandLight },
-  coachNudgeText: { flexShrink: 1, fontSize: fontSize.xs, color: palette.fg2, fontFamily: fontFamily.sansMedium },
-  coachNudgeArrow: { fontSize: fontSize.sm, color: palette.brandLight },
+  heroNudgeText: { flexShrink: 1, fontSize: fontSize.xs, color: palette.fg2, fontFamily: fontFamily.sansMedium },
+  heroNudgeArrow: { fontSize: fontSize.sm, color: palette.brandLight },
   nodeRow:    { flexDirection: 'row', alignItems: 'center', gap: sp[1] + 2, marginTop: sp[2] },
   nodePulse:  { width: 6, height: 6, borderRadius: 3, backgroundColor: palette.positive },
   nodeLabel:  { fontFamily: fontFamily.mono, fontSize: fontSize.micro, letterSpacing: 1, color: palette.muted },

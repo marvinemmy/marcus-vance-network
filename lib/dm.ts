@@ -130,6 +130,19 @@ export function quarantineCount(): Promise<number> {
 }
 
 /**
+ * Où vit RÉELLEMENT la clé privée ('secure_store' | 'encrypted_file' | 'none' | 'unknown').
+ * Exposé pour qu'un repli se VOIE : une dégradation silencieuse n'est jamais corrigée.
+ */
+export function keyStorageMode(): string {
+  return crypto.storageMode()
+}
+
+/** true si la clé privée n'est pas dans le trousseau matériel (mode dégradé à signaler). */
+export function keyStorageIsDegraded(): boolean {
+  return crypto.storageIsDegraded()
+}
+
+/**
  * Envoie un message. `ok:true` signifie « colis chiffré DÉPOSÉ sur le relais » — pas
  * « le destinataire l'a lu » : le protocole n'a aucun accusé de déchiffrement.
  */

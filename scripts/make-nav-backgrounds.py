@@ -42,7 +42,7 @@ STYLE = (
 TILES = [
     ("bg_cours", "open books and graduation caps and diplomas", 101),
     ("bg_podcasts", "studio microphones and headphones and sound waveforms", 202),
-    ("bg_coaching", "compass roses and chess knights and rising arrows", 303),
+    ("bg_ai", "compass roses and chess knights and rising arrows", 303),
     ("bg_communaute", "network graph of connected nodes and small people silhouettes", 404),
     ("bg_boutique", "cut diamonds and gemstones and shopping bags", 505),
     ("bg_blog", "quill pens and ink bottles and folded newspapers", 606),

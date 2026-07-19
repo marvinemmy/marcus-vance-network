@@ -505,10 +505,16 @@ export default function ProfileScreen() {
   // on couvre aussi le `plan` du profil au cas où le statut API serait en retard.
   const plan = (profile?.plan ?? '').toLowerCase()
   const hasFullAccess = isUnlimited || plan === 'unlimited' || plan === 'premium'
-  // Seuls les abonnements RÉCURRENTS (coaching) se gèrent dans le portail Stripe.
-  // Les achats ponctuels (gems, illimité à vie) ne sont PAS des abonnements → pas de
-  // « gérer mon abonnement » trompeur pour eux.
-  const hasCoachingSub = ['coaching', 'coaching_community', 'bundle'].includes(plan)
+  // Seuls les abonnements RÉCURRENTS se gèrent dans le portail Stripe. Les achats
+  // ponctuels (gems, illimité à vie) ne sont PAS des abonnements → pas de « gérer mon
+  // abonnement » trompeur pour eux.
+  //
+  // On liste les plans à PAIEMENT UNIQUE, pas les plans récurrents : l'app ne vend plus
+  // aucun abonnement, mais des comptes portent encore un plan mensuel hérité. Les nommer
+  // ici les aurait fait disparaître avec le produit — et un ancien abonné se serait
+  // retrouvé sans aucun moyen de RÉSILIER depuis l'app.
+  const PLANS_PAIEMENT_UNIQUE = ['', 'free', 'none', 'unlimited', 'premium', 'gems']
+  const hasRecurringSub = !PLANS_PAIEMENT_UNIQUE.includes(plan)
   const league = xpData ? leagueByLevel(xpData.level) : null
   const leagueColor = league?.color ?? colors.gold2
   const xpPct = xpData && xpData.xp_to_next > 0 ? Math.min(100, Math.round((xpData.xp / xpData.xp_to_next) * 100)) : 0
@@ -743,10 +749,10 @@ export default function ProfileScreen() {
             </View>
           )}
 
-          {/* Portail Stripe : UNIQUEMENT pour un abonnement récurrent (coaching). Les
-              achats ponctuels (gems, illimité) n'ont pas d'abonnement à gérer → on ne
+          {/* Portail Stripe : UNIQUEMENT pour un abonnement récurrent (plans hérités).
+              Les achats ponctuels (gems, illimité) n'ont pas d'abonnement à gérer → on ne
               montre pas d'entrée trompeuse « gérer mon abonnement ». */}
-          {hasCoachingSub && (
+          {hasRecurringSub && (
             <TouchableOpacity
               style={s.managePurchasesBtn}
               onPress={handleManagePurchases}

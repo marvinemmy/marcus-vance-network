@@ -55,6 +55,19 @@ class Peer:
 
     @property
     def is_alive(self) -> bool:
+        """« Vivant » = ce pair a RÉPONDU récemment, pas « il est dans le fichier ».
+
+        Avant (audit P2P 2026-07-19), cette propriété ne regardait que la fraîcheur
+        de `last_seen` — or `last_seen` vaut `time.time()` à la CRÉATION du pair.
+        Un pair jamais contacté (status "unknown", 0 tâche, 0 crédit) se déclarait
+        donc vivant : c'est très exactement pourquoi les trois fixtures de dev de
+        `data/peers.json` (TEST-001 sur 127.0.0.1, PEER-FR-001 et PEER-CA-001 sur
+        des adresses RFC1918) portent `"is_alive": true` tout en étant `"status":
+        "unknown"`. Elles remontaient dans les tableaux de bord comme des nœuds
+        réels. Un pair non vérifié n'est pas vivant : il est inconnu.
+        """
+        if self.status != "online":
+            return False
         return (time.time() - self.last_seen) < PEER_TIMEOUT
 
     def to_dict(self) -> dict:

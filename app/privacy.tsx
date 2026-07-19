@@ -69,7 +69,7 @@ export default function PrivacyScreen() {
 
         <Text style={s.h2}>4. Payments</Text>
         <Text style={s.p}>
-          In-app purchases (Gems, one-time Unlimited Access, and the Coaching subscription) are
+          In-app purchases (Gems and one-time Unlimited Access) are
           processed by Stripe directly inside the App. Stripe is a PCI-DSS Level 1 certified processor.
           Marcus Vance / LNS never stores your bank card details — we retain only the amount, date and
           result of each transaction for accounting and support. Stripe processes your payment data

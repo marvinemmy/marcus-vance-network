@@ -35,6 +35,8 @@ import {
 // Cœur pur de la confiance (CommonJS, exécuté tel quel par les tests Node).
 import { TrustStore, STATUS, fingerprint, sha256 } from './dmTrust'
 import type { TrustResolution } from './dmTrust'
+// Politique de persistance de la clé privée — pure, donc RÉELLEMENT testable (dmKeyStore.js).
+import { createKeyPersistence, MODE } from './dmKeyStore'
 
 const SK_KEY = 'mv_dm_identity_sk'
 const SK_FILE = (FileSystem.documentDirectory ?? '') + '.mv_dm_key'
@@ -109,57 +111,44 @@ async function _fallbackKey(): Promise<Uint8Array | null> {
   }
 }
 
-async function _readSecret(): Promise<{ b64: string | null; corrupt: boolean }> {
-  // 1. Chemin nominal : le trousseau.
-  try {
-    const v = await SecureStore.getItemAsync(SK_KEY, KEYCHAIN_OPTS)
-    if (v) return { b64: v, corrupt: false }
-  } catch {}
+// La DÉCISION (quel support, dans quel cas, avec quel contenu) vit dans `dmKeyStore.js`,
+// pur et exécuté tel quel par la preuve. Ici : uniquement le câblage aux modules expo.
+const _persistance = createKeyPersistence({
+  paths: { secretKey: SK_KEY, file: SK_FILE },
+  secure: {
+    get: (k: string) => SecureStore.getItemAsync(k, KEYCHAIN_OPTS),
+    set: (k: string, v: string) => SecureStore.setItemAsync(k, v, KEYCHAIN_OPTS),
+  },
+  file: {
+    read: (p: string) => FileSystem.readAsStringAsync(p),
+    write: (p: string, d: string) => FileSystem.writeAsStringAsync(p, d),
+    exists: async (p: string) => (await FileSystem.getInfoAsync(p)).exists,
+  },
+  crypto: {
+    seal: (plain: string, key: Uint8Array) => secretboxSeal(plain, key),
+    open: (wire: string, key: Uint8Array) => secretboxOpen(wire, key),
+    fallbackKey: _fallbackKey,
+  },
+})
 
-  // 2. Repli chiffré (appareils dont le keystore ne persiste pas).
-  try {
-    if (!SK_FILE) return { b64: null, corrupt: false }
-    const info = await FileSystem.getInfoAsync(SK_FILE)
-    if (!info.exists) return { b64: null, corrupt: false }
-    const raw = (await FileSystem.readAsStringAsync(SK_FILE)).trim()
-    if (!raw) return { b64: null, corrupt: false }
-    const key = await _fallbackKey()
-    if (!key) return { b64: null, corrupt: true }
-    const plain = secretboxOpen(raw, key)
-    // Un fichier présent mais impossible à ouvrir est une CORRUPTION, pas une absence :
-    // il ne faut surtout pas conclure « pas d'identité » et en régénérer une (cf. plus bas).
-    if (plain === null) return { b64: null, corrupt: true }
-    return { b64: plain, corrupt: false }
-  } catch {
-    return { b64: null, corrupt: true }
-  }
+const _readSecret = () => _persistance.read()
+const _writeSecret = (b64: string) => _persistance.write(b64)
+
+/**
+ * Support RÉELLEMENT utilisé pour la clé privée :
+ *   'secure_store'   — nominal (trousseau matériel) ;
+ *   'encrypted_file' — DÉGRADÉ : le keystore de l'appareil ne persiste pas, la clé vit dans
+ *                      un fichier chiffré du sandbox. Un écran DOIT pouvoir le dire : un
+ *                      repli silencieux est un repli qu'on ne corrige jamais.
+ *   'none'           — rien n'a pu être persisté ; 'unknown' — rien n'a encore été tenté.
+ */
+export function storageMode(): string {
+  return _persistance.mode()
 }
 
-/** Renvoie true si la clé est PROUVÉE persistée (relue), false sinon. */
-async function _writeSecret(b64: string): Promise<boolean> {
-  // 1. SecureStore, puis RELECTURE : sans elle, une écriture avalée passerait pour un succès.
-  try {
-    await SecureStore.setItemAsync(SK_KEY, b64, KEYCHAIN_OPTS)
-    const relu = await SecureStore.getItemAsync(SK_KEY, KEYCHAIN_OPTS)
-    if (relu === b64) return true
-  } catch {}
-
-  // 2. SecureStore a échoué → repli fichier, CHIFFRÉ, jamais en clair.
-  console.warn('[dm-crypto] SecureStore ne persiste pas sur cet appareil — repli fichier chiffré')
-  try {
-    if (!SK_FILE) return false
-    const key = await _fallbackKey()
-    if (!key) return false
-    const scelle = secretboxSeal(b64, key)
-    // Fail-closed : pas de chiffrement possible ⇒ on n'écrit RIEN. Écrire la clé en clair
-    // « pour que ça marche quand même » serait précisément le défaut qu'on corrige.
-    if (!scelle) return false
-    await FileSystem.writeAsStringAsync(SK_FILE, scelle)
-    const relu = (await FileSystem.readAsStringAsync(SK_FILE)).trim()
-    return relu === scelle
-  } catch {
-    return false
-  }
+/** true quand la clé privée n'est PAS dans le trousseau matériel (à signaler à l'utilisateur). */
+export function storageIsDegraded(): boolean {
+  return _persistance.mode() === MODE.FILE
 }
 
 // ── Identité ─────────────────────────────────────────────────────────────────

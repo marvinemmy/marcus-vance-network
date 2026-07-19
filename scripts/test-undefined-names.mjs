@@ -1,13 +1,13 @@
 /**
  * test-undefined-names.mjs — aucun écran ne doit référencer un nom qui n'existe pas.
  *
- * POURQUOI. `app/(tabs)/coaching.tsx` a été LIVRÉ (v1.8.43, versionCode 12) avec un appel à
- * `PLAN_ACCESS`, une constante supprimée quand sa liste a été centralisée dans
- * `lib/coach-access.ts`. La migration n'avait été faite qu'à moitié : l'import était en place,
+ * POURQUOI. `app/(tabs)/coaching.tsx` (écran depuis retiré) a été LIVRÉ (v1.8.43, versionCode
+ * 12) avec un appel à `PLAN_ACCESS`, une constante supprimée quand sa liste a été centralisée
+ * ailleurs. La migration n'avait été faite qu'à moitié : l'import était en place,
  * un usage était resté. À l'exécution, `ReferenceError: Property 'PLAN_ACCESS' doesn't exist`
  * — l'app tombait sur son écran d'erreur AU LANCEMENT. Constaté sur le téléphone via ADB.
  *
- * Rien ne pouvait l'attraper : les tests d'écran ne rendent pas Coaching, et un `tsc` sur le
+ * Rien ne pouvait l'attraper : les tests d'écran ne rendaient pas cet écran, et un `tsc` sur le
  * projet entier fait OOM sur la machine de dev (3,7 Go de RAM). Le typage complet n'était donc
  * jamais joué, et cette classe de bug — un identifiant qui n'existe pas — passait en prod.
  *
@@ -22,7 +22,6 @@
  * que le runtime le fournit — pas qu'on n'a pas envie de le corriger.
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
 
 // Fournis par le runtime React Native / Hermes / Node, pas par notre code.
 const GLOBAUX_RUNTIME = new Set([
@@ -97,17 +96,11 @@ if (introuvables.length > 0) {
 
 // Garde du garde : si le fichier qui portait le bug n'est plus analysé (renommé, sorti du
 // glob), le test passerait au vert sans rien vérifier. On exige qu'il soit bien dans le lot.
-const temoin = 'app/(tabs)/coaching.tsx'
+// (Le témoin d'origine était `app/(tabs)/coaching.tsx`, supprimé avec le Coaching : on
+// s'ancre désormais sur l'Accueil, l'écran le plus certainement present.)
+const temoin = 'app/(tabs)/index.tsx'
 if (!fichiers.includes(temoin)) {
   console.error(`✗ ${temoin} n'est plus analysé — le glob ne couvre plus les écrans, ce vert ne vaut rien`)
   process.exit(1)
 }
-// Et qu'il utilise bien la source unique, pas une liste de plans recopiée.
-const src = readFileSync(temoin, 'utf8')
-// Coaching RETIRÉ (2026-07-15) : coaching.tsx est un simple Redirect, plus de plans.
-if (false) {
-  console.error(`(obsolète) ${temoin}`)
-  process.exit(1)
-}
-
 console.log(`✓ ${fichiers.length} fichiers — aucun nom introuvable`)

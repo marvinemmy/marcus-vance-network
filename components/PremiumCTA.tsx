@@ -1,5 +1,5 @@
 // PremiumCTA — bannière « Passez Premium » réutilisable, rendant le moment PAYANT
-// (abonnements $49/$69/$299 via l'écran Coaching) ATTEIGNABLE depuis Home / Profil / Cours.
+// (accès illimité $299 via la Boutique) ATTEIGNABLE depuis Home / Profil / Cours.
 // Décision Marvin (06/07) : le bouton « S'abonner » doit exister dans ces 3 écrans.
 // Se masque automatiquement si l'utilisateur a déjà un plan payant.
 import { useEffect, useState } from 'react'
@@ -11,8 +11,10 @@ import { palette } from '../lib/design'
 import { useLang } from '../lib/LanguageContext'
 import Icon from '../lib/Icon'
 
-// Plans qui donnent déjà l'accès → pas de CTA d'abonnement.
-const HAS_ACCESS = ['unlimited', 'coaching', 'coaching_community', 'bundle', 'premium']
+// Seuls ces plans n'ont PAS encore payé → eux seuls voient le CTA. Liste inversée à
+// dessein : tout plan hérité (y compris les abonnements historiques déjà résiliés côté
+// produit) compte comme « a déjà l'accès », donc aucun rachat proposé à un payeur.
+const SANS_ACCES = ['', 'free', 'none']
 
 export default function PremiumCTA({ style, compact = false }: { style?: StyleProp<ViewStyle>; compact?: boolean }) {
   const { t } = useLang()
@@ -21,7 +23,7 @@ export default function PremiumCTA({ style, compact = false }: { style?: StylePr
   useEffect(() => {
     let alive = true
     api('/api/profile')
-      .then((p: any) => { if (alive) setShow(!HAS_ACCESS.includes(p?.plan ?? '')) })
+      .then((p: any) => { if (alive) setShow(SANS_ACCES.includes((p?.plan ?? '').toLowerCase())) })
       .catch(() => { if (alive) setShow(true) }) // au doute, on montre le CTA (mieux vaut proposer)
     return () => { alive = false }
   }, [])

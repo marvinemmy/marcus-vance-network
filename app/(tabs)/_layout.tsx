@@ -183,7 +183,7 @@ export default function TabsLayout() {
   }, [])
   const closeWalkthrough = () => {
     setShowWalkthrough(false)
-    setShowTour(true)   // après la présentation : la vraie visite guidée des onglets (coachmarks)
+    setShowTour(true)   // après la présentation : la vraie visite guidée des onglets (bulles d'aide)
     SecureStore.setItemAsync(WALKTHROUGH_SEEN_KEY, '1').catch(() => {})
   }
   return (
@@ -193,7 +193,7 @@ export default function TabsLayout() {
       <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
         {/* NAV = 5 onglets core seulement (règle mobile : ≤5, sinon entassement + libellés
             qui rétrécissent = « bordel »). Accueil · Cours · Podcasts · Communauté · Profil.
-            Recherche/Blog/Coaching/Événements/Ressources restent accessibles depuis l'Accueil
+            Recherche/Blog/Événements/Ressources restent accessibles depuis l'Accueil
             (bouton loupe du hero + grille Accès rapide) — aucun cul-de-sac. */}
         <Tabs.Screen name="index"     options={{ tabBarIcon: ({ focused }: any) => <TabItem name="index"     focused={focused} /> }} />
         <Tabs.Screen name="courses"   options={{ tabBarIcon: ({ focused, badge }: any) => <TabItem name="courses"   focused={focused} badge={badge} /> }} />
@@ -203,7 +203,6 @@ export default function TabsLayout() {
         {/* Masqués de la nav (routes conservées, atteints depuis l'Accueil) */}
         <Tabs.Screen name="search"    options={{ href: null }} />
         <Tabs.Screen name="blog"      options={{ href: null }} />
-        <Tabs.Screen name="coaching"  options={{ href: null }} />
         <Tabs.Screen name="events"    options={{ href: null }} />
         <Tabs.Screen name="resources" options={{ href: null }} />
         {/* IA (Marcus Intelligence) hors nav du bas (règle ≤5 onglets core), MAIS atteignable :

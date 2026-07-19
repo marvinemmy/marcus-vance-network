@@ -53,11 +53,6 @@ const ICONS = {
     { t: 'rect', x: 4, y: 5, w: 16, h: 15, rx: 2 },
     { t: 'path', d: 'M4 9h16M8 3v4M16 3v4' },
   ],
-  coaching: [
-    { t: 'circle', cx: 12, cy: 12, r: 8 },
-    { t: 'circle', cx: 12, cy: 12, r: 4 },
-    { t: 'circle', f: true, cx: 12, cy: 12, r: 1.4 },
-  ],
   resources: [
     { t: 'rect', x: 3, y: 8, w: 18, h: 12, rx: 2 },
     { t: 'path', d: 'M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18M11 13v2h2v-2' },

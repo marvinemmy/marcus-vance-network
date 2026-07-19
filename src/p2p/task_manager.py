@@ -104,6 +104,17 @@ def verify_task_signature(task_dict: dict, node_id: str, secret: str) -> bool:
 
 
 # ── Statuts possibles ─────────────────────────────────────────────────────
+class UnsupportedTaskType(Exception):
+    """Ce nœud ne sait PAS exécuter ce type de tâche.
+
+    Distincte d'une erreur transitoire : réessayer ne changera rien, donc on
+    échoue tout de suite au lieu de brûler MAX_RETRIES tentatives avec backoff.
+    Surtout, on le DIT — l'ancienne version renvoyait `{"status": "ok", ...}`
+    pour l'inférence texte, la transcription et les types inconnus : un nœud
+    incapable enregistrait un SUCCÈS fictif (audit P2P 2026-07-19).
+    """
+
+
 STATUS_PENDING    = "pending"
 STATUS_PROCESSING = "processing"
 STATUS_DONE       = "done"
@@ -336,6 +347,15 @@ class TaskManager:
             log.info("Tâche %s terminée en %.2fs — crédits=%.2f",
                      task.task_id, task.duration_sec, credits_earned)
 
+        except UnsupportedTaskType as exc:
+            # Incapacité DÉFINITIVE : aucun retry n'y changera quoi que ce soit.
+            # On échoue franchement et immédiatement, avec la raison.
+            task.error       = str(exc)
+            task.status      = STATUS_FAILED
+            task.finished_at = time.time()
+            self._db_upsert_task(task)
+            log.error("Tâche %s REFUSÉE (type non supporté) : %s", task.task_id, exc)
+
         except Exception as exc:
             task.error = str(exc)
             if task.retry_count < MAX_RETRIES:
@@ -380,12 +400,14 @@ class TaskManager:
             return self._execute_gui_grounding(payload)
 
         if ttype == "inference":
-            # ⚠️ Inférence texte encore SIMULÉE (≠ gui_grounding ci-dessus, qui est réel).
-            # On ne crédite PAS du calcul fictif : 0 crédit tant que le vrai moteur
-            # texte n'est pas câblé (anti-inflation).
-            duration_ms = float(payload.get("max_tokens", 256)) * 0.05
-            time.sleep(min(duration_ms / 1000, 5))
-            return {"status": "ok", "output": "inference_result_placeholder", "simulated": True}, 0.0
+            # L'ancienne version DORMAIT puis renvoyait `{"status": "ok", ...}` avec un
+            # texte bidon. Elle ne créditait rien (bien), mais côté serveur la tâche
+            # passait `completed` et le nœud gagnait un point de fiabilité pour un
+            # travail jamais fait. Un nœud qui ne sait pas faire doit le DIRE.
+            raise UnsupportedTaskType(
+                "inference : aucun moteur d'inférence texte n'est câblé sur ce nœud. "
+                "Utilise `gui_grounding` (réel) ou branche un backend texte."
+            )
 
         if ttype == "bandwidth":
             gb = float(payload.get("gb", 0.01))
@@ -393,10 +415,11 @@ class TaskManager:
             return {"status": "ok", "bytes_served": int(gb * 1e9)}, gb * 1.0
 
         if ttype == "transcription":
-            # Idem inférence : transcription simulée → 0 crédit jusqu'au vrai moteur.
-            duration_sec = float(payload.get("duration_sec", 60))
-            time.sleep(min(duration_sec * 0.01, 3))
-            return {"status": "ok", "text": "[transcription simulée]", "simulated": True}, 0.0
+            # Idem : `[transcription simulée]` renvoyé en `status: ok` était indiscernable
+            # d'une vraie transcription pour tout consommateur en aval.
+            raise UnsupportedTaskType(
+                "transcription : aucun moteur ASR n'est câblé sur ce nœud."
+            )
 
         # ── CDN Cycle 4 ──────────────────────────────────────────────────────
 
@@ -409,10 +432,10 @@ class TaskManager:
         if ttype == "chunk_delete":
             return self._execute_chunk_delete(payload)
 
-        # Type de tâche inconnu/non géré : aucun crédit (on ne paie pas du travail
-        # non identifié — l'ancien défaut 10.0 était un vecteur d'inflation).
-        time.sleep(0.2)
-        return {"status": "ok", "type": ttype, "unhandled": True}, 0.0
+        # Type de tâche inconnu : on refuse explicitement au lieu de renvoyer
+        # `{"status": "ok", "unhandled": True}` — un `status: ok` sur du travail
+        # jamais exécuté est exactement la panne que cet audit traque.
+        raise UnsupportedTaskType(f"type de tâche non géré par ce nœud : {ttype!r}")
 
     def _execute_gui_grounding(self, payload: dict) -> tuple[dict, float]:
         """

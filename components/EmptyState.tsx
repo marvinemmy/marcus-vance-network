@@ -21,11 +21,11 @@ type Props = {
   subtitle: string
   actionLabel?: string
   onAction?: () => void
-  variant?: 'default' | 'search' | 'favorites' | 'locked' | 'empty' | 'coach'
-  // Optionnels (rétro-compatibles) : donnent une PERSONNALITÉ coach à l'état vide.
-  // Un avatar coach remplace le glyphe, et une phrase encourageante s'affiche
+  variant?: 'default' | 'search' | 'favorites' | 'locked' | 'empty' | 'mascot'
+  // Optionnels (rétro-compatibles) : donnent une PERSONNALITÉ à l'état vide.
+  // Un avatar de mascotte remplace le glyphe, et une phrase encourageante s'affiche
   // sous le sous-titre. Les appelants existants ne passent rien → aucun changement.
-  coachImage?: ImageSourcePropType
+  mascotImage?: ImageSourcePropType
   encouragement?: string
 }
 
@@ -37,11 +37,11 @@ const VARIANT_CONFIG = {
   favorites: { accent: '#FF6B8A', ring: 'rgba(255,107,138,0.15)', dots: '#FF6B8A' },
   locked: { accent: colors.gold2, ring: 'rgba(224,184,106,0.12)', dots: colors.muted },
   empty:  { accent: colors.muted, ring: 'rgba(245,245,240,0.06)', dots: colors.dim },
-  // Variante discrète « coach » : anneau doré chaud, pensée pour coachImage/encouragement.
-  coach:  { accent: colors.gold2, ring: 'rgba(232,184,75,0.14)', dots: colors.gold },
+  // Variante discrète « mascot » : anneau doré chaud, pensée pour mascotImage/encouragement.
+  mascot: { accent: colors.gold2, ring: 'rgba(232,184,75,0.14)', dots: colors.gold },
 }
 
-export default function EmptyState({ icon, iconName, title, subtitle, actionLabel, onAction, variant = 'default', coachImage, encouragement }: Props) {
+export default function EmptyState({ icon, iconName, title, subtitle, actionLabel, onAction, variant = 'default', mascotImage, encouragement }: Props) {
   const pulse = useRef(new Animated.Value(1)).current
   const fadeIn = useRef(new Animated.Value(0)).current
   const cfg = VARIANT_CONFIG[variant]
@@ -68,10 +68,10 @@ export default function EmptyState({ icon, iconName, title, subtitle, actionLabe
         <View style={[s.dot, s.dotBL, { backgroundColor: cfg.dots }]} />
         <View style={[s.dot, s.dotBR, { backgroundColor: cfg.dots }]} />
 
-        {/* Pulsing icon container — avatar coach si fourni, sinon icône de marque, sinon glyphe */}
+        {/* Pulsing icon container — avatar mascotte si fourni, sinon icône de marque, sinon glyphe */}
         <Animated.View style={[s.iconOuter, { borderColor: cfg.ring, transform: [{ scale: pulse }] }]}>
-          {coachImage ? (
-            <Image source={coachImage} style={s.coachImg} resizeMode="cover" />
+          {mascotImage ? (
+            <Image source={mascotImage} style={s.mascotImg} resizeMode="cover" />
           ) : (
             <View style={[s.iconInner, { backgroundColor: cfg.ring, borderColor: 'rgba(255,255,255,0.06)' }]}>
               {iconName ? <Icon name={iconName} size={30} /> : <Text style={s.icon}>{icon}</Text>}
@@ -127,7 +127,7 @@ const s = StyleSheet.create({
     width: 78, height: 78, borderRadius: 39,
     borderWidth: 1, alignItems: 'center', justifyContent: 'center',
   },
-  coachImg: {
+  mascotImg: {
     width: 84, height: 84, borderRadius: 42,
     borderWidth: 1, borderColor: 'rgba(232,184,75,0.4)',
   },

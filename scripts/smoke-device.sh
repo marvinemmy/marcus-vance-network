@@ -43,7 +43,7 @@ echo "== Navigation (deep links expo-router) =="
 # On visite les ecrans qui portent l'ARGENT et le contenu. Un ecran qui tue le process est un
 # defaut bloquant, meme si le code « compile ».
 i=2
-for route in "(tabs)/courses" "(tabs)/resources" "(tabs)/podcasts" "(tabs)/coaching" "shop" "(tabs)/profile"; do
+for route in "(tabs)/courses" "(tabs)/resources" "(tabs)/podcasts" "(tabs)/ai" "shop" "(tabs)/profile"; do
   adb shell am start -a android.intent.action.VIEW -d "$SCHEME://$route" >/dev/null 2>&1
   sleep 5
   nom=$(printf "%02d-%s" "$i" "$(echo "$route" | tr -d '()/' )")

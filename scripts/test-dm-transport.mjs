@@ -50,6 +50,7 @@ function incomplet(nom, pourquoi) {
 const { DmStore, Quarantine, strictParse } = require(join(racine, 'lib/dmStore.js'))
 const { TrustStore, STATUS, fingerprint, sha256, hex } = require(join(racine, 'lib/dmTrust.js'))
 const { createTransport } = require(join(racine, 'lib/dmTransport.js'))
+const { createKeyPersistence } = require(join(racine, 'lib/dmKeyStore.js'))
 const nacl = await import('../lib/p2p-crypto.ts')
 
 // ── Outillage : stockage mémoire + api espion ────────────────────────────────
@@ -483,6 +484,111 @@ verifie('la clé privée ne se déduit pas du fil',
 }
 
 // ════════════════════════════════════════════════════════════════════════════
+console.log('\n· La clé privée n\'atteint le disque QUE si le trousseau est en panne')
+// ════════════════════════════════════════════════════════════════════════════
+//
+// Ces vérifications EXÉCUTENT la politique (lib/dmKeyStore.js) au lieu de la deviner par
+// RegExp sur le source. La garde regex plus bas ne reste qu'en détecteur de régression.
+
+{
+  const cleRepli = sha256(Buffer.from('sel de test'))
+  const secret = nacl.toBase64(moi.secretKey)
+
+  /** Trousseau et fichier instrumentés : on OBSERVE qui est réellement touché. */
+  const monterPersistance = ({ secureMarche = true, secureAvale = false, cleDispo = true } = {}) => {
+    const trousseau = { data: {}, ecritures: 0 }
+    const disque = { data: {}, ecritures: 0 }
+    const p = createKeyPersistence({
+      paths: { secretKey: 'sk', file: '/tmp/.mv_dm_key' },
+      secure: {
+        get: async (k) => trousseau.data[k] ?? null,
+        set: async (k, v) => {
+          trousseau.ecritures += 1
+          if (!secureMarche) throw new Error('keystore indisponible')
+          if (!secureAvale) trousseau.data[k] = v      // « avalé » = set OK mais rien persisté
+        },
+      },
+      file: {
+        read: async (p) => disque.data[p] ?? null,
+        write: async (p, d) => { disque.ecritures += 1; disque.data[p] = d },
+        exists: async (p) => p in disque.data,
+      },
+      crypto: {
+        seal: (plain, key) => nacl.secretboxSeal(plain, key),
+        open: (wire, key) => nacl.secretboxOpen(wire, key),
+        fallbackKey: async () => (cleDispo ? cleRepli : null),
+      },
+      log: { warn: () => {} },
+    })
+    return { p, trousseau, disque }
+  }
+
+  // Cas NOMINAL : le trousseau marche → le disque ne doit JAMAIS être touché.
+  {
+    const { p, trousseau, disque } = monterPersistance()
+    const ok = await p.write(secret)
+    verifie('trousseau OK → clé persistée', ok === true)
+    verifie('trousseau OK → AUCUNE écriture disque (le défaut corrigé)', disque.ecritures === 0,
+      `${disque.ecritures} écriture(s)`)
+    verifie('trousseau OK → aucun fichier en clair n\'existe',
+      !Object.values(disque.data).some(v => String(v).includes(secret)))
+    verifie('trousseau OK → mode exposé « secure_store »', p.mode() === 'secure_store', p.mode())
+    verifie('… et la clé est bien dans le trousseau', trousseau.data.sk === secret)
+  }
+
+  // Cas KEYSTORE EN PANNE : repli fichier, mais CHIFFRÉ, et l'état est VISIBLE.
+  {
+    const { p, disque } = monterPersistance({ secureMarche: false })
+    const ok = await p.write(secret)
+    verifie('trousseau en panne → repli utilisé', ok === true)
+    verifie('… le fichier existe bien cette fois', disque.ecritures === 1, `${disque.ecritures}`)
+    verifie('… la clé privée n\'y est PAS en clair',
+      !Object.values(disque.data).some(v => String(v).includes(secret)),
+      JSON.stringify(disque.data).slice(0, 80))
+    verifie('… le repli est VISIBLE (mode « encrypted_file », pas silencieux)',
+      p.mode() === 'encrypted_file', p.mode())
+    const relu = await p.read()
+    verifie('… et la clé se relit correctement du repli', relu.b64 === secret)
+  }
+
+  // Cas ÉCRITURE AVALÉE : set réussit, rien n'est persisté → doit basculer, pas mentir.
+  {
+    const { p, disque } = monterPersistance({ secureAvale: true })
+    const ok = await p.write(secret)
+    verifie('trousseau qui AVALE l\'écriture → détecté par relecture', ok === true && disque.ecritures === 1,
+      `ok=${ok} écritures=${disque.ecritures}`)
+    verifie('… mode dégradé exposé', p.mode() === 'encrypted_file', p.mode())
+  }
+
+  // FAIL-CLOSED : pas de chiffrement possible ⇒ on n'écrit RIEN (surtout pas en clair).
+  {
+    const { p, disque } = monterPersistance({ secureMarche: false, cleDispo: false })
+    const ok = await p.write(secret)
+    verifie('repli sans clé de chiffrement → refus d\'écrire (fail-closed)', ok === false)
+    verifie('… RIEN n\'a touché le disque', disque.ecritures === 0, `${disque.ecritures}`)
+    verifie('… mode « none » exposé', p.mode() === 'none', p.mode())
+  }
+
+  // Fichier présent mais indéchiffrable = CORRUPTION, jamais « pas d'identité ».
+  {
+    const { p, disque } = monterPersistance({ secureMarche: false })
+    await p.write(secret)
+    disque.data['/tmp/.mv_dm_key'] = 'contenu abîmé'
+    const r = await p.read()
+    verifie('fichier illisible → signalé corrupt (pas « absent »)', r.corrupt === true && r.b64 === null,
+      JSON.stringify(r))
+  }
+
+  // Absence réelle : installation neuve, ce n'est PAS une corruption.
+  {
+    const { p } = monterPersistance({ secureMarche: false })
+    const r = await p.read()
+    verifie('rien de stocké (install neuve) → ni clé ni corruption',
+      r.b64 === null && r.corrupt === false, JSON.stringify(r))
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
 console.log('\n· Interopérabilité du fil app ↔ serveur (PyNaCl)')
 // ════════════════════════════════════════════════════════════════════════════
 //
@@ -492,12 +598,22 @@ console.log('\n· Interopérabilité du fil app ↔ serveur (PyNaCl)')
 //   1. un VECTEUR FIGÉ (produit par PyNaCl, embarqué ici) — vérifiable partout, sans Python ;
 //   2. l'aller-retour PyNaCl vivant ; s'il ne peut pas tourner → sortie INCOMPLET (code 3).
 
-// Vecteur figé : clés + fil produits par PyNaCl (server/tests/vecteur_dm_fil.py).
+// Vecteur FIGÉ, réellement produit par PyNaCl (Box + nonce 24o), embarqué ici pour que
+// l'interopérabilité du format de fil soit vérifiable SANS Python. Il ne remplace pas
+// l'aller-retour vivant ci-dessous — il garantit qu'une machine sans PyNaCl vérifie tout de
+// même que l'app sait ouvrir un colis venu du monde Python.
 const VECTEUR = {
-  sk_destinataire: '2NkC1nFmHfYaGx0ZQFOWQEeF+YbF8P/BAmDlXfN9CFI=',
-  pk_expediteur: 'Zx9QIkWjjKMxvFxnCcXQYJKtQm2Uc/E3lESIHb1FDkI=',
-  fil: null,   // rempli ci-dessous si absent (voir génération)
+  sk_destinataire: '+C1sSKRDTLKCSO7F9QYfIUFUaJD1y4tBsRU7nDy0Je8=',
+  pk_expediteur: 'THSJDhfXB5QYCmcDc94NS75CXTgZfLETxCZS1mNrnX0=',
+  fil: 'jMm8RPM+iTg/hh1Jc/2uuMLeWJr3dZ5v0ok6OEcCY/8BqvKVF80EXeorqSqotD3c7i2izwz4Pko+sIjUTHDBYYWlwyxpkB1fyl62QrcsKL2+RxO5k/ouJKYqqBGB',
   clair: '{"v": 1, "text": "vecteur fige", "ts": 1750000000000}',
+}
+
+{
+  const sk = nacl.fromBase64(VECTEUR.sk_destinataire)
+  const ouvert = nacl.openFrom(VECTEUR.fil, VECTEUR.pk_expediteur, sk)
+  verifie('vecteur PyNaCl FIGÉ : l\'app ouvre un colis produit par le monde Python (sans python)',
+    ouvert === VECTEUR.clair, `obtenu: ${ouvert}`)
 }
 
 const pyGen = `

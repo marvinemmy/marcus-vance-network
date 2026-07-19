@@ -13,8 +13,8 @@ import type { T } from '../lib/i18n'
 
 /**
  * setup.tsx — TUNNEL D'ENGAGEMENT (première ouverture), inspiré du parcours d'onboarding
- * Duolingo mais ADAPTÉ à l'identité Marcus : or/noir, domaines business réels, un COACH
- * animalier en guise de mascotte (jamais la chouette, jamais d'emoji). Ce n'est pas un
+ * Duolingo mais ADAPTÉ à l'identité Marcus : or/noir, domaines business réels, un LOUP
+ * en guise de mascotte (jamais la chouette, jamais d'emoji). Ce n'est pas un
  * carrousel marketing passif (ça, c'est `onboarding.tsx`, AVANT le compte) : c'est le
  * tunnel de personnalisation + ENGAGEMENT qui accroche, joué UNE fois après la 1re connexion.
  *
@@ -45,8 +45,8 @@ const FOCUS: Focus[] = [
   { key: 'leadership', tk: 'setupFocusLeadership', icon: 'crown' },
   { key: 'finance',    tk: 'setupFocusFinance',    icon: 'coin' },
 ]
-// Mascotte UNIQUE = le LOUP (kit gpt-image-1 black & gold), à la demande de Marvin : un seul
-// coach, comme Duo. Émotion par étape → il vit le parcours avec l'utilisateur.
+// Mascotte UNIQUE = le LOUP (kit gpt-image-1 black & gold), à la demande de Marvin : une
+// seule figure, comme Duo. Émotion par étape → il vit le parcours avec l'utilisateur.
 const WOLF = {
   neutral: require('../assets/mascot/wolf_neutral.jpg'),
   point: require('../assets/mascot/wolf_point.jpg'),
@@ -238,7 +238,7 @@ export default function SetupScreen() {
     )
   }
 
-  const showCoach = step !== 'projection'
+  const showMascot = step !== 'projection'
 
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
@@ -254,10 +254,10 @@ export default function SetupScreen() {
       </View>
 
       <Animated.View style={[{ flex: 1, opacity: fade }]}>
-        {/* En-tête coach + bulle (sauf écran de projection, plein message) */}
-        {showCoach && !!ask && (
+        {/* En-tête mascotte + bulle (sauf écran de projection, plein message) */}
+        {showMascot && !!ask && (
           <View style={s.head}>
-            <View style={s.coachRing}><Image source={mascot} style={s.coach} /></View>
+            <View style={s.mascotRing}><Image source={mascot} style={s.mascotImg} /></View>
             <View style={s.bubble}><Text style={s.bubbleText}>{ask}</Text></View>
           </View>
         )}
@@ -321,8 +321,8 @@ const s = StyleSheet.create({
   fill: { height: '100%', borderRadius: 5, backgroundColor: palette.brand },
 
   head: { flexDirection: 'row', alignItems: 'center', gap: sp[3], paddingHorizontal: sp[4], paddingTop: sp[2], paddingBottom: sp[4] },
-  coachRing: { width: 76, height: 76, borderRadius: 38, borderWidth: 2, borderColor: palette.brand, padding: 2, backgroundColor: palette.surface1 },
-  coach: { width: 68, height: 68, borderRadius: 34 },
+  mascotRing: { width: 76, height: 76, borderRadius: 38, borderWidth: 2, borderColor: palette.brand, padding: 2, backgroundColor: palette.surface1 },
+  mascotImg: { width: 68, height: 68, borderRadius: 34 },
   bubble: { flex: 1, backgroundColor: palette.surface1, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.border, borderRadius: radius.lg, paddingVertical: sp[3], paddingHorizontal: sp[4] },
   bubbleText: { color: palette.fg, fontFamily: fontFamily.sansBold, fontSize: fontSize.h4, lineHeight: fontSize.h4 * 1.25 },
 

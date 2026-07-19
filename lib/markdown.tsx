@@ -1,8 +1,8 @@
 /**
  * renderMarkdown — rendu léger et sûr de markdown pour les messages de chat
- * (coach IA + Marcus Intelligence). Gère titres (#), gras (**), puces (-/•/*),
+ * (Marcus Intelligence). Gère titres (#), gras (**), puces (-/•/*),
  * listes numérotées et gras inline. Volontairement minimal : pas de HTML, pas de
- * dépendance lourde. Factorisé depuis coaching.tsx pour éviter d'afficher du
+ * dépendance lourde. Factorisé hors de l'écran de chat pour éviter d'afficher du
  * markdown BRUT (`**texte**`) dans l'onglet IA.
  */
 import React from 'react'

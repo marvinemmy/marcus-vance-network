@@ -1,12 +1,12 @@
 /**
- * Coach IA (Marcus Intelligence) — l'écran doit rester ATTEIGNABLE.
+ * Marcus Intelligence (conseiller IA) — l'écran doit rester ATTEIGNABLE.
  *
  * `app/(tabs)/ai.tsx` est un écran de chat complet et fonctionnel (il appelle le vrai backend
  * POST /api/ai/chat + /api/ai/learning-path). Mais l'onglet est déclaré `href: null` dans
  * `(tabs)/_layout.tsx` : il n'apparaît PAS dans la barre du bas (règle mobile ≤5 onglets core).
  * Un tel écran n'existe alors QUE par les `push` explicites qui le visent. Or, pendant un temps,
  * AUCUN n'existait : ni tuile d'accueil, ni bouton, ni deep link → le différenciateur marché
- * n°1 de 2026 (Duolingo Max, Coursera Coach) était livré dans l'APK mais invisible pour 100 %
+ * n°1 de 2026 (assistants IA intégrés) était livré dans l'APK mais invisible pour 100 %
  * des utilisateurs. Code mort à l'insu de tous.
  *
  * On lui a ouvert une porte : la grille « Accès rapide » de l'accueil porte une tuile
@@ -40,7 +40,7 @@ const home = read('app/(tabs)/index.tsx')
 const ai = read('app/(tabs)/ai.tsx')
 const i18n = read('lib/i18n.ts')
 
-console.log('\nCoach IA — atteignabilité\n')
+console.log('\nMarcus Intelligence — atteignabilité\n')
 
 // ── 1. La prémisse : l'onglet n'est PAS dans la barre du bas ─────────────────────
 check('1. l\'onglet `ai` est masqué de la nav (`href: null`)',
@@ -50,7 +50,7 @@ check('1. l\'onglet `ai` est masqué de la nav (`href: null`)',
 // ── 2. La porte d'entrée existe et vise vraiment l'écran ──────────────────────────
 check('2. l\'accueil pousse vers l\'écran (grille « Accès rapide »)',
   /route: '\/\(tabs\)\/ai'/.test(home),
-  'la tuile Coach IA a disparu de l\'accueil : /(tabs)/ai redevient une route morte')
+  'la tuile Marcus AI a disparu de l\'accueil : /(tabs)/ai redevient une route morte')
 check('2. la tuile porte le libellé `navAI` et le sous-titre `homeAiSub`',
   /label: t\.navAI,\s*sub: t\.homeAiSub[\s\S]{0,80}route: '\/\(tabs\)\/ai'/.test(home),
   'la tuile doit afficher un titre ET un sous-titre traduits')

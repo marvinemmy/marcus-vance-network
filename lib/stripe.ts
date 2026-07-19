@@ -73,8 +73,8 @@ export function useStripePurchase() {
         body: JSON.stringify({
           product_type: product.type,
           ...(product.type === 'gems' ? { lot_index: product.lot_index } : {}),
-          // Sans plan_key, le serveur ne sait pas quel abonnement facturer (coaching $18.99/mois
-          // ou unlimited $299 à vie) → prix débité indéterminé. On propage la clé de plan.
+          // Sans plan_key, le serveur ne sait pas quel produit facturer (ex. unlimited $299 à
+          // vie) → prix débité indéterminé. On propage la clé de plan.
           ...(product.type === 'subscription' ? { plan_key: product.plan_key } : {}),
           ...(product.type === 'basket' ? { item_ids: product.item_ids } : {}),
         }),

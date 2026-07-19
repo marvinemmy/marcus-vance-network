@@ -38,11 +38,11 @@ export default function TermsScreen() {
           • Structured courses on entrepreneurship, finance and personal development{'\n'}
           • Podcasts and audio content{'\n'}
           • An in-app credit system (💎 Gems) and content-access options{'\n'}
-          • A one-time Unlimited Access option and an optional monthly Coaching plan{'\n'}
+          • A one-time Unlimited Access option{'\n'}
           • A peer-to-peer (P2P) network through which your device can contribute resources to earn
           in-app credits{'\n\n'}
           LNS may add, change or remove features. There is no "license key" — access to content is
-          governed by your credit balance, your Unlimited Access, or an active Coaching subscription.
+          governed by your credit balance or your Unlimited Access.
         </Section>
 
         <Section title="3. Eligibility and Account">
@@ -65,9 +65,9 @@ export default function TermsScreen() {
           courses and podcasts{'\n'}
           • ⚡ Unlimited Access — a SINGLE one-time payment granting lasting access to content. It is
           NOT a recurring subscription and does not auto-renew{'\n'}
-          • Coaching Plan — the only auto-renewing product: a monthly subscription that renews each
-          billing period until you cancel. You may cancel at any time; access continues until the end
-          of the paid period{'\n\n'}
+          • None of these products auto-renews: each is a one-time payment. If you hold a legacy
+          monthly plan from an earlier version of the Application, it keeps renewing until you cancel
+          it; you may cancel at any time from your profile{'\n\n'}
           Refunds: you may request a refund within 30 days of a purchase where you have not
           substantially consumed the content, by contacting support@marcusvance.com. LNS may refuse
           requests it reasonably determines to be abusive (e.g. repeated purchase-and-refund) or where

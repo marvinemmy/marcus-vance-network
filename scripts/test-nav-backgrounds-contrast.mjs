@@ -9,7 +9,7 @@
  * rectangles noirs — parce qu'aucun de ces contrôles ne regarde le PIXEL FINAL. Mesuré le
  * 19/07 : motif entre 12.5 et 16.7/255 après composition, sur un fond de carte à 6/255.
  * « Le fichier est là » n'est pas « on le voit », et c'est précisément l'écart qu'un audit
- * visuel a rapporté (cartes Coach business / Salons & entraide illisibles).
+ * visuel a rapporté (cartes Marcus AI / Salons & entraide illisibles).
  *
  * La mesure elle-même est en Python (`scripts/nav_bg_metrics.py`) : décoder un JPEG demande
  * Pillow, que la chaîne d'assets utilise déjà (`make-nav-backgrounds.py`). Ce fichier n'est
