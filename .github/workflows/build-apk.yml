@@ -2,6 +2,8 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [agent/marcus-accueil]
 
 jobs:
   build:
