@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { palette, fontFamily, fontSize, sp, radius } from '../lib/design'
 import Icon, { type IconName } from '../lib/Icon'
-import { setDailyGoal, sendSetupAnswers } from '../lib/analytics'
+import { setDailyGoalServer, sendSetupAnswers } from '../lib/analytics'
 import { registerForPushNotifications } from '../lib/notificationsApi'
 import { useLang } from '../lib/LanguageContext'
 import type { T } from '../lib/i18n'
@@ -188,7 +188,7 @@ export default function SetupScreen() {
     ask = t.setupQCommit
     cta = t.setupCtaCommitted
     ctaEnabled = !!answers.commit
-    onCta = () => { if (goalN > 0) setDailyGoal(goalN).catch(() => {}); go(i + 1) }
+    onCta = () => { if (goalN > 0) setDailyGoalServer(goalN).catch(() => {}); go(i + 1) }
     body = (
       <View style={{ gap: sp[3] }}>
         {GOALS.map(g => (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   View,
   Text,
@@ -34,6 +34,7 @@ import { useProfile } from '../../lib/useProfile'
 import { useContribution } from '../../lib/useContribution'
 import { palette, sp, radius, fontSize, fontFamily } from '../../lib/design'
 import { badgeImage } from '../../lib/badgeImages'
+import { shareViewAsImage } from '../../lib/shareCard'
 import { leagueByLevel, leagueLabelKey } from '../../lib/leagues'
 import { cacheBusted } from '../../lib/uploadUrl'
 const colors = {
@@ -42,7 +43,7 @@ const colors = {
   gold: palette.brand, gold2: palette.brandLight, gold3: palette.brandSubtle,
   success: palette.positive, error: palette.negative,
 }
-import { getStreak } from '../../lib/analytics'
+import { getServerStreak } from '../../lib/analytics'
 import { useCredits } from '../../lib/CreditsContext'
 import OfflineBanner from '../../components/OfflineBanner'
 import { useLang } from '../../lib/LanguageContext'
@@ -159,6 +160,16 @@ export default function ProfileScreen() {
   const [xpData, setXpData] = useState<XPData | null>(null)
   const [completedCourses, setCompletedCourses] = useState<CourseProgress[]>([])
   const [tooltipBadge, setTooltipBadge] = useState<BadgeTooltip>(null)
+  // Réf de capture du badge (image partageable). Croissance organique : un badge
+  // gagné qu'on montre à ses amis ramène des inscrits (helper lib/shareCard).
+  const badgeShareRef = useRef<any>(null)
+  async function shareBadge() {
+    const b = tooltipBadge
+    if (!b?.earned) return
+    Haptics.selectionAsync()
+    const fallback = `🏅 ${b.label} — Marcus Vance Network\n${b.description ?? ''}\nmarcusvance.com`
+    await shareViewAsImage(badgeShareRef, fallback, b.label)
+  }
   const [notifPrefs, setNotifPrefs] = useState<Record<string, boolean> | null>(null)
   const [showLangPicker, setShowLangPicker] = useState(false)
   const { credits, refresh: refreshCredits } = useCredits() // solde partagé (source unique)
@@ -233,6 +244,12 @@ export default function ProfileScreen() {
           league_icon: meta.icon,
           xp_to_next: (Math.floor(xp / 500) + 1) * 500,
         })
+        // Streak SERVEUR = source de vérité (la même que le gel et le rappel push).
+        // /api/profile/xp porte déjà `streak_days` : on aligne l'affichage dessus au
+        // lieu de la série CLIENT (SecureStore) qui divergeait et se perdait au
+        // changement d'appareil. Cf. analytics.getServerStreak.
+        const sd = Number(raw.streak_days)
+        if (Number.isFinite(sd) && sd >= 0) setStreak(sd)
       }
       if (prefsRes.status === 'fulfilled' && prefsRes.value) {
         setNotifPrefs(prefsRes.value)
@@ -294,7 +311,7 @@ export default function ProfileScreen() {
   useEffect(() => {
     getDownloadedSize().then(setDownloadSize).catch(() => {})
     offlineAudioCount().then(setOfflineCount).catch(() => {})
-    getStreak().then(setStreak).catch(() => {})
+    getServerStreak().then(setStreak).catch(() => {})
     loadBadgesAndXP()
     loadCredits()
     loadGems()
@@ -1251,16 +1268,27 @@ export default function ProfileScreen() {
       >
         <Pressable style={s.tooltipBackdrop} onPress={() => setTooltipBadge(null)}>
           <View style={s.tooltipCard}>
-            {badgeImage(tooltipBadge?.code ?? tooltipBadge?.id)
-              ? <Image source={badgeImage(tooltipBadge?.code ?? tooltipBadge?.id)!} style={s.tooltipImg} />
-              : <Text style={s.tooltipIcon}>{tooltipBadge?.icon !== '○' ? tooltipBadge?.icon : '🏅'}</Text>}
-            <Text style={s.tooltipTitle}>{tooltipBadge?.label}</Text>
-            <Text style={s.tooltipDesc}>{tooltipBadge?.description}</Text>
-            <View style={[s.tooltipStatus, tooltipBadge?.earned ? s.tooltipStatusEarned : s.tooltipStatusLocked]}>
-              <Text style={[s.tooltipStatusText, tooltipBadge?.earned ? { color: '#4ADE80' } : { color: colors.dim }]}>
-                {tooltipBadge?.earned ? `✓ ${t.badgesEarned}` : `🔒 ${t.badgesLocked}`}
-              </Text>
+            {/* Bloc capturé pour le partage image : visuel + titre + desc + statut,
+                SANS les boutons (qui ne doivent pas apparaître dans l'image partagée). */}
+            <View ref={badgeShareRef} collapsable={false} style={s.tooltipShareArea}>
+              {badgeImage(tooltipBadge?.code ?? tooltipBadge?.id)
+                ? <Image source={badgeImage(tooltipBadge?.code ?? tooltipBadge?.id)!} style={s.tooltipImg} />
+                : <Text style={s.tooltipIcon}>{tooltipBadge?.icon !== '○' ? tooltipBadge?.icon : '🏅'}</Text>}
+              <Text style={s.tooltipTitle}>{tooltipBadge?.label}</Text>
+              <Text style={s.tooltipDesc}>{tooltipBadge?.description}</Text>
+              <View style={[s.tooltipStatus, tooltipBadge?.earned ? s.tooltipStatusEarned : s.tooltipStatusLocked]}>
+                <Text style={[s.tooltipStatusText, tooltipBadge?.earned ? { color: '#4ADE80' } : { color: colors.dim }]}>
+                  {tooltipBadge?.earned ? `✓ ${t.badgesEarned}` : `🔒 ${t.badgesLocked}`}
+                </Text>
+              </View>
             </View>
+            {/* Partage réservé aux badges GAGNÉS (montrer une réussite réelle). */}
+            {tooltipBadge?.earned && (
+              <TouchableOpacity style={s.tooltipShareBtn} onPress={shareBadge} activeOpacity={0.85}>
+                <Icon name="share" size={15} color={palette.onBrand} />
+                <Text style={s.tooltipShareText}>{t.courseShareAchievement}</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity style={s.tooltipClose} onPress={() => setTooltipBadge(null)}>
               <Text style={s.tooltipCloseText}>{t.close}</Text>
             </TouchableOpacity>
@@ -1654,6 +1682,11 @@ const s = StyleSheet.create({
   tooltipStatusEarned: { borderColor: 'rgba(74,222,128,0.3)', backgroundColor: 'rgba(74,222,128,0.08)' },
   tooltipStatusLocked: { borderColor: palette.border, backgroundColor: 'transparent' },
   tooltipStatusText: { fontFamily: fontFamily.mono, fontSize: fontSize.caption, letterSpacing: 0.5, fontWeight: '700' },
+  // Zone capturée pour le partage image : fond opaque + padding pour que le PNG rendu
+  // soit propre (pas de transparence) et centré sur le badge.
+  tooltipShareArea: { alignSelf: 'stretch', alignItems: 'center', gap: sp[2] + 2, backgroundColor: palette.surface1, borderRadius: radius.lg, paddingVertical: sp[4], paddingHorizontal: sp[3] },
+  tooltipShareBtn: { flexDirection: 'row', alignItems: 'center', gap: sp[2], backgroundColor: palette.brand, borderRadius: radius.full, paddingHorizontal: sp[5], paddingVertical: sp[2] + 2, marginTop: sp[1] },
+  tooltipShareText: { color: palette.onBrand, fontFamily: fontFamily.sansBold, fontSize: fontSize.xs, letterSpacing: 0.2 },
   tooltipClose: { paddingVertical: sp[2] + 2, paddingHorizontal: sp[5] },
   reviewBtn: { backgroundColor: palette.brand, borderRadius: radius.full, paddingHorizontal: sp[6], paddingVertical: sp[3] },
   reviewBtnText: { fontFamily: fontFamily.sansBold, fontSize: fontSize.xs, color: palette.onBrand },

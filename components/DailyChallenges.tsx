@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native'
 import * as Haptics from 'expo-haptics'
-import { getDailyProgress, setDailyGoal, type DailyProgress } from '../lib/analytics'
+import { getDailyProgressServer, setDailyGoalServer, type DailyProgress } from '../lib/analytics'
 import { useLang } from '../lib/LanguageContext'
 import { palette, fontSize, fontFamily, sp, radius } from '../lib/design'
 import Icon, { type IconName } from '../lib/Icon'
 
 /**
- * Carte « Défis du jour » (rétention, idée SkillQuest). Lit l'activité RÉELLE du
- * jour (SecureStore via getDailyProgress) — aucun chiffre fabriqué. 3 défis :
+ * Carte « Défis du jour » (rétention, idée SkillQuest). Lit l'activité RÉELLE du jour
+ * DÉRIVÉE côté SERVEUR (getDailyProgressServer → /api/daily-challenges : leçons +
+ * quiz réussis aujourd'hui), cohérente multi-appareils. Aucun chiffre fabriqué. 3 défis :
  * terminer une leçon, réussir un quiz, atteindre l'objectif quotidien de leçons.
  * `refreshKey` : passer une valeur qui change au focus de l'écran pour recharger.
  */
@@ -18,7 +19,7 @@ export default function DailyChallenges({ refreshKey, style }: { refreshKey?: nu
 
   useEffect(() => {
     let alive = true
-    getDailyProgress().then(d => { if (alive) setP(d) }).catch(() => {})
+    getDailyProgressServer().then(d => { if (alive) setP(d) }).catch(() => {})
     return () => { alive = false }
   }, [refreshKey])
 
@@ -26,8 +27,8 @@ export default function DailyChallenges({ refreshKey, style }: { refreshKey?: nu
     if (!p) return
     const next = p.goal >= 5 ? 1 : p.goal + 1
     Haptics.selectionAsync()
-    await setDailyGoal(next)
-    setP(await getDailyProgress())
+    await setDailyGoalServer(next)
+    setP(await getDailyProgressServer())
   }
 
   if (!p) return null

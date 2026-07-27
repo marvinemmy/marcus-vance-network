@@ -1,18 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, Share, Image } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, Image } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { palette, fontFamily, fontSize, sp, radius } from '../lib/design'
 import Icon from '../lib/Icon'
-import { getStreak } from '../lib/analytics'
+import { getServerStreak } from '../lib/analytics'
 import { useCredits } from '../lib/CreditsContext'
 import { api } from '../lib/api-client'
 import { useLang } from '../lib/LanguageContext'
+import { shareViewAsImage } from '../lib/shareCard'
 
 /**
  * streak.tsx — PAGE STREAK dédiée (adaptée du parcours Duolingo, identité Marcus or/noir).
- * Réutilise l'existant, ne réécrit rien : streak réel (`analytics.getStreak`), gems
+ * Réutilise l'existant, ne réécrit rien : streak réel SERVEUR (`analytics.getServerStreak`,
+ * la même série que le gel et le rappel push), gems
  * (`CreditsContext`), et le VRAI gel via `POST /api/streak/freeze` (même endpoint que le
  * modal du Profil, 10 gems). Jamais d'emoji, jamais de chiffre fabriqué.
  *
@@ -35,8 +37,10 @@ export default function StreakScreen() {
   const [monthOffset, setMonthOffset] = useState(0)   // 0 = mois courant, -1 = précédent…
   const [freezing, setFreezing] = useState(false)
   const weekdays = useMemo(() => t.streakWeekdays.split(','), [t])
+  // Réf de capture : le bloc « flamme + compteur » rendu en IMAGE pour le partage.
+  const heroRef = useRef<any>(null)
 
-  useEffect(() => { getStreak().then(setStreak).catch(() => {}) }, [])
+  useEffect(() => { getServerStreak().then(setStreak).catch(() => {}) }, [])
 
   // Fenêtre de jours « en série » : les `streak` derniers jours jusqu'à aujourd'hui.
   const cal = useMemo(() => {
@@ -80,7 +84,9 @@ export default function StreakScreen() {
   }
 
   function shareStreak() {
-    Share.share({ message: t.streakShareMsg.replace('{{n}}', String(streak)) }).catch(() => {})
+    // Partage l'IMAGE de la série (repli texte si le build n'a pas encore view-shot).
+    const fallback = t.streakShareMsg.replace('{{n}}', String(streak))
+    shareViewAsImage(heroRef, fallback, t.streakScreenTitle)
   }
 
   const hot = streak > 0
@@ -111,8 +117,8 @@ export default function StreakScreen() {
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
         {tab === 'personal' ? (
           <>
-            {/* Compteur + grande flamme */}
-            <View style={s.hero}>
+            {/* Compteur + grande flamme (bloc capturé pour le partage image) */}
+            <View ref={heroRef} collapsable={false} style={s.hero}>
               <View style={{ flex: 1 }}>
                 <Text style={[s.bigNum, !hot && s.bigNumOff]}>{streak}</Text>
                 <Text style={[s.bigLabel, !hot && s.bigLabelOff]}>{t.streakDayLabel}</Text>
@@ -164,12 +170,14 @@ export default function StreakScreen() {
             </View>
           </>
         ) : (
-          // Onglet Amis — pas de fausse donnée : invitation honnête vers la communauté
+          // Onglet Amis — INVITATION réelle : mène à l'écran de parrainage (lien
+          // marcusvance.com/join?ref=CODE désormais attribué de bout en bout). Inviter
+          // un ami = croissance organique + les deux gagnent des crédits à l'activation.
           <View style={s.friends}>
-            <View style={s.flameWrap}><Icon name="community" size={48} active /></View>
+            <View style={s.flameWrap}><Icon name="gift" size={48} active /></View>
             <Text style={s.friendsTitle}>{t.streakFriendsTitle}</Text>
             <Text style={s.friendsDesc}>{t.streakFriendsDesc}</Text>
-            <TouchableOpacity style={s.inviteBtn} onPress={() => { Haptics.selectionAsync(); router.push('/(tabs)/community' as any) }}>
+            <TouchableOpacity style={s.inviteBtn} onPress={() => { Haptics.selectionAsync(); router.push('/referral' as any) }}>
               <Text style={s.inviteText}>{t.streakFindFriends}</Text>
             </TouchableOpacity>
           </View>
@@ -194,7 +202,7 @@ const s = StyleSheet.create({
 
   scroll: { padding: sp[4], paddingBottom: sp[10] },
 
-  hero: { flexDirection: 'row', alignItems: 'center', paddingVertical: sp[4] },
+  hero: { flexDirection: 'row', alignItems: 'center', padding: sp[4], backgroundColor: palette.surface1, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: palette.border },
   bigNum: { color: palette.brand, fontFamily: fontFamily.sansBlack, fontSize: 72, lineHeight: 78 },
   bigNumOff: { color: palette.surface4 },
   bigLabel: { color: palette.brand, fontFamily: fontFamily.sansXBold, fontSize: fontSize.h3 },

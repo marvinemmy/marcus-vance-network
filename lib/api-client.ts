@@ -662,6 +662,37 @@ export const gemsApi = {
   },
 }
 
+// ── Coffre / récompense quotidienne 🎁 ─────────────────────────────────────────
+// Boucle d'investissement variable : un coffre réclamable 1×/jour, gems TIRÉES au sort
+// (mini-jackpot tous les 7 jours de série). Backend : profiles_router /daily-reward/*.
+export type DailyRewardStatus = {
+  can_claim: boolean
+  claimed_today: boolean
+  amount?: number
+  claim_streak: number
+  next_jackpot_in: number
+}
+export type DailyRewardClaim = {
+  ok: boolean
+  amount: number
+  gems: number
+  balance: number
+  claim_streak: number
+  is_jackpot: boolean
+  message: string
+}
+export const dailyRewardApi = {
+  // Ne lève jamais : si l'état est indisponible, la carte ne s'affiche simplement pas.
+  async status(): Promise<DailyRewardStatus | null> {
+    try { return await api('/api/daily-reward/status') } catch { return null }
+  },
+  // Réclame le coffre. Laisse remonter l'erreur (409 déjà réclamé, réseau) pour que
+  // l'appelant réaligne l'état plutôt que d'afficher une fausse récompense.
+  async claim(): Promise<DailyRewardClaim> {
+    return await api('/api/daily-reward/claim', { method: 'POST' })
+  },
+}
+
 export const unlimitedApi = {
   async getStatus(): Promise<{ is_unlimited: boolean; price_usd: number }> {
     try { return await api('/api/unlimited') }

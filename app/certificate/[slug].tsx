@@ -1,11 +1,12 @@
 import { useEffect, useState, useRef } from 'react'
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Animated, ActivityIndicator, Image, Dimensions } from 'react-native'
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, ActivityIndicator, Image, Dimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import { api } from '../../lib/api-client'
 import { useLang } from '../../lib/LanguageContext'
 import { haptics } from '../../lib/haptics'
 import { palette, fontSize, fontFamily, sp, radius } from '../../lib/design'
+import { shareViewAsImage } from '../../lib/shareCard'
 
 /**
  * Certificat de réussite (idée SkillQuest — boucle virale). 100 % app-side :
@@ -34,6 +35,8 @@ export default function CertificateScreen() {
   const opacity = useRef(new Animated.Value(0)).current
   const bgOpacity = useRef(new Animated.Value(0)).current
   const btnPulse = useRef(new Animated.Value(1)).current
+  // Réf de capture : la carte de certificat rendue en IMAGE pour le partage.
+  const certRef = useRef<any>(null)
 
   useEffect(() => {
     (async () => {
@@ -79,9 +82,9 @@ export default function CertificateScreen() {
 
   async function share() {
     haptics.success()
-    await Share.share({
-      message: `🎓 ${courseTitle} — Marcus Vance Network\n${name}\n${id}\nmarcusvance.com`,
-    }).catch(() => {})
+    // Partage l'IMAGE du certificat (repli texte si le build n'a pas encore view-shot).
+    const fallback = `🎓 ${courseTitle} — Marcus Vance Network\n${name}\n${id}\nmarcusvance.com`
+    await shareViewAsImage(certRef, fallback, t.courseShareAchievement)
   }
 
   if (loading) {
@@ -115,7 +118,7 @@ export default function CertificateScreen() {
       </View>
 
       <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-        <Animated.View style={[s.cert, { transform: [{ scale }], opacity }]}>
+        <Animated.View ref={certRef} collapsable={false} style={[s.cert, { transform: [{ scale }], opacity }]}>
           <View style={s.certInner}>
             <View style={s.cornerTL} />
             <View style={s.cornerTR} />

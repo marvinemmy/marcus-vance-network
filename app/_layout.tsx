@@ -14,7 +14,7 @@ import { AudioPlayerProvider } from '../lib/audio-player'
 import { CreditsProvider } from '../lib/CreditsContext'
 import { db, api } from '../lib/api-client'
 import { colors } from '../lib/theme'
-import { trackAppOpen, trackLocation, updateLastSeen, updateStreak, trackInstall } from '../lib/analytics'
+import { trackAppOpen, trackLocation, updateStreak, trackInstall } from '../lib/analytics'
 import { setupNotificationHandlers, setupNotificationResponseRouting, registerForPushNotifications, updatePushTokenLastSeen } from '../lib/notificationsApi'
 import ErrorBoundary from '../components/ErrorBoundary'
 import UpdateBanner from '../components/UpdateBanner'
@@ -95,8 +95,7 @@ export default function RootLayout() {
         trackLocation(session.user.id)
         trackInstall(session.user.id)   // idempotent — ne s'exécute qu'une fois
         registerForPushNotifications()
-        updatePushTokenLastSeen()
-        updateLastSeen(session.user.id)
+        updatePushTokenLastSeen()   // source UNIQUE (device_tokens était un no-op silencieux)
         updateStreak()
         startHeartbeat()
         // Sync contenu débloqué pour accès hors ligne (fire-and-forget)

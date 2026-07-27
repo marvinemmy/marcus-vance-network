@@ -210,10 +210,11 @@ export default function TabsLayout() {
             Même motif que search/blog/resources/events. L'écran et le backend (/api/ai/chat,
             /api/ai/learning-path) existent et répondent — ce n'est plus un cul-de-sac. */}
         <Tabs.Screen name="ai"        options={{ href: null }} />
-        {/* Ligue masquée — DÉCISION PRODUIT à confirmer par Marvin : le classement hebdomadaire
-            n'a d'intérêt qu'avec une base d'utilisateurs actifs (sinon ligue vide / peu motivante).
-            L'écran et le backend (/api/league) existent ; à révéler quand l'audience le justifie.
-            Route conservée, retirée de la nav en attendant. */}
+        {/* Ligue hors nav du bas (règle ≤5 onglets core) MAIS RÉVÉLÉE : une bannière sur
+            l'Accueil (`components/LeagueBanner`) mène à /league — même motif que Marcus AI.
+            Décision Marvin (2026-07-27) : révéler le classement hebdomadaire (levier de
+            rétention sociale n°1). Route conservée ici ; `router.push('/(tabs)/league')`
+            l'atteint malgré `href: null`. */}
         <Tabs.Screen name="league"    options={{ href: null }} />
       </Tabs>
     </NewContentProvider>

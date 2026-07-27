@@ -34,12 +34,13 @@ export function setupNotificationHandlers(): void {
 // ── Tap → navigation (deep-link routing) ──────────────────────────────────────
 
 /**
- * Route un tap sur une notification vers le bon écran, à partir de son `data`.
+ * Route un tap sur une notification vers le bon écran, à partir de son `data.type`.
  *
- * Le relais de messagerie privée (`dm_router._notify_recipient`) envoie un push SANS
- * contenu, portant seulement `{type:'dm', peer_id}` : c'est ici qu'on transforme ce tap
- * en ouverture de la conversation avec l'expéditeur. Sans ce routage, la notif « Nouveau
- * message privé » n'amènerait nulle part et la messagerie resterait invisible.
+ * Le backend (`server/notifications.py`) tague CHAQUE push d'un `type`. Avant, SEUL `dm`
+ * était routé → tous les autres pushes (rappel de série, résultat de ligue, nouveau
+ * cours, badge, seuil de crédits…) ouvraient l'app sur l'accueil, sans amener sur le
+ * contenu qui a motivé le tap : rétention gâchée à la dernière marche. On mappe donc
+ * chaque `type` réel vers son écran.
  *
  * Best-effort : toute erreur (navigation pas encore montée, data absente) est avalée —
  * une notif qui n'ouvre rien ne doit jamais faire crasher l'app.
@@ -48,13 +49,35 @@ function routeFromNotificationData(data: any): void {
   try {
     if (!data || typeof data !== 'object') return
     const type = String((data as any).type || '')
-    if (type === 'dm') {
-      const peerId = String((data as any).peer_id || (data as any).peerId || '')
-      if (peerId) {
-        router.push({ pathname: '/messages/[peerId]', params: { peerId } })
-      } else {
-        router.push('/messages' as any)
+    switch (type) {
+      case 'dm': {
+        const peerId = String((data as any).peer_id || (data as any).peerId || '')
+        router.push(peerId ? { pathname: '/messages/[peerId]', params: { peerId } } : ('/messages' as any))
+        return
       }
+      // Série de jours → écran Streak (rappel « garde ta flamme »).
+      case 'streak_reminder':
+        router.push('/streak' as any); return
+      // Classement hebdomadaire → écran Ligue (« défends ton rang », résultat de ligue).
+      case 'league_result':
+      case 'weekly_recap':
+        router.push('/(tabs)/league' as any); return
+      // Récompense / progression → Profil (badges, XP, rang).
+      case 'badge_earned':
+        router.push('/(tabs)/profile' as any); return
+      // Nouveau contenu → sa bibliothèque.
+      case 'new_course':
+        router.push('/(tabs)/courses' as any); return
+      case 'new_article':
+        router.push('/(tabs)/blog' as any); return
+      case 'new_member':
+        router.push('/(tabs)/community' as any); return
+      // Seuil de crédits atteint → boutique (convertir la relance en action).
+      case 'credit_threshold':
+        router.push('/shop' as any); return
+      // Type inconnu / absent : accueil plutôt qu'un cul-de-sac.
+      default:
+        router.push('/(tabs)' as any); return
     }
   } catch {
     // Navigation indisponible / data malformée → on ignore.

@@ -23,7 +23,9 @@
       "bundleIdentifier": "com.marcusvance.app",
       "icon": "./assets/icon.png",
       "infoPlist": {
-        "UIBackgroundModes": ["audio"]
+        "UIBackgroundModes": [
+          "audio"
+        ]
       }
     },
     "android": {
@@ -74,7 +76,8 @@
         }
       ],
       "expo-audio",
-      "./plugins/withDedupeAndroidIcons"
+      "./plugins/withDedupeAndroidIcons",
+      "expo-sharing"
     ],
     "runtimeVersion": "1.0.0",
     "extra": {

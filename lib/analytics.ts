@@ -1,7 +1,5 @@
-import { db } from './api-client'
 import { api } from './api-client'
 import * as Device from 'expo-device'
-import * as Notifications from 'expo-notifications'
 import * as SecureStore from 'expo-secure-store'
 import Constants from 'expo-constants'
 
@@ -25,18 +23,24 @@ const IS_ANDROID = Device.osName === 'Android'
 //     ne sont pas peuplées, ces compteurs de segmentation restent à 0.
 
 export async function trackAppOpen(userId: string) {
+  const deviceInfo = {
+    device_model:      Device.modelName,
+    device_os:         Device.osName,
+    device_os_version: Device.osVersion,
+    app_version:       Constants.expoConfig?.version ?? '1.0.0',
+  }
+  // 1) `app_sessions` = table de RÉTENTION/segmentation (lue par track_purchase pour
+  // segmenter les acheteurs, et par les calculs J1/J7/J30). L'endpoint dédié
+  // `POST /api/session` existait mais le client ne l'appelait JAMAIS → table vide →
+  // segmentation acheteurs et rétention à zéro. On le branche enfin ici.
+  try {
+    await api('/api/session', { method: 'POST', body: JSON.stringify(deviceInfo) })
+  } catch {}
+  // 2) Event funnel générique (conservé : peut alimenter des tableaux funnel séparés).
   try {
     await api('/api/analytics/event', {
       method: 'POST',
-      body: JSON.stringify({
-        event: 'app_open',
-        properties: {
-          device_model:      Device.modelName,
-          device_os:         Device.osName,
-          device_os_version: Device.osVersion,
-          app_version:       Constants.expoConfig?.version ?? '1.0.0',
-        },
-      }),
+      body: JSON.stringify({ event: 'app_open', properties: deviceInfo }),
     })
   } catch {}
 }
@@ -95,49 +99,15 @@ export async function trackContentView(userId: string, itemId: string, itemType:
   } catch {}
 }
 
-export async function registerPushToken(userId: string) {
-  try {
-    if (!Device.isDevice) return
-    if (!IS_ANDROID) return
-    const { status: existing } = await Notifications.getPermissionsAsync()
-    let finalStatus = existing
-    if (existing !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync()
-      finalStatus = status
-    }
-    if (finalStatus !== 'granted') return
-    const projectId = Constants.expoConfig?.extra?.eas?.projectId
-    if (!projectId) return
-    const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data
-    await db.from('device_tokens').upsert({
-      user_id: userId,
-      token,
-      platform: Device.osName ?? 'android',
-      device_model: Device.modelName,
-      app_version: Constants.expoConfig?.version ?? '1.0.0',
-      active: true,
-      last_seen_at: new Date().toISOString(),
-      registered_at: new Date().toISOString(),
-    })
-  } catch {}
-}
-
-export async function updateLastSeen(userId: string) {
-  try {
-    await db.from('device_tokens')
-      .update({ last_seen_at: new Date().toISOString() })
-      .eq('user_id', userId)
-      .eq('active', true)
-  } catch {}
-}
-
-export async function markTokenInactive(token: string) {
-  try {
-    await db.from('device_tokens')
-      .update({ active: false, uninstalled_at: new Date().toISOString() })
-      .eq('token', token)
-  } catch {}
-}
+// ⚠️ ENREGISTREMENT DU PUSH TOKEN — SOURCE UNIQUE = `lib/notificationsApi.ts`.
+// Il existait ici un second système (`registerPushToken`/`updateLastSeen`/
+// `markTokenInactive`) qui écrivait dans la table `device_tokens` — mais celle-ci est
+// dans `SILENT_TABLES` (api-client) : ces écritures étaient AVALÉES, aucun appel réseau.
+// C'était donc du code MORT qui donnait l'illusion d'un enregistrement redondant. Le
+// SEUL enregistrement réel passe par `/api/notifications/register`
+// (`notificationsApi.registerForPushNotifications` + `updatePushTokenLastSeen`). Ces
+// fonctions mortes ont été retirées pour lever l'ambiguïté (le backend n'expose pas
+// d'endpoint `device_tokens` : rien à unifier vers, seulement à supprimer).
 
 export async function updateStreak(): Promise<number> {
   try {
@@ -178,6 +148,35 @@ export async function getStreak(): Promise<number> {
 }
 
 /**
+ * Streak SERVEUR = source de vérité. `profiles.streak_days` est mis à jour par les
+ * hooks d'activité (leçon/podcast) et c'est CETTE série que le gel de streak
+ * (`/api/streak/freeze`) et le rappel push utilisent. L'affichage lisait, lui, la
+ * série CLIENT (SecureStore, incrémentée à l'OUVERTURE) → deux sources divergentes :
+ * on pouvait geler un chiffre différent de celui affiché, et la série était perdue au
+ * changement d'appareil. On unifie l'affichage sur le serveur.
+ *
+ * On mémorise la dernière valeur serveur connue (`mv_streak_server`) pour rester
+ * cohérent hors-ligne, puis on retombe sur la série locale appareil en tout dernier
+ * recours. Ne lève jamais. À utiliser partout où une série est AFFICHÉE.
+ */
+export async function getServerStreak(): Promise<number> {
+  try {
+    const res = await api('/api/streak/status')
+    const n = Number(res?.streak_days)
+    if (Number.isFinite(n) && n >= 0) {
+      try { await SecureStore.setItemAsync('mv_streak_server', String(n)) } catch {}
+      return n
+    }
+  } catch {}
+  // Repli hors-ligne : dernière valeur serveur connue, sinon série locale appareil.
+  try {
+    const cached = await SecureStore.getItemAsync('mv_streak_server')
+    if (cached != null) return parseInt(cached, 10) || 0
+  } catch {}
+  return getStreak()
+}
+
+/**
  * Remet le streak à zéro. Le streak est stocké au niveau APPAREIL (SecureStore),
  * donc un nouveau compte sur un téléphone déjà utilisé héritait du streak existant
  * (ex. « 2 jours de suite » sur un compte neuf). À appeler à la création de compte
@@ -188,6 +187,8 @@ export async function resetStreak(): Promise<void> {
     await Promise.all([
       SecureStore.deleteItemAsync('mv_last_open_date'),
       SecureStore.deleteItemAsync('mv_streak'),
+      SecureStore.deleteItemAsync('mv_streak_server'),
+      SecureStore.deleteItemAsync('mv_daily_server'),
     ])
   } catch {}
 }
@@ -230,9 +231,44 @@ async function _writeDaily(d: DailyProgress): Promise<void> {
   try { await SecureStore.setItemAsync(DAILY_KEY, JSON.stringify(d)) } catch {}
 }
 
-/** Renvoie la progression du jour (remise à zéro si nouveau jour). */
+/** Renvoie la progression du jour (remise à zéro si nouveau jour). LOCALE (repli). */
 export async function getDailyProgress(): Promise<DailyProgress> {
   return _readDaily()
+}
+
+/**
+ * Progression des défis du jour SERVEUR = source de vérité. Le backend la DÉRIVE de
+ * l'activité réelle (`/api/daily-challenges` : leçons complétées + quiz réussis
+ * aujourd'hui) → cohérente multi-appareils, survit à la réinstallation, et exploitable
+ * pour le ciblage push. On cache la dernière valeur pour l'affichage hors-ligne, repli
+ * final sur le compteur local appareil. Ne lève jamais.
+ */
+export async function getDailyProgressServer(): Promise<DailyProgress> {
+  const today = new Date().toDateString()
+  try {
+    const r = await api('/api/daily-challenges')
+    const d: DailyProgress = {
+      date: today,
+      lessons: Number(r?.lessons ?? 0),
+      quizzesPassed: Number(r?.quizzes_passed ?? 0),
+      bestScore: Number(r?.best_score ?? 0),
+      goal: Math.min(10, Math.max(1, Number(r?.goal ?? DEFAULT_GOAL) || DEFAULT_GOAL)),
+    }
+    try { await SecureStore.setItemAsync('mv_daily_server', JSON.stringify(d)) } catch {}
+    return d
+  } catch {}
+  try {
+    const cached = await SecureStore.getItemAsync('mv_daily_server')
+    if (cached) { const d = JSON.parse(cached) as DailyProgress; return { ...d, date: today } }
+  } catch {}
+  return _readDaily()
+}
+
+/** Règle l'objectif quotidien côté SERVEUR (persisté par compte), + repli local aligné. */
+export async function setDailyGoalServer(n: number): Promise<void> {
+  const goal = Math.min(10, Math.max(1, Math.round(n)))
+  try { await api('/api/daily-challenges/goal', { method: 'PUT', body: JSON.stringify({ goal }) }) } catch {}
+  await setDailyGoal(goal)
 }
 
 /**

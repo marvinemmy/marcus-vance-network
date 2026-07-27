@@ -10,11 +10,13 @@ import { db, api } from '../../lib/api-client'
 import Screen from '../../components/ui/Screen'
 import { palette, sp, radius, fontSize, fontFamily, elevation, minTouch } from '../../lib/design'
 import { useContribution } from '../../lib/useContribution'
-import { getStreak } from '../../lib/analytics'
+import { getServerStreak } from '../../lib/analytics'
 import OfflineBanner from '../../components/OfflineBanner'
 import Skeleton from '../../components/SkeletonLoader'
 import PremiumCTA from '../../components/PremiumCTA'
 import DailyChallenges from '../../components/DailyChallenges'
+import DailyChest from '../../components/DailyChest'
+import LeagueBanner from '../../components/LeagueBanner'
 import LearningPath, { type PathSection } from '../../components/LearningPath'
 import Icon, { type IconName } from '../../lib/Icon'
 import BrandThumb from '../../components/BrandThumb'
@@ -209,7 +211,7 @@ export default function HomeScreen() {
       setRecentPodcasts((eps as RecentPodcast[]).slice(0, 6))
     }).catch(() => {})
     loadData().finally(() => setLoading(false))
-    getStreak().then(setStreak).catch(() => {})
+    getServerStreak().then(setStreak).catch(() => {})
   }, [loadData])
 
   // CHEMIN de l'accueil (black & gold, façon Duolingo) : charge le cours REPRIS
@@ -244,7 +246,7 @@ export default function HomeScreen() {
     useCallback(() => {
       if (!didMountFocus.current) { didMountFocus.current = true; return }
       loadData().catch(() => {})
-      getStreak().then(setStreak).catch(() => {})
+      getServerStreak().then(setStreak).catch(() => {})
       setDailyKey(k => k + 1)   // recharge les défis du jour au retour sur Home
     }, [loadData])
   )
@@ -392,8 +394,15 @@ export default function HomeScreen() {
 
         <View style={s.body}>
 
+          {/* ── Coffre du jour (récompense variable : LE maillon d'investissement) ── */}
+          <DailyChest refreshKey={dailyKey} style={{ marginBottom: 18 }} />
+
           {/* ── Défis du jour (rétention : revenir chaque jour) ── */}
           <DailyChallenges refreshKey={dailyKey} style={{ marginBottom: 18 }} />
+
+          {/* ── Ligue (rétention sociale n°1 : revenir défendre son rang) — point d'entrée
+              vers l'écran /league, retiré de la nav du bas (règle ≤5 onglets) ── */}
+          <LeagueBanner style={{ marginBottom: 18 }} />
 
           {/* ── S'abonner (rend le paiement ATTEIGNABLE depuis Home) ── */}
           <PremiumCTA style={{ marginBottom: 18 }} />
@@ -579,8 +588,9 @@ export default function HomeScreen() {
                 // (sinon routes mortes, atteignables par aucun écran).
                 { label: t.navResources, sub: t.homeResourcesSub, icon: 'resources', route: '/(tabs)/resources', color: palette.brandLight, bg: QUICK_BG.ressources },
                 { label: t.navEvents, sub: t.homeEventsSub, icon: 'events', route: '/(tabs)/events', color: palette.brandLight, bg: QUICK_BG.evenements },
-                // NB : Marcus AI est désormais atteignable (tuile en tête) ; la Ligue reste
-                // masquée (cul-de-sac tant que l'audience ne justifie pas un classement).
+                // NB : Marcus AI est atteignable (tuile en tête) ; la Ligue l'est via la
+                // bannière LeagueBanner du corps de l'Accueil (hors grille pour garder les
+                // 4 rangées pleines de 2).
               ] as const).map(item => (
                 <TouchableOpacity
                   key={item.label}
